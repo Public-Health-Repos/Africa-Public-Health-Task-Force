@@ -1,6 +1,6 @@
 {
- "checkedAt": "2026-12-14T06:00:09.011Z",
- "fullCheckedAt": "2026-12-13T09:36:40.696Z",
+ "checkedAt": "2026-12-14T09:58:05.054Z",
+ "fullCheckedAt": "2026-12-14T09:58:05.054Z",
  "totals": {
   "flag": 0,
   "note": 8,
@@ -11,7 +11,7 @@
    "key": "indicators",
    "publisher": "WHO Global Health Observatory",
    "what": "Health indicators for every country",
-   "lastSuccess": "2026-12-14T05:58:28.164Z",
+   "lastSuccess": "2026-12-14T09:57:38.824Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -20,7 +20,7 @@
    "key": "ihr",
    "publisher": "WHO e-SPAR",
    "what": "Emergency readiness scores",
-   "lastSuccess": "2026-12-14T05:58:33.143Z",
+   "lastSuccess": "2026-12-14T09:57:42.385Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -29,7 +29,7 @@
    "key": "signals",
    "publisher": "WHO Disease Outbreak News",
    "what": "Outbreak notices",
-   "lastSuccess": "2026-12-14T05:58:35.721Z",
+   "lastSuccess": "2026-12-14T09:57:44.897Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -38,7 +38,7 @@
    "key": "rainfall",
    "publisher": "Open-Meteo",
    "what": "Rainfall for each capital",
-   "lastSuccess": "2026-12-14T05:58:35.821Z",
+   "lastSuccess": "2026-12-14T09:57:45.137Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -47,7 +47,7 @@
    "key": "demographics",
    "publisher": "World Bank World Development Indicators",
    "what": "Population and age structure",
-   "lastSuccess": "2026-12-14T05:59:50.597Z",
+   "lastSuccess": "2026-12-14T09:57:46.388Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -56,7 +56,7 @@
    "key": "subnational",
    "publisher": "The DHS Program",
    "what": "Survey results by province and county",
-   "lastSuccess": "2026-12-14T06:00:08.927Z",
+   "lastSuccess": "2026-12-14T09:58:04.949Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -217,7 +217,7 @@
    "id": "Cross-checks-15",
    "group": "Cross-checks",
    "level": "note",
-   "title": "WHO and the World Bank disagree on 9 of 216 figures",
+   "title": "WHO and the World Bank disagree on 8 of 162 figures",
    "detail": "Same country, same year, two publishers. They use different methods, so some gap is normal; these are the widest. Quote either with care.",
    "items": [
     "Life expectancy at birth, Benin, 2023: WHO 65, World Bank 60.8",
@@ -226,12 +226,11 @@
     "Life expectancy at birth, Chad, 2023: WHO 61.2, World Bank 55.1",
     "Life expectancy at birth, South Sudan, 2023: WHO 61.7, World Bank 57.6",
     "Life expectancy at birth, Eswatini, 2023: WHO 59.1, World Bank 64.1",
-    "Maternal mortality, Kenya, 2023: WHO 378.8, World Bank 149",
     "Tuberculosis incidence, Djibouti, 2024: WHO 253, World Bank 495",
     "Tuberculosis incidence, Zimbabwe, 2024: WHO 161, World Bank 203"
    ],
    "more": 0,
-   "fullAt": "2026-12-13T09:36:40.696Z"
+   "fullAt": "2026-12-14T09:58:05.054Z"
   },
   {
    "id": "Sources-1",
@@ -304,7 +303,7 @@
    "detail": "Checked 54 countries against geoBoundaries.",
    "items": [],
    "more": 0,
-   "fullAt": "2026-12-13T09:36:40.696Z"
+   "fullAt": "2026-12-14T09:58:05.054Z"
   }
  ],
  "boundaries": {
