@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-13T09:36:40.696Z",
+ "checkedAt": "2026-12-14T06:00:09.011Z",
  "fullCheckedAt": "2026-12-13T09:36:40.696Z",
  "totals": {
   "flag": 0,
@@ -11,7 +11,7 @@
    "key": "indicators",
    "publisher": "WHO Global Health Observatory",
    "what": "Health indicators for every country",
-   "lastSuccess": "2026-12-13T09:35:44.578Z",
+   "lastSuccess": "2026-12-14T05:58:28.164Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -20,7 +20,7 @@
    "key": "ihr",
    "publisher": "WHO e-SPAR",
    "what": "Emergency readiness scores",
-   "lastSuccess": "2026-12-13T09:35:49.521Z",
+   "lastSuccess": "2026-12-14T05:58:33.143Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -29,7 +29,7 @@
    "key": "signals",
    "publisher": "WHO Disease Outbreak News",
    "what": "Outbreak notices",
-   "lastSuccess": "2026-12-13T09:35:52.869Z",
+   "lastSuccess": "2026-12-14T05:58:35.721Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -38,7 +38,7 @@
    "key": "rainfall",
    "publisher": "Open-Meteo",
    "what": "Rainfall for each capital",
-   "lastSuccess": "2026-12-13T09:35:53.039Z",
+   "lastSuccess": "2026-12-14T05:58:35.821Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -47,7 +47,7 @@
    "key": "demographics",
    "publisher": "World Bank World Development Indicators",
    "what": "Population and age structure",
-   "lastSuccess": "2026-12-13T09:36:23.347Z",
+   "lastSuccess": "2026-12-14T05:59:50.597Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -56,7 +56,7 @@
    "key": "subnational",
    "publisher": "The DHS Program",
    "what": "Survey results by province and county",
-   "lastSuccess": "2026-12-13T09:36:40.576Z",
+   "lastSuccess": "2026-12-14T06:00:08.927Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -273,7 +273,7 @@
    "id": "Outbreak notices-8",
    "group": "Outbreak notices",
    "level": "ok",
-   "title": "Newest notice is 9 days old",
+   "title": "Newest notice is 10 days old",
    "detail": "37 notices naming African countries are on the board, out of 300 read.",
    "items": [],
    "more": 0
@@ -283,7 +283,7 @@
    "group": "Rainfall",
    "level": "ok",
    "title": "All 54 capitals have rainfall for the last 30 days and a forecast",
-   "detail": "Read on 2026-12-13.",
+   "detail": "Read on 2026-12-14.",
    "items": [],
    "more": 0
   },
