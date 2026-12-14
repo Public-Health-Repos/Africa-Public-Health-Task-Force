@@ -1,18 +1,23 @@
 name: Refresh data and deploy
 
-# Runs when content changes, once a day on a schedule (so dashboards stay
+# Runs when content changes, twice a day on a schedule (so dashboards stay
 # current without anyone touching the site), and on demand.
 #
-# The daily run, just after midnight in Zambia (22:07 UTC), also runs the full
+# GitHub often starts scheduled runs many hours late (about 13 hours in
+# December 2026), so there are two schedules, twelve hours apart. Whichever
+# arrives, the site is refreshed at least once in every half day.
+#
+# The midnight run (22:07 UTC, just after midnight in Zambia) also runs the full
 # source review: it asks a second publisher whether it agrees with our figures,
 # looks for new surveys and newer boundary files, and keeps one issue up to date
-# with anything a person should look at. A build started by a push runs the
-# quick review only.
+# with anything a person should look at. The midday run and builds started by a
+# push run the quick review only, so the review issue is updated once a day.
 on:
   push:
     branches: [main]
   schedule:
     - cron: '7 22 * * *' # 00:07 in Zambia, every day: refresh and full review
+    - cron: '47 10 * * *' # 12:47 in Zambia, every day: refresh and quick review
   workflow_dispatch:
     inputs:
       full_review:
@@ -84,7 +89,7 @@ jobs:
       - name: Review the sources
         id: review
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.full_review }}" = "true" ]; then
+          if [ "${{ github.event.schedule }}" = "7 22 * * *" ] || [ "${{ inputs.full_review }}" = "true" ]; then
             node scripts/review-sources.mjs --full --summary "$RUNNER_TEMP/review.md"
             echo "full=true" >> "$GITHUB_OUTPUT"
           else

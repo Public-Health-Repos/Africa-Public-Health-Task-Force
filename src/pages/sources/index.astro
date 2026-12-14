@@ -20,7 +20,8 @@ const groups = [
   { level: 'ok' as const, tag: 'Passed', cls: 'brand', title: 'Passed', sub: 'Listed so you can see what was looked at, not only what went wrong.', empty: 'Nothing passed. See the flags above.' },
 ];
 
-// The full review runs every day at 00:07 in Zambia, which is 22:07 UTC the day before.
+// The full review is scheduled every day at 00:07 in Zambia (22:07 UTC the day before).
+// The refresh also runs at 12:47 in Zambia with the quick review. See .github/workflows/deploy.yml.
 const now = new Date();
 const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 22, 7));
 if (next <= now) next.setUTCDate(next.getUTCDate() + 1);
@@ -40,7 +41,7 @@ const says = [
 ];
 ---
 <Base title="Source review: what today's check of our data found" description="Every day our sources are checked for stale data, gaps, impossible values, disagreement with a second publisher, new surveys and newer boundaries. The results are published here, flags included.">
-  <PageHero eyebrow={`Trust · reviewed ${fmtDate(review.checkedAt)}`} title="Source review" lede="Every figure on this site is a copy of something a public body has published. A machine refreshes those copies every day, just after midnight in Zambia, and reviews them in depth each time. This page shows what the last review found, flags included." crumbs={[{ href: '/standards/', label: 'Standards' }, { href: '/sources/', label: 'Source review' }]} />
+  <PageHero eyebrow={`Trust · reviewed ${fmtDate(review.checkedAt)}`} title="Source review" lede="Every figure on this site is a copy of something a public body has published. A machine refreshes those copies twice a day and reviews them in depth once a day. This page shows what the last review found, flags included." crumbs={[{ href: '/standards/', label: 'Standards' }, { href: '/sources/', label: 'Source review' }]} />
 
   <Reading says={says} how="Start with the flags. Then read the notes for the country or measure you care about. Open any line to see the exact figures behind it." limits={LIMITS.review} />
 
@@ -51,7 +52,7 @@ const says = [
         <div class="stat"><div class="label">Notes</div><div class="value">{totals.note}</div><div class="note">Known, worth watching</div></div>
         <div class="stat good"><div class="label">Passed</div><div class="value">{totals.ok}</div><div class="note">Checked and in order</div></div>
         <div class="stat"><div class="label">Last full review</div><div class="value sm">{review.fullCheckedAt ? fmtDate(review.fullCheckedAt) : 'Not yet run'}</div><div class="note">Includes a second publisher</div></div>
-        <div class="stat"><div class="label">Next full review</div><div class="value sm">{fmtDate(nextRun)}</div><div class="note">Just after midnight in Zambia</div></div>
+        <div class="stat"><div class="label">Next full review</div><div class="value sm">{fmtDate(nextRun)}</div><div class="note">Scheduled for just after midnight in Zambia</div></div>
       </div>
     </div>
   </section>
@@ -123,8 +124,8 @@ const says = [
         </div>
       </div>
       <ol class="steps">
-        <li><div><strong>Every day: refresh</strong><span>Just after midnight in Zambia each source is read again and the site is rebuilt, so a new outbreak notice or a revised figure appears within a day.</span></div></li>
-        <li><div><strong>Every day: full review</strong><span>Straight after the refresh, our figures are compared with a second publisher, each survey is checked against the map, and we look for new surveys and newer boundary files. The result is published here and sent to the task force when a new flag appears.</span></div></li>
+        <li><div><strong>Twice a day: refresh</strong><span>Each source is read again and the site is rebuilt, on a schedule set for just after midnight and just after midday in Zambia. GitHub, which runs the schedule, sometimes starts it hours late, so a new outbreak notice or a revised figure usually appears within half a day. The date of the last refresh is shown at the top of every page.</span></div></li>
+        <li><div><strong>Every day: full review</strong><span>After the midnight refresh, our figures are compared with a second publisher, each survey is checked against the map, and we look for new surveys and newer boundary files. The result is published here and sent to the task force when a new flag appears.</span></div></li>
         <li><div><strong>Figures update on their own. Structure does not.</strong><span>A newer number replaces an older one without anyone touching it. A change of structure, such as a new set of provinces or a survey that reports by different regions, is flagged for a person to make, so no map is ever redrawn silently.</span></div></li>
         <li><div><strong>Nothing is hidden</strong><span>A flag stays on this page until it is fixed or explained. When a flag is explained rather than fixed, the explanation is shown beside the figures.</span></div></li>
       </ol>

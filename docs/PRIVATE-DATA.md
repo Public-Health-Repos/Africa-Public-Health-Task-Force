@@ -4,7 +4,7 @@ The task force keeps working data in a second, private repository,
 `APHTF-PRIVATE-REPO`. The public website can show figures from it, with one rule:
 
 > **Anything the website shows is public.** The website never reads the private
-> repository while a visitor is on the page. Once a day, when the site is rebuilt,
+> repository while a visitor is on the page. Each time the site is rebuilt (at least twice a day),
 > it copies the files in the private repository's `published/` folder and nothing else.
 
 So the private repository has two kinds of folder:
