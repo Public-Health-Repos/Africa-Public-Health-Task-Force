@@ -1,32 +1,33 @@
 {
   "indicators": {
-    "lastSuccess": "2026-12-16T04:52:34.791Z",
-    "lastAttempt": "2026-12-16T04:52:34.791Z",
+    "lastSuccess": "2026-12-16T09:47:18.459Z",
+    "lastAttempt": "2026-12-16T09:47:18.459Z",
     "ok": true
   },
   "ihr": {
-    "lastSuccess": "2026-12-16T04:52:40.446Z",
-    "lastAttempt": "2026-12-16T04:52:40.446Z",
+    "lastSuccess": "2026-12-16T09:47:22.823Z",
+    "lastAttempt": "2026-12-16T09:47:22.823Z",
     "ok": true
   },
   "signals": {
-    "lastSuccess": "2026-12-16T04:52:44.029Z",
-    "lastAttempt": "2026-12-16T04:52:44.029Z",
+    "lastSuccess": "2026-12-16T09:47:24.791Z",
+    "lastAttempt": "2026-12-16T09:47:24.791Z",
     "ok": true
   },
   "rainfall": {
-    "lastSuccess": "2026-12-16T04:52:44.301Z",
-    "lastAttempt": "2026-12-16T04:52:44.301Z",
+    "lastSuccess": "2026-12-16T09:47:25.099Z",
+    "lastAttempt": "2026-12-16T09:47:25.099Z",
     "ok": true
   },
   "demographics": {
     "lastSuccess": "2026-12-16T04:52:46.829Z",
-    "lastAttempt": "2026-12-16T04:52:46.829Z",
-    "ok": true
+    "lastAttempt": "2026-12-16T09:57:43.486Z",
+    "ok": false,
+    "error": "https://api.worldbank.org/v2/country/all/indicator/SP.URB.TOTL.IN.ZS?format=json&per_page=… failed: The operation was aborted due to timeout"
   },
   "subnational": {
-    "lastSuccess": "2026-12-16T04:53:06.336Z",
-    "lastAttempt": "2026-12-16T04:53:06.336Z",
+    "lastSuccess": "2026-12-16T09:58:03.236Z",
+    "lastAttempt": "2026-12-16T09:58:03.236Z",
     "ok": true
   }
 }
