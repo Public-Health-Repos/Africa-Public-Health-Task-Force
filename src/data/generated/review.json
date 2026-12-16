@@ -1,17 +1,17 @@
 {
- "checkedAt": "2026-12-16T09:58:03.323Z",
+ "checkedAt": "2026-12-16T20:03:25.087Z",
  "fullCheckedAt": "2026-12-16T09:58:03.323Z",
  "totals": {
-  "flag": 1,
+  "flag": 0,
   "note": 8,
-  "ok": 7
+  "ok": 8
  },
  "sources": [
   {
    "key": "indicators",
    "publisher": "WHO Global Health Observatory",
    "what": "Health indicators for every country",
-   "lastSuccess": "2026-12-16T09:47:18.459Z",
+   "lastSuccess": "2026-12-16T20:02:58.910Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -20,7 +20,7 @@
    "key": "ihr",
    "publisher": "WHO e-SPAR",
    "what": "Emergency readiness scores",
-   "lastSuccess": "2026-12-16T09:47:22.823Z",
+   "lastSuccess": "2026-12-16T20:03:04.264Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -29,7 +29,7 @@
    "key": "signals",
    "publisher": "WHO Disease Outbreak News",
    "what": "Outbreak notices",
-   "lastSuccess": "2026-12-16T09:47:24.791Z",
+   "lastSuccess": "2026-12-16T20:03:06.714Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -38,7 +38,7 @@
    "key": "rainfall",
    "publisher": "Open-Meteo",
    "what": "Rainfall for each capital",
-   "lastSuccess": "2026-12-16T09:47:25.099Z",
+   "lastSuccess": "2026-12-16T20:03:09.206Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -47,33 +47,22 @@
    "key": "demographics",
    "publisher": "World Bank World Development Indicators",
    "what": "Population and age structure",
-   "lastSuccess": "2026-12-16T04:52:46.829Z",
-   "ok": false,
+   "lastSuccess": "2026-12-16T20:03:10.048Z",
+   "ok": true,
    "ageDays": 0,
-   "error": "https://api.worldbank.org/v2/country/all/indicator/SP.URB.TOTL.IN.ZS?format=json&per_page=… failed: The operation was aborted due to timeout"
+   "error": null
   },
   {
    "key": "subnational",
    "publisher": "The DHS Program",
    "what": "Survey results by province and county",
-   "lastSuccess": "2026-12-16T09:58:03.236Z",
+   "lastSuccess": "2026-12-16T20:03:24.998Z",
    "ok": true,
    "ageDays": 0,
    "error": null
   }
  ],
  "checks": [
-  {
-   "id": "Sources-1",
-   "group": "Sources",
-   "level": "flag",
-   "title": "1 source failed on the last attempt",
-   "detail": "The site is still showing the last good copy. If this persists the source may have moved or changed format.",
-   "items": [
-    "World Bank World Development Indicators: https://api.worldbank.org/v2/country/all/indicator/SP.URB.TOTL.IN.ZS?format=json&per_page=… failed: The operation was aborted due to timeout"
-   ],
-   "more": 0
-  },
   {
    "id": "Health indicators-2",
    "group": "Health indicators",
@@ -242,6 +231,15 @@
    ],
    "more": 0,
    "fullAt": "2026-12-16T09:58:03.323Z"
+  },
+  {
+   "id": "Sources-1",
+   "group": "Sources",
+   "level": "ok",
+   "title": "All 6 sources refreshed within the last eight days",
+   "detail": "Every source answered and returned data in the expected shape.",
+   "items": [],
+   "more": 0
   },
   {
    "id": "Health indicators-3",
