@@ -1,17 +1,17 @@
 {
- "checkedAt": "2026-12-15T16:00:20.062Z",
+ "checkedAt": "2026-12-16T04:53:06.451Z",
  "fullCheckedAt": "2026-12-15T16:00:20.062Z",
  "totals": {
-  "flag": 0,
+  "flag": 1,
   "note": 8,
-  "ok": 8
+  "ok": 7
  },
  "sources": [
   {
    "key": "indicators",
    "publisher": "WHO Global Health Observatory",
    "what": "Health indicators for every country",
-   "lastSuccess": "2026-12-15T15:59:50.408Z",
+   "lastSuccess": "2026-12-16T04:52:34.791Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -20,7 +20,7 @@
    "key": "ihr",
    "publisher": "WHO e-SPAR",
    "what": "Emergency readiness scores",
-   "lastSuccess": "2026-12-15T15:59:54.849Z",
+   "lastSuccess": "2026-12-16T04:52:40.446Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -29,7 +29,7 @@
    "key": "signals",
    "publisher": "WHO Disease Outbreak News",
    "what": "Outbreak notices",
-   "lastSuccess": "2026-12-15T15:59:59.679Z",
+   "lastSuccess": "2026-12-16T04:52:44.029Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -38,7 +38,7 @@
    "key": "rainfall",
    "publisher": "Open-Meteo",
    "what": "Rainfall for each capital",
-   "lastSuccess": "2026-12-15T16:00:00.020Z",
+   "lastSuccess": "2026-12-16T04:52:44.301Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -47,7 +47,7 @@
    "key": "demographics",
    "publisher": "World Bank World Development Indicators",
    "what": "Population and age structure",
-   "lastSuccess": "2026-12-15T16:00:00.979Z",
+   "lastSuccess": "2026-12-16T04:52:46.829Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -56,13 +56,24 @@
    "key": "subnational",
    "publisher": "The DHS Program",
    "what": "Survey results by province and county",
-   "lastSuccess": "2026-12-15T16:00:19.956Z",
+   "lastSuccess": "2026-12-16T04:53:06.336Z",
    "ok": true,
    "ageDays": 0,
    "error": null
   }
  ],
  "checks": [
+  {
+   "id": "Surveys and maps-10",
+   "group": "Surveys and maps",
+   "level": "flag",
+   "title": "The map fits the newest survey less well in 1 country",
+   "detail": "A country has probably redrawn its provinces. Its boundaries need updating (scripts/build-geo.mjs).",
+   "items": [
+    "Congo: 77% of survey regions matched the map last time, 54% now"
+   ],
+   "more": 0
+  },
   {
    "id": "Health indicators-2",
    "group": "Health indicators",
@@ -93,9 +104,10 @@
    "id": "Health indicators-5",
    "group": "Health indicators",
    "level": "note",
-   "title": "34 figures moved by more than half in a single year",
+   "title": "32 figures moved by more than half in a single year",
    "detail": "Often a revision of the method rather than a change on the ground. Check before quoting.",
    "items": [
+    "Malaria incidence, Djibouti: 45.09 in 2024 to 18.5 in 2025",
     "Malaria incidence, Botswana: 0.2 in 2024 to 1.96 in 2025",
     "Malaria incidence, Cabo Verde: 0.14 in 2024 to 0.8 in 2025",
     "Malaria incidence, Ethiopia: 149.03 in 2024 to 233.47 in 2025",
@@ -103,7 +115,7 @@
     "Malaria incidence, Namibia: 7.2 in 2024 to 53.94 in 2025",
     "Malaria incidence, Senegal: 32 in 2024 to 15.53 in 2025",
     "Malaria incidence, Zimbabwe: 11.36 in 2024 to 36.1 in 2025",
-    "Malaria incidence, Djibouti: 45.09 in 2024 to 18.5 in 2025",
+    "Malaria deaths, Djibouti: 72 in 2024 to 30 in 2025",
     "Malaria deaths, Botswana: 1 in 2024 to 13 in 2025",
     "Malaria deaths, Cabo Verde: 2 in 2024 to 0 in 2025",
     "Malaria deaths, Ethiopia: 24061 in 2024 to 39080 in 2025",
@@ -112,32 +124,29 @@
     "Malaria deaths, Senegal: 1515 in 2024 to 752 in 2025",
     "Malaria deaths, São Tomé and Príncipe: 1 in 2024 to 0 in 2025",
     "Malaria deaths, Zimbabwe: 381 in 2024 to 1233 in 2025",
-    "Malaria deaths, Djibouti: 72 in 2024 to 30 in 2025",
     "Tuberculosis deaths (HIV-negative), Egypt: 0.07 in 2024 to 0.03 in 2025",
     "Tuberculosis deaths (HIV-negative), Rwanda: 2.4 in 2024 to 3.8 in 2025",
     "Tuberculosis deaths (HIV-negative), Sudan: 12 in 2024 to 4.7 in 2025",
     "Tuberculosis deaths (HIV-negative), Eswatini: 17 in 2024 to 7.9 in 2025",
     "Tuberculosis deaths (HIV-negative), Uganda: 9.1 in 2024 to 15 in 2025",
     "Tuberculosis treatment coverage, Sudan: 51 in 2024 to 85 in 2025",
-    "Deaths from unsafe water, sanitation and hygiene, Mauritius: 3.27 in 2022 to 5.07 in 2023",
-    "Deaths from unsafe water, sanitation and hygiene, Central African Republic: 3069.7 in 2022 to 284.44 in 2023",
-    "Deaths from unsafe water, sanitation and hygiene, Libya: 3.94 in 2022 to 7.37 in 2023",
+    "Deaths from unsafe water, sanitation and hygiene, Central African Republic: 749.54 in 2022 to 104.88 in 2023",
+    "Deaths from unsafe water, sanitation and hygiene, Libya: 1.16 in 2022 to 2.11 in 2023",
     "DTP3 vaccine coverage, Sudan: 39 in 2024 to 71 in 2025",
     "Hepatitis B vaccine coverage (third dose), Sudan: 39 in 2024 to 71 in 2025",
-    "Maternal mortality, Tanzania: 151.65 in 2022 to 275.84 in 2023",
     "Maternal mortality, Seychelles: 88.59 in 2022 to 41.89 in 2023",
+    "Maternal mortality, Tanzania: 151.65 in 2022 to 275.84 in 2023",
     "Under-five mortality, Libya: 31.7 in 2023 to 9.76 in 2024",
     "Life expectancy at birth, Central African Republic: 28.9 in 2022 to 52.7 in 2023",
-    "Healthy life expectancy at birth, Central African Republic: 24.6 in 2022 to 44.7 in 2023",
-    "Health spending, South Sudan: 6.57 in 2022 to 11.61 in 2023"
+    "Healthy life expectancy at birth, Central African Republic: 24.6 in 2022 to 44.7 in 2023"
    ],
    "more": 0
   },
   {
-   "id": "Surveys and maps-10",
+   "id": "Surveys and maps-11",
    "group": "Surveys and maps",
    "level": "note",
-   "title": "In 8 countries fewer than 7 in 10 survey regions match the map",
+   "title": "In 9 countries fewer than 7 in 10 survey regions match the map",
    "detail": "Usually because the survey reports by broad zones rather than provinces. Unmatched figures are listed without shading, never drawn on the wrong area.",
    "items": [
     "Egypt: 0 of 4 survey regions match the map",
@@ -145,6 +154,7 @@
     "Tunisia: 1 of 6 survey regions match the map",
     "Liberia: 15 of 26 survey regions match the map",
     "Central African Republic: 1 of 6 survey regions match the map",
+    "Congo: 14 of 26 survey regions match the map",
     "Gabon: 7 of 11 survey regions match the map",
     "São Tomé and Príncipe: 1 of 4 survey regions match the map",
     "Sudan: 3 of 6 survey regions match the map"
@@ -152,7 +162,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-11",
+   "id": "Surveys and maps-12",
    "group": "Surveys and maps",
    "level": "note",
    "title": "The newest survey is more than six years old in 20 countries",
@@ -182,7 +192,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-12",
+   "id": "Surveys and maps-13",
    "group": "Surveys and maps",
    "level": "note",
    "title": "11 countries have no survey results below national level",
@@ -270,7 +280,7 @@
    "id": "Outbreak notices-8",
    "group": "Outbreak notices",
    "level": "ok",
-   "title": "Newest notice is 11 days old",
+   "title": "Newest notice is 12 days old",
    "detail": "37 notices naming African countries are on the board, out of 300 read.",
    "items": [],
    "more": 0
@@ -280,16 +290,7 @@
    "group": "Rainfall",
    "level": "ok",
    "title": "All 54 capitals have rainfall for the last 30 days and a forecast",
-   "detail": "Read on 2026-12-15.",
-   "items": [],
-   "more": 0
-  },
-  {
-   "id": "Surveys and maps-13",
-   "group": "Surveys and maps",
-   "level": "ok",
-   "title": "Survey regions and map areas are in step for 43 countries",
-   "detail": "No new survey and no drop in how well regions match the map since the last review.",
+   "detail": "Read on 2026-12-16.",
    "items": [],
    "more": 0
   },
@@ -701,7 +702,7 @@
    "CMR": 83,
    "CAF": 17,
    "TCD": 85,
-   "COG": 77,
+   "COG": 54,
    "COD": 100,
    "GAB": 64,
    "STP": 25,
