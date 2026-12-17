@@ -1,6 +1,6 @@
 {
- "checkedAt": "2026-12-16T20:03:25.087Z",
- "fullCheckedAt": "2026-12-16T09:58:03.323Z",
+ "checkedAt": "2026-12-17T02:14:42.764Z",
+ "fullCheckedAt": "2026-12-17T02:14:42.764Z",
  "totals": {
   "flag": 0,
   "note": 8,
@@ -11,7 +11,7 @@
    "key": "indicators",
    "publisher": "WHO Global Health Observatory",
    "what": "Health indicators for every country",
-   "lastSuccess": "2026-12-16T20:02:58.910Z",
+   "lastSuccess": "2026-12-17T02:14:16.216Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -20,7 +20,7 @@
    "key": "ihr",
    "publisher": "WHO e-SPAR",
    "what": "Emergency readiness scores",
-   "lastSuccess": "2026-12-16T20:03:04.264Z",
+   "lastSuccess": "2026-12-17T02:14:20.047Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -29,7 +29,7 @@
    "key": "signals",
    "publisher": "WHO Disease Outbreak News",
    "what": "Outbreak notices",
-   "lastSuccess": "2026-12-16T20:03:06.714Z",
+   "lastSuccess": "2026-12-17T02:14:23.449Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -38,7 +38,7 @@
    "key": "rainfall",
    "publisher": "Open-Meteo",
    "what": "Rainfall for each capital",
-   "lastSuccess": "2026-12-16T20:03:09.206Z",
+   "lastSuccess": "2026-12-17T02:14:23.775Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -47,7 +47,7 @@
    "key": "demographics",
    "publisher": "World Bank World Development Indicators",
    "what": "Population and age structure",
-   "lastSuccess": "2026-12-16T20:03:10.048Z",
+   "lastSuccess": "2026-12-17T02:14:24.432Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -56,7 +56,7 @@
    "key": "subnational",
    "publisher": "The DHS Program",
    "what": "Survey results by province and county",
-   "lastSuccess": "2026-12-16T20:03:24.998Z",
+   "lastSuccess": "2026-12-17T02:14:42.662Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -216,7 +216,7 @@
    "id": "Cross-checks-15",
    "group": "Cross-checks",
    "level": "note",
-   "title": "WHO and the World Bank disagree on 9 of 216 figures",
+   "title": "WHO and the World Bank disagree on 6 of 54 figures",
    "detail": "Same country, same year, two publishers. They use different methods, so some gap is normal; these are the widest. Quote either with care.",
    "items": [
     "Life expectancy at birth, Benin, 2023: WHO 65, World Bank 60.8",
@@ -224,13 +224,10 @@
     "Life expectancy at birth, Central African Republic, 2023: WHO 52.7, World Bank 57.4",
     "Life expectancy at birth, Chad, 2023: WHO 61.2, World Bank 55.1",
     "Life expectancy at birth, South Sudan, 2023: WHO 61.7, World Bank 57.6",
-    "Life expectancy at birth, Eswatini, 2023: WHO 59.1, World Bank 64.1",
-    "Maternal mortality, Kenya, 2023: WHO 378.8, World Bank 149",
-    "Tuberculosis incidence, Djibouti, 2024: WHO 253, World Bank 495",
-    "Tuberculosis incidence, Zimbabwe, 2024: WHO 161, World Bank 203"
+    "Life expectancy at birth, Eswatini, 2023: WHO 59.1, World Bank 64.1"
    ],
    "more": 0,
-   "fullAt": "2026-12-16T09:58:03.323Z"
+   "fullAt": "2026-12-17T02:14:42.764Z"
   },
   {
    "id": "Sources-1",
@@ -272,7 +269,7 @@
    "id": "Outbreak notices-8",
    "group": "Outbreak notices",
    "level": "ok",
-   "title": "Newest notice is 12 days old",
+   "title": "Newest notice is 13 days old",
    "detail": "37 notices naming African countries are on the board, out of 300 read.",
    "items": [],
    "more": 0
@@ -282,7 +279,7 @@
    "group": "Rainfall",
    "level": "ok",
    "title": "All 54 capitals have rainfall for the last 30 days and a forecast",
-   "detail": "Read on 2026-12-16.",
+   "detail": "Read on 2026-12-17.",
    "items": [],
    "more": 0
   },
@@ -303,7 +300,7 @@
    "detail": "Checked 54 countries against geoBoundaries.",
    "items": [],
    "more": 0,
-   "fullAt": "2026-12-16T09:58:03.323Z"
+   "fullAt": "2026-12-17T02:14:42.764Z"
   }
  ],
  "boundaries": {
