@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-17T02:14:42.764Z",
+ "checkedAt": "2026-12-17T17:04:31.212Z",
  "fullCheckedAt": "2026-12-17T02:14:42.764Z",
  "totals": {
   "flag": 0,
@@ -11,7 +11,7 @@
    "key": "indicators",
    "publisher": "WHO Global Health Observatory",
    "what": "Health indicators for every country",
-   "lastSuccess": "2026-12-17T02:14:16.216Z",
+   "lastSuccess": "2026-12-17T16:57:52.079Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -20,7 +20,7 @@
    "key": "ihr",
    "publisher": "WHO e-SPAR",
    "what": "Emergency readiness scores",
-   "lastSuccess": "2026-12-17T02:14:20.047Z",
+   "lastSuccess": "2026-12-17T16:57:56.249Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -29,7 +29,7 @@
    "key": "signals",
    "publisher": "WHO Disease Outbreak News",
    "what": "Outbreak notices",
-   "lastSuccess": "2026-12-17T02:14:23.449Z",
+   "lastSuccess": "2026-12-17T16:58:00.273Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -38,7 +38,7 @@
    "key": "rainfall",
    "publisher": "Open-Meteo",
    "what": "Rainfall for each capital",
-   "lastSuccess": "2026-12-17T02:14:23.775Z",
+   "lastSuccess": "2026-12-17T16:58:00.491Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -47,7 +47,7 @@
    "key": "demographics",
    "publisher": "World Bank World Development Indicators",
    "what": "Population and age structure",
-   "lastSuccess": "2026-12-17T02:14:24.432Z",
+   "lastSuccess": "2026-12-17T17:04:11.163Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -56,7 +56,7 @@
    "key": "subnational",
    "publisher": "The DHS Program",
    "what": "Survey results by province and county",
-   "lastSuccess": "2026-12-17T02:14:42.662Z",
+   "lastSuccess": "2026-12-17T17:04:31.119Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -96,7 +96,6 @@
    "title": "32 figures moved by more than half in a single year",
    "detail": "Often a revision of the method rather than a change on the ground. Check before quoting.",
    "items": [
-    "Malaria incidence, Djibouti: 45.09 in 2024 to 18.5 in 2025",
     "Malaria incidence, Botswana: 0.2 in 2024 to 1.96 in 2025",
     "Malaria incidence, Cabo Verde: 0.14 in 2024 to 0.8 in 2025",
     "Malaria incidence, Ethiopia: 149.03 in 2024 to 233.47 in 2025",
@@ -104,7 +103,7 @@
     "Malaria incidence, Namibia: 7.2 in 2024 to 53.94 in 2025",
     "Malaria incidence, Senegal: 32 in 2024 to 15.53 in 2025",
     "Malaria incidence, Zimbabwe: 11.36 in 2024 to 36.1 in 2025",
-    "Malaria deaths, Djibouti: 72 in 2024 to 30 in 2025",
+    "Malaria incidence, Djibouti: 45.09 in 2024 to 18.5 in 2025",
     "Malaria deaths, Botswana: 1 in 2024 to 13 in 2025",
     "Malaria deaths, Cabo Verde: 2 in 2024 to 0 in 2025",
     "Malaria deaths, Ethiopia: 24061 in 2024 to 39080 in 2025",
@@ -113,11 +112,12 @@
     "Malaria deaths, Senegal: 1515 in 2024 to 752 in 2025",
     "Malaria deaths, São Tomé and Príncipe: 1 in 2024 to 0 in 2025",
     "Malaria deaths, Zimbabwe: 381 in 2024 to 1233 in 2025",
-    "Tuberculosis deaths (HIV-negative), Egypt: 0.07 in 2024 to 0.03 in 2025",
+    "Malaria deaths, Djibouti: 72 in 2024 to 30 in 2025",
     "Tuberculosis deaths (HIV-negative), Rwanda: 2.4 in 2024 to 3.8 in 2025",
     "Tuberculosis deaths (HIV-negative), Sudan: 12 in 2024 to 4.7 in 2025",
     "Tuberculosis deaths (HIV-negative), Eswatini: 17 in 2024 to 7.9 in 2025",
     "Tuberculosis deaths (HIV-negative), Uganda: 9.1 in 2024 to 15 in 2025",
+    "Tuberculosis deaths (HIV-negative), Egypt: 0.07 in 2024 to 0.03 in 2025",
     "Tuberculosis treatment coverage, Sudan: 51 in 2024 to 85 in 2025",
     "Deaths from unsafe water, sanitation and hygiene, Central African Republic: 749.54 in 2022 to 104.88 in 2023",
     "Deaths from unsafe water, sanitation and hygiene, Libya: 1.16 in 2022 to 2.11 in 2023",
