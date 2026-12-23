@@ -206,13 +206,13 @@ export function coverageText(p: Place | null, d1: number, d2: number, y: Years, 
   const ours = 'Our average of WHO and UNICEF estimates';
   /** The country's own average in half a sentence. A share under 1 in 200 is small, and it is not none. */
   const average = p ? `${p.d1} with a first dose and ${p.few ? 'fewer than 1' : p.d2 || 'none'} with both` : '';
-  const real = p ? `${ours} for ${placeName(p)}, ${y.from} to ${y.to}: ${average}.` : '';
+  const real = p ? `${ours} for ${p.iso === 'COD' ? shortName(p) : placeName(p)}, ${y.from} to ${y.to}: ${average}.` : '';
   if (src === 'real') return {
     main: `In ${placeName(p!)}, about ${d1} in 100 children had ${d2 === 0 && !p!.few ? 'one measles dose from routine services and none had two' : `a first measles dose from routine services and ${p!.few ? 'fewer than 1' : d2} had both`}.`,
     note: say(`${ours} for ${y.from} to ${y.to}.`, extra),
   };
   if (src === 'latest') return {
-    main: `If this school were vaccinated like ${placeOwn(p!)} youngest children in ${y.latest}: ${d1} in 100 with a first dose${d2 > 0 ? ` and ${d2} with both` : ' and none with a second'}.`,
+    main: `Vaccinated like ${placeOwn(p!)} youngest children in ${y.latest}: ${d1} in 100 with a first dose${d2 > 0 ? ` and ${d2} with both` : ' and none with a second'}.`,
     note: p!.l2 > p!.l1
       ? say(`The WHO and UNICEF estimates for ${y.latest} are ${p!.l1} and ${p!.l2}. They count children born in different years, so the second can be higher. In one school it cannot, so both are ${d1} here.`, extra)
       : say(`WHO and UNICEF estimates for ${y.latest}.`, extra, `Our average for ${y.from} to ${y.to} is ${average}.`),
@@ -225,7 +225,7 @@ export function coverageText(p: Place | null, d1: number, d2: number, y: Years, 
 export const CAMPAIGN_LINE = 'Assumes that a campaign reached children by chance, that no child had measles before, that children mix evenly and that nobody steps in.';
 /** The name over the first school, short enough for a phone. */
 export function titleOf(p: Place | null, src: Source, camp = 0): string {
-  const name = p && (src === 'real' || src === 'latest') ? shortName(p) : src === 'none' ? 'No vaccine' : src === 'who' && !p ? 'WHO’s 95%' : 'Your coverage';
+  const name = p && (src === 'real' || src === 'latest') ? shortName(p) : src === 'none' ? 'No vaccine' : src === 'who' && (!p || camp) ? 'WHO’s 95%' : 'Your coverage';
   return !camp ? name : src === 'none' ? 'Campaign only' : `${name} + campaign`;
 }
 /** The doses over a school. `few`: what to write for both doses where some children had them, but fewer than 1 in 200. */
@@ -276,7 +276,7 @@ export function pictureText(p: Picture, round: number, title: string, has: Setup
   const had = [0, 0, 0];
   p.children.forEach((c) => { n[stateOf(c, round)]++; had[c.doses]++; });
   const more = reached(has);
-  return `${title}: a school of ${num(p.children.length)} children, one dot each. ${more ? `A campaign reached ${num(more)} of them, and then ` : ''}${had[2]} had both doses, ${had[1]} had one and ${had[0]} had none. ${n.two + n.one} are protected and ${n.open} are not.${round > 0 ? ` ${n.ill} ${n.ill === 1 ? 'is' : 'are'} ill now and ${n.been} ${n.been === 1 ? 'has' : 'have'} been ill.` : ''}`;
+  return `${title}: a school of ${num(p.children.length)} children, one dot each. ${more ? `A campaign reached ${num(more)} of them, and then ` : ''}${had[2]} had both doses, ${had[1]} had one and ${had[0]} had none. ${n.two + n.one} ${n.two + n.one === 1 ? 'is' : 'are'} protected and ${n.open} ${n.open === 1 ? 'is' : 'are'} not.${round > 0 ? ` ${n.ill} ${n.ill === 1 ? 'is' : 'are'} ill now and ${n.been} ${n.been === 1 ? 'has' : 'have'} been ill.` : ''}`;
 }
 
 /** One child's story, up to the round on screen. */
