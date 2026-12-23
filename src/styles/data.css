@@ -38,6 +38,7 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 }
 @media (min-width: 1120px) { .dl { grid-template-columns: 21.5rem minmax(0, 1fr); } }
 @media (max-width: 899px) {
+  .dl-tools .btn, .dl-cite .btn { min-height: 44px; }
   .dl-topics { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gut)); padding: 2px var(--gut); }
   .dl-topics::-webkit-scrollbar { display: none; }
   .dl-topics button { flex: none; min-height: 44px; padding-inline: 0.9rem; font-size: 0.84rem; }
@@ -169,6 +170,9 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 .dl-code { display: flex; gap: 0.7rem; align-items: flex-start; }
 .dl-code pre { flex: 1; min-width: 0; margin: 0; padding: 0.8rem 0.95rem; background: var(--surface-2); border-radius: var(--radius); overflow-x: auto; font: 400 0.84rem/1.6 var(--font-mono); white-space: pre; }
 .dl-code .btn { flex: none; min-height: 44px; }
+/* An address is one long word: it wraps, so that all of it can be read. A program keeps its lines. */
+.dl-code pre[data-ex='excel'], .dl-code pre#dl-feed { white-space: pre-wrap; overflow-wrap: anywhere; }
+.dl-links { display: flex; flex-wrap: wrap; gap: 0 1.6rem; margin: 0.5rem 0 0; } .dl-links a { min-height: 44px; display: inline-flex; align-items: center; font-size: 0.92rem; }
 @media (max-width: 560px) { .dl-code { flex-direction: column; } .dl-code pre { width: 100%; font-size: 0.78rem; } }
 
 /* ---- Changes, terms, follow ---- */

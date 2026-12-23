@@ -43,6 +43,8 @@ export const SHELVES = [
 
 // ---------------------------------------------------------------- What each measure is
 export interface Meaning {
+  /** A clearer name than the one on the country pages, where the unit stands beside it. */
+  title?: string;
   /** One sentence a reader without training understands. */
   text: string;
   /** The publisher's own name for the measure, for a citation and for finding it there. */
@@ -115,8 +117,8 @@ export const MEANINGS: Record<string, Meaning> = {
   working_age: { text: 'The share of people aged 15 to 64.', official: 'Population ages 15-64 (% of total population)', words: 'adults adultes adultos age' },
   over65: { text: 'The share of people aged 65 and over.', official: 'Population ages 65 and above (% of total population)', words: 'old elderly older people personnes âgées idosos age' },
   fertility: { text: 'The number of children a woman would have in her life at the birth rates of that year.', official: 'Fertility rate, total (births per woman)', words: 'children per woman births fécondité fecundidade naissances nascimentos' },
-  birth_rate: { text: 'Babies born alive in a year for every 1,000 people.', official: 'Birth rate, crude (per 1,000 people)', words: 'births naissances natalité natalidade nascimentos' },
-  death_rate: { text: 'Deaths in a year for every 1,000 people.', official: 'Death rate, crude (per 1,000 people)', note: 'A young population has few deaths and an old one has many, so this rate does not show which country is healthier.', words: 'deaths mortality mortalité mortalidade décès' },
+  birth_rate: { title: 'Birth rate', text: 'Babies born alive in a year for every 1,000 people.', official: 'Birth rate, crude (per 1,000 people)', words: 'births naissances natalité natalidade nascimentos' },
+  death_rate: { title: 'Death rate', text: 'Deaths in a year for every 1,000 people.', official: 'Death rate, crude (per 1,000 people)', note: 'A young population has few deaths and an old one has many, so this rate does not show which country is healthier.', words: 'deaths mortality mortalité mortalidade décès' },
   density: { text: 'People for every square kilometre of land, in the middle of the year.', official: 'Population density (people per sq. km of land area)', words: 'densité densidade square kilometre' },
   gdp_per_head: { text: 'The size of the economy (GDP) divided by the number of people, in US dollars of that year.', official: 'GDP per capita (current US$)', note: 'Not adjusted for prices, so a dollar buys more in some countries than in others.', words: 'gdp income money economy poverty wealth pib revenu rendimento per capita' },
 };
@@ -201,7 +203,7 @@ const GHO = { title: SOURCES.who.name, path: SOURCES.who.home };
 export const READINESS: TableText = {
   id: 'ihr_spar', title: 'Emergency readiness, average score', topic: 'Emergencies', source: 'espar', method: 'readiness',
   text: 'How ready each government says it is for a health emergency: the average of its scores in 15 areas, from 0 to 100.',
-  note: 'Governments score themselves. Nobody checks the scores.',
+  note: 'Governments score themselves. Nobody checks the scores independently.',
   page: { href: '/watch/readiness/', label: 'See it on the readiness page' },
   columns: [ISO3, COUNTRY, { name: 'year', type: 'year', text: 'The year of the government’s answers.' }, { name: 'ihr_spar_average_score', type: 'number', text: 'The average of the 15 areas, from 0 to 100.' }, ...MEASURE_COLUMNS.slice(8).filter((c) => !c.name.endsWith('_is'))],
   key: ['iso3', 'year'],
@@ -211,7 +213,7 @@ export const TABLES: Record<string, TableText> = {
   readiness_capacities: {
     id: 'readiness_capacities', title: 'Emergency readiness, all 15 areas', topic: 'Emergencies', source: 'espar', method: 'readiness',
     text: 'The score each government gave itself in each of 15 areas, from laboratories to food safety, in the latest year.',
-    note: 'Governments score themselves. Nobody checks the scores.',
+    note: 'Governments score themselves. Nobody checks the scores independently.',
     page: { href: '/watch/readiness/', label: 'See it on the readiness page' },
     columns: [
       ISO3, COUNTRY,

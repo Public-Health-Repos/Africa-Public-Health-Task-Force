@@ -59,7 +59,7 @@ const jump = [
   { id: 'choose', label: 'Choose a measure' }, { id: 'all', label: 'Everything, or one country' }, { id: 'files', label: 'Every file' }, { id: 'columns', label: 'Read the columns' },
   { id: 'use', label: 'R, Python and sheets' }, { id: 'changes', label: 'What may change' }, { id: 'terms', label: 'Terms and credit' }, { id: 'follow', label: 'Follow outbreaks' },
 ];
-const ways = ['The map shows each country’s newest figure, if it is at most three years older than the newest one in the file. Older figures are in the table below the map.', 'Numbers of people, cases and deaths are divided by the country’s population in the same year, so that large countries do not look worse only because they are large.', 'The shades split the countries into groups. A darker shade is a higher figure.'];
+const ways = ['The map shows each country’s newest figure, if it is at most three years older than the newest one in the file. Older figures are in the table below the map.', 'Numbers of people, cases and deaths are divided by the country’s population in the same year, so that large countries do not look worse only because they are large.', 'The shades split the countries into groups. The key with the map says which figures each shade stands for.'];
 ---
 <Base wide title="Download data: health figures for 54 African countries" description={`Free health data for 54 African countries as Excel, CSV and JSON: ${measures.length + 1} measures from WHO and the World Bank, outbreak notices, targets and projections. See what is in each file before you take it.`}>
   <Fragment slot="head">
@@ -315,7 +315,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
         <h2>Follow WHO’s outbreak notices</h2>
         <p>When WHO publishes a notice that names an African country, it appears in this feed. Paste the address into a feed reader, such as Feedly or Inoreader, or into an email program that can read feeds. It is free, needs no sign-up, and we cannot see who reads it.</p>
         <div class="dl-code"><pre id="dl-feed" tabindex="0" aria-label="Address of the feed">{full('/outbreaks.xml')}</pre><button type="button" class="btn ghost sm" data-copy="#dl-feed">Copy</button></div>
-        <p class="dl-small"><a href={u('/outbreaks.xml')}>Open the feed</a> · <a href={u('/data/outbreaks.json')}>The same list as JSON</a> · <a href={u('/watch/signals/')}>The notices on a map</a></p>
+        <p class="dl-links"><a href={u('/outbreaks.xml')}>Open the feed</a><a href={u('/data/outbreaks.json')}>The same list as JSON</a><a href={u('/watch/signals/')}>The notices on a map</a></p>
       </div>
       <div>
         <h2>What the feed does not do</h2>

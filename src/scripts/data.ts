@@ -135,7 +135,7 @@ function init(root: HTMLElement) {
       if (st.m !== id) return; // the reader has already chosen something else
       el.error.hidden = true;
       paint(c);
-      el.live.textContent = `${c.title} is shown. ${c.m ? `${c.m.years[0]} to ${c.m.years[1]}, ${c.m.countries} countries.` : `${fmtNum(c.rows)} rows.`}`;
+      el.live.textContent = `Now showing: ${c.title}. ${c.m ? `${c.m.years[0]} to ${c.m.years[1]}, ${c.m.countries} countries.` : `${fmtNum(c.rows)} rows.`}`;
     } catch {
       if (st.m !== id) return;
       const name = byId.get(id)?.querySelector('b')?.textContent ?? id;
@@ -323,7 +323,8 @@ function init(root: HTMLElement) {
       a.querySelector('.dl-size')!.textContent = cfg.packs[iso][k === 'xlsx' ? 0 : 1];
     });
     const page = $<HTMLAnchorElement>('pack-page');
-    page.href = page.href.replace(/[a-z]{3}\/$/, `${iso.toLowerCase()}/`);
+    // By attribute: a whole address would be marked as a link to another site.
+    page.setAttribute('href', page.getAttribute('href')!.replace(/[a-z]{3}\/$/, `${iso.toLowerCase()}/`));
     page.querySelector('span')!.textContent = theName(name);
   }
   el.pack.addEventListener('change', () => { keepMine(el.pack.value); paintPack(); });

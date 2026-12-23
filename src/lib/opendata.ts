@@ -126,8 +126,8 @@ const bank: Table[] = Object.entries(demographics.measures).map(([key, d]) => {
   const api = `https://api.worldbank.org/v2/country/all/indicator/${d.code}?format=json`;
   const retrieved = day(demographics.fetchedAt);
   return {
-    id: key, title: d.label, text: MEANINGS[key].text, note: MEANINGS[key].note, topic: 'People and economy', source: 'bank', columns: MEASURE_COLUMNS, key: ['iso3', 'year', 'sex'],
-    measure, api, about: bankPage(d.code), retrieved, rows: once(() => measureRows(key, d.label, 'bank', api, retrieved, measure)),
+    id: key, title: MEANINGS[key].title ?? d.label, text: MEANINGS[key].text, note: MEANINGS[key].note, topic: 'People and economy', source: 'bank', columns: MEASURE_COLUMNS, key: ['iso3', 'year', 'sex'],
+    measure, api, about: bankPage(d.code), retrieved, rows: once(() => measureRows(key, MEANINGS[key].title ?? d.label, 'bank', api, retrieved, measure)),
   };
 });
 
