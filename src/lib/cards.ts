@@ -7,6 +7,7 @@
 import { atYear, countries, demographics, fullYear, indicators, indicatorsFetchedAt, isCount, latest, latestMap, median, type Country } from './data';
 import { capital, fmtDate, fmtNum, soften, theName } from './format';
 import { topics, type Topic } from './topics';
+import { exact } from './chartwords';
 import { pageAt, sections, site, trustPages } from '../site';
 
 export interface Card {
@@ -47,7 +48,7 @@ export function topicCard(t: Topic): Card {
   const shade = Object.fromEntries(at.flatMap(([iso, v]) => (!count ? [[iso, v.value]] : people(iso) ? [[iso, (v.value / people(iso)!) * 1e5]] : [])));
   const pct = ind.unit.startsWith('%'), unit = ind.unit.replace(/^% /, '');
   const total = vals.reduce((a, b) => a + b, 0);
-  const value = count ? (total >= 1e6 ? `${fmtNum(total / 1e6)} million` : fmtNum(total)) : `${fmtNum(median(vals), ind.decimals)}${pct ? '%' : ''}`;
+  const value = count ? (total >= 1e6 ? `${fmtNum(total / 1e6)} million` : fmtNum(total)) : `${exact(median(vals), ind.decimals)}${pct ? '%' : ''}`;
   const beside = count ? `${unit} in ${vals.length} African countries` : `${unit}${unit.includes(',') ? ',' : ''} in the middle African country`;
   return {
     file: `/share/diseases/${t.slug}.png`, look: 'paper', kicker: 'Disease data · Africa', title: t.name,

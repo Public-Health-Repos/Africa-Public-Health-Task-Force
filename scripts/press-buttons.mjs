@@ -618,6 +618,86 @@ const TOOLS = [
     },
   },
   {
+    name: 'Country atlas: every country, the survey measures in turn, an area', long: 1,
+    page: '/watch/countries/',
+    async use(t) {
+      await t.open('/watch/countries/');
+      await t.choose('[data-a="country"]', 'Zambia');
+      await t.until('the map of Zambia', () => document.querySelector('[data-a="areas"] a') && document.querySelector('[data-a="detail"] h2')?.textContent === 'Zambia');
+      await t.press('[data-act="tab"][aria-pressed="false"]:visible', 'the next view of Zambia');
+      await t.says('the sentence under the map of Zambia', '[data-a="say"]');
+      const answers = await t.page.evaluate(async () => {
+        const { until, rest, seen, set } = window.pressing, $ = (n) => document.querySelector(`[data-atlas] [data-a="${n}"]`), out = {};
+        // Whether the sentence can be seen is asked once for each country, because asking takes long on this page.
+        let shown = false;
+        const words = () => (shown ? $('say').textContent : '');
+        for (const [k, o] of [...$('country').options].filter((o) => o.value).entries()) {
+          set($('country'), o.value, 'change');
+          const came = await until(() => !document.querySelector('[data-atlas].loading') && $('detail').querySelector('h2')?.textContent === o.text);
+          shown = seen($('say'));
+          out[`the map of ${o.text}`] = came ? words() : '';
+          if (!came) continue;
+          // About three measures for each country. Taken in turn, every measure is tried in several countries.
+          for (const m of [...$('measure').options].map((x) => ({ value: x.value, text: x.text })).filter((_, i) => i % 6 === k % 6)) {
+            set($('measure'), m.value, 'change');
+            await rest(0);
+            out[`“${m.text}” in ${o.text}`] = words();
+            const change = $('when').querySelector('[data-v="change"]');
+            if (!seen(change)) continue;
+            change.click();
+            await rest(0);
+            out[`the change of “${m.text}” in ${o.text}`] = words();
+          }
+          const area = $('area').options[1];
+          if (!area) continue;
+          const name = area.text;
+          set($('area'), area.value, 'change');
+          await rest(0);
+          out[`${name} in ${o.text}`] = words();
+        }
+        return out;
+      });
+      const maps = Object.keys(answers).filter((k) => k.startsWith('the map of ')).length;
+      t.expect(maps === 54, `the list of the atlas has ${maps} countries, not 54`);
+      t.expect(Object.keys(answers).length > 200, `only ${Object.keys(answers).length} answers were found in the atlas`);
+      for (const w of judge({ answers })) t.expect(false, w);
+      await t.look('after all countries');
+    },
+  },
+  {
+    name: 'Disease pages: every measure, with a country in its chart', long: 1,
+    async use(t) {
+      let seen = 0;
+      for (const topic of readdirSync(join(t.dist, 'watch/diseases'), { withFileTypes: true }).filter((f) => f.isDirectory()).map((f) => f.name)) {
+        const path = `/watch/diseases/${topic}/`;
+        await t.open(path);
+        const answers = await t.page.evaluate(async () => {
+          const { until, seen, set } = window.pressing, out = {};
+          const see = (e, what) => [...e.querySelectorAll(what)].filter(seen).map((x) => x.innerText).join(' ');
+          const keys = [...document.querySelectorAll('[data-trend]')].map((e) => e.dataset.trend);
+          for (const key of keys) {
+            document.querySelector(`[data-measure="${key}"]`)?.click();
+            const line = document.querySelector(`[data-trend="${key}"]`);
+            out[`the figures of ${key}`] = see(document.querySelector(`[data-part="${key}"]`), '.stats');
+            set(line.querySelector('[data-picks] select'), 'ZMB', 'change');
+            // The sentence beside the chart names the country as soon as its line is drawn.
+            const drawn = async () => ((await until(() => /Zambia/.test(see(line, '.lc-say')))) ? see(line, '.lc-say') : '');
+            out[`the line of Zambia for ${key}`] = await drawn();
+            const number = [...line.querySelectorAll('[data-as-set="number"]')].find(seen);
+            if (!number) continue;
+            number.click();
+            out[`the number of ${key}`] = await drawn();
+          }
+          return out;
+        });
+        seen += Object.keys(answers).filter((k) => k.startsWith('the figures of ')).length;
+        for (const w of judge({ answers })) t.expect(false, `${w} on ${path}`);
+        await t.look(`after every measure on ${path}`);
+      }
+      t.expect(seen > 40, `only ${seen} measures were found on the disease pages`);
+    },
+  },
+  {
     name: 'Filters: every choice on every list', long: 2,
     async use(t) {
       const lists = pagesWith(t.dist, (h) => /\sdata-filter[\s=>]/.test(h));

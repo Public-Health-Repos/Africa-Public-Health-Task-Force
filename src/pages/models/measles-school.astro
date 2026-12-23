@@ -251,7 +251,7 @@ const ICON = {
         <div class="figure ms-curve">
           <h2 class="ms-title">How coverage changes the risk</h2>
           <p class="ms-sub" data-s="curve-says">{curveText(all.here, all.who, START.size, place, place, src)}</p>
-          <div data-s="curve"><LineChart spec={curveSpec(all.curve, START.size)} /></div>
+          <div data-s="curve"><LineChart spec={curveSpec(all.curve, START.size)} numbers={false} /></div>
           <p class="ms-sub" data-s="curve-note">{curveNote(place.d1)}</p>
           <p class="ms-sub">WHO says “at least 95% coverage with two measles vaccine doses is required to stop transmission and protect communities from outbreaks” (<a href="https://www.who.int/news/item/28-11-2025-measles-deaths-down-88--since-2000--but-cases-surge" rel="noopener">28 November 2025</a>).</p>
           <p class="ms-sub"><b>Why is the risk not zero at 95%?</b> <span data-s="left">{leftOver(place.d1)}</span></p>

@@ -1,10 +1,15 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
-import { countries, indicators, latest, latestMap, seriesOf, median, noticesOf, demographics, demo, subnational, areas, type SubRow } from '../../../lib/data';
+import { countries, indicators, latest, latestMap, rangeOf, notRated, isCount, seriesOf, median, noticesOf, demographics, demo, subnational, areas } from '../../../lib/data';
 import { coverageOf } from '../../../lib/coverage';
 import { u } from '../../../lib/paths';
 import { countryStory, hundreds } from '../../../lib/story';
 import { countryLimits } from '../../../lib/limits';
+import { verdict } from '../../../lib/judge';
+import { limitOf, sayLimit } from '../../../lib/atmost';
+import { figure } from '../../../lib/diseasewords';
+import { OLDEST, pack, resultOf, type Found, type SurveyResults, type SurveyRun } from '../../../lib/survey';
+import { areaName, regionName } from '../../../lib/surveywords';
 
 export function getStaticPaths() {
   return countries.map((c) => ({ params: { slug: c.slug }, props: { c } }));
@@ -18,34 +23,75 @@ const GROUPS: [string, string[]][] = [
   ['Health system', ['life_expectancy', 'uhc_index', 'doctors', 'health_spending']],
 ];
 const DEMO = ['population', 'pop_growth', 'urban', 'under15', 'over65', 'fertility', 'density', 'gdp_per_head'];
-/** Surveys older than this say little about today, so the atlas leaves them out. */
-const OLDEST_SURVEY = 2010;
 const thin = (s: [number, number][], n = 24) => (s.length <= n ? s : s.filter((_, i) => i % Math.ceil(s.length / n) === 0 || i === s.length - 1));
+
+/** One national figure beside the African median. The rule is the one of the profiles and the explorer (judge.ts). */
+function figureOf(key: string, iso: string) {
+  const ind = indicators[key];
+  const v = latest(key, iso);
+  if (!v || !ind) return [];
+  const say = (x: number) => figure(x, ind);
+  // A figure more than three years older than the newest is shown, but not compared.
+  const { values } = latestMap(key);
+  // Where WHO writes only a limit, such as "0.1 or less", the ends of the range are limits too.
+  const published = rangeOf(key, iso, v.year);
+  const range = published && !limitOf(key, published.lo) && !limitOf(key, published.hi) ? published : null;
+  const middle = median(Object.values(values).map((x) => x.value));
+  const is = !values[iso] || isCount(key) ? null : verdict({ value: v.value, lo: range?.lo, hi: range?.hi }, middle, notRated.has(key) ? 'neutral' : ind.dir === 'better' ? 'high' : 'low');
+  const med = `African median (${say(middle)})`;
+  const words = !is ? 'Too old to compare' : is.is === 'better' ? `Better than the ${med}` : is.is === 'worse' ? `Worse than the ${med}` : is.is === 'unrated' ? `African median: ${say(middle)}` : is.by === 'range' ? `Too close to the ${med} to call` : `About the same as the ${med}`;
+  return [{ key, label: ind.label, unit: ind.unit.replace(/^% /, ''), v: sayLimit(key, v.value, say(v.value)), y: v.year, range: range ? `${say(range.lo)} to ${say(range.hi)}` : undefined, words, tone: is?.is === 'better' ? 'good' : is?.is === 'worse' ? 'bad' : '', reported: ind.kind === 'reported' || undefined, s: thin(seriesOf(key, iso)) }];
+}
+
+/** Everything surveys found inside a country, worked out by the rules in src/lib/survey.ts, so that the browser only has to show it. */
+function surveysOf(iso: string): SurveyResults | null {
+  const src = subnational.countries[iso] as unknown as { surveys: SurveyResults['surveys']; measures: Record<string, SurveyRun[]>; inside?: Record<string, Record<string, string>> } | undefined;
+  if (!src) return null;
+  const years = Object.fromEntries(Object.entries(src.surveys).map(([k, s]) => [k, s.year]));
+  const onMap = new Map((areas[iso]?.areas ?? []).map((a) => [a.id, areaName(a.name)]));
+  /** A region has the name it has on the map, so that a reader finds it there. Never a name that another region of the list has already. */
+  const named = (all: Found[]) => {
+    const own = new Map(all.map((x) => [x.name, regionName(x.name)]));
+    const taken = new Set(own.values());
+    return new Map(all.map((x) => {
+      const map = x.area ? onMap.get(x.area) : undefined;
+      return [x.name, map && (map === own.get(x.name) || !taken.has(map)) ? map : own.get(x.name)!];
+    }));
+  };
+  const results: SurveyResults['results'] = {};
+  const fit: Record<string, number> = {};
+  for (const m of subnational.catalogue) {
+    const runs = src.measures[m.key] ?? [];
+    // Older surveys are used only to show what has changed since.
+    if (!runs.length || years[runs[0].survey] < OLDEST) continue;
+    const r = resultOf(m, runs, years, { iso, inside: src.inside });
+    const name = named(r.regions);
+    results[m.key] = { s: r.survey, b: r.before, y: r.why, r: r.regions.map((x) => pack({ ...x, name: name.get(x.name)!, inside: x.inside && (name.get(x.inside) ?? null) }, m.decimals)) };
+    fit[m.key] = r.regions.filter((x) => x.area).length / r.regions.length;
+  }
+  const keys = Object.keys(results);
+  if (!keys.length) return null;
+  const used = new Set(Object.values(results).flatMap((r) => [r.s, r.b]));
+  return {
+    // Open on a measure the map can shade: the first whose newest survey lines up with most of the areas drawn.
+    first: keys.find((k) => fit[k] >= 0.6) ?? keys.slice().sort((a, b) => fit[b] - fit[a])[0],
+    surveys: Object.fromEntries(Object.entries(src.surveys).filter(([k]) => used.has(k))),
+    catalogue: subnational.catalogue.filter((m) => results[m.key]).map(({ key, label, unit, group, dir, decimals }) => ({ key, label, unit, group, dir, decimals })),
+    results,
+  };
+}
 
 export const GET: APIRoute = async ({ props }) => {
   const c = (props as any).c as (typeof countries)[number];
   const iso = c.iso3;
 
-  const figures = GROUPS.map(([group, keys]) => ({
-    group,
-    items: keys.flatMap((key) => {
-      const v = latest(key, iso);
-      const ind = indicators[key];
-      if (!v || !ind) return [];
-      const all = Object.entries(latestMap(key).values).map(([k, x]) => [k, x.value] as [string, number]);
-      const med = median(all.map(([, x]) => x));
-      const sorted = all.sort((a, b) => (ind.dir === 'better' ? b[1] - a[1] : a[1] - b[1]));
-      const rank = sorted.findIndex(([k]) => k === iso) + 1;
-      return [{ key, label: ind.label, unit: ind.unit, d: ind.decimals, dir: ind.dir, kind: ind.kind, v: v.value, y: v.year, med, rank: rank || null, of: sorted.length, s: thin(seriesOf(key, iso)) }];
-    }),
-  })).filter((g) => g.items.length);
+  const figures = GROUPS.map(([group, keys]) => ({ group, items: keys.flatMap((key) => figureOf(key, iso)) })).filter((g) => g.items.length);
 
   const demog = DEMO.flatMap((key) => {
     const m = demographics.measures[key];
     const v = demo(key, iso);
     if (!m || !v) return [];
-    const all = countries.map((x) => demo(key, x.iso3)?.value).filter((x): x is number => x != null);
-    return [{ key, label: m.label, unit: m.unit, d: m.decimals, v: v.value, y: v.year, med: key === 'population' ? null : median(all), s: key === 'population' ? thin(m.series[iso]) : undefined }];
+    return [{ key, label: m.label, unit: m.unit, d: m.decimals, v: v.value, y: v.year, s: key === 'population' ? thin(m.series[iso]) : undefined }];
   });
 
   const { own, regional, wider } = noticesOf(iso);
@@ -72,38 +118,12 @@ export const GET: APIRoute = async ({ props }) => {
   }
   writing.sort((a, b) => b.date.localeCompare(a.date));
 
-  // Province-level survey results: newest surveys only, one row per map area.
-  const src = subnational.countries[iso];
-  let sub: any = null;
-  if (src) {
-    const measures: Record<string, any> = {};
-    for (const m of subnational.catalogue) {
-      const runs = (src.measures[m.key] ?? []).filter((r) => src.surveys[r.survey]?.year >= OLDEST_SURVEY).map((r) => {
-        const seen = new Set<string>();
-        const rows = r.rows.map((row) => {
-          const id = row[2] && !seen.has(row[2]) ? row[2] : null;
-          if (id) seen.add(id);
-          return [row[0], row[1], id, ...row.slice(3)] as SubRow;
-        });
-        return { survey: r.survey, rows };
-      });
-      if (runs.length) measures[m.key] = runs;
-    }
-    const used = new Set(Object.values(measures).flatMap((l: any) => l.map((r: any) => r.survey)));
-    // Open on a measure the map can actually shade: the first whose newest survey
-    // lines up with most of the areas drawn.
-    const fit = (k: string) => { const rows = measures[k][0].rows; return rows.filter((r: SubRow) => r[2]).length / rows.length; };
-    const keys = subnational.catalogue.map((m) => m.key).filter((k) => measures[k]);
-    const first = keys.find((k) => fit(k) >= 0.6) ?? keys.slice().sort((a, b) => fit(b) - fit(a))[0];
-    if (used.size) sub = { first, surveys: Object.fromEntries(Object.entries(src.surveys).filter(([k]) => used.has(k))), catalogue: subnational.catalogue.filter((m) => measures[m.key]), measures };
-  }
-
   const body = {
     iso3: iso, slug: c.slug, name: c.name, region: c.region, capital: c.city,
     profile: u(`/watch/countries/${c.slug}/`), brief: u(`/watch/countries/${c.slug}/brief/`),
     areaCount: areas[iso]?.areas.length ?? 0,
     story: countryStory(iso), hundred: hundreds(iso),
-    demog, figures, notices, writing, africaWide, sub,
+    demog, figures, notices, writing, africaWide, sub: surveysOf(iso),
     limits: countryLimits(iso),
     sources: { figures: 'WHO Global Health Observatory', demog: demographics.source, sub: subnational.source, notices: 'WHO Disease Outbreak News' },
   };

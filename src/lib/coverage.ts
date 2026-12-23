@@ -1,4 +1,5 @@
-import { byIso, findArea, type Country } from './data';
+import { byIso, findArea, subnational, type Country } from './data';
+import { OLDEST } from './survey.ts';
 
 export interface Coverage {
   africa: boolean;
@@ -22,3 +23,9 @@ export function coverageOf(d: { scope: string; countries: string[]; areas: strin
 }
 
 export const atlasHref = (slug: string, area?: string) => `/watch/countries/?c=${slug}${area ? `&a=${area}` : ''}`;
+
+/**
+ * Does the atlas have survey results for the provinces of this country? One rule for the atlas, the profiles and the
+ * list of limits: a survey from 2010 or later. Older ones say little about today.
+ */
+export const hasSurvey = (iso: string): boolean => Object.values(subnational.countries[iso]?.surveys ?? {}).some((s) => s.year >= OLDEST);
