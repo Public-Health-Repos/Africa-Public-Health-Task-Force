@@ -6,7 +6,7 @@
  * different things. What they say comes from explore.ts.
  */
 import {
-  aboutCountry, brief, colourNote, keyOf, noColour, placesText, rangeOf, shown, tipOf, titleOf, unitLine, withUnit,
+  aboutCountry, brief, colourNote, keyOf, noColour, placesText, rangeOf, shown, tipOf, titleOf, unitAfter, unitLine, withUnit,
   type Answer, type Cell, type End, type Place, type Places, type Row, type View,
 } from './explore.ts';
 import { capital, soften, theName } from './format.ts';
@@ -49,13 +49,15 @@ const slot = (chosen: (string | null)[], iso: string): string => { const k = cho
 export function listHtml(v: View, sort: Sort, chosen: (string | null)[], places: Map<string, Place>, sure: Places | null, tips = true): string {
   const from = fromOf(sort);
   const top = Math.max(0, ...v.rows.filter((r) => r.high).map((r) => r.v)) || 1;
+  /** Words that are only heard. The name of a button is what it shows, so that a reader can also press it by voice. */
+  const heard = (words: string) => (words ? `<span class="sr">${esc(words)}</span>` : '');
   const line = (r: Row) => {
-    const tip = tipOf(v, places.get(r.iso)!, from, sure?.get(r.iso));
     const range = sure?.get(r.iso);
     // Nobody knows how long the bar of a limit would be, and zero has none.
     const bar = r.high && !r.edge && r.v > 0 ? `<i style="width:${Math.max(0.6, (r.v / top) * 100).toFixed(1)}%"></i>` : '';
-    return `<li class="ex-li${slot(chosen, r.iso)}"><button type="button" class="ex-row" data-iso="${r.iso}" aria-pressed="${chosen.includes(r.iso)}" aria-label="${esc(tip.replaceAll('|', ', '))}"${tips ? ` data-tip="${esc(tip)}"` : ''}>`
-      + `<span class="p">${r[from] || ''}</span><span class="n">${esc(r.name)}${r.over ? ' †' : ''}</span><span class="bar">${bar}</span><span class="v">${esc(brief(v, r))}</span><span class="r">${range ? (range[0] === range[1] ? range[0] : `${range[0]} to ${range[1]}`) : ''}</span></button></li>`;
+    return `<li class="ex-li${slot(chosen, r.iso)}"><button type="button" class="ex-row" data-iso="${r.iso}" aria-pressed="${chosen.includes(r.iso)}"${tips ? ` data-tip="${esc(tipOf(v, places.get(r.iso)!, from, range))}"` : ''}>`
+      + `<span class="p">${r[from] || ''}</span> <span class="n">${esc(r.name)}${r.over ? ` <span aria-hidden="true">†</span>${heard(' (more than its whole population)')}` : ''}</span> <span class="bar">${bar}</span> `
+      + `<span class="v">${esc(brief(v, r))}${heard(unitAfter(v, r))}</span> <span class="r">${!range ? '' : range[0] === range[1] ? heard('almost surely ') + range[0] : `${heard('could be ')}${range[0]} to ${range[1]}`}</span></button></li>`;
   };
   return inOrder(v, sort).map(line).join('');
 }

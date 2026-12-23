@@ -296,8 +296,8 @@ function init(root: HTMLElement) {
     const old = els.list.querySelectorAll<HTMLElement>('.ex-row');
     made.querySelectorAll<HTMLElement>('.ex-row').forEach((b, k) => {
       if (old[k]?.dataset.iso !== b.dataset.iso) return;
-      old[k].querySelector('.r')!.textContent = b.querySelector('.r')!.textContent;
-      for (const a of ['aria-label', 'data-tip']) if (b.hasAttribute(a)) old[k].setAttribute(a, b.getAttribute(a)!);
+      old[k].querySelector('.r')!.innerHTML = b.querySelector('.r')!.innerHTML;
+      if (b.dataset.tip) old[k].dataset.tip = b.dataset.tip;
     });
     html.set(els.list, listHtml(v, st.sort, st.c, places, sure, hover));
     set(els.listNote, listNote(v, sure));

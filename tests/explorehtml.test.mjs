@@ -16,8 +16,10 @@ const count = (s, what) => s.split(what).length - 1;
 /** One row of the list, taken apart. */
 const row = (li) => ({
   iso: /data-iso="(\w+)"/.exec(li)[1], place: /class="p">([^<]*)</.exec(li)[1], figure: /class="v">([^<]*)</.exec(li)[1],
-  range: /class="r">([^<]*)</.exec(li)[1], bar: Number(/width:([\d.]+)%/.exec(li)?.[1] ?? 0), label: /aria-label="([^"]*)"/.exec(li)[1],
+  range: /class="r">(?:<span class="sr">[^<]*<\/span>)?([^<]*)</.exec(li)[1], bar: Number(/width:([\d.]+)%/.exec(li)?.[1] ?? 0),
 });
+/** What someone hears who cannot see the page. */
+const heard = (li) => li.replace(/^[^>]*>/, '').replace(/<span aria-hidden="true">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 const rowsOf = (html) => html.split('<li ').slice(1).map(row);
 
 test('every part is whole on every measure, in every order, for all of Africa and for a region', () => {
@@ -67,7 +69,7 @@ test('a figure that is only a limit has no place, no bar and no range, and says 
     const rows = rowsOf(H.listHtml(v, sort, [], byIso, surely(v, H.fromOf(sort))));
     for (const r of rows) {
       assert.equal(limits.has(r.iso), r.place === '', r.iso);
-      if (limits.has(r.iso)) { assert.equal(r.bar, 0); assert.equal(r.range, ''); assert.match(r.figure, /under|or less|or fewer/); assert.match(r.label, /under|or less|or fewer/); }
+      if (limits.has(r.iso)) { assert.equal(r.bar, 0); assert.equal(r.range, ''); assert.match(r.figure, /under|or less|or fewer/); }
     }
     assert.ok(rows.slice(-limits.size).every((r) => limits.has(r.iso)), 'limits stand last, whichever end the list begins with');
   }
@@ -142,6 +144,16 @@ test('the table is a real table: a caption, headings for columns and rows, and b
       }
     }
   }
+});
+
+test('a row that is heard says the place, the country, the figure with its unit, and how sure the place is', () => {
+  const says = (key, c) => { const v = look(key, c); return H.listHtml(v, 'high', [], byIso, surely(v, 'high')).split('<li ').slice(1).map(heard); };
+  assert.match(says('malaria_incidence')[0], /^1 Burkina Faso \d+ per 1,000 could be 1 to \d+$/);
+  assert.match(says('hiv_prevalence')[0], /^1 Eswatini [\d.]+% almost surely 1$/);
+  assert.match(says('hiv_deaths').at(-1), /^\D+ under [\d.]+ per 100,000$/);
+  assert.match(says('hiv_deaths', { unit: 'number' })[0], /^1 South Africa [\d,]+ deaths$/);
+  assert.match(says('ntd_interventions', { year: 2024 })[0], /^1 Central African Republic \(more than its whole population\) [\d,]+ per 100,000$/);
+  for (const m of Object.values(indicators)) for (const line of says(m.key)) assert.match(line, /^(\d+ )?\p{L}.*\d/u, m.key);
 });
 
 test('names with an apostrophe are safe inside the HTML', () => {

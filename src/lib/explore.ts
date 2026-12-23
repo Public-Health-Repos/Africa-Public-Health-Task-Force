@@ -332,6 +332,9 @@ const inPercent = (v: View) => w(v)?.unit === '%';
 export const brief = (v: View, c: Said): string => (inPercent(v) ? shown(v, c).replace(/[\d.,]*\d/, '$&%') : shown(v, c));
 /** The line above a list of figures: what they count. */
 export const unitLine = (v: View): string => capital(v.rate ? 'per 100,000 people' : v.counts ? v.m.unit : unitInText(v.m.unit));
+/** The unit that follows a figure of a list, for those who hear the list. A percentage carries its sign already. */
+export const unitAfter = (v: View, c: Said): string =>
+  inPercent(v) ? '' : v.counts && !v.rate ? ` ${count(v).unit[c.v === 1 ? 0 : 1]}` : (w(v)?.unit ?? '');
 /** WHO's range on its own, for a table: "119 to 268", "2.1% to 5.4%". '' when there is none. */
 export const rangeOf = (v: View, x: Cell): string => spanText(v, x, false, '');
 /** WHO's range around a figure: "119 to 268 per 1,000", "up to 780 deaths". '' when it says no more than the figure itself. */
