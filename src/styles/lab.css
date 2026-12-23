@@ -45,7 +45,7 @@
 .lab-table tbody th { background: none; font: 500 0.86rem/1.35 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--ink); white-space: normal; }
 .lab-table caption { text-align: left; padding: 0.6rem 0.7rem; font-size: 0.82rem; color: var(--ink-2); }
 .lab-table caption.sr { padding: 0; }
-.lab-table td { font-size: 0.86rem; }
+.lab-table td { font-size: 0.86rem; } .lab-table tbody tr:last-child > * { border-bottom: 0; }
 
 .lab-top > .lab-notes { margin-top: 0.7rem; }
 .lab-notes .trial-stamp { font-size: 0.86rem; line-height: 1.45; flex-wrap: nowrap; padding: 0.5rem 0.75rem; }

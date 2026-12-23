@@ -58,7 +58,7 @@ export interface Scenario {
   label: string;
   values: P;
   /** Published ranges for a real disease. "Show the doubt" uses them while the sliders still hold this scenario's disease. */
-  published?: { ranges: Record<string, [number, number]>; sources: Source[] };
+  published?: { ranges: Record<string, [number, number]>; sources: Source[]; /** What a reader should know about these ranges. */ note?: string };
 }
 /**
  * Ready-made settings for one group of sliders. They set only sliders of that group, and each sets the same ones.
@@ -161,7 +161,7 @@ function fifth(params: Param[], p: P, id: string): Uncertain {
   const d = params.find((x) => x.id === id)!;
   return { id, label: d.label, lo: p[id] * 0.8, hi: d.unit === '%' ? Math.min(100, p[id] * 1.2) : p[id] * 1.2, unit: d.unit, basis: 'example' };
 }
-const EXAMPLE = 'Where no paper is named, each input is drawn from one fifth below its slider to one fifth above it. That is our own example. Estimates for Ebola in three countries in 2014 differed about as much: from 1.44 to 2.26 people infected by one case.';
+const EXAMPLE = 'Where no paper is named, each input is drawn from one fifth below its slider to one fifth above it. That is our own example. Ebola estimates from the three most affected countries in 2014 spread about as much. With the doubt in each, they run from 1.44 to 2.26 people infected by one case.';
 const WHO_EBOLA: Source = { text: 'WHO Ebola Response Team, 2014', url: 'https://doi.org/10.1056/NEJMoa1411100' };
 
 /**
@@ -293,6 +293,7 @@ const SEIR_SCENARIOS: ScenarioGroup[] = [
             { text: 'Guerra and others, 2017', url: 'https://doi.org/10.1016/S1473-3099(17)30307-9' },
             { text: 'Klinkenberg and Nishiura, 2011', url: 'https://doi.org/10.1016/j.jtbi.2011.06.015' },
           ],
+          note: 'For measles, 12 to 18 is the range most often quoted. The 2017 review also found estimates outside it.',
         },
       },
       {
@@ -301,6 +302,7 @@ const SEIR_SCENARIOS: ScenarioGroup[] = [
         published: {
           ranges: { r0: [1.44, 2.26], latent: [7.7, 9.2], cycle: [13.2, 17.5] },
           sources: [WHO_EBOLA, { text: 'Nash and others, 2024', url: 'https://doi.org/10.1016/S1473-3099(24)00374-8' }],
+          note: 'Ebola spreads mainly from people who are already ill. So “Infected, not yet infectious” uses the days to the first symptoms.',
         },
       },
     ],
@@ -395,8 +397,9 @@ v = share of susceptible people vaccinated each day, once the response starts`,
       return { curve: o.curve, main: o.total };
     },
     says: ({ low, high }) => `9 in 10 runs give between ${near(low)} and ${near(high)} people infected.`,
-    why: (p) => (seirPublished(p) ? `The ranges marked “published” come from the papers named here. ${EXAMPLE}` : EXAMPLE),
-    sources: (p) => seirPublished(p)?.sources ?? [WHO_EBOLA],
+    why: (p) => { const known = seirPublished(p); return known ? ['The ranges marked “published” come from the papers named here.', known.note, EXAMPLE].filter(Boolean).join(' ') : EXAMPLE; },
+    // The example is explained with the paper on Ebola, so that paper is always named.
+    sources: (p) => [...new Set([...(seirPublished(p)?.sources ?? []), WHO_EBOLA])],
   },
   grid: {
     title: 'When, and how strong?',

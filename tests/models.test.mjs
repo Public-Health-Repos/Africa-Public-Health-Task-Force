@@ -312,6 +312,30 @@ test('a published range is claimed only while the sliders still hold that diseas
   }
 });
 
+test('the published ranges are the figures in the papers, with what the papers say about them', () => {
+  // Read in the abstracts of the papers on PubMed, 23 December 2026. A range changes only together with its paper.
+  const disease = (label) => seir.scenarios.find((g) => g.group === 'The disease').items.find((s) => s.label === label);
+  assert.deepEqual(disease('Measles-like').published.ranges, { r0: [12, 18], cycle: [11, 12] });
+  // Guinea 1.44 to 2.01, Liberia 1.72 to 1.94, Sierra Leone 1.79 to 2.26: the outer edges of three ranges.
+  assert.deepEqual(disease('Ebola-like').published.ranges, { r0: [1.44, 2.26], latent: [7.7, 9.2], cycle: [13.2, 17.5] });
+  const vaccine = cholera.doubt.inputs({ ...defaults(cholera), coverage: 50, effectiveness: 60 }).find((u) => u.id === 'effectiveness');
+  assert.deepEqual([vaccine.lo, vaccine.hi, vaccine.basis], [42, 69, 'published']);
+  // The review of measles found that estimates vary more than the range everybody quotes.
+  assert.match(seir.doubt.why({ ...defaults(seir), ...disease('Measles-like').values }), /most often quoted\. The 2017 review also found estimates outside it/);
+  // The review of Ebola gives the days to the first symptoms. The slider is about the days before a person can infect others.
+  assert.match(seir.doubt.why({ ...defaults(seir), ...disease('Ebola-like').values }), new RegExp(`already ill\\. So “${seir.params.find((d) => d.id === 'latent').label}” uses the days to the first symptoms`));
+  for (const def of Object.values(models)) {
+    for (const values of [{}, ...def.scenarios.flatMap((g) => g.items).map((s) => s.values)]) {
+      const p = { ...defaults(def), ...values };
+      const why = def.doubt.why(p);
+      const sources = def.doubt.sources(p);
+      assert.equal(new Set(sources.map((x) => x.url)).size, sources.length, `${def.id}: a paper is named once`);
+      if (why.includes('Ebola estimates')) assert.ok(sources.some((x) => x.text.startsWith('WHO Ebola')), `${def.id}: the paper on Ebola is quoted, so it is named`);
+      for (const s of why.split(/(?<=[.!?:])\s+/)) assert.ok(s.split(/\s+/).filter((w) => /\w/.test(w)).length <= 25, `${def.id}: ${s}`);
+    }
+  }
+});
+
 // ------------------------------------------------------------------ The picture of every choice
 
 test('every square of a picture is the model itself with those settings', () => {
