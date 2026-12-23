@@ -252,5 +252,7 @@ test('the picture that goes with a shared link shows what the model still says',
   const png = readFileSync(new URL('../public/og-measles-school.png', import.meta.url));
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
   assert.ok(png.length < 100_000, 'small enough for a phone on a slow line');
-  assert.match(readFileSync(new URL('../src/pages/models/measles-school.astro', import.meta.url), 'utf8'), /image="\/og-measles-school\.png"/);
+  const page = readFileSync(new URL('../src/pages/models/measles-school.astro', import.meta.url), 'utf8');
+  assert.match(page, /image="\/og-measles-school\.png"/);
+  assert.match(page, /og:image:alt" content="[^"]*first dose of 54% and both doses of 8%, 54 children catch it\. With both doses at 95%, 6 do\."/);
 });

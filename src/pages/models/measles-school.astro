@@ -75,6 +75,11 @@ const ICON = {
 };
 ---
 <Base wide image="/og-measles-school.png" title="Measles in one school" description="One child with measles walks into a school. Pick an African country, press play, and watch how far it spreads with that country’s real vaccine coverage, next to the same school at 95%.">
+  <Fragment slot="head">
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Two simulated schools of 100 children after one child with measles walks in. With a first dose of 54% and both doses of 8%, 54 children catch it. With both doses at 95%, 6 do." />
+  </Fragment>
   <PageHero compact eyebrow="Models · Simulation · 54 countries" title="Measles in one school" lede="One child with measles walks in. How many others catch it?" crumbs={[{ href: '/models/', label: 'Models' }, { href: '/models/measles-school/', label: 'Measles in one school' }]} />
   <SectionTabs />
 
@@ -198,7 +203,7 @@ const ICON = {
       <div class="ms-below">
         <div class="figure" id="all-runs">
           <h2 class="ms-title">What happened in {RUNS.toLocaleString('en-GB')} simulated schools</h2>
-          <p class="ms-sub">One run is one story, so here are {RUNS.toLocaleString('en-GB')}. School by school, both rows have the same children and the same luck. Tap a bar to see a school like it.</p>
+          <p class="ms-sub">One run is one story, so here are {RUNS.toLocaleString('en-GB')}. School by school, both rows have the same children and the same luck. <span class="ms-tap">Tap a bar to see a school like it.</span></p>
           {sides.map((s) => (
             <div class="ms-row" data-row={s.id}>
               <p class="ms-name"><b data-s={`row-${s.id}`}>{s.name}</b><span data-s={`rowdoses-${s.id}`}>{s.doses}</span></p>

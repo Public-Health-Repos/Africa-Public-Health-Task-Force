@@ -187,7 +187,15 @@
 .ms-strip-a, .ms-strip-b { position: absolute; top: 52px; font: 400 0.74rem var(--font-mono); color: var(--ink-3); } .ms-strip-b { right: 0; }
 .ms-links { padding-left: 1.1rem; }
 
-@media print { .ms-pick, .ms-drive, .ms-share, .ms-tune, .ms-more, .ms-picked { display: none; } }
+/* A reader who lets the computer choose all colours gets its own button colours, and the story keeps dark on light. */
+@media (forced-colors: active) {
+  .ms-drive .ms-play, .ms-drive .ms-play:hover { background: ButtonFace; color: ButtonText; border: 2px solid ButtonText; }
+  .ms-tip { forced-color-adjust: none; background: CanvasText; color: Canvas; }
+}
+@media print {
+  .ms-pick, .ms-drive, .ms-share, .ms-tune, .ms-more, .ms-picked, .ms-tap { display: none; }
+  .ms-below .figure { break-inside: avoid; }
+}
 /* A short phone: the title and the tabs under it already say where we are, and Play belongs on the first screen. */
 @media (max-width: 480px) and (max-height: 760px) {
   body.wide .page-hero.compact :is(.lede, .hero-top) { display: none; }
