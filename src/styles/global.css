@@ -814,7 +814,9 @@ table.matrix tbody tr:hover .stick { background: var(--surface-2); }
 .print-head { display: none; }
 @media print {
   @page { margin: 14mm 13mm; }
-  :root, :root[data-theme='dark'] { color-scheme: light; --bg: #fff; --surface: #fff; --surface-2: #f1f1ee; --ink: #111; --ink-2: #333; --ink-3: #555; --line: #c9c9c4; --line-2: #a9a9a4; --brand: #0e5a48; --accent: #8a5200; --alert: #a0321b; --ok: #1d7a55; --nodata: #e4e4e0; --nodata-line: #a3a39d; --map-line: #555; --field: #777; --shadow: none; --s1: #2370cd; --s2: #d9622b; --s3: #0e9a7f; --s4: #8a5cc2; }
+  /* On maps: the stripes for "no data", the borders of countries and the borders of controls. */
+  :root, :root[data-theme='dark'] { --nodata: #e4e4e0; --nodata-line: #a3a39d; --map-line: #555; --field: #777; }
+  :root, :root[data-theme='dark'] { color-scheme: light; --bg: #fff; --surface: #fff; --surface-2: #f1f1ee; --ink: #111; --ink-2: #333; --ink-3: #555; --line: #c9c9c4; --line-2: #a9a9a4; --brand: #0e5a48; --accent: #8a5200; --alert: #a0321b; --ok: #1d7a55; --nodata: #e4e4e0; --shadow: none; --s1: #2370cd; --s2: #d9622b; --s3: #0e9a7f; --s4: #8a5cc2; }
   .site-header, .statusbar, .site-footer, .subnav, .btn-row, .btn, .controls, .filterbar, .crumbs, .skip, dialog, #tip, .yearbar, .more, [data-f-reset] { display: none !important; }
   body { background: #fff; font-size: 10.5pt; }
   .print-head { display: flex; gap: 0.15rem 0.7rem; flex-wrap: wrap; border-bottom: 2px solid #111; padding-bottom: 5pt; margin-bottom: 10pt; font: 400 8pt var(--font-mono); color: #333; }
