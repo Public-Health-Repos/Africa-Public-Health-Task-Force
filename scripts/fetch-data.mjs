@@ -231,7 +231,7 @@ async function fetchIhr() {
 }
 
 async function fetchSignals() {
-  const select = 'Title,PublicationDate,UrlName,Summary,Overview,DonId';
+  const select = 'Title,PublicationDate,PublicationDateAndTime,UrlName,Summary,Overview,DonId';
   // The API caps $top at 100, so page through the most recent 300 notices.
   const rows = [];
   for (let skip = 0; skip < 300; skip += 100) {

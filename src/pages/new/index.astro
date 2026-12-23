@@ -11,8 +11,8 @@ const items = await news();
 const days = [...new Set(items.map((i) => i.date))];
 const of = (k: string) => items.filter((i) => i.kind === k).length;
 ---
-<Base title="What is new" description="New tools and writing, every correction, and every change the sources made to their figures, newest first.">
-  <PageHero compact title="What is new" lede="New tools and writing, every mistake we corrected, and every change the World Health Organization and our other sources made to their figures. Newest first.">
+<Base title="What is new" description="New tools and writing, every correction, and every change in the figures, newest first.">
+  <PageHero compact title="What is new" lede="New tools and writing, every mistake we corrected, and every change in the figures, whether their publisher made it or we did. Newest first.">
     <p class="small mt1 mb0">Follow it without signing up: <a href={u('/rss.xml')}>copy the RSS address into a feed reader</a>.</p>
   </PageHero>
   <section class="section tight">
@@ -31,8 +31,8 @@ const of = (k: string) => items.filter((i) => i.kind === k).length;
                 <span class={`k k-${i.kind}`}>{i.label ?? newsKinds.find((k) => k.id === i.kind)!.one}</span>
                 <h3><a href={u(i.href)}>{i.title}</a></h3>
                 {i.text && <p>{i.text}</p>}
-                {i.lines && <ul class="lines">{i.lines.slice(0, 5).map((l) => <li>{l}</li>)}</ul>}
-                {i.lines && i.lines.length > 5 && <details class="data"><summary>{i.lines.length - 5} more</summary><ul class="lines">{i.lines.slice(5).map((l) => <li>{l}</li>)}</ul></details>}
+                {i.lines && <ul class="lines">{i.lines.slice(0, 5).map((l) => <li>{l.text}{l.note && <>. {l.href ? <a href={u(l.href)}>{l.note}</a> : l.note}</>}</li>)}</ul>}
+                {i.lines && i.lines.length > 5 && <details class="data"><summary>{i.lines.length - 5} more</summary><ul class="lines">{i.lines.slice(5).map((l) => <li>{l.text}{l.note && <>. {l.href ? <a href={u(l.href)}>{l.note}</a> : l.note}</>}</li>)}</ul></details>}
               </li>
             ))}
           </ul>

@@ -18,7 +18,7 @@ const ready = ihrLatest();
 const middle = median(Object.values(ready).map((v) => v.value));
 const notices = (iso: string): Notice[] => {
   const { own, regional, wider } = noticesOf(iso);
-  return [...own.map((e) => ({ disease: e.disease, date: e.latest.date, scope: 'country' as const })), ...regional.map((e) => ({ disease: e.disease, date: e.latest.date, scope: 'region' as const })), ...wider.map((w) => ({ disease: w.disease, date: w.date, scope: 'world' as const }))]
+  return [...own.map((e) => ({ disease: e.disease, date: e.latest.date, scope: 'country' as const, over: e.over?.said })), ...regional.map((e) => ({ disease: e.disease, date: e.latest.date, scope: 'region' as const })), ...wider.map((w) => ({ disease: w.disease, date: w.date, scope: 'world' as const }))]
     .sort((a, b) => b.date.localeCompare(a.date));
 };
 const says = (iso: string): string[] => {

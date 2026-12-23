@@ -24,17 +24,13 @@ for (let y = +start.slice(0, 4); y <= +end.slice(0, 4); y++) for (const [m, labe
   if (d > start && d < end) ticks.push({ d, label });
 }
 const used = [...new Set(lanes.flatMap((l) => l.dots.flatMap((d) => [...d.to, ...d.text])))];
-const data = { start, end, lanes, names: Object.fromEntries(used.map((c) => [c, name(c)])) };
+const data = { start, end, lanes, names: Object.fromEntries(used.map((c) => [c, name(c)])), wider: signals.wider.map((w) => ({ d: w.date, named: w.named })) };
 const ICON = { back: 'M16.5 5v14L6.5 12z', play: 'M7.5 4.6v14.8L19.4 12z', next: 'M7.5 5v14l10-7z' };
 ---
 <div class="figure rp" id="replay" data-replay>
   <div class="rp-head">
     <h2>Two years of notices</h2>
-    <p>Press play and watch them arrive. A dot is one notice, not a number of cases.</p>
-  </div>
-  <div class="rp-map">
-    <p class="rp-cap">Countries named in the 120 days up to <strong data-p="day">{fmtDate(end)}</strong></p>
-    <AfricaMap id="replay-map" highlight={recentCountries(120)} mention={recentRegional(120)} highlightLabel="Named in a notice" label="Map of African countries named in WHO outbreak notices" />
+    <p><span data-needs-script>Press play and watch them arrive. </span>A dot is one notice, not a number of cases.</p>
   </div>
   <div class="rp-drive" data-needs-script>
     <button type="button" data-p="back" aria-label="The notice before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON.back} /></svg></button>
@@ -42,9 +38,14 @@ const ICON = { back: 'M16.5 5v14L6.5 12z', play: 'M7.5 4.6v14.8L19.4 12z', next:
     <button type="button" data-p="next" aria-label="The next notice" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON.next} /></svg></button>
     <label class="rp-slide"><span class="visually-hidden">Day</span><input type="range" min="0" max={span} value={span} step="1" data-p="slider" aria-valuetext={fmtDate(end)} /></label>
   </div>
+  <div class="rp-map">
+    <p class="rp-cap">Countries named in WHO notices about Africa in the 120 days up to <strong data-p="day">{fmtDate(end)}</strong></p>
+    <AfricaMap id="replay-map" highlight={recentCountries(120)} mention={recentRegional(120)} highlightLabel="Named in a notice" label="Map of African countries named in WHO outbreak notices" />
+    <p class="rp-note small muted">Red means WHO wrote about it, even if the outbreak is over. Grey does not mean no outbreak: WHO writes about only some. <a href="#wider">Notices about several parts of the world</a> are not on this map.</p>
+  </div>
   <div class="rp-says" aria-live="polite" data-p="says">
     <div data-p="last">
-      {now.last.map((x) => <p><time datetime={x.dot.d}>{fmtDate(x.dot.d)}</time> <strong>{sayNotice(x, name)}</strong> <a href={x.dot.url} rel="noopener">Read it</a></p>)}
+      {now.last.map((x) => <p><time datetime={x.dot.d}>{fmtDate(x.dot.d)}</time> <strong>{sayNotice(x, name, start)}</strong> <a href={x.dot.url} rel="noopener">Read it</a></p>)}
     </div>
     <p data-p="state">{sayMoment(now, start)}</p>
   </div>
@@ -63,7 +64,7 @@ const ICON = { back: 'M16.5 5v14L6.5 12z', play: 'M7.5 4.6v14.8L19.4 12z', next:
       ))}
     </ol>
     <div class="rp-scale" aria-hidden="true">{ticks.map((t) => <span class={x(t.d) < 8 ? 'first' : x(t.d) > 92 ? 'last' : undefined} style={`left:${pct(x(t.d))}`}>{t.label}</span>)}<i class="rp-now"></i></div>
-    <p class="rp-key small muted"><span><i class="rp-dot"></i> About named countries</span><span><i class="rp-dot text"></i> About the whole region</span></p>
+    <p class="rp-key small muted"><span><i class="rp-dot"></i> About named countries</span><span><i class="rp-dot text"></i> About the whole region</span><span data-needs-script>Tap an outbreak to go to its latest notice.</span></p>
   </div>
   <script type="application/json" data-p="data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
 </div>

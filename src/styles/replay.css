@@ -9,13 +9,13 @@
 .rp-drive { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-top: 0.6rem; }
 .rp-drive button { width: 46px; height: 46px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line-2); border-radius: var(--radius); background: transparent; color: var(--ink); cursor: pointer; padding: 0; touch-action: manipulation; }
 .rp-drive button:hover { border-color: var(--ink); }
-.rp-drive button[aria-disabled] { color: var(--ink-3); opacity: 0.55; cursor: default; border-color: var(--line); }
+.rp-drive button[aria-disabled='true'] { color: var(--ink-3); opacity: 0.55; cursor: default; border-color: var(--line); }
 .rp-drive svg { width: 1.25rem; height: 1.25rem; fill: currentcolor; }
 .rp-drive .rp-go { flex: 1 1 7rem; width: auto; gap: 0.4rem; padding: 0 0.9rem; background: var(--brand); border-color: var(--brand); color: var(--on-brand); font: 600 1.05rem/1 var(--font-body); }
 .rp-drive .rp-go:hover { background: var(--brand-2); border-color: var(--brand-2); }
 .rp-slide { flex: 1 1 100%; min-width: 0; padding: 0.2rem 0; }
 .rp-slide input { width: 100%; display: block; }
-.rp-says { margin: 0.5rem 0 1rem; min-height: 9.6em; }
+.rp-says { margin: 0.5rem 0 1rem; min-height: 18.4em; }
 .rp-says p { margin: 0 0 0.35rem; line-height: 1.45; }
 .rp-says time { display: block; font: 500 0.78rem var(--font-mono); color: var(--ink-3); }
 .rp-says [data-p='state'] { color: var(--ink-2); font-size: 0.94rem; }
@@ -52,7 +52,14 @@
 .wider details[open] { padding-bottom: 0.9rem; }
 @media (min-width: 800px) { .wider { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
 @media (max-width: 700px) { #all td:nth-child(2) { min-width: 10.5rem; } #all td:nth-child(3) { min-width: 15rem; } }
-@media (min-width: 560px) { .rp-drive { flex-wrap: nowrap; } .rp-drive .rp-go { flex: none; min-width: 7.2rem; } .rp-slide { flex: 1 1 6rem; padding: 0 0 0 0.5rem; } .rp-says { min-height: 7.2em; } }
+@media (min-width: 560px) { .rp-drive { flex-wrap: nowrap; } .rp-drive .rp-go { flex: none; min-width: 7.2rem; } .rp-slide { flex: 1 1 6rem; padding: 0 0 0 0.5rem; } .rp-says { min-height: 14.2em; } }
+/* The buttons come before the map in the page, so that a keyboard reaches Play without passing 54 countries. The eye sees the map first. */
+@media (max-width: 899px) { .rp-map { order: 1; } .rp-drive { order: 3; } .rp-says { order: 4; } .rp-time { order: 8; } }
+/* On a phone the day, the map, the buttons and the sentence fit on one screen; the key of the map comes after them. */
+@media (max-width: 559px) {
+  .rp-map, .rp-map .map { display: contents; }
+  .rp-cap { order: 1; } .rp-map .map svg { order: 2; max-height: 200px; } .rp-drive { order: 3; } .rp-says { order: 4; } .rp-map .legend { order: 5; } .rp-map .touch-note { order: 6; } .rp-note { order: 7; margin: 0.4rem 0 1rem; } .rp-time { order: 8; }
+}
 @media (min-width: 900px) {
   .rp { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); column-gap: clamp(20px, 3vw, 44px); grid-template-rows: auto auto auto 1fr; }
   .rp > :not(.rp-map, script) { grid-column: 2; }

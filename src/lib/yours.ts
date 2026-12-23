@@ -4,7 +4,7 @@
  */
 import { capital, fmtDate, fmtNum, inSentence, listed } from './format.ts';
 
-export interface Notice { disease: string; date: string; scope: 'country' | 'region' | 'world' }
+export interface Notice { disease: string; date: string; scope: 'country' | 'region' | 'world'; /** The day of the notice that says it is over in this country. */ over?: string }
 const SCOPE = { country: '', region: 'a notice about the region, ', world: 'a notice about several parts of the world, ' };
 
 /** What WHO has said about one country lately. "No notice" never stands alone: many outbreaks never get one. */
@@ -12,8 +12,8 @@ export function noticeLine(notices: Notice[], now: string | number, days = 120):
   const since = (typeof now === 'number' ? now : Date.parse(now)) - days * 86_400_000;
   const recent = notices.filter((n) => Date.parse(n.date) >= since);
   return recent.length
-    ? `Named in WHO outbreak notices in the last ${days} days: ${listed(recent.map((n) => `${inSentence(n.disease)} (${SCOPE[n.scope]}${fmtDate(n.date)})`))}.`
-    : `No WHO outbreak notice has named it in the last ${days} days. That is not the same as no outbreak.`;
+    ? `Named in WHO outbreak notices in the last ${days} days: ${listed(recent.map((n) => `${inSentence(n.disease)} (${SCOPE[n.scope]}${fmtDate(n.date)}${n.over ? `, declared over${n.over > n.date ? ' since' : ''}` : ''})`))}.`
+    : `No WHO outbreak notice has been about it in the last ${days} days. That is not the same as no outbreak.`;
 }
 
 /** Rain in the capital. Days the weather service sent nothing for are said, never counted as dry. */

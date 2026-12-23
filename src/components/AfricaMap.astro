@@ -61,7 +61,7 @@ const cls = (iso?: string) => {
   return values[iso] ? `q${bin(values[iso].value)}` : 'q0';
 };
 const tipFor = (c: (typeof countries)[number]) => {
-  if (highlight) return `${c.name}|${highlight.includes(c.iso3) ? highlightLabel ?? 'Affected' : mention.includes(c.iso3) ? 'Named in a recent regional notice' : 'No recent notice'}`;
+  if (highlight) return `${c.name}|${highlight.includes(c.iso3) ? highlightLabel ?? 'Affected' : mention.includes(c.iso3) ? 'Named in a recent regional notice' : 'No recent notice of its own'}`;
   const v = values[c.iso3];
   return v ? `${c.name}|${fmtNum(v.value, decimals)} ${unit}|${v.year}` : `${c.name}|No recent data`;
 };
@@ -70,7 +70,7 @@ const ranges = breaks.length
   : [];
 ---
 <div class={`map ${ramp}`} id={id}>
-  <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={label}>
+  <svg viewBox={`-45 0 ${W + 86} ${H}`} role="group" aria-label={label}>
     {shapes.map(({ f, c }) =>
       c ? (
         <a href={u(`/watch/countries/${c.slug}/`)} aria-label={tipFor(c).replaceAll('|', ', ')} data-tip={tipFor(c)} data-iso={c.iso3}>
@@ -98,7 +98,7 @@ const ranges = breaks.length
     <div class="legend">
       <span class="key"><i class="hl"></i>{highlightLabel}</span>
       {mention.length > 0 && <span class="key"><i class="hm"></i>Named in a regional notice</span>}
-      <span class="key"><i class="q0"></i>No recent notice</span>
+      <span class="key"><i class="q0"></i>No recent notice of its own</span>
     </div>
   ) : (
     <div class={`legend ${ramp}`}>

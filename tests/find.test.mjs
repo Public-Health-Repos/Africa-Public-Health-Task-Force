@@ -168,3 +168,17 @@ test('a country chooser finds a name with a slip in it, and nothing when it is n
   for (const [q, want] of [['zambai', 'Zambia'], ['nigerai', 'Nigeria'], ['camerun', 'Cameroon'], ['ethopia', 'Ethiopia'], ['moçambique', 'Mozambique'], ['zimbabwee', 'Zimbabwe'], ['botswanna', 'Botswana'], ['tanzanai', 'Tanzania'], ['kenia', 'Kenya'], ['senagal', 'Senegal']]) assert.ok(near(q).includes(want), `${q} → ${near(q)}`);
   for (const q of ['france', 'xyzxyz', 'brazil', 'abc']) assert.deepEqual(near(q), [], q);
 });
+test('a question about deaths is answered with deaths from the cause that was asked, or with no number at all', () => {
+  const counted = {
+    'malaria deaths zambia': 'malaria_deaths', 'how many people die of malaria in ghana': 'malaria_deaths', 'TB deaths kenya': 'tb_deaths', 'HIV deaths malawi': 'hiv_deaths', 'road deaths tanzania': 'road_deaths', 'people killed on the road ghana': 'road_deaths',
+    'suicide deaths lesotho': 'suicide', 'air pollution deaths chad': 'air_pollution_deaths', 'diarrhoea deaths niger': 'wash_mortality', 'newborn deaths ghana': 'neonatal_mortality', 'child mortality sierra leone': 'under5_mortality', 'maternal deaths south sudan': 'maternal_mortality', 'premature deaths namibia': 'ncd_premature',
+  };
+  for (const [q, key] of Object.entries(counted)) {
+    const all = ask(q).hits.filter((h) => h.figure);
+    assert.equal(all.length, 1, `${q}: ${all.map((h) => h.title)}`);
+    assert.match(all[0].href, new RegExp(`\\?i=${key}&`), q);
+  }
+  for (const q of ['diabetes deaths egypt', 'measles deaths nigeria', 'tetanus deaths chad', 'smoking deaths tunisia', 'tobacco deaths kenya', 'alcohol deaths uganda', 'hypertension deaths ghana', 'obesity deaths south africa', 'hepatitis b deaths chad', 'yellow fever deaths nigeria', 'rubella deaths kenya',
+    'leprosy deaths angola', 'sleeping sickness deaths angola', 'cholera deaths angola', 'stunting deaths burundi', 'malnutrition deaths somalia', 'vaccine deaths kenya', 'ebola deaths uganda', 'covid deaths kenya', 'snake bite deaths kenya', 'deaths kenya', 'how many people die in kenya', 'mortality zambia', 'death rate nigeria'])
+    assert.deepEqual(ask(q).hits.filter((h) => h.figure).map((h) => h.title), [], q);
+});

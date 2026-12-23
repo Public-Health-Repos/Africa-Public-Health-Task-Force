@@ -11,7 +11,7 @@ import { fmtDate, inWords, listed, theName } from './format.ts';
 export const RECENT = 120;
 
 /** One notice: its day, the countries it is about, and, for a notice about the whole region, those its text names. */
-export interface Dot { d: string; to: string[]; text: string[]; url: string }
+export interface Dot { d: string; to: string[]; text: string[]; url: string; /** Countries where, by this notice, it was declared over. */ over?: string[] }
 /** One outbreak, with its notices, oldest first. */
 export interface Lane { key: string; disease: string; dots: Dot[] }
 
@@ -22,7 +22,7 @@ export const dayOf = (n: number): string => new Date(n * DAY).toISOString().slic
 /** One lane for each outbreak, the one that began last on top. */
 export const lanesOf = (events: OutbreakEvent[]): Lane[] =>
   events
-    .map((e) => ({ key: e.key, disease: e.disease, dots: e.notices.map((n) => ({ d: n.date, to: n.countries, text: n.named ?? [], url: n.url })).sort((a, b) => a.d.localeCompare(b.d)) }))
+    .map((e) => ({ key: e.key, disease: e.disease, dots: e.notices.map((n) => ({ d: n.date, to: n.countries, text: n.named ?? [], url: n.url, ...(n.over?.length && { over: n.over }) })).sort((a, b) => a.d.localeCompare(b.d)) }))
     .sort((a, b) => b.dots[0].d.localeCompare(a.dots[0].d) || a.disease.localeCompare(b.disease));
 
 export interface Moment {
@@ -62,15 +62,18 @@ export function momentAt(lanes: Lane[], day: string): Moment {
 /** Every day that has a notice, in order. */
 export const noticeDays = (lanes: Lane[]): string[] => [...new Set(lanes.flatMap((l) => l.dots.map((d) => d.d)))].sort();
 
-/** The last day, up to this one, on which a country was named, if that was in the 120 days before. */
-export function lastNamed(lanes: Lane[], iso: string, day: string): { d: string; text: boolean } | undefined {
+/** The last day, up to this one, on which a country was named, if that was in the 120 days before, and for which disease. */
+export interface Last { d: string; disease: string; /** Only in the text of a regional notice. */ text: boolean; /** The day of the notice that says it is over there. */ over?: string }
+export function lastNamed(lanes: Lane[], iso: string, day: string): Last | undefined {
   const to = dayNo(day);
-  let best: { d: string; text: boolean } | undefined;
+  let best: Last | undefined;
   for (const own of [true, false]) {
     for (const l of lanes) for (const x of l.dots) {
       const n = dayNo(x.d);
       if (n > to || to - n > RECENT || !(own ? x.to : x.text).includes(iso)) continue;
-      if (!best || x.d > best.d) best = { d: x.d, text: !own };
+      if (best && x.d <= best.d) continue;
+      const over = l.dots.find((y) => y.d >= x.d && y.d <= day && y.over?.includes(iso))?.d;
+      best = { d: x.d, disease: l.disease, text: !own, ...(over && { over }) };
     }
     if (best) return best;
   }
@@ -78,18 +81,23 @@ export function lastNamed(lanes: Lane[], iso: string, day: string): { d: string;
 }
 
 type Name = (iso: string) => string;
-/** "First notice: Cholera, in Angola." */
-export function sayNotice({ lane, dot, no }: Moment['last'][number], name: Name): string {
+/**
+ * "First notice: Cholera, in Angola." WHO may have written about an outbreak before our record starts. So one that
+ * begins in the first 120 days of the record is counted "in our record".
+ */
+export function sayNotice({ lane, dot, no }: Moment['last'][number], name: Name, start: string): string {
   const where = dot.to.length ? `in ${listed(dot.to.map((c) => theName(name(c))))}` : 'in the WHO African Region';
-  const text = dot.text.length ? ` Its text names ${inWords(dot.text.length)} African ${dot.text.length === 1 ? 'country' : 'countries'}.` : '';
-  return `${no === 1 ? 'First notice' : `Notice ${no}`}: ${lane.disease}, ${where}.${text}`;
+  const text = dot.text.length ? ` Its text names ${inWords(dot.text.length)} African ${dot.text.length === 1 ? 'country' : 'countries'}. A name does not always mean cases.` : '';
+  const ours = dayNo(lane.dots[0].d) - dayNo(start) < RECENT ? ' in our record' : '';
+  const over = !dot.over ? '' : dot.to.length && dot.to.every((c) => dot.over!.includes(c)) ? ' The outbreak was declared over.' : ` In ${listed(dot.over.map((c) => theName(name(c))))}, it was declared over.`;
+  return `${no === 1 ? 'First notice' : `Notice ${no}`}${ours}: ${lane.disease}, ${where}.${over}${text}`;
 }
 /** What the notices of the 120 days before had said. `start` is the first day of our record. */
 export function sayMoment(m: Moment, start: string): string {
   const n = m.lanes.length, c = m.own.length + m.text.length;
   const short = dayNo(m.day) - dayNo(start) < RECENT ? ` Our record starts on ${fmtDate(start)}, so earlier notices are missing here.` : '';
-  if (!n) return `In the 120 days up to ${fmtDate(m.day)}, WHO wrote no notice about an African country. That is not the same as no outbreaks.${short}`;
-  return `In the 120 days up to ${fmtDate(m.day)}, WHO wrote about ${inWords(n)} ${n === 1 ? 'outbreak' : 'outbreaks'} and named ${inWords(c)} African ${c === 1 ? 'country' : 'countries'}.${short}`;
+  if (!n) return `In the 120 days up to ${fmtDate(m.day)}, WHO wrote no notice about Africa alone. That is not the same as no outbreaks.${short}`;
+  return `In the 120 days up to ${fmtDate(m.day)}, WHO’s notices about Africa were about ${inWords(n)} ${n === 1 ? 'outbreak' : 'outbreaks'} and named ${inWords(c)} ${c === 1 ? 'country' : 'countries'}.${short}`;
 }
 /** "3 notices, 14 Jan 2025 to 13 Mar 2025" */
 export function saySpan(l: Lane): string {

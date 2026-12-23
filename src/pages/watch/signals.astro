@@ -9,7 +9,7 @@ import Replay from '../../components/Replay.astro';
 import Stamp from '../../components/Stamp.astro';
 import YourCountry from '../../components/YourCountry.astro';
 import FilterScript from '../../components/FilterScript.astro';
-import { signals, outbreakEvents, everNamed, widerEvents, recentEvents, byIso, regions, countries } from '../../lib/data';
+import { signals, outbreakEvents, everNamed, isOver, widerEvents, recentEvents, byIso, regions, countries } from '../../lib/data';
 import { fmtDate } from '../../lib/format';
 import { u } from '../../lib/paths';
 
@@ -29,7 +29,7 @@ const eventCountries = countries.filter((c) => events.some((e) => findable(e).in
 const yearsList = [...new Set(events.map((e) => e.latest.date.slice(0, 4)))];
 ---
 <Base wide title="Outbreak notices about Africa" description="WHO Disease Outbreak News notices about African countries, grouped into outbreaks. Play back two years of them on the map, notice by notice.">
-  <PageHero compact eyebrow="From WHO · Read twice a day" title="Outbreak notices" lede="Every WHO Disease Outbreak News notice about an African country, read automatically and grouped into events." />
+  <PageHero compact eyebrow="From WHO · Read twice a day" title="Outbreak notices" lede={`Every WHO Disease Outbreak News notice about an African country since ${fmtDate(signals.items.at(-1)!.date)}, read automatically and grouped into events.`} />
   <YourCountry page="signals" />
   <Reading says={saySignals()} how="On the map, red countries had a notice of their own in the 120 days up to the day shown. Paler ones were named in a regional notice. On the timeline, each line is one outbreak and each dot is a day on which WHO wrote about it." limits={LIMITS.signals} />
 
@@ -43,9 +43,9 @@ const yearsList = [...new Set(events.map((e) => e.latest.date.slice(0, 4)))];
       <div class="grid g2 mt2">
         {recent.map((e) => (
           <article class="card">
-            <div class="tags"><span class="tag alert">Recent</span>{e.notices.length > 1 && <span class="tag">{e.notices.length} notices</span>}</div>
+            <div class="tags"><span class="tag alert">Recent</span>{isOver(e) && <span class="tag">Declared over</span>}{e.notices.length > 1 && <span class="tag">{e.notices.length} notices</span>}</div>
             <h3>{e.disease}</h3>
-            <p><strong>{where(e.countries, e.regional)}</strong>{inText(e).length > 0 && <><br /><span class="small muted">Named in the text: {nameList(inText(e))}</span></>}{e.earlier.length > 0 && <><br /><span class="small muted">Named only in earlier notices: {earlierText(e)}</span></>}</p>
+            <p><strong>{where(e.countries, e.regional)}</strong>{inText(e).length > 0 && <><br /><span class="small muted">Named in the text: {nameList(inText(e))}</span></>}{e.earlier.length > 0 && <><br /><span class="small muted">In the title of earlier notices only: {earlierText(e)}</span></>}</p>
             <p>{e.latest.summary}</p>
             <div class="foot">
               <span>First notice {fmtDate(e.first)} · latest {fmtDate(e.latest.date)}</span>
@@ -83,18 +83,18 @@ const yearsList = [...new Set(events.map((e) => e.latest.date.slice(0, 4)))];
         <label class="fgroup"><span class="flabel">Country</span><select data-f-key="country"><option value="">All countries</option>{eventCountries.map((c) => <option value={c.iso3}>{c.name}</option>)}</select></label>
         <div class="fgroup"><span class="flabel">Region</span><div class="seg" data-f-key="region"><button type="button" data-value="">All</button>{regions.map((r) => <button type="button" data-value={r}>{r}</button>)}</div></div>
         <div class="fgroup"><span class="flabel">Year of latest notice</span><div class="seg" data-f-key="year"><button type="button" data-value="">All</button>{yearsList.map((y) => <button type="button" data-value={y}>{y}</button>)}</div></div>
-        <div class="fgroup"><span class="flabel">Status</span><div class="seg" data-f-key="status"><button type="button" data-value="">All</button><button type="button" data-value="recent">Recent only</button></div></div>
+        <div class="fgroup"><span class="flabel">Status</span><div class="seg" data-f-key="status"><button type="button" data-value="">All</button><button type="button" data-value="recent">Recent only</button><button type="button" data-value="over">Declared over</button></div></div>
         <div class="fmeta"><span data-f-count></span><button type="button" data-f-reset hidden>Clear filters</button></div>
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th data-sort="text">Latest notice</th><th data-sort="text">Event</th><th data-sort="text">Named in the latest notice</th><th class="num" data-sort="num">Notices</th><th data-sort="text">First notice</th></tr></thead>
+          <thead><tr><th data-sort="text">Latest notice</th><th data-sort="text">Event</th><th data-sort="text">In the title of the latest notice</th><th class="num" data-sort="num">Notices</th><th data-sort="text">First notice</th></tr></thead>
           <tbody>
             {events.map((e) => (
-              <tr id={eventId(e.key)} data-f-item data-disease={e.disease} data-country={findable(e).join('|')} data-region={[...new Set(findable(e).map((c) => byIso.get(c)?.region))].join('|')} data-year={e.latest.date.slice(0, 4)} data-status={recentKeys.has(e.key) ? 'recent' : ''} data-text={`${e.disease} ${where(findable(e), e.regional)}`}>
+              <tr id={eventId(e.key)} data-f-item data-disease={e.disease} data-country={findable(e).join('|')} data-region={[...new Set(findable(e).map((c) => byIso.get(c)?.region))].join('|')} data-year={e.latest.date.slice(0, 4)} data-status={[recentKeys.has(e.key) && 'recent', isOver(e) && 'over'].filter(Boolean).join('|')} data-text={`${e.disease} ${where(findable(e), e.regional)}`}>
                 <td data-v={e.latest.date} style="white-space:nowrap">{fmtDate(e.latest.date)}</td>
-                <td><a href={e.latest.url} rel="noopener">{e.disease}</a>{recentKeys.has(e.key) && <> <span class="tag alert">Recent</span></>}</td>
-                <td>{where(e.countries, e.regional)}{inText(e).length > 0 && <><br /><small class="muted">Named in the text: {nameList(inText(e))}</small></>}{e.earlier.length > 0 && <><br /><small class="muted">Earlier: {nameList(e.earlier.map((x) => x.iso))}</small></>}</td>
+                <td><a href={e.latest.url} rel="noopener">{e.disease}</a>{recentKeys.has(e.key) && <> <span class="tag alert">Recent</span></>}{isOver(e) && <> <span class="tag">Declared over</span></>}</td>
+                <td>{where(e.countries, e.regional)}{inText(e).length > 0 && <><br /><small class="muted">Named in the text: {nameList(inText(e))}</small></>}{e.earlier.length > 0 && <><br /><small class="muted">In earlier titles: {earlierText(e)}</small></>}</td>
                 <td class="num">{e.notices.length}</td>
                 <td data-v={e.first} style="white-space:nowrap">{fmtDate(e.first)}</td>
               </tr>

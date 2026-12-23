@@ -81,7 +81,7 @@ export const methods: Method[] = [
       'The one in the middle is the typical country. With an even number of countries, it is halfway between the middle two.',
     ],
     assumes: [
-      'Every country counts once, so Comoros weighs as much as Nigeria. This is the typical country, not what the typical person in Africa lives with.',
+      'Every country counts once, so the Comoros weighs as much as Nigeria. This is the typical country, not what the typical person in Africa lives with.',
       'Countries with no recent figure are left out. They may be worse off than the ones that report.',
       'Figures up to three years apart can stand side by side.',
     ],
@@ -149,9 +149,9 @@ export const methods: Method[] = [
     steps: [
       'Software reads every WHO outbreak notice from the last two years and picks out the disease and the African countries in its headline.',
       'Notices about the same disease with no gap longer than 120 days become one event.',
-      'A country is shown beside the latest notice only if that notice names it. Countries named earlier are listed with the date they were last named.',
-      'A notice about the whole African Region, or about several parts of the world, often names countries in its text. Those are shown in a lighter colour and listed apart, and never added to a country’s own count.',
-      'We say “no notice” only when none of the three kinds names the country.',
+      'A country is shown beside the latest notice only if it is in the title of that notice. Countries in earlier titles are listed with the last date, or with “declared over” when WHO’s summary says so.',
+      'A notice about the whole African Region, or about several parts of the world, often names countries in its text. Those are shown in a lighter colour and listed apart, and never added to a country’s own count. For a regional notice we take the countries from WHO’s summary, which lists where the cases are.',
+      'We say that no notice has been about a country only when none of the three kinds is. The text of a notice about another country can still mention it.',
     ],
     assumes: [
       'WHO publishes notices for a small and selective share of outbreaks. No notice does not mean no outbreak.',
@@ -266,7 +266,7 @@ export const methods: Method[] = [
     steps: [
       'A limit (for example, no more than 25 deaths) is met at or below the line, and close within one and a half times of it.',
       'A minimum (for example, at least 90% vaccinated) is met at or above the line, and close within nine tenths of it.',
-      'A cut (for example, 80% lower than in 2015) is met when the whole cut has been made, and close when at least half has.',
+      'A cut (for example, 80% lower than in 2015) is met when the whole cut has been made, and close when at least half has. Where WHO gives only a limit, such as “0.1 or less”, the cut cannot be worked out, and the country is not rated.',
       'Where WHO publishes a range, we also draw believable values from it. If more than 1 in 10 land on the other side of the line, the mark says “too close to call”.',
     ],
     assumes: [

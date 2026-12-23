@@ -5,14 +5,18 @@ import { noticeLine, rainLine, readyLine } from '../src/lib/yours.ts';
 const now = '2026-12-23T04:00:00Z';
 const n = (disease, date, scope = 'country') => ({ disease, date, scope });
 
-test('a country no notice has named is never called free of outbreaks', () => {
+test('a country without a notice is never called free of outbreaks', () => {
   const s = noticeLine([n('Cholera', '2026-05-01')], now);
-  assert.match(s, /^No WHO outbreak notice has named it in the last 120 days\./);
+  assert.match(s, /^No WHO outbreak notice has been about it in the last 120 days\./);
   assert.match(s, /not the same as no outbreak/);
 });
 test('recent notices are listed with their date, and a notice about a region says so', () => {
   assert.equal(noticeLine([n('Ebola disease', '2026-12-18'), n('Yellow fever', '2026-12-01', 'region'), n('Cholera', '2026-01-01')], now),
     'Named in WHO outbreak notices in the last 120 days: Ebola disease (18 Dec 2026) and yellow fever (a notice about the region, 1 Dec 2026).');
+});
+test('an outbreak that was declared over is not shown as if it went on', () => {
+  assert.equal(noticeLine([{ ...n('Ebola disease', '2026-11-20'), over: '2026-12-18' }], now), 'Named in WHO outbreak notices in the last 120 days: Ebola disease (20 Nov 2026, declared over since).');
+  assert.match(noticeLine([{ ...n('Marburg virus disease', '2026-12-18'), over: '2026-12-18' }], now), /\(18 Dec 2026, declared over\)\.$/);
 });
 test('a notice exactly at the edge of the period still counts', () => {
   assert.match(noticeLine([n('Cholera', '2026-08-26')], '2026-12-24T00:00:00Z'), /^Named/);

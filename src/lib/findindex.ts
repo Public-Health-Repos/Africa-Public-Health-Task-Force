@@ -21,7 +21,7 @@ export interface FindIndex {
   /** Outbreaks in WHO notices: disease, latest notice, countries it names, number of notices, about whom, id on the page. */
   events: [disease: string, latest: string, isos: string[], n: number, scope: Scope, id: string][];
   /** The same from a country's side: only notices that name it, with the last day one did. */
-  notices: [country: number, disease: string, last: string, scope: Scope, id: string][];
+  notices: [country: number, disease: string, last: string, scope: Scope, id: string, over?: 1][];
   /** The first day the notices on this site go back to. */
   since: string;
 }
@@ -76,7 +76,8 @@ export function buildIndex(raw: Raw): FindIndex {
     const year = Math.max(...last.map((p) => p?.[0] ?? 0));
     // The same rule as latestMap() in data.ts: a figure more than three years behind the newest is not compared.
     const fresh = last.map((p) => (p && year - p[0] <= 3 ? p : null));
-    const round = (x: number) => Number(x.toFixed(Math.max(decimals, 1)));
+    // Two decimals more than the page shows. The search box rounds once, from this, so that it shows what the page shows.
+    const round = (x: number) => Number(x.toFixed(Math.max(decimals, 1) + 2));
     const all = fresh.flatMap((p) => (p ? [p[1]] : []));
     return {
       key, label, unit, decimals, est, words: measureWords[key] ?? '', year,
@@ -117,7 +118,7 @@ export function buildIndex(raw: Raw): FindIndex {
     notices: raw.countries.flatMap((c, i) => {
       const n = raw.noticesOf(c.iso3);
       return [
-        ...n.own.map((e): FindIndex['notices'][number] => [i, e.disease, e.latest.date, '', eventId(e.key)]),
+        ...n.own.map((e): FindIndex['notices'][number] => [i, e.disease, e.latest.date, '', eventId(e.key), ...(e.over ? [1 as const] : [])] as FindIndex['notices'][number]),
         ...n.regional.map((e): FindIndex['notices'][number] => [i, e.disease, e.latest.date, 'region', '']),
         ...n.wider.map((w): FindIndex['notices'][number] => [i, w.disease, w.date, 'world', 'wider']),
       ];

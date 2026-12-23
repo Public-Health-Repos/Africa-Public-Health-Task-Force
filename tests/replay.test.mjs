@@ -39,8 +39,8 @@ test('a country with a notice of its own is not also counted as named in a text'
   assert.equal(m.lanes.length, 2);
   // Kenya's own notice was on 1 September. On 1 January that is 122 days ago, and only the regional text is left.
   assert.deepEqual(momentAt(lanes, '2027-01-01').text.sort(), ['GHA', 'KEN']);
-  assert.deepEqual(lastNamed(lanes, 'KEN', '2026-11-01'), { d: '2026-09-01', text: false });
-  assert.deepEqual(lastNamed(lanes, 'KEN', '2027-01-01'), { d: '2026-11-01', text: true });
+  assert.deepEqual(lastNamed(lanes, 'KEN', '2026-11-01'), { d: '2026-09-01', disease: 'Ebola disease', text: false });
+  assert.deepEqual(lastNamed(lanes, 'KEN', '2027-01-01'), { d: '2026-11-01', disease: 'Yellow fever', text: true });
   assert.equal(lastNamed(lanes, 'GHA', '2026-10-31'), undefined);
 });
 
@@ -53,13 +53,22 @@ test('the newest notice stays until the next one, and two of one day stand toget
 });
 
 test('the sentences read well', () => {
-  const say = (day) => momentAt(lanes, day).last.map((x) => sayNotice(x, name)).join(' ');
-  assert.equal(say('2026-01-05'), 'First notice: Cholera, in Angola.');
+  const say = (day) => momentAt(lanes, day).last.map((x) => sayNotice(x, name, '2026-01-05')).join(' ');
+  assert.equal(say('2026-01-05'), 'First notice in our record: Cholera, in Angola.');
   assert.equal(say('2026-10-20'), 'Notice 2: Ebola disease, in the Democratic Republic of the Congo.');
-  assert.equal(say('2026-11-01'), 'First notice: Yellow fever, in the WHO African Region. Its text names two African countries.');
-  assert.equal(sayMoment(momentAt(lanes, '2026-11-01'), '2026-01-05'), 'In the 120 days up to 1 Nov 2026, WHO wrote about two outbreaks and named three African countries.');
-  assert.match(sayMoment(momentAt(lanes, '2026-01-20'), '2026-01-05'), /about one outbreak and named one African country\. Our record starts on 5 Jan 2026/);
-  assert.match(sayMoment(momentAt(lanes, '2026-08-01'), '2026-01-05'), /^In the 120 days up to 1 Aug 2026, WHO wrote no notice about an African country\. That is not the same as no outbreaks\.$/);
+  assert.equal(say('2026-11-01'), 'First notice: Yellow fever, in the WHO African Region. Its text names two African countries. A name does not always mean cases.');
+  assert.equal(sayMoment(momentAt(lanes, '2026-11-01'), '2026-01-05'), 'In the 120 days up to 1 Nov 2026, WHO’s notices about Africa were about two outbreaks and named three countries.');
+  assert.match(sayMoment(momentAt(lanes, '2026-01-20'), '2026-01-05'), /about one outbreak and named one country\. Our record starts on 5 Jan 2026/);
+  assert.match(sayMoment(momentAt(lanes, '2026-08-01'), '2026-01-05'), /^In the 120 days up to 1 Aug 2026, WHO wrote no notice about Africa alone\. That is not the same as no outbreaks\.$/);
+  // A notice that says the outbreak is over says so in our sentence too.
+  const done = lanesOf(groupNotices([n('2026-03-13', 'Marburg virus disease', ['AGO'], { over: ['AGO'] }), n('2026-02-01', 'Marburg virus disease', ['AGO'])]));
+  assert.equal(sayNotice(momentAt(done, '2026-03-13').last[0], name, '2024-01-01'), 'Notice 2: Marburg virus disease, in Angola. The outbreak was declared over.');
+  assert.deepEqual(lastNamed(done, 'AGO', '2026-03-13'), { d: '2026-03-13', disease: 'Marburg virus disease', text: false, over: '2026-03-13' });
+  // One that says it is over in another country names that country, and its own outbreak goes on.
+  const half = lanesOf(groupNotices([n('2026-12-18', 'Ebola disease', ['COD'], { over: ['KEN'] }), n('2026-11-20', 'Ebola disease', ['COD', 'KEN'])]));
+  assert.equal(sayNotice(momentAt(half, '2026-12-18').last[0], name, '2024-01-01'), 'Notice 2: Ebola disease, in the Democratic Republic of the Congo. In Kenya, it was declared over.');
+  assert.deepEqual(lastNamed(half, 'KEN', '2026-12-17'), { d: '2026-11-20', disease: 'Ebola disease', text: false });
+  assert.deepEqual(lastNamed(half, 'KEN', '2026-12-18'), { d: '2026-11-20', disease: 'Ebola disease', text: false, over: '2026-12-18' });
   assert.equal(saySpan(ebola), '2 notices, 1 Sep to 20 Oct 2026');
   assert.equal(saySpan(cholera), '1 notice, 5 Jan 2026');
   assert.equal(placesOfLane(ebola, name), 'Democratic Republic of the Congo and Kenya');
@@ -77,7 +86,7 @@ test('on the day of the last refresh the timeline names the same countries as th
   assert.equal(real.reduce((t, l) => t + l.dots.length, 0), s.items.length, 'every notice has a dot');
   // Every sentence of the two years, once.
   for (let d = dayNo(noticeDays(real)[0]); d <= dayNo(day); d++) {
-    const at = momentAt(real, dayOf(d)), text = `${at.last.map((x) => sayNotice(x, (c) => c)).join(' ')} ${sayMoment(at, noticeDays(real)[0])}`;
+    const at = momentAt(real, dayOf(d)), text = `${at.last.map((x) => sayNotice(x, (c) => c, noticeDays(real)[0])).join(' ')} ${sayMoment(at, noticeDays(real)[0])}`;
     assert.doesNotMatch(text, /undefined|NaN|null|\b1 (outbreaks|countries)|one (outbreaks|African countries)/);
   }
 });

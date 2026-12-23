@@ -45,7 +45,7 @@ const hardest = [...perTarget].sort((a, b) => a.met - b.met || b.far - a.far)[0]
           {perTarget.map((p) => (
             <div class="tbar">
               <div class="tname"><strong>{p.t.short}</strong><small>{p.t.goal}</small></div>
-              <div class="tstack" role="img" aria-label={`${p.t.short}: ${p.met} met, ${p.near} close, ${p.far} off track, ${p.none} no data`}>
+              <div class="tstack" role="img" aria-label={`${p.t.short}: ${p.met} met, ${p.near} close, ${p.far} off track, ${p.none} not rated`}>
                 {(['met', 'near', 'far', 'none'] as const).map((s) => p[s] > 0 && <span class={`sc ${s}`} style={`flex:${p[s]}`} data-tip={`${p.t.short}|${p[s]} countries: ${statusLabel[s].toLowerCase()}`}>{p[s] > 2 ? p[s] : ''}</span>)}
               </div>
             </div>
@@ -110,7 +110,7 @@ const hardest = [...perTarget].sort((a, b) => a.met - b.met || b.far - a.far)[0]
             <li><strong>Target met:</strong> the latest published figure is at or beyond the target.</li>
             <li><strong>Close:</strong> within 1.5 times of an upper limit, within 90% of a coverage target, or at least halfway to a required reduction.</li>
             <li><strong>Off track:</strong> further away than that.</li>
-            <li><strong>No data:</strong> no recent figure, no baseline, or the disease is not present.</li>
+            <li><strong>Not rated:</strong> no recent figure, no first figure to compare with, the disease is not present, or WHO gives only a limit, such as “0.1 or less”.</li>
           </ul>
         </div>
         <p class="callout info"><strong>Read with care.</strong> This is a simplified reading by the task force, not an official assessment by WHO, UNAIDS or any government. Most figures are modelled estimates with wide uncertainty, the latest year differs between measures, and several targets fall due in 2030, so "off track" today describes distance, not failure. The rules are set out above.</p>

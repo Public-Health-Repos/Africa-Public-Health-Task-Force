@@ -198,7 +198,7 @@ export function ihrLatest(): Record<string, { year: number; value: number }> {
 }
 
 // ---- Outbreak signals ----------------------------------------------------
-export { everNamed, isNamed } from './events.ts';
+export { everNamed, isNamed, endedIn, isOver } from './events.ts';
 export type { Signal, WiderNotice, OutbreakEvent, CountryEvent, CountryNotices } from './events.ts';
 export const signals = signalsRaw as unknown as { fetchedAt: string; source: string; sourceUrl: string; scanned: number; inWindow: number; items: Signal[]; wider: WiderNotice[] };
 
