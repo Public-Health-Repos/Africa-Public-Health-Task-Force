@@ -163,7 +163,7 @@
 .tw-card :is(th, td) { padding: 0.25rem 0.6rem 0.25rem 0; border: 0; vertical-align: baseline; background: none; }
 .tw-card thead th { font: 400 0.76rem var(--font-mono); color: var(--ink-3); text-transform: none; letter-spacing: 0; }
 .tw-card tbody tr + tr :is(th, td) { border-top: 1px solid var(--line); }
-.tw-card tbody th { font-weight: 500; text-align: left; }
+.tw-card tbody th { font: 500 0.9rem/1.35 var(--font-body); color: var(--ink); text-align: left; text-transform: none; letter-spacing: 0; }
 .tw-card :is(th, td) small { display: block; font-weight: 400; color: var(--ink-3); font-size: 0.78rem; }
 .tw-card td { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tw-card td b { font-weight: 700; }
@@ -197,12 +197,14 @@
 .tw-inkey i { width: 0.75rem; height: 0.75rem; border-radius: 3px; } .tw-inkey b { color: var(--ink); }
 
 /* The numbers */
-.tw-table caption { text-align: left; padding: 0 0 0.6rem; font-size: 0.88rem; color: var(--ink-2); }
+.tw-table caption { text-align: left; padding: 0.2rem 1rem 0.6rem; font-size: 0.88rem; color: var(--ink-2); }
 .tw-table th button { all: unset; cursor: pointer; display: inline-block; padding: 0.35rem 0; }
 .tw-table th button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.tw-table thead small, .tw-table td small { display: block; font-weight: 400; color: var(--ink-3); text-transform: none; letter-spacing: 0; }
-.tw-table td.num { font-variant-numeric: tabular-nums; }
-.tw-table tbody th { text-align: left; font-weight: 500; }
+.tw-table thead th { white-space: normal; vertical-align: bottom; }
+.tw-table small { display: block; font: 400 0.8rem/1.35 var(--font-body); color: var(--ink-3); text-transform: none; letter-spacing: 0; }
+.tw-table td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tw-table tbody th { font: 500 0.92rem/1.4 var(--font-body); color: var(--ink); text-align: left; vertical-align: top; text-transform: none; letter-spacing: 0; white-space: normal; background: none; }
+.tw-table tbody th small { display: none; }
 .tw-table tr.me :is(th, td) { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
 .tw-gaps { margin: 0.7rem 0 0; font-size: 0.86rem; color: var(--ink-2); }
 .tw-numbers { margin-top: 0.8rem; border-top: 1px solid var(--line); padding-top: 0.2rem; }
@@ -214,9 +216,9 @@
   .tw-ask button { border-color: var(--line-2); background: var(--surface); font-size: 0.84rem; line-height: 1.25; text-wrap: balance; }
 }
 @media (max-width: 760px) {
-  .tw { gap: 0.6rem; }
+  .tw { gap: 0.5rem; margin-top: -0.5rem; }
   .tw-stage {
-    grid-template-columns: minmax(0, 1fr) auto; margin-inline: calc(-1 * var(--gut)); border-inline: 0; border-radius: 0; padding: 0.6rem var(--gut) 1rem;
+    grid-template-columns: minmax(0, 1fr) auto; margin-inline: calc(-1 * var(--gut)); border-inline: 0; border-radius: 0; padding: 0.45rem var(--gut) 1rem;
     grid-template-areas: 'side side' 'fail fail' 'up up' 'plot plot' 'along along' 'foot swap' 'answer answer' 'regions regions' 'time time' 'years years' 'limits limits' 'find find' 'card card' 'numbers numbers' 'assume assume' 'stamp stamp';
   }
   /* Each picker stands where its scale is: one above the chart, one below it. The sentence still reads from top to bottom. */
@@ -228,7 +230,7 @@
   .tw-axis { font-size: 0.8rem; } .tw-axis.up { margin-top: 0.3rem; }
   .tw-axis b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .tw-axis small { margin-left: 0.25rem; }
-  .tw-answer { font-size: 1rem; line-height: 1.4; margin: 0.8rem 0 0.4rem; }
+  .tw-answer { font-size: 1rem; line-height: 1.4; margin: 0.6rem 0 0.4rem; }
   .tw-notes { font-size: 0.88rem; }
   .tw-plot { height: clamp(330px, calc(100svh - 32rem), 440px); margin-inline: calc(-1 * var(--gut) + 6px); }
   .tw-regions { justify-self: stretch; justify-content: space-between; }
@@ -241,6 +243,10 @@
   .tw-find li { min-height: 44px; }
   .tw-odd button { min-height: 44px; }
   .tw-key { padding-inline: 0; } .tw-key h2 { margin-left: 0; }
+  /* The region goes under the name, which leaves room for both figures beside it. */
+  .tw-table :is(th, td):nth-child(2) { display: none; } .tw-table tbody th small { display: block; }
+  .tw-table :is(th, td) { padding-inline: 0.6rem; }
+  .tw-table caption { max-width: calc(100vw - 2 * var(--gut) - 2px); padding-inline: 0.6rem; }
   .tw-hold li { grid-template-columns: minmax(0, 1fr) auto; padding: 0.35rem 0 0; }
   .tw-hold .track { grid-column: 1 / -1; grid-row: 2; min-height: 22px; }
 }

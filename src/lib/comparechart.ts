@@ -196,7 +196,9 @@ export function middle(bubbles: Bubble[]): Middle | null {
     const near = raw.slice(Math.max(0, i - span), i + span + 1);
     return [0, 1, 2, 3].map((c) => near.reduce((t, r) => t + r[c], 0) / near.length);
   });
-  const col = (c: number) => smooth.map((r) => [r[0], r[c]] as [number, number]);
+  // At either end the nearest quarter is the same quarter all the way to the last country, so the line runs on level.
+  const [first, last] = [smooth[0], smooth.at(-1)!];
+  const col = (c: number): [number, number][] => [[s[0].x, first[c]], ...smooth.map((r) => [r[0], r[c]] as [number, number]), [s.at(-1)!.x, last[c]]];
   return { line: col(1), low: col(3), high: col(2), k };
 }
 function heightAt(line: [number, number][], x: number): number {
@@ -361,8 +363,19 @@ export function pathOf(v: View, iso: string): Step[] {
   const b = v.y.at.get(iso);
   return v.stops.flatMap((year) => { const x = a?.get(year); const y = b?.get(year); return x && y && !isOpen(v.x, x) && !isOpen(v.y, y) ? [{ year, x, y }] : []; });
 }
+/** The room a chosen country takes itself: its bubble with the arrows, and the two lines of WHO’s ranges. */
+function ownRoom(v: View, l: Layout, iso: string): Plot[] {
+  const b = l.bubbles.find((q) => q.iso === iso);
+  const p = v.points.find((q) => q.iso === iso);
+  if (!b || !p) return [];
+  const [r, half] = [b.r + (b.limX || b.limY || b.offX || b.offY ? 9 : 2), 3];
+  const out: Plot[] = [{ l: b.x - r, r: b.x + r, t: b.y - r, b: b.y + r }];
+  if (p.x.lo != null && p.x.hi != null) out.push({ l: l.sx(p.x.lo).p, r: l.sx(p.x.hi).p, t: b.y - half, b: b.y + half });
+  if (p.y.lo != null && p.y.hi != null) out.push({ l: b.x - half, r: b.x + half, t: l.sy(p.y.hi).p, b: l.sy(p.y.lo).p });
+  return out;
+}
 /** The path over the years: faint for the years still to come, with a dot for each year and a few years written beside it. */
-export function pathSvg(v: View, l: Layout, iso: string, taken: Plot[] = []): { svg: string; boxes: Plot[] } {
+export function pathSvg(v: View, l: Layout, iso: string): { svg: string; boxes: Plot[] } {
   const steps = pathOf(v, iso).map((s) => ({ ...s, px: l.sx(s.x.value), py: l.sy(s.y.value) }));
   if (steps.length < 2) return { svg: '', boxes: [] };
   // A new method starts a new line: the two are never joined.
@@ -373,6 +386,7 @@ export function pathSvg(v: View, l: Layout, iso: string, taken: Plot[] = []): { 
   out += steps.filter((s) => s.year !== v.year).map((s) => `<circle class="${s.year < v.year ? 'so-far' : 'later'}" cx="${n1(s.px.p)}" cy="${n1(s.py.p)}" r="2.2"/>`).join('');
   // Years: the first, the last, then the round ones, wherever there is room.
   const boxes: Plot[] = [];
+  const taken = ownRoom(v, l, iso);
   const want = [steps[0], steps.at(-1)!, ...steps.filter((s) => s.year % 10 === 0), ...steps.filter((s) => s.year % 5 === 0)];
   const w = 27;
   for (const s of new Set(want)) {

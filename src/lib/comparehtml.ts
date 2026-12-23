@@ -113,6 +113,6 @@ export function tableHtml(v: View, places: Map<string, Place>, key: SortKey, dow
   const anyLate = v.points.some((p) => isLate(p, v.year));
   return `<table class="tw-table"><caption>${esc(v.y.w.name)} and ${esc(v.x.w.name)}, ${v.year}. ${[v.x, v.y].some((s) => s.d.range && Object.keys(s.d.range).length) ? 'WHO’s range is under each figure. ' : ''}${anyLate ? 'A year is given where the figure is older.' : ''}</caption><thead><tr>${HEAD.map((h) => `<th scope="col"${h.num ? ' class="num"' : ''}${h.key === key ? ` aria-sort="${down ? 'descending' : 'ascending'}"` : ''}><button type="button" data-sort-by="${h.key}">${h.of(v)}</button></th>`).join('')}</tr></thead><tbody>${rows.map((p) => {
     const c = places.get(p.iso)!;
-    return `<tr${p.iso === chosen ? ' class="me"' : ''}><th scope="row">${esc(c.name)}</th><td>${esc(c.region)}</td>${cell(v.y, p.y, v.year)}${cell(v.x, p.x, v.year)}<td class="num">${people(p.pop).replace(/ people$/, '')}</td></tr>`;
+    return `<tr${p.iso === chosen ? ' class="me"' : ''}><th scope="row">${esc(c.name)}<small>${esc(c.region)}</small></th><td>${esc(c.region)}</td>${cell(v.y, p.y, v.year)}${cell(v.x, p.x, v.year)}<td class="num">${people(p.pop).replace(/ people$/, '')}</td></tr>`;
   }).join('')}</tbody></table>`;
 }

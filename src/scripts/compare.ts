@@ -268,7 +268,11 @@ function init(root: HTMLElement) {
     const key = (document.activeElement as HTMLElement | null)?.dataset.sortBy;
     els.table.innerHTML = tableHtml(view, place, sort.key, sort.down, st.c);
     if (key) els.table.querySelector<HTMLElement>(`[data-sort-by="${key}"]`)?.focus({ preventScroll: true });
+    measure();
   }
+  /** The site checks for tables wider than the screen when a page opens or changes size. This one was folded away then. */
+  const measure = () => { if (els.table.clientWidth) dispatchEvent(new Event('resize')); };
+  els.table.closest('details')!.addEventListener('toggle', measure);
 
   // ---- Years
   const hold = () => { els.answer.style.minHeight = `${els.answer.offsetHeight}px`; };

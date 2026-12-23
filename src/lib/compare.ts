@@ -346,11 +346,14 @@ export function say(s: Side, f: Figure, part: 0 | 1 | 2 = 0): string {
   const is = limitOf(s.d.key, own);
   return is ? sayLimit(s.d.key, own, s.per ? roundLimit(v, is) : `${fmt(s, v)}${mark(s)}`) : `${fmt(s, v)}${mark(s)}`;
 }
-/** "61 to 79%", "under 43 to under 85", or one figure when both ends read the same. Empty when WHO gives no range. */
+/** "61 to 79%". When the low end is only a limit it could be zero, so the range reads "up to 5.0" or "under 85". Empty when WHO gives none. */
 export function sayRange(s: Side, f: Figure): string {
   if (f.lo == null || f.hi == null) return '';
   const [lo, hi] = [say(s, f, 1), say(s, f, 2)];
-  return lo === hi ? lo : `${/^[\d,.]+%$/.test(lo) ? lo.slice(0, -1) : lo} to ${hi}`;
+  const [from, to] = [1, 2].map((k) => limitOf(s.d.key, f.who[k]!));
+  if (lo === hi) return hi;
+  if (from && from !== 'over') return to ? hi : `up to ${hi}`;
+  return `${to ? lo : lo.replace(/%$/, '')} to ${hi}`;
 }
 /** A limit in WHO’s own numbers, before any division by population: "under 100 deaths", "0.1% or less". */
 export function whoSays(s: Side, f: Figure, part: 0 | 1 | 2 = 0): string {
