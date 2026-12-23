@@ -8,6 +8,7 @@ import { site } from '../../site';
 import { coverageOf, atlasHref } from '../../lib/coverage';
 import { reviewStatus } from '../../lib/review';
 import ReviewBadge from '../../components/ReviewBadge.astro';
+import Listen from '../../components/Listen.astro';
 import Declared from '../../components/Declared.astro';
 
 export async function getStaticPaths() {
@@ -55,6 +56,7 @@ const isFile = p.data.video && !player;
           {authors.length === 0 && <span class="small muted">By {who(p.data.authors).map((a) => a.name).join(', ')}</span>}
           {p.data.updated && <span class="small muted">Updated {fmtDate(p.data.updated)}</span>}
           <button type="button" class="btn ghost sm" data-print>Print or save as PDF</button>
+          <Listen to="article .prose" what="this article" />
         </div>
         <p class="review-line mt1"><ReviewBadge s={rv} /></p>
       </div>

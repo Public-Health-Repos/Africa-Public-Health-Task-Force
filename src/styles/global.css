@@ -1149,6 +1149,16 @@ body.wide .section.tight { padding-block: clamp(1rem, 2.2vw, 1.5rem); }
 @media (min-width: 900px) { .reading { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
 .reading .kicker { font: 500 0.68rem var(--font-mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 0.45rem; }
 .reading-says { border-left: 3px solid var(--accent); padding-left: 1rem; }
+.listen { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 32px; padding: 0.15rem 0.75rem 0.15rem 0.55rem; border: 1px solid var(--line-2); border-radius: 999px; background: transparent; color: var(--brand); font: 500 0.82rem/1 var(--font-body); letter-spacing: 0; text-transform: none; cursor: pointer; vertical-align: middle; touch-action: manipulation; }
+.listen[hidden] { display: none; }
+.listen:hover, .listen.playing { border-color: var(--brand); }
+.listen svg { width: 1.15rem; height: 1.15rem; fill: currentcolor; } .listen .on { fill: none; stroke: currentcolor; stroke-width: 1.8; stroke-linecap: round; }
+.listen.playing .on { animation: listen 1.2s ease-in-out infinite alternate; }
+@keyframes listen { from { opacity: 0.25; } }
+.being-read { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: 0 0 0 0.3rem color-mix(in srgb, var(--accent) 16%, transparent); border-radius: 2px; }
+.reading .kicker .listen { margin: -0.55rem 0 -0.1rem 0.6rem; }
+@media (pointer: coarse) { .listen { min-height: 40px; padding: 0.3rem 0.9rem 0.3rem 0.7rem; font-size: 0.9rem; } }
+@media (prefers-reduced-motion: reduce) { .listen.playing .on { animation: none; } }
 .reading-says p { margin: 0 0 0.4rem; font-size: 1.02rem; line-height: 1.5; color: var(--ink); max-width: 72ch; }
 .reading-how { font-size: 0.9rem; color: var(--ink-2); line-height: 1.5; }
 .reading-how p:last-child { margin: 0; max-width: 60ch; }
