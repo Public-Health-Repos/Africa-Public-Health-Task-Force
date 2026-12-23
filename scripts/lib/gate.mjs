@@ -143,6 +143,8 @@ export function limits(series, { unit = '', key = '', kind = 'estimate' } = {}) 
     middle: (gap = 1) => (p.typical == null ? 1.35 : 1.15 * exp(2 * p.typical * min(3, max(1, gap)))),
     /** How far one country's newest figure may move. A country with a wild past gets more room. */
     single: count ? 8 : p.single == null ? 5 : min(5, max(2, exp(4 * p.single))),
+    /** A move that only one in a hundred earlier steps of this measure went beyond. When many countries make it at once, something is wrong. */
+    crowd: max(1.4, exp(p.single ?? 0)),
     /** Counts below this are too small to judge by a ratio. */
     least: count ? 100 : 0,
     /** How many countries may repeat last year's figure exactly. */
@@ -173,6 +175,22 @@ function exchanged(prev, next) {
     for (let b = a + 1; b < moved.length; b++)
       if ((share(next[moved[a]], prev[moved[b]]) ?? 0) >= 0.9 && (share(next[moved[b]], prev[moved[a]]) ?? 0) >= 0.9) out.push([moved[a], moved[b]]);
   return out;
+}
+
+/** The share of figures that are the ones we had, each under the next year (1) or the year before (-1). Honest updates stay below 0.25. */
+function late(prev, next, by) {
+  const hits = Object.entries(next).flatMap(([i, s]) => {
+    const m = new Map(prev[i] ?? []);
+    return s.filter(([y]) => m.has(y) && m.has(y - by) && m.get(y) !== m.get(y - by)).map(([y, x]) => x === m.get(y - by));
+  });
+  return hits.length >= 20 ? hits.filter(Boolean).length / hits.length : 0;
+}
+
+/** Groups of countries with exactly the same figures in every year. Short and flat series can agree by chance and do not count. */
+function twins(series) {
+  const by = new Map();
+  for (const [i, s] of Object.entries(series ?? {})) if (new Set(s.map(([, x]) => x)).size >= 5) { const k = JSON.stringify(s); by.set(k, [...(by.get(k) ?? []), i]); }
+  return [...by.values()].filter((l) => l.length > 1);
 }
 
 /**
@@ -227,6 +245,13 @@ export function compareSeries(prev, next, { unit = '', key = '', kind = 'estimat
   }
   const swapped = exchanged(prev, next);
   if (swapped.length) v.ask(`the figures of ${list(swapped.map(([a, b]) => `${name(a)} and ${name(b)}`), 3)} changed places`);
+  for (const [by, where] of [[1, 'the next year'], [-1, 'the year before']]) {
+    const share = late(prev, next, by);
+    if (share > 0.6) v.ask(`${pct(share)} of the figures are the ones we had, now under ${where}`);
+  }
+  const old = new Set(twins(prev).map(String));
+  const alike = twins(next).filter((t) => !old.has(String(t)));
+  if (alike.length) v[alike.length > 3 ? 'ask' : 'wait'](`${list(alike.map((t) => `${name(t[0])} with ${list(t.slice(1).map(name))}`), 3)} now share the same figures in every year`);
   const rewritten = had.filter((i) => {
     const m = new Map(next[i] ?? []);
     const r = prev[i].filter(([y, x]) => x > 0 && m.get(y) > 0 && max(x, m.get(y)) >= lim.least).map(([y, x]) => abs(ln(m.get(y) / x)));
@@ -250,6 +275,8 @@ export function compareSeries(prev, next, { unit = '', key = '', kind = 'estimat
     const why = `${leaps.length === 1 ? 'the newest figure of one country' : `the newest figures of ${leaps.length} countries`} moved much further than before (${list(leaps.sort((x, y) => abs(ln(y.b / y.a)) - abs(ln(x.b / x.a))).map((s) => `${name(s.i)} from ${n(s.a)} to ${n(s.b)}`), 3)})`;
     (leaps.length >= 10 && leaps.length > moved.length / 4 ? v.ask : v.wait)(why);
   }
+  const crowd = moved.filter((s) => max(s.a, s.b) >= lim.least && abs(ln(s.b / s.a)) > ln(lim.crowd));
+  if (crowd.length >= 5 && crowd.length > moved.length / 10 && crowd.length > leaps.length) v.wait(`${crowd.length} of ${moved.length} countries moved at once by more than ${times(lim.crowd)}, which is rare for this measure (${list(crowd.sort((x, y) => abs(ln(y.b / y.a)) - abs(ln(x.b / x.a))).map((s) => `${name(s.i)} from ${n(s.a)} to ${n(s.b)}`), 2)})`);
   const nought = step.filter((s) => s.b === 0);
   if (step.length >= 10 && nought.length / step.length > lim.noughts) (nought.length > step.length / 2 ? v.ask : v.wait)(`the newest figure fell to 0 in ${nought.length} of ${step.length} countries`);
 
@@ -300,6 +327,12 @@ export function compareIndicator(prev, next, { people = null, name = same } = {}
   const v = verdict();
   v.add(compareSeries(old?.series, next.series, { unit, key, kind, people, name }));
   if (next.outside?.length) v.ask(`${n(next.outside.length)} ${next.outside.length === 1 ? 'figure lies' : 'figures lie'} outside WHO's own range (${list(next.outside.map((k) => k.replace(/^\S+/, name)), 3)})`);
+  // One end of WHO's range sent in place of the figure. In honest data at most one figure in eight stands on an end.
+  const ends = Object.entries(next.range ?? {}).flatMap(([i, r]) => { const m = new Map(next.series[i]); return r.filter(([y, lo, hi]) => m.has(y) && hi > lo).map(([y, lo, hi]) => ({ lower: m.get(y) === lo, upper: m.get(y) === hi })); });
+  for (const which of ['lower', 'upper']) {
+    const share = ends.filter((e) => e[which]).length / (ends.length || 1);
+    if (ends.length >= 20 && share > 0.5) v.ask(`${pct(share)} of the figures are the ${which} end of WHO's own range`);
+  }
   if (next.bySex) {
     const { F = {}, M = {} } = next.bySex;
     // What is already said about everybody is not said again about women and about men.
@@ -318,6 +351,9 @@ export function compareIndicator(prev, next, { people = null, name = same } = {}
     // Rows for one sex sent as if they were for everybody.
     const differ = all.filter(([k]) => f.get(k) !== m.get(k));
     for (const [who, s] of [['women', f], ['men', m]]) if (differ.length >= 20 && differ.filter(([k, x]) => x === s.get(k)).length / differ.length > 0.9) v.ask(`the figures for everybody are the figures for ${who}`);
+    const pairs = [...f].filter(([k]) => m.has(k));
+    const equal = pairs.filter(([k, x]) => x === m.get(k)).length / (pairs.length || 1);
+    if (pairs.length >= 20 && equal > 0.6) v.ask(`women and men have the same figure in ${pct(equal)} of cases`);
     if (old?.bySex) {
       const [f0, m0] = [get(old.bySex.F), get(old.bySex.M)];
       const both = [...f].filter(([k]) => m.has(k) && f0.has(k) && m0.has(k) && f0.get(k) !== m0.get(k));
@@ -477,11 +513,22 @@ export function compareSurveys(prev, next, { units = {}, rules = true } = {}) {
   const nowBy = new Map(now.map((r) => [`${r.k}|${r.s}|${r.name}`, r.x]));
   const published = new Set(now.map((r) => `${r.k}|${r.s}`));
   const was = rows(prev).filter((r) => published.has(`${r.k}|${r.s}`));
-  const pairs = was.filter((r) => nowBy.has(`${r.k}|${r.s}|${r.name}`)).map((r) => [r.x, nowBy.get(`${r.k}|${r.s}|${r.name}`)]);
+  const pairs = was.filter((r) => nowBy.has(`${r.k}|${r.s}|${r.name}`)).map((r) => [r.x, nowBy.get(`${r.k}|${r.s}|${r.name}`), r.name]);
   const changed = pairs.filter(([a, b]) => abs(a - b) > 0.05).length;
   const ratio = pairs.filter(([a, b]) => a > 0 && b > 0).map(([a, b]) => b / a);
   if (ratio.length >= 10 && (mid(ratio) > 1.35 || mid(ratio) < 1 / 1.35)) v.ask(`the middle figure of surveys already published is ${times(mid(ratio))} what it was`);
   else if (changed > max(3, pairs.length * 0.05)) v.wait(`${n(changed)} of ${n(pairs.length)} figures of surveys already published changed`);
+  const leap = pairs.filter(([a, b]) => abs(a - b) > 5 && min(a, b) < max(a, b) / 3);
+  if (leap.length) v.wait(`a figure of a survey already published became three times higher or lower (${list(leap.map(([a, b, who]) => `${who} from ${a} to ${b}`), 2)})`);
+  // A new survey against the one before it: the middle region of each measure, and then the middle measure. In 86 of 90 real surveys this moved by less than half.
+  for (const id of Object.keys(next.surveys ?? {}).filter((id) => !prev.surveys?.[id])) {
+    const move = Object.values(next.measures ?? {}).flatMap((l) => {
+      const j = l.findIndex((s) => s.survey === id);
+      const [b, a] = [l[j], l[j + 1]].map((s) => s?.rows.length && j >= 0 ? mid(s.rows.map((r) => r[1])) : 0);
+      return a > 0.5 && b > 0 ? [ln(b / a)] : [];
+    });
+    if (move.length >= 6 && abs(mid(move)) > ln(1.6)) v.wait(`the new survey (${next.surveys[id].label ?? id}) is ${times(exp(mid(move)))} the survey before it in the middle measure`);
+  }
   if (rules) {
     // A new list in which a county stands beside its own province.
     const odd = Object.entries(next.odd ?? {}).filter(([id]) => !prev.odd?.[id]);
