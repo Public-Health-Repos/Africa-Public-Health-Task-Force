@@ -69,7 +69,7 @@ export function standoutsHtml(list: Place[], patterned: boolean, home: Place | n
   return `<p class="tw-odd">${home ? `<span>Your country</span> ${tap(home)} ` : ''}<span>${patterned ? 'Far from the pattern' : 'Far from the rest'}</span> ${list.filter((p) => p.iso !== home?.iso).map(tap).join(' ')} <small>Tap one, or any bubble, for its figures, WHO’s ranges and its path over the years.</small></p>`;
 }
 
-// ------------------------------------------------------------------ Does the link hold up?
+// ------------------------------------------------------------------ Does the link stay the same?
 
 export interface HoldRow { id: string; name: string; link: Link; change?: Change | null }
 export function holdRows(v: View, parts: Part[], given: Given | null, others: { year: number; link: Link }[], zero: Link | null = null): HoldRow[] {

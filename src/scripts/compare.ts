@@ -249,7 +249,7 @@ function init(root: HTMLElement) {
     set(els.live, st.c ? (c ? `${c.name}. ${c.rows.map((r) => `${r.name}: ${r.value}`).join('. ')}. ${c.near}` : missingText(view, place.get(st.c)!)) : `${says} ${strength}`);
   }
 
-  /** The slower part, once the bubbles have arrived: does the link hold up, the table, and the sources. */
+  /** The slower part, once the bubbles have arrived: does the link stay the same, the table, and the sources. */
   function deeper(view: View, p: Pair, parts: ReturnType<typeof withoutParts>, zero: Link | null, seed: string) {
     const given = givenIncome(view.points, view.year, cfg.income, seed);
     const within = withinCountries(view.x, view.y, view.stops);

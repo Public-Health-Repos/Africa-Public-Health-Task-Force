@@ -168,11 +168,14 @@
 .tw-card td { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tw-card td b { font-weight: 700; }
 .tw-none { color: var(--ink-3); }
+/* With very large text on a small phone the figures may break over two lines, so that nothing leaves the screen. */
+.tw-card { container-type: inline-size; }
+@container (max-width: 17.5rem) { .tw-card td { white-space: normal; } .tw-card :is(th, td) { padding-right: 0.4rem; overflow-wrap: anywhere; } }
 /* Name, figures and sentence stand side by side where there is room, and go under each other where there is not. */
 .tw-card:has(.tw-who) { display: flex; flex-wrap: wrap; }
 .tw-card .tw-who { flex: 1 1 13rem; } .tw-card table { flex: 6 1 20rem; } .tw-card .tw-who ~ p { flex: 10 1 12rem; }
 
-/* Does the link hold up? */
+/* Does the link stay the same? */
 .tw-more { display: grid; gap: 1.4rem; margin-top: 1.4rem; }
 @media (min-width: 900px) { .tw-more { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } }
 .tw-more h2 { margin-top: 0; } .tw-more h3 { margin: 1.3rem 0 0.3rem; } .tw-more p { margin-block: 0.4rem 0; font-size: 0.95rem; } .tw-more .sub { font-size: 0.88rem; }

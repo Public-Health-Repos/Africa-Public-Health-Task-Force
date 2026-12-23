@@ -284,9 +284,9 @@ export const methods: Method[] = [
       'Put the countries in order on each measure, and see how closely the two orders agree. The answer runs from +1 (same order) through 0 (no pattern) to −1 (opposite order). When nearly all countries share one figure, and fewer than 12 differ from it, no link is worked out.',
       'Redraw the list of countries at random 1,000 times, allowing repeats, and work it out again each time. The middle 95% of the answers is the range.',
       'Put it in words by one rule, whatever the sign. Below 0.3, or with a range that includes 0, there is no clear link. Up to 0.5 the link is weak, up to 0.7 it is clear, and above that it is strong.',
-      'Leave out one region at a time, then the six island states, and work it out again. We say so when the link disappears or turns round, or when it moves by 0.1 or more into another word.',
+      'Leave out one region at a time, then the six island states, and work it out again. We say so when the link disappears or reverses, or when it moves by 0.1 or more into another word.',
       'For small numbers WHO gives only a limit, such as “under 100 deaths”. The country is then drawn at that limit with an arrow. We work the link out once with the limit and once with zero, and say so when the answer changes.',
-      'Ask what is left among countries with similar incomes, by taking out what each measure shares with income per person. Then look inside each country with at least eight years of figures, and count where the two rose and fell together, and where one rose as the other fell (0.3 or more, either way).',
+      'Ask what is left among countries with similar incomes, by taking out what each measure shares with income per person. Then look inside each country with at least eight years of figures. Count where the two rose and fell together, and where one rose as the other fell (0.3 or more, either way).',
     ],
     assumes: [
       'Each country counts once, whatever its size.',

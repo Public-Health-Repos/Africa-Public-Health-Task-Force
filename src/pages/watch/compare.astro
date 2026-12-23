@@ -145,7 +145,7 @@ const cfg = {
 
       <div class="tw-more">
         <div class="figure">
-          <h2 class="h3">Does the link hold up?</h2>
+          <h2 class="h3">Does the link stay the same?</h2>
           <p class="sub">The same link, worked out again on other groups of countries. The dot is the link, the bar its range. The grey middle means no clear link.</p>
           <div data-c="hold" set:html={holdHtml(rows)} />
         </div>
@@ -153,9 +153,9 @@ const cfg = {
           <h2 class="h3">What does the number mean?</h2>
           <div data-c="pairs" set:html={hundredHtml(pairsInHundred(v, v.link.rho < 0))} />
           <p data-c="pairs-says">{pairsText(v)}</p>
-          <h3 class="h4">Is it a matter of income?</h3>
+          <h3 class="h4">Could income explain it?</h3>
           <p data-c="income-says">{incomeText(v, given)}</p>
-          <h3 class="h4">Does it hold inside countries, over the years?</h3>
+          <h3 class="h4">Is it the same inside countries, over the years?</h3>
           <div data-c="within" set:html={withinHtml(within, v.link)} />
           <p data-c="within-says">{withinText(v, within)}</p>
           <p class="sub">This is weak proof. Two things that both change steadily over the years nearly always seem to move together.</p>

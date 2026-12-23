@@ -12,18 +12,12 @@ import { esc } from '../src/lib/linechart.ts';
 const read = (f) => JSON.parse(readFileSync(new URL(f, import.meta.url)));
 const near = (a, b, tol) => assert.ok(Math.abs(a - b) <= tol, `${a} is not within ${tol} of ${b}`);
 
-// ---- The site’s own data
-const live = read('../src/data/generated/indicators.json').indicators;
-const demo = read('../src/data/generated/demographics.json').measures;
-const breaks = read('../src/data/method-changes.json');
+// Nothing here reads the figures of the day: these rules must hold for any data a source could honestly send, because
+// one that fails stops the whole site from being published. Checks on today's data are in tests/today/compare.test.mjs.
 const countries = read('../src/data/countries.json').map((c) => ({ iso: c.iso3, name: c.name, region: c.region }));
 const places = new Map(countries.map((c) => [c.iso, c]));
 const names = new Map(countries.map((c) => [c.iso, c.name]));
 const region = new Map(countries.map((c) => [c.iso, c.region]));
-const table = (m) => ({ from: 2000, v: Object.fromEntries(Object.entries(m.series).map(([iso, s]) => { const a = Array(30).fill(null); for (const [y, v] of s) if (y >= 2000) a[y - 2000] = v; return [iso, a]; })) });
-const pop = table(demo.population);
-const most = mostPeople(pop);
-const side = (key, raw = false) => C.sideOf({ ...live[key], ...(breaks[key] && { newMethod: breaks[key] }) }, pop, raw);
 
 // ---- Made-up figures, for one rule at a time
 const isos = countries.map((c) => c.iso);
@@ -32,6 +26,7 @@ const made = (key, years, f, n = 30, more = {}) => ({ key, label: key, code: key
 const people = { from: 2000, v: Object.fromEntries(isos.map((iso, i) => [iso, Array.from({ length: 30 }, (_, k) => (i + 1) * 1e6 + k * 1e4)])) };
 const view = (x, y, year = null, raw = false) => C.viewOf(C.sideOf(x, people, raw), C.sideOf(y, people, raw), year, people);
 const years = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+const most = mostPeople(people);
 
 test('The strength of a link has to match answers worked out separately in Python for four pairs of WHO figures', () => {
   for (const p of read('./fixtures/compare-pairs.json').pairs) {
@@ -137,7 +132,7 @@ test('When nearly all countries share one figure there is no link to speak of, a
   assert.ok(Number.isFinite(view(x, y, 2020).link.rho));
   // With zero in just over half of them there is an answer, and a note about it.
   const half = view(made('yellow_fever_cases', [2020], (i) => (i < 16 ? 0 : i)), made('obesity', [2020], (i) => i));
-  assert.match(C.warnings(half).find((w) => w.id === 'same').says, /^In 16 of 30 countries the figure for reported yellow fever is 0, so the answer leans on the other 14\.$/);
+  assert.match(C.warnings(half).find((w) => w.id === 'same').says, /^In 16 of 30 countries the figure for reported yellow fever is 0, so the answer depends on the other 14\.$/);
 });
 
 // ---- Figures that are only a limit
@@ -221,15 +216,20 @@ test('A log scale is used only for figures that span more than two powers of ten
   assert.equal(axisText(C.sideOf(made('hiv_deaths', [2020], (i) => i), people), axis).better, 'lower is better');
 });
 
-test('Every bubble lies inside the plot, and no name covers another, for all the questions and four widths', () => {
-  for (const q of QUESTIONS) {
-    const v = C.viewOf(side(q.x), side(q.y), null, pop, C.linkOf([], ''));
+test('Every bubble lies inside the plot, and no name covers another, for eight made-up sets of figures and four widths', () => {
+  for (let seed = 1; seed <= 8; seed++) {
+    const r = rng(seed);
+    // Rising, falling and shapeless clouds. Every fourth has figures that crowd at one end, as many real ones do.
+    const x = made('obesity', [2020], () => 2 + 40 * (seed % 4 ? r() : r() ** 6), 54);
+    const at = new Map(Object.entries(x.series).map(([iso, s]) => [iso, s[0][1]]));
+    const y = made('diabetes', [2020], (i) => [at.get(isos[i]), 50 - at.get(isos[i]), 20][seed % 3] + 14 * r(), 54);
+    const v = C.viewOf(C.sideOf(x, people), C.sideOf(y, people), null, people, C.linkOf([], ''));
     for (const size of [{ w: 320, h: 330 }, { w: 372, h: 332 }, { w: 700, h: 420 }, { w: 900, h: 400 }]) {
       const l = layout(v, size, most);
-      for (const b of l.bubbles) assert.ok(b.x >= l.plot.l - 1 && b.x <= l.plot.r + 1 && b.y >= l.plot.t - 1 && b.y <= l.plot.b + 1, `${b.iso} lies outside in ${q.id}`);
+      for (const b of l.bubbles) assert.ok(b.x >= l.plot.l - 1 && b.x <= l.plot.r + 1 && b.y >= l.plot.t - 1 && b.y <= l.plot.b + 1, `${b.iso} lies outside in set ${seed}`);
       const labels = labelsFor(l.bubbles, nameOrder(l, middle(l.bubbles), size.w > 500), names, l.plot, [], [], undefined, figuresOf(v, l.bubbles));
-      assert.ok(labels.length >= 3, `${q.id} has ${labels.length} names at ${size.w}`);
-      for (const [i, a] of labels.entries()) for (const b of labels.slice(0, i)) assert.ok(a.box.l >= b.box.r || b.box.l >= a.box.r || a.box.t >= b.box.b || b.box.t >= a.box.b, `${a.iso} covers ${b.iso} in ${q.id} at ${size.w}`);
+      assert.ok(labels.length >= 2, `set ${seed} has ${labels.length} names at ${size.w}`);
+      for (const [i, a] of labels.entries()) for (const b of labels.slice(0, i)) assert.ok(a.box.l >= b.box.r || b.box.l >= a.box.r || a.box.t >= b.box.b || b.box.t >= a.box.b, `${a.iso} covers ${b.iso} in set ${seed} at ${size.w}`);
     }
   }
 });
@@ -243,9 +243,15 @@ test('A bubble’s area follows population', () => {
 });
 
 // ---- Words
-test('Every measure of the site has its words here or a reason why it is left out', () => {
-  for (const key of Object.keys(live)) assert.ok(wordsOf.has(key) || LEFT_OUT[key], `${key} has no words`);
-  for (const w of WORDS) { assert.ok(live[w.key], `${w.key} is not on the site`); assert.ok(w.name && w.unit && w.more && w.less && w.more !== w.less, w.key); }
+test('A small figure is never printed as 0, and never with more decimals than WHO gives', () => {
+  const s = C.sideOf(made('malaria_incidence', [2020], () => 1, 30, { decimals: 0 }), people);
+  for (const [v, text] of [[0, '0'], [0.02, '0.02'], [0.004, '0.004'], [0.4, '0.4'], [0.75, '0.75'], [0.996, '1.00'], [3.04, '3.0'], [7, '7'], [12.6, '13']]) assert.equal(C.fmt(s, v), text);
+  const rate = C.sideOf(made('measles_cases', [2020], () => 1), people);
+  for (const [v, text] of [[0, '0'], [0.00043, '0.0004'], [0.0067, '0.007'], [0.05, '0.050'], [0.432, '0.43'], [3.04, '3.0'], [312.4, '312']]) assert.equal(C.fmt(rate, v), text);
+});
+
+test('Every measure has all its words, and a name that keeps a sentence whole', () => {
+  for (const w of WORDS) assert.ok(w.name && w.unit && w.more && w.less && w.more !== w.less && !LEFT_OUT[w.key], w.key);
   assert.equal(new Set(WORDS.map((w) => w.name)).size, WORDS.length);
   for (const w of WORDS) assert.ok(!inText(w).includes(','), `“${inText(w)}” would break a sentence in two`);
   assert.ok(!wordsOf.get('hiv_prevalence').good);
@@ -308,28 +314,36 @@ test('The check on income is called weaker where WHO already uses income to work
   assert.equal(says('nurses', 'maternal_mortality', null), '');
 });
 
-test('No sentence claims a cause, and every sentence is whole, for all pairs of measures', () => {
-  const sides = WORDS.map((w) => side(w.key));
-  const income = table(demo.gdp_per_head);
+test('No sentence claims a cause, and every sentence is whole and short, for all pairs of measures', () => {
+  const span = years(2011, 2020);
+  const income = { from: 2000, v: Object.fromEntries(isos.map((iso, i) => [iso, Array.from({ length: 30 }, (_, k) => 500 + ((i * 17) % 54) * 90 + k)])) };
+  // Three shapes for each measure up the side: with the one along the bottom, against it, and neither.
+  const shapes = [(i, y) => i + 1 + (y - 2010) * 0.2, (i, y) => 60 - i - (y - 2010) * 0.2, (i, y) => ((i * 23 + y * 5) % 54) + 1.5];
+  const big = (w, f) => (w.count ? (i, y) => Math.round(f(i, y) * 900) : f);
+  const along = WORDS.map((w) => C.sideOf(made(w.key, span, big(w, shapes[0]), 54), people));
+  const up = shapes.map((f) => WORDS.map((w) => C.sideOf(made(w.key, span, big(w, f), 53), people)));
+  const long = places.get('COD');
+  const none = { ...long, iso: 'none' };
   let n = 0;
-  for (const [i, x] of sides.entries()) for (const y of sides.slice(0, i)) {
-    const stops = C.stopsOf(x, y);
-    assert.ok(stops.length, `${x.w.key} and ${y.w.key} have no year in common`);
-    const points = C.pointsAt(x, y, stops.at(-1), pop);
-    const v = C.viewOf(x, y, null, pop, C.linkOf(points, 'test', 40), stops);
-    const parts = C.withoutParts(points, region, 'test', 40);
+  for (const [i, x] of along.entries()) for (const j of along.keys()) {
+    if (i === j) continue;
+    const y = up[(i + j + (i > j ? 1 : 0)) % shapes.length][j]; // each pair in two of the three shapes, one for each way round
+    const v = C.viewOf(x, y, n % 2 ? null : 2015, people, C.linkOf(C.pointsAt(x, y, n % 2 ? 2020 : 2015, people), 'test', 20), span);
+    const parts = n % 5 ? undefined : C.withoutParts(v.points, region, 'test', 20);
     const { says, strength } = C.answer(v);
-    const place = places.get(points[n % points.length].iso);
-    const card = C.cardOf(v, place);
-    const lines = [says, strength, C.pairsText(v), C.yearsText(v), C.limitsText(v), C.incomeText(v, C.givenIncome(points, v.year, income, 'test', 40)), C.withinText(v, C.withinCountries(x, y, stops)), card.near, C.spoken(v, place), ...C.warnings(v, parts).filter((w) => w.id !== 'tie').map((w) => w.says)];
+    const tie = tieOf(x.d.key, y.d.key)?.says;
+    const lines = [says, strength, C.pairsText(v), C.yearsText(v), C.limitsText(v), C.incomeText(v, C.givenIncome(v.points, v.year, income, 'test', 20)), C.withinText(v, C.withinCountries(x, y, span)), C.cardOf(v, long).near, C.missingText(v, none), C.spoken(v, long), ...C.warnings(v, parts).map((w) => w.says)];
     for (const s of lines) {
-      assert.doesNotMatch(s, /\b(affects?|leads? to|causes?|caused|results? in|drives?|thanks to|due to)\b/i, s);
-      assert.doesNotMatch(s, /undefined|NaN|null|Infinity|  |\.\.|[—!]/, s);
+      // The notes on how WHO makes the figures speak of “deaths by cause”.
+      if (!tie || !s.startsWith(tie)) assert.doesNotMatch(s, /\b(affects?|leads? to|causes?|caused|results? in|drives?|thanks to|due to)\b/i, s);
+      assert.doesNotMatch(s, /undefined|\bNaN|\bnull\b|Infinity|  |\.\.|[—!]/, s);
       assert.ok(s === '' || /^[A-ZÀ-Þ0-9(]/.test(s), s);
+      // Nobody should have to read a sentence twice. Two long names push a few of them one word over 25.
+      if (s !== lines[9]) for (const one of s.split(/(?<=[.:?])\s+(?=[A-Z“])/)) assert.ok(one.split(/\s+/).length <= 26, one);
     }
     n++;
   }
-  assert.equal(n, (WORDS.length * (WORDS.length - 1)) / 2);
+  assert.equal(n, WORDS.length * (WORDS.length - 1));
 });
 
 test('The warnings name what applies to a pair and stay silent otherwise', () => {
@@ -343,14 +357,14 @@ test('The warnings name what applies to a pair and stay silent otherwise', () =>
   assert.equal(C.partsText(all, [part]), 'Without North Africa the link disappears: 0.10.');
   assert.equal(C.partsText(all, [part, { ...part, name: 'the island states', rho: 0.2 }]), 'Without North Africa, or without the island states, there is no clear link.');
   assert.equal(C.partsText(all, [{ ...part, rho: 0.41, lo: -0.01 }]), 'Without North Africa there is no clear link: 0.41.');
-  assert.match(C.partsText(all, [part, part, part]), /^This is shaky: leave out any one of three groups of countries and there is no clear link\.$/);
+  assert.match(C.partsText(all, [part, part, part]), /^This answer is not steady\. Leave out any one of three groups of countries and there is no clear link\.$/);
   assert.equal(C.partsText(all, [{ ...part, rho: 0.44, lo: 0.2, hi: 0.6, word: 'weak' }]), null);
   assert.equal(notesHtml([]), '');
 });
 
 // ---- Taking it away
 test('The table can be taken away as a file that opens in Excel, with its source and the address of the view', () => {
-  const v = C.viewOf(side('water_basic'), side('under5_mortality'), null, pop);
+  const v = view(made('water_basic', [2020], (i) => 40 + i, 54), made('under5_mortality', [2020], (i) => 120 - i, 54));
   const csv = C.csvOf(v, C.sortPoints(v.points, places, 'name', false), places, { source: 'WHO', sourceUrl: 'https://www.who.int/data/gho', people: 'World Bank', peopleUrl: 'https://data.worldbank.org/', retrieved: '23 Dec 2026', page: 'https://example.org/watch/compare/?y=a&x=b' });
   assert.equal(csv.charCodeAt(0), 0xfeff);
   const lines = csv.slice(1).split('\r\n');
@@ -363,7 +377,7 @@ test('The table can be taken away as a file that opens in Excel, with its source
 });
 
 test('The picture made when the site is built says what it shows', () => {
-  const v = C.viewOf(side('water_basic'), side('under5_mortality'), null, pop);
+  const v = view(made('water_basic', [2020], (i) => 40 + i, 54), made('under5_mortality', [2020], (i) => 120 - i, 54));
   const svg = picture(v, { w: 900, h: 400 }, most, region, names, 'A <b> & "c"');
   assert.ok(svg.startsWith(`<svg viewBox="0 0 900 400" role="img" aria-label="${esc('A <b> & "c"')}">`));
   assert.equal(svg.match(/<circle/g).length, v.points.length);
