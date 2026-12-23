@@ -3,6 +3,10 @@
  * browser and the tests (tests/ages.test.mjs).
  */
 const DAY = 86_400_000;
+/** The sources are read twice a day. From this many days on, the bar at the top of every page says that something is wrong. */
+export const LATE_AFTER_DAYS = 3;
+/** Whole days since a moment, for a reader whose clock says `now`. */
+export const daysSince = (iso: string, now = Date.now()): number => Math.floor((now - Date.parse(iso)) / DAY);
 /** "3 December 2026". Dates in the data are UTC, and are printed as such. */
 export const longDate = (iso: string): string => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const day = (iso: string) => iso.slice(0, 10);

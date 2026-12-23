@@ -283,3 +283,15 @@ export function blindSpots(now) {
     return { key: m.key, label: m.label, noticed, of: have.length };
   }).filter((x) => x.of && x.noticed / x.of < 0.9).sort((a, b) => a.noticed / a.of - b.noticed / b.of);
 }
+
+/**
+ * A small mistake in a whole measure is the hardest to see. If everything WHO sends for a measure were `times` as
+ * high as it should be, old years and new, women and men: in how many measures would the gate notice?
+ */
+export function smallSlips(now, times) {
+  const c = { today: now.rainfall.today, people: now.demographics.measures.population?.series };
+  const more = (series) => series && each(series, (s) => s.map(([y, ...figures]) => [y, ...figures.map((v) => v * times)]));
+  const all = Object.values(now.indicators.indicators);
+  const noticed = all.filter((m) => judgeIndicator(m, { ...m, series: more(m.series), range: more(m.range), ...(m.bySex && { bySex: { F: more(m.bySex.F), M: more(m.bySex.M) } }) }, c).action !== 'accept').length;
+  return { times, noticed, of: all.length };
+}

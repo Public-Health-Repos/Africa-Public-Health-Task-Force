@@ -43,7 +43,7 @@ export function problems({ status, history, review, steps = {}, label = (_, p) =
   if (history && (!last || now - Date.parse(last) > OLD_HOURS * HOUR)) say('old', last ? `The last refresh was on ${date(last)}. It should run twice a day. Look at Actions, "Refresh data and deploy": is it switched off, waiting, or failing?` : 'There is no record of any refresh.');
   if (status) {
     const states = sourceStates(status, now);
-    for (const s of states.filter((x) => x.behind)) say(`source-${s.key}`, `${s.publisher} (${s.what.toLowerCase()}) is more than two days behind: ${s.lastSuccess ? `last read on ${date(s.lastSuccess)}` : 'never read'}.${s.error ? ` The program wrote down: ${s.error}` : ''}`);
+    for (const s of states.filter((x) => x.behind)) say(`source-${s.key}`, `${s.publisher} (${s.what.toLowerCase()}) is more than two days behind: ${s.lastSuccess ? `our copy is from ${date(s.lastSuccess)}` : 'never read'}.${s.error ? ` The program wrote down: ${s.error}` : ''}`);
     for (const s of states.filter((x) => !x.behind)) {
       // One measure or one country that has been failing for days, while the rest of its source is fine.
       const old = Object.entries(status[s.key]?.carried ?? {}).filter(([, c]) => c.kind !== 'held' && now - Date.parse(c.since || 0) > 72 * HOUR);

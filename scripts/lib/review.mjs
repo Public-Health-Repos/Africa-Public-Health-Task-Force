@@ -58,7 +58,7 @@ export function sourceChecks({ status, broken = [], label = (_, part) => part, o
   // 1. A source that does not answer.
   const late = states.filter((s) => s.behind);
   const missed = states.filter((s) => !s.behind && s.kind === 'no-answer');
-  const age = (s) => (s.lastSuccess ? `last read on ${date(s.lastSuccess)}` : 'never read');
+  const age = (s) => (!s.lastSuccess ? 'never read' : s.kind === 'held' || s.kind === 'refused' ? `our copy is from ${date(s.lastSuccess)}, the newer one is not used` : `last read on ${date(s.lastSuccess)}`);
   if (late.length) out.push(check('Sources', 'flag', `${late.length} of ${states.length} sources ${one(late.length, 'is', 'are')} more than two days behind`,
     'Every source is asked at least twice a day. The site still shows the last good copy, with its date.',
     late.map((s) => `${s.publisher}: ${age(s)}`), { tech: late.filter((s) => s.error).map((s) => `${s.publisher}: ${s.error}`) }));
