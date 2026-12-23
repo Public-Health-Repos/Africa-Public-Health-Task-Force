@@ -490,38 +490,12 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand); out
 input[type='range'] { padding: 0; border: 0; background: none; accent-color: var(--brand); height: 1.6rem; }
 input[type='checkbox'] { width: auto; accent-color: var(--brand); }
 
-/* ---- Model lab ---- */
-.lab { display: grid; gap: clamp(16px, 2.4vw, 28px); grid-template-columns: 1fr; align-items: start; }
-@media (min-width: 980px) { .lab { grid-template-columns: 340px minmax(0, 1fr); } }
-@media (max-width: 979px) { .lab > .controls { order: 2; } }
-.controls { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.2rem; display: grid; gap: 1rem; }
-.controls h2, .controls h3 { font: 600 0.95rem var(--font-body); margin: 0; letter-spacing: 0; }
-.ctl { display: grid; gap: 0.1rem; }
-.ctl-top { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; font-size: 0.88rem; font-weight: 500; }
-.ctl-top output { font: 500 0.85rem var(--font-mono); color: var(--brand); white-space: nowrap; }
-.ctl small { color: var(--ink-3); font-size: 0.78rem; line-height: 1.35; }
-.ctl-group { font: 500 0.68rem var(--font-mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-3); padding-top: 0.8rem; border-top: 1px solid var(--line); }
-.presets { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.presets button { font: 500 0.8rem var(--font-body); padding: 0.4rem 0.65rem; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; color: var(--ink); cursor: pointer; }
-.presets button:hover { border-color: var(--ink); }
+/* ---- Read-outs and equations. The Model Lab itself is in lab.css. ---- */
 .readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
 .readout { background: var(--surface-2); border-radius: var(--radius); padding: 0.7rem 0.85rem; }
 .readout .label { font: 500 0.66rem/1.3 var(--font-mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-3); }
 .readout .value { font: 560 1.45rem/1.15 var(--font-display); font-variant-numeric: tabular-nums; margin-top: 0.2rem; }
 .readout .note { font-size: 0.74rem; color: var(--ink-2); }
-.controls, .ctl { grid-template-columns: minmax(0, 1fr); }
-.ctl-top output { white-space: normal; text-align: right; }
-/* On a phone the results stay in view while a slider moves below them. */
-@media (max-width: 979px) {
-  .lab { display: flex; flex-direction: column; }
-  .lab > div { display: contents; }
-  .lab > *, .lab > div > * { min-width: 0; max-width: 100%; }
-  .lab .readouts { position: sticky; top: var(--top); z-index: 4; display: flex; gap: 0.5rem; overflow-x: auto; padding: 0.5rem 0; margin: 0; background: var(--bg); border-bottom: 1px solid var(--line); }
-  .lab .readout { flex: 0 0 auto; padding: 0.4rem 0.7rem; }
-  .lab .readout .note { display: none; }
-  .lab .readout .value { font-size: 1.15rem; margin: 0; }
-}
-@media (max-width: 979px) and (max-height: 480px) { .lab .readouts { top: 0; } }
 .eq { font: 0.9rem/1.9 var(--font-mono); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.9rem 1.1rem; overflow-x: auto; white-space: pre; }
 
 /* ---- Footer ---- */

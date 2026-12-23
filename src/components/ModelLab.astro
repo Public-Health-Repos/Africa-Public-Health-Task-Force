@@ -6,7 +6,7 @@
  */
 import { models, defaults, fmtParam, groupsOf, groupSays, isOn } from '../models/registry';
 import { renderLineChart } from '../lib/linechart';
-import { keyHTML, readoutsHTML, strong } from '../lib/labview';
+import { keyHTML, readoutsHTML, settingsSay, strong } from '../lib/labview';
 import Assumptions from './Assumptions.astro';
 import TrialStamp from './TrialStamp.astro';
 import '../styles/lab.css';
@@ -30,26 +30,24 @@ const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 ---
 <div class="lab" id="lab" data-engine={engine}>
   <div class="lab-top">
-    <section class="lab-stage" aria-label="The result" tabindex="-1" data-l="stage">
+    <section class="lab-stage" aria-label="The result" data-l="stage" data-no-terms>
       <p class="lab-says" data-l="says" set:html={strong(res.say)} />
       <p class="lab-range" data-l="range" hidden></p>
       <h2 class="lab-cap"><span class="lab-sim">Simulated</span> {def.chartTitle}</h2>
       <div class="lc" data-live="1"><div class="lc-plot" set:html={renderLineChart(res.spec, 760)} /></div>
-      <div class="lab-foot">
-        <div class="lab-key" data-l="key" set:html={keyHTML(res)} />
-        <div class="lab-keep">
-          <button type="button" class="btn ghost sm" data-l="keep">Keep this run</button>
-          <button type="button" class="btn ghost sm" data-l="clear" hidden>Clear</button>
-        </div>
+      <div class="lab-key" data-l="key" set:html={keyHTML(res)} />
+      <div class="lab-tools">
+        <button type="button" class="btn ghost sm" data-l="keep">Keep this run</button>
+        <button type="button" class="btn ghost sm" data-l="clear" hidden>Clear</button>
+        <label class="lab-switch"><input type="checkbox" role="switch" data-l="doubt" /><i aria-hidden="true"></i>Show the doubt</label>
       </div>
     </section>
-    <div class="lab-tools">
-      <label class="lab-switch"><input type="checkbox" role="switch" data-l="doubt" /><i aria-hidden="true"></i>Show the doubt</label>
-      <button type="button" class="linkish" data-l="share">Copy link</button>
-    </div>
-    <div class="lab-ranges" data-l="ranges" hidden></div>
     <div class="lab-notes">
-      <TrialStamp status={status} confirmedBy={confirmedBy} kind="model" />
+      <details class="lab-more lab-ranges" data-l="ranges" hidden>
+        <summary>Where the doubt comes from</summary>
+        <div></div>
+      </details>
+      <TrialStamp status={status} confirmedBy={confirmedBy} says="A teaching model with example settings. It is not a forecast, and nobody has checked it against a real outbreak yet." />
       <Assumptions list={assumptions} href={href} />
     </div>
   </div>
@@ -78,11 +76,15 @@ const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
         <Fragment set:html={i > 0 ? '</details>' : ''} />
       </section>
     ))}
-    <button type="button" class="linkish ctl-reset" data-l="reset">Back to the first settings</button>
+    <div class="ctl-foot">
+      <button type="button" class="linkish" data-l="reset">Back to the first settings</button>
+      <button type="button" class="linkish" data-l="share">Copy link</button>
+    </div>
     <noscript><p class="small muted mb0">The sliders need JavaScript. The result shown is for the settings listed here.</p></noscript>
   </form>
   <div class="lab-results">
-    <dl class="readouts" data-l="readouts" set:html={readoutsHTML(res.readouts)} />
+    <p class="lab-print" data-l="print">{settingsSay(def, p)}</p>
+    <dl class="readouts" data-l="readouts" data-no-terms set:html={readoutsHTML(res.readouts)} />
     <div class="lab-compare table-wrap" data-l="compare" tabindex="0" role="region" aria-label="Kept runs compared" hidden></div>
     <details class="lab-more" data-l="numbers">
       <summary>Show the numbers</summary>

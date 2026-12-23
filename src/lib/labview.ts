@@ -5,7 +5,7 @@
  */
 import { esc, scales, compact, fmtX, type ChartSpec } from './linechart.ts';
 import { classOf, rangeText, EDGE_LABELS, type DoubtResult } from './labruns.ts';
-import { changed, defaults, fmtParam, runLabel, type Grid, type ModelDef, type ModelResult, type P, type Param, type Readout, type Uncertain } from '../models/registry.ts';
+import { changed, defaults, fmtParam, groupsOf, groupSays, runLabel, type Grid, type ModelDef, type ModelResult, type P, type Param, type Readout, type Uncertain } from '../models/registry.ts';
 
 // ------------------------------------------------------------------ The address
 
@@ -61,9 +61,12 @@ export function keyHTML(res: ModelResult, kept: Kept[] = [], band?: ChartSpec['b
   const lines = res.spec.series.map((s) => `<span class="lc-key"><i class="lc-sw lc-b${s.slot}${s.kind === 'bar' ? ' lc-sw-bar' : ''}${s.dashed ? ' lc-sw-dash' : ''}"></i>${esc(s.name)}</span>`);
   if (res.spec.series.some((s) => s.flags)) lines.push('<span class="lc-key"><i class="lc-sw lc-sw-flag"></i>Alert</span>');
   for (const b of band ?? []) lines.push(`<span class="lc-key"><i class="lc-sw lc-sw-band narrow lc-b${b.slot}"></i>${esc(b.name)}</span>`);
-  const runs = kept.map((k, i) => `<span class="lab-kept" title="${esc(k.label)}"><b class="lab-letter">${LETTERS[i]}</b><span><b>${esc(k.main)}</b> ${esc(k.label)}</span></span>`);
+  const runs = kept.map((k, i) => `<span class="lab-kept" title="${esc(k.label)}"><b class="lab-letter">${LETTERS[i]}</b><b>${esc(k.main)}</b> <small>${esc(k.label)}</small></span>`);
   return lines.join('') + runs.join('');
 }
+
+/** Every setting in words, for paper: the sliders themselves do not print. */
+export const settingsSay = (def: ModelDef, p: P): string => `Settings of this run: ${groupsOf(def).map((g) => groupSays(def, g.group, p)).join('; ')}.`;
 
 export const readoutsHTML = (rs: Readout[]): string => rs.map((r) => `<div class="readout"><dt class="label">${esc(r.label)}</dt><dd class="value">${esc(r.value)}</dd>${r.note ? `<dd class="note">${esc(r.note)}</dd>` : ''}</div>`).join('');
 

@@ -1,60 +1,71 @@
 ---
+/** One model: the lab first, then the picture of every choice where a model has one, then what the model is and what it leaves out. */
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import ModelLab from '../../components/ModelLab.astro';
-import TrialStamp from '../../components/TrialStamp.astro';
-import { getCollection, render } from 'astro:content';
-import { models } from '../../models/registry';
-import { fmtDate } from '../../lib/format';
-import { u } from '../../lib/paths';
-import { site } from '../../site';
-import { reviewStatus } from '../../lib/review';
+import ModelGrid from '../../components/ModelGrid.astro';
 import ReviewBadge from '../../components/ReviewBadge.astro';
 import Declared from '../../components/Declared.astro';
+import { getCollection, render } from 'astro:content';
+import { models } from '../../models/registry';
+import { reviewStatus } from '../../lib/review';
+import { fmtDate, listed } from '../../lib/format';
+import { u } from '../../lib/paths';
 
 export async function getStaticPaths() {
   return (await getCollection('models')).map((m) => ({ params: { slug: m.id }, props: { m } }));
 }
 const { m } = Astro.props;
+const d = m.data;
 const { Content } = await render(m);
 const people = await getCollection('people');
-const names = (ids: string[]) => ids.map((id) => people.find((p) => p.id === id)?.data.name ?? id).join(', ');
-const def = models[m.data.engine];
-const rv = reviewStatus(m.data, people, `Model ${m.id}`);
+const names = d.authors.map((id) => people.find((p) => p.id === id)?.data.name ?? id);
+const def = models[d.engine];
+const rv = reviewStatus(d, people, `Model ${m.id}`);
+const page = `/models/${m.id}/`;
 ---
-<Base wide title={`${m.data.title}: ${m.data.disease} model`} description={m.data.summary}>
-  <PageHero compact eyebrow={`Model Lab · ${m.data.disease}`} title={m.data.title} lede={m.data.question} crumbs={[{ href: '/models/', label: 'Model Lab' }, { href: `/models/${m.id}/`, label: m.data.title }]}>
-    <div class="mt1"><TrialStamp status={m.data.status} confirmedBy={m.data.confirmedBy} /></div>
-    <div class="tags mt1"><span class="tag">Version {m.data.version}</span><span class="tag">Updated {fmtDate(m.data.updated)}</span>{m.data.authors.length > 0 && <span class="tag">By {names(m.data.authors)}</span>}</div>
-    <p class="review-line mt1"><ReviewBadge s={rv} /></p>
-  </PageHero>
-  <section class="section tight">
-    <div class="wrap"><ModelLab engine={m.data.engine} /></div>
+<Base wide title={`${d.title}: a model you can run`} description={d.summary}>
+  <PageHero compact eyebrow={d.disease} title={d.title} lede={d.question} crumbs={[{ href: page, label: d.title }]} />
+  <section class="section tight" aria-label="Run the model">
+    <div class="wrap"><ModelLab engine={d.engine} assumptions={d.assumptions} href={`${page}#how`} status={d.status} confirmedBy={d.confirmedBy} /></div>
   </section>
-  <section class="section">
+  {def.grid && (
+    <section class="section tight" aria-labelledby="lg-title">
+      <div class="wrap"><ModelGrid engine={d.engine} /></div>
+    </section>
+  )}
+  <section class="section lab-about" id="how">
     <div class="wrap split wide-left">
       <div class="prose">
         <h2 class="mt0">About this model</h2>
         <Content />
-        <h3>Equations</h3>
-        <pre class="eq" tabindex="0" aria-label="Model equations">{def.equations}</pre>
-        <p class="small muted"><Declared authors={m.data.authors} funding={m.data.funding} /> Found an error? <a href={`${site.repo}/issues/new?title=${encodeURIComponent(`Correction: ${m.data.title}`)}`}>Tell us</a> and we will correct it in public. Reuse needs written permission, as the <a href={`${site.repo}/blob/main/LICENSE`}>licence</a> sets out.</p>
+        <h3 id="equations">Equations</h3>
+        <pre class="eq" tabindex="0" aria-label="The equations of this model">{def.equations}</pre>
       </div>
       <div class="stack">
         <div class="card">
-          <span class="kicker">Assumptions</span>
-          <ul class="checks">{m.data.assumptions.map((a) => <li>{a}</li>)}</ul>
+          <h2>What it assumes</h2>
+          <ul class="checks">{d.assumptions.map((a) => <li>{a}</li>)}</ul>
         </div>
         <div class="card">
-          <span class="kicker">Use this model</span>
-          <p>Agencies and districts can ask for access, help setting it up on their own data, or a place in a partner trial.</p>
+          <h2>What it leaves out</h2>
+          <ul class="checks">{d.limitations.map((a) => <li>{a}</li>)}</ul>
+        </div>
+        <div class="card">
+          <h2>Who made it</h2>
+          <dl class="lab-facts">
+            {names.length > 0 && <><dt>Made by</dt><dd>{listed(names)}</dd></>}
+            <dt>Version</dt><dd>{d.version}, of {fmtDate(d.updated)}</dd>
+            <dt>Checked by</dt><dd><ReviewBadge s={rv} /></dd>
+          </dl>
+          <p class="small muted"><Declared authors={d.authors} funding={d.funding} /> Our words may be reused with credit. Using the model’s code needs written permission: see our <a href={u('/standards/#licence')}>licence</a>.</p>
+          <p class="small muted mb0">Found a mistake? <a href={u('/corrections/#report')}>Tell us</a>, and we will correct it in public.</p>
+        </div>
+        <div class="card">
+          <h2>Use it with your own figures</h2>
+          <p>Agencies and districts can ask for help to set this model up for their own setting.</p>
           <p class="mb0"><a class="btn" href={u('/breakthroughs/#access')}>Ask for access or help</a></p>
         </div>
-        <div class="card">
-          <span class="kicker">What it leaves out</span>
-          <ul class="checks">{m.data.limitations.map((a) => <li>{a}</li>)}</ul>
-        </div>
-        <a class="btn ghost" href={u('/models/')}>← All models</a>
       </div>
     </div>
   </section>

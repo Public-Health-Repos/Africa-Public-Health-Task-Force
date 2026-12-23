@@ -6,7 +6,7 @@
 import { mountChart } from './charts';
 import { scales, fmtX } from '../lib/linechart';
 import { models, defaults, fmtParam, groupsOf, groupSays, isOn } from '../models/registry';
-import { fromQuery, toQuery, sameRun, keptRun, fullSpec, keyHTML, strong, readoutsHTML, compareHTML, numbersHTML, letterSpots, rangesHTML, gridHTML, gridTableHTML, dotAt, squareSays, inSquare, paramOf, LETTERS, type Kept } from '../lib/labview';
+import { fromQuery, toQuery, sameRun, keptRun, fullSpec, keyHTML, strong, readoutsHTML, compareHTML, numbersHTML, letterSpots, rangesHTML, settingsSay, gridHTML, gridTableHTML, dotAt, squareSays, inSquare, paramOf, LETTERS, type Kept } from '../lib/labview';
 import { RUNS, doubtRuns, doubtSummary, emptyGrid, classOf, type DoubtResult } from '../lib/labruns';
 
 const root = document.getElementById('lab');
@@ -101,6 +101,7 @@ function init(root: HTMLElement) {
     $('says').innerHTML = strong(res.say);
     settle($('says'));
     $('readouts').innerHTML = readoutsHTML(res.readouts);
+    $('print').textContent = settingsSay(def, v.p);
     picture();
     for (const { d, input, out } of sliders) {
       const words = fmtParam(d, v.p[d.id]);
