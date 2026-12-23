@@ -30,10 +30,9 @@ import { allStandings, standingOf, tallyOf } from '../../../lib/standing';
 import { spanText, ordinal } from '../../../lib/places';
 import { besideIso, besideParts, landNeighbours } from '../../../lib/beside';
 import { areaWords, capitalOf, hasSurvey } from '../../../lib/gazetteer';
-import { areasAt, areaName, pointsInWords } from '../../../lib/readiness';
+import { areasAt, areaName, areasListed, pointsInWords } from '../../../lib/readiness';
 import { evaluations, inLanguage } from '../../../lib/evaluations';
 import { areaMedians } from '../../../lib/insights';
-import { listed } from '../../../lib/spoken';
 import type { ChartSpec } from '../../../lib/linechart';
 import { getCollection } from 'astro:content';
 import { countryStory } from '../../../lib/story';
@@ -349,7 +348,7 @@ const parts = [
     <section class="section tight" id="readiness">
       <div class="wrap">
         <div class="section-head">
-          <div><h2>Emergency readiness: {fmtNum(total[1])} of 100</h2><p>The government’s own score for {total[0]}{ihrFirst && ihrFirst[0] !== total[0] && `, ${pointsInWords(ihrFirst[1], total[1])}${Math.round(total[1]) === Math.round(ihrFirst[1]) ? ' as' : ' than'} in ${ihrFirst[0]}`}. {low.ids.length === 1 ? `The lowest of the ${caps.length} areas is ${areaName[low.ids[0]]}, at ${fmtNum(low.value)}.` : `The lowest score, ${fmtNum(low.value)}, goes to ${low.ids.length > 4 ? `${inWords(low.ids.length)} of the ${caps.length} areas` : listed(low.ids.map((id) => areaName[id]))}.`}</p></div>
+          <div><h2>Emergency readiness: {fmtNum(total[1])} of 100</h2><p>The government’s own score for {total[0]}{ihrFirst && ihrFirst[0] !== total[0] && `, ${pointsInWords(ihrFirst[1], total[1])}${Math.round(total[1]) === Math.round(ihrFirst[1]) ? ' as' : ' than'} in ${ihrFirst[0]}`}. {low.ids.length === 1 ? `The lowest of the ${caps.length} areas is ${areaName[low.ids[0]]}, at ${fmtNum(low.value)}.` : `The lowest score, ${fmtNum(low.value)}, goes to ${low.ids.length > 4 ? `${inWords(low.ids.length)} of the ${caps.length} areas` : areasListed(low.ids)}.`}</p></div>
           <a class="more" href={u(`/watch/readiness/?c=${c.slug}`)}>Beside all 54 countries</a>
         </div>
         <Fold class="pr-ready figure">

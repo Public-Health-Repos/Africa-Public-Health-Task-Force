@@ -16,8 +16,8 @@ import { standingOf, extremesOf, tenYears, tallyOf, HEADLINE, type Standing } fr
 import { ordinal, spanText, placeText, measuredText, figureText, changeWord, changeTone } from '../../../../lib/places';
 import { peopleStory } from '../../../../lib/story';
 import { capitalOf } from '../../../../lib/gazetteer';
-import { areasAt, areaName, pointsInWords } from '../../../../lib/readiness';
-import { listed, spoken } from '../../../../lib/spoken';
+import { areasAt, areasListed, pointsInWords } from '../../../../lib/readiness';
+import { spoken } from '../../../../lib/spoken';
 import { fmtNum, fmtDate, theName, capital, inSentence, inWords } from '../../../../lib/format';
 import { site } from '../../../../site';
 import { u } from '../../../../lib/paths';
@@ -68,7 +68,7 @@ const caps = myIhr ? Object.keys(ihr.capacities).map((id) => ({ id, value: myIhr
 const low = caps.length ? areasAt(caps, 'low') : null;
 const high = caps.length ? areasAt(caps, 'high') : null;
 /** "chemical events", "coordination and health services", "seven of the 15 areas". */
-const areasText = (ids: string[]) => (ids.length > 5 ? `${inWords(ids.length)} of the ${caps.length} areas` : listed(ids.map((id) => areaName[id])));
+const areasText = (ids: string[]) => (ids.length > 5 ? `${inWords(ids.length)} of the ${caps.length} areas` : areasListed(ids));
 const rain = rainSummary().find((r) => r.iso3 === c.iso3);
 const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
 ---
@@ -144,7 +144,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
           <h2>Emergency readiness</h2>
           {score ? (
             <>
-              <p class="b-score"><b>{fmtNum(score[1])}</b><span>of 100, scored by the government itself in {score[0]}{first && first[0] !== score[0] && `: ${pointsInWords(first[1], score[1])}${Math.round(score[1]) === Math.round(first[1]) ? ' as' : ' than'} in ${first[0]}`}. African median {fmtNum(median(Object.values(ihrLatest()).map((v) => v.value)))}</span></p>
+              <p class="b-score"><b>{fmtNum(score[1])}</b> <span>of 100, scored by the government itself in {score[0]}{first && first[0] !== score[0] && `: ${pointsInWords(first[1], score[1])}${Math.round(score[1]) === Math.round(first[1]) ? ' as' : ' than'} in ${first[0]}`}. African median {fmtNum(median(Object.values(ihrLatest()).map((v) => v.value)))}</span></p>
               {low && high && <p><strong>Lowest, {fmtNum(low.value)}:</strong> {areasText(low.ids)}. <strong>Highest, {fmtNum(high.value)}:</strong> {areasText(high.ids)}.</p>}
             </>
           ) : <p class="muted">WHO publishes no recent score for {the}.</p>}

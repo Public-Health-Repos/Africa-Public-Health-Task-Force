@@ -9,7 +9,7 @@ import { fmtNum, fmtDate, theName, capital, inSentence, inWords } from './format
 import { oneIn } from './story';
 import { extremes } from './judge.ts';
 import { listed as list, spoken } from './spoken.ts';
-import { areaName, areasAt } from './readiness.ts';
+import { areasAt, areasListed } from './readiness.ts';
 
 /** "seven", but "16". A number that starts a sentence or stands before a noun. */
 const count = (n: number) => (n === 0 ? 'none' : inWords(n));
@@ -67,9 +67,8 @@ export const areaMedians = (): { id: string; value: number; n: number }[] =>
 function sayAreas(scores: { id: string; value: number }[], whose: string): string {
   const low = areasAt(scores, 'low');
   const high = areasAt(scores, 'high');
-  const names = (ids: string[]) => list(ids.map((id) => areaName[id]));
-  const lowest = low.ids.length === 1 ? `The lowest of the ${scores.length} areas is ${names(low.ids)}, with ${whose} of ${fmtNum(low.value)}.` : `${capital(count(low.ids.length))} of the ${scores.length} areas share the lowest ${whose}, ${fmtNum(low.value)}: ${names(low.ids)}.`;
-  return `${lowest} The highest ${high.ids.length === 1 ? 'is' : 'are'} ${names(high.ids)}, at ${fmtNum(high.value)}.`;
+  const lowest = low.ids.length === 1 ? `The lowest of the ${scores.length} areas is ${areasListed(low.ids)}, with ${whose} of ${fmtNum(low.value)}.` : `${capital(count(low.ids.length))} of the ${scores.length} areas share the lowest ${whose}, ${fmtNum(low.value)}: ${areasListed(low.ids)}.`;
+  return `${lowest} The highest ${high.ids.length === 1 ? 'is' : 'are'} ${areasListed(high.ids)}, at ${fmtNum(high.value)}.`;
 }
 export function sayReadiness(): string[] {
   const all = Object.entries(ihrLatest()).map(([iso, v]) => ({ iso, value: v.value }));

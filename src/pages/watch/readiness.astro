@@ -17,7 +17,7 @@ import Stamp from '../../components/Stamp.astro';
 import { LIMITS } from '../../lib/limits';
 import { evaluations, evaluationsPage, inLanguage } from '../../lib/evaluations';
 import { sayReadiness, areaMedians } from '../../lib/insights';
-import { areaName, areaSlug, areasAt, bandOf, bands, points, sayScores } from '../../lib/readiness';
+import { areaName, areaSlug, areasAt, areasListed, bandOf, bands, points, sayScores } from '../../lib/readiness';
 import { ihr, ihrLatest, countries, median, regions } from '../../lib/data';
 import { capital, fmtNum, inWords } from '../../lib/format';
 import { listed } from '../../lib/spoken';
@@ -161,7 +161,7 @@ const data = {
 
   <section class="section tight" id="help">
     <div class="wrap">
-      <div class="section-head"><div><h2>Where our work could help</h2><p>{weak.length > 0 && <>{capital(listed(weak.map((id) => areaName[id])))} {weak.length === 1 ? 'is' : 'are'} among the weakest areas, and {weak.length === 1 ? 'one' : 'areas'} we plan to work on. </>}{strong.length > 0 && <>{capital(listed(strong.map((id) => areaName[id])))} {strong.length === 1 ? 'scores' : 'score'} higher.</>}</p></div></div>
+      <div class="section-head"><div><h2>Where our work could help</h2><p>{weak.length > 0 && <>{capital(areasListed(weak))} {weak.length === 1 ? 'is' : 'are'} among the weakest areas, and {weak.length === 1 ? 'one' : 'areas'} we plan to work on. </>}{strong.length > 0 && <>{capital(areasListed(strong))} {strong.length === 1 ? 'scores' : 'score'} higher.</>}</p></div></div>
       <div class="rd-help">
         <div><h3>From scores to a plan</h3><p>A ministry or a district can ask us to help turn its scores, and what outside experts found, into a short list of steps in order of need.</p><p><a href={u('/advisory/')}>Ask for help</a></p></div>
         <div><h3>Scores that can be checked</h3><p>We want to find out which areas can be checked from outside, and how the scores compare with what happened in real emergencies. This study is a proposal, and we are looking for people to join it.</p><p><a href={u('/research/#programmes')}>See the research programmes</a></p></div>

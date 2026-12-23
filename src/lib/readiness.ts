@@ -4,6 +4,7 @@
  * cannot say is in methods.ts, under `readiness`.
  */
 
+import { listed } from './format.ts';
 import { median } from './stats.ts';
 
 /** Each area by a name that fits inside a sentence. WHO's own names are in the data. */
@@ -42,6 +43,12 @@ export const points = (from: number, to: number): string => {
 export const pointsInWords = (from: number, to: number): string => {
   const d = Math.round(to) - Math.round(from);
   return d === 0 ? 'the same' : `${Math.abs(d)} ${Math.abs(d) === 1 ? 'point' : 'points'} ${d > 0 ? 'more' : 'less'}`;
+};
+
+/** Areas in a sentence: "financing, surveillance and food safety". Where a name has an "and" of its own, a comma keeps the names apart: "policy and law, and human resources". */
+export const areasListed = (ids: string[]): string => {
+  const names = ids.map((id) => areaName[id]);
+  return names.length > 1 && names.some((n) => n.includes(' and ')) ? `${names.slice(0, -1).join(', ')}, and ${names.at(-1)}` : listed(names);
 };
 
 /** How an area is written in an address: "human-resources". */
