@@ -10,6 +10,7 @@ export const launches: Launch[] = [
   { date: '2026-12-23', title: 'Draw your guess', text: 'Eight questions about health since 2000. Draw the line you expect, then see the real one.', href: '/watch/guess/' },
   { date: '2026-12-23', title: 'Rain watch, on a map', text: 'Rain in 54 capitals: the week ahead, the month behind, or day by day.', href: '/watch/climate/' },
   { date: '2026-12-23', title: 'Your country first', text: 'Pick your country once. The outbreak and rain pages then open with what they know about it.', href: '/watch/' },
+  { date: '2026-12-23', title: 'Read without a connection', text: 'A page you have opened once opens again when the network is down, and says from which day it is. You can also add the site to your phone’s home screen.', href: '/standards/#access' },
   { date: '2026-12-23', title: 'Listen to a page', text: 'Press “Listen” and your phone reads the main points aloud, in its own voice and without using data.', href: '/watch/#listen' },
   { date: '2026-12-23', title: 'How we work it out', text: 'Every score, comparison, forecast and simulation on the site, with what it assumes and how we tested it.', href: '/methods/' },
   { date: '2026-12-10', title: 'Climate and health', text: 'How heat, floods and drought change disease in Africa, with sources.', href: '/climate/' },

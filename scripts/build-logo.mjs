@@ -1,12 +1,13 @@
 /**
  * Draws the task force seal and its small partner mark.
  *   node scripts/build-logo.mjs
- * Writes src/data/brand.json (shapes the site inlines) and public/brand/*.svg (files to download).
+ * Writes src/data/brand.json (shapes the site inlines), public/brand/*.svg (files to download) and the icons for a phone's home screen.
  * The lettering is converted to outlines, so the files look the same on any machine.
  */
 import { geoAzimuthalEqualArea, geoPath } from 'd3-geo';
 import { merge } from 'topojson-client';
 import opentype from 'opentype.js';
+import sharp from 'sharp';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
 const at = (p) => new URL(p, import.meta.url);
@@ -110,5 +111,10 @@ const badge = (fg, ac, bg, line) => {
 save('product-badge.svg', badge(GREEN, AMBER, '#fffdf9', '#c9c2b1'));
 save('product-badge-on-dark.svg', badge(PAPER, AMBER_L, DEEP, '#37473f'));
 writeFileSync(at('../public/favicon.svg'), mark(PAPER, AMBER_L, 'm', `<rect width="100" height="100" rx="22" fill="${DEEP}"/>`));
+// A phone's home screen. Android cuts the second icon to a shape of its own, so there the mark keeps to the middle.
+const icon = (name, svg, size) => sharp(Buffer.from(svg), { density: 0.72 * size }).resize(size, size).png({ compressionLevel: 9 }).toFile(new URL(`../public/${name}`, import.meta.url).pathname);
+await icon('icon-192.png', mark(PAPER, AMBER_L, 'm', `<rect width="100" height="100" rx="22" fill="${DEEP}"/>`), 192);
+await icon('icon-512.png', mark(PAPER, AMBER_L, 'm', `<rect width="100" height="100" rx="22" fill="${DEEP}"/>`), 512);
+await icon('icon-cut-512.png', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="${DEEP}"/>${mark(PAPER, AMBER_L).replace('<svg ', '<svg x="14" y="14" width="72" height="72" ')}</svg>`, 512);
 writeFileSync(at('../src/data/brand.json'), JSON.stringify(brand));
 console.log('Seal and mark written to public/brand/, favicon and src/data/brand.json. Home point at', brand.home);

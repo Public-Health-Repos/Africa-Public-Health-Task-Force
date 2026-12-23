@@ -160,6 +160,7 @@ const built = new Date().toISOString();
       import '../scripts/search.ts';
       import '../scripts/compactfilters.ts';
       import '../scripts/menu.ts';
+      import '../scripts/offline.ts';
       // Paper cannot be clicked: the assumptions and limits folded beside a figure are printed with it.
       let folded: HTMLDetailsElement[] = [];
       addEventListener('beforeprint', () => { folded = [...document.querySelectorAll<HTMLDetailsElement>('main details:is(.assume, .reading *):not([open])')]; folded.forEach((d) => (d.open = true)); });
