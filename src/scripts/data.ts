@@ -2,7 +2,7 @@
  * The chooser on /data/. The first card is in the page; every other one is made here from a small file,
  * /data/preview/<table>.json, with the same functions (src/lib/datacard.ts).
  */
-import { filesHtml, factsHtml, stripHtml, stripText, rowsHtml, newestHtml, newestText, columnsHtml, mapTitle, mapCells, mapScale, examples, citation, answer, readQuery, withUnit, type Card, type Place } from '../lib/datacard.ts';
+import { filesHtml, factsHtml, stripHtml, stripText, steady, rowsHtml, rowsNote, newestHtml, newestText, columnsHtml, mapTitle, mapCells, mapScale, examples, citation, answer, readQuery, withUnit, type Card, type Place } from '../lib/datacard.ts';
 import { classes, keyLabels, keySteps } from '../lib/breaks.ts';
 import { fits } from '../lib/match.ts';
 import { fmtNum, theName } from '../lib/format.ts';
@@ -94,7 +94,8 @@ function init(root: HTMLElement) {
     if (c.page) { page.href = c.page.href; page.textContent = c.page.label; }
     $('facts').innerHTML = factsHtml(c, names);
     $('look').classList.toggle('plain', !c.m);
-    for (const k of ['map-box', 'strip-box', 'newest-box'] as const) $(k).hidden = !c.m;
+    for (const k of ['map-box', 'newest-box'] as const) $(k).hidden = !c.m;
+    $('strip-box').hidden = !c.m || steady(c);
     el.country.closest<HTMLElement>('.dl-ask')!.hidden = !c.m;
     if (c.m) {
       $('strip').innerHTML = stripHtml(c);
@@ -105,6 +106,8 @@ function init(root: HTMLElement) {
       paintMap(c);
     }
     $('rows').innerHTML = rowsHtml(c);
+    $('rows-note').textContent = rowsNote(c);
+    $('rows-note').hidden = !rowsNote(c);
     $('columns-box').hidden = !c.columns;
     $('columns').innerHTML = columnsHtml(c);
     document.querySelectorAll<HTMLElement>('[data-assume]').forEach((d) => { d.hidden = d.dataset.assume !== c.assume; });
@@ -115,7 +118,15 @@ function init(root: HTMLElement) {
     $('ex-title').textContent = c.title;
     links.forEach((a) => (a.dataset.m === c.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
     paintCountry();
+    reveal(c.id);
     dispatchEvent(new Event('resize')); // lets the page mark tables that scroll sideways
+  }
+  /** Keeps the chosen table in view in the list beside the card, without moving the page. */
+  function reveal(id: string) {
+    const a = byId.get(id);
+    if (!a?.offsetParent) return;
+    const [box, at] = [el.list.getBoundingClientRect(), a.getBoundingClientRect()];
+    if (at.top < box.top + 36 || at.bottom > box.bottom) el.list.scrollTop += at.top - box.top - 80;
   }
   /** Puts the chosen table on the card. `move` brings the reader to it, on a phone or from further down the page. */
   async function show(id: string, move = false) {

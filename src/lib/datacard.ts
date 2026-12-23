@@ -113,7 +113,7 @@ export function factsHtml(c: Card, names: Map<string, string>): string {
   const m = c.m;
   if (m) {
     const none = missing(c, names);
-    rows.push(['Unit', esc(m.unit)], ['Years', m.years[0] === m.years[1] ? String(m.years[0]) : `${m.years[0]} to ${m.years[1]}`], ['Countries', `${m.countries} of ${COUNTRIES}${none ? `, ${esc(none)}` : ''}`], ['What kind', esc(m.kind)]);
+    rows.push(['Unit', esc(m.unit)], ['Years', m.years[0] === m.years[1] ? String(m.years[0]) : `${m.years[0]} to ${m.years[1]}${steady(c) ? ', every year' : ''}`], ['Countries', `${m.countries} of ${COUNTRIES}${none ? `, ${esc(none)}` : ''}`], ['What kind', esc(m.kind)]);
     if (m.bySex) rows.push(['Women and men', 'Rows for each, and for both together']);
     if (m.range) rows.push(['Range', `WHO’s ${m.level ? `${m.level}% ` : ''}range is in the columns low and high`]);
     if (m.methodFrom) rows.push(['New method', `From ${m.methodFrom} on. Do not compare with earlier years`]);
@@ -123,6 +123,11 @@ export function factsHtml(c: Card, names: Map<string, string>): string {
   rows.push(['Read by us', `<time datetime="${c.retrieved}">${fmtDate(c.retrieved)}</time>`]);
   return rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
 }
+/** The same countries in every year, or one year only: then a row of equal bars says nothing, and is not drawn. */
+export const steady = (c: Card): boolean => {
+  const { years, perYear, countries } = c.m!;
+  return perYear.length === years[1] - years[0] + 1 && perYear.every(([, n]) => n === countries);
+};
 /** How many countries have a figure in each year, one bar a year. A year without any keeps its place. */
 export function stripHtml(c: Card): string {
   const m = c.m!;
@@ -144,6 +149,14 @@ const shown = (v: string | number | null) => (v == null || v === '' ? '' : typeo
 /** The first rows as they are in the file. Long addresses are cut short on screen only. */
 export const rowsHtml = (c: Card): string =>
   `<thead><tr>${c.head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${c.first.map((r) => `<tr>${r.map((v) => { const s = shown(v); return `<td${typeof v === 'number' ? ' class="num"' : ''}>${s === '' ? '<span class="dl-none">empty</span>' : s.length > 46 ? `<span title="${esc(s)}">${esc(s.slice(0, 44))}…</span>` : esc(s)}</td>`; }).join('')}</tr>`).join('')}</tbody>`;
+/** Said under the first rows when one of them holds only a limit, because the column that says so is far to the right. */
+export function rowsNote(c: Card): string {
+  const at = c.head.indexOf('value');
+  const limits = [...new Set(c.first.map((r) => r[at]).filter((v): v is number => typeof v === 'number' && valueIs(c.id, v) != null))].sort((a, b) => a - b);
+  if (at < 0 || !limits.length) return '';
+  const said = limits.map((v) => v.toLocaleString('en-GB'));
+  return `In these rows ${said.length < 2 ? said[0] : `${said.slice(0, -1).join(', ')} and ${said.at(-1)}`} ${said.length < 2 ? 'is only a limit' : 'are only limits'}. The column value_is, further to the right, says “${valueIs(c.id, limits[0])}”.`;
+}
 export function newestHtml(c: Card, names: Map<string, string>): string {
   const m = c.m!;
   const per = new Map(m.map.per ? m.map.values : []);

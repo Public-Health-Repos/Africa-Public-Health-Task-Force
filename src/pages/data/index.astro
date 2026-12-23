@@ -11,7 +11,7 @@ import '../../styles/data.css';
 import { countries } from '../../lib/data';
 import { tables, tableOf, measures, topics, summary, cardOf, csvOf, xlsxOf, jsonOf, fileOf, countryCsv, countryXlsx, allCsv, allZip, allRows, packageJson, outbreaksJson, size, bytesOf, full, searchText, termsText, newest, type Table } from '../../lib/opendata';
 import { MEASURE_COLUMNS } from '../../lib/dictionary';
-import { filesHtml, factsHtml, stripHtml, stripText, rowsHtml, newestHtml, mapTitle, examples, citation, COUNTRIES } from '../../lib/datacard';
+import { filesHtml, factsHtml, stripHtml, stripText, steady, rowsHtml, rowsNote, newestHtml, mapTitle, examples, citation, COUNTRIES } from '../../lib/datacard';
 import { countryText, norm } from '../../lib/match';
 import { classes, keyLabels, keySteps } from '../../lib/breaks';
 import { LIMITS } from '../../lib/limits';
@@ -118,7 +118,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
                 <p data-d="answer" aria-live="polite" hidden></p>
               </div>
               <dl class="dl-facts" data-d="facts" set:html={factsHtml(card, names)} />
-              <figure class="dl-strip" data-d="strip-box">
+              <figure class="dl-strip" data-d="strip-box" hidden={steady(card)}>
                 <figcaption>Countries with a figure, by year</figcaption>
                 <div class="dl-bars" data-d="strip" role="group" aria-label="Countries with a figure, by year. Use the left and right arrow keys to move through the years." set:html={stripHtml(card)} />
                 <p class="dl-ends"><span data-d="strip-from">{m.years[0]}</span><span data-d="strip-text">{stripText(card)}</span><span data-d="strip-to">{m.years[1]}</span></p>
@@ -140,6 +140,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
           </details>
           <h3 class="dl-h" id="dl-rows-h">The first rows of the CSV file</h3>
           <div class="table-wrap dl-rows"><table data-d="rows" aria-labelledby="dl-rows-h" set:html={rowsHtml(card)} /></div>
+          <p class="dl-note" data-d="rows-note" hidden={!rowsNote(card)}>{rowsNote(card)}</p>
           <details class="dl-fold" data-d="columns-box" hidden><summary>What is in each column</summary><dl class="dl-cols" data-d="columns"></dl></details>
           <div data-assume="ranges"><Assumptions id="ranges" line="Every figure has a range around it. The columns low and high hold WHO’s own." extra={ways} /></div>
           <div data-assume="measure" hidden><Assumptions line="There is no published range for this measure. That does not make the figures exact." list={['The figures are WHO’s or the World Bank’s own, copied without a change. How each was worked out is on the publisher’s page, linked above.', 'We have no published range for it, so we cannot show how far off a figure may be.']} extra={ways} /></div>
@@ -164,7 +165,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
       `There are ${measures.length + 1} measures here for ${COUNTRIES} countries: ${fmtNum(figures)} figures from the year 2000 on. WHO publishes ${measures.filter((t) => t.source === 'who').length} of them, the World Bank ${measures.filter((t) => t.source === 'bank').length}, and one is worked out from governments’ own reports to WHO.`,
       `The last time a source changed a figure was ${fmtDate(lastChange)}. We last read all of them on ${fmtDate(newest())}.`,
     ]}
-    how="Choose a topic, or type the name of a measure and, if you like, a country. The small map and the bars show where and when there are figures, before you take the file."
+    how="Choose a topic, or type the name of a measure and, if you like, a country. The small map shows where there are figures before you take the file. If some years have fewer countries, a row of bars shows that too."
     limits={LIMITS.data} />
 
   <section class="section tight" id="all">
