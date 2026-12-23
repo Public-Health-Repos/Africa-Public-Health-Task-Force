@@ -93,6 +93,8 @@ function init(root: HTMLElement) {
   }
 
   let st = read();
+  /** What was asked for last. On a slow connection a second choice can come before the figures for the first, and it builds on that one. */
+  let want = st;
   let pair: Pair | null = null;
   let v: View | null = null;
   let chart: ReturnType<typeof mountBubbles> | null = null;
@@ -105,6 +107,7 @@ function init(root: HTMLElement) {
   // ---- Going somewhere
   async function go(next: State, how: 'push' | 'replace' | 'none') {
     const mine = ++ticket;
+    want = next;
     pause();
     const fresh = !pair || pair.y.d.key !== next.y || pair.x.d.key !== next.x;
     els.y.value = next.y;
@@ -127,18 +130,20 @@ function init(root: HTMLElement) {
       if (mine === ticket) { root.removeAttribute('aria-busy'); els.wait.hidden = true; }
     }
     if (mine !== ticket) return; // the reader has moved on
+    pause(); // the years of the last pair may have been set playing while this one was on its way
     const p = pairOf(a, b, next.raw);
     const view = viewAt(p, next.year);
     if (!view) return failed(next, how, true);
     pair = p;
     st = { ...next, year: next.year != null && p.stops.includes(next.year) && next.year !== p.stops.at(-1) ? next.year : null };
+    want = st;
     if (how !== 'none') write(how);
     if (fresh) steady = false;
     if (st.year || st.c) steady = true;
     if (fresh) els.answer.style.minHeight = '';
     v = view;
     if (!chart) {
-      chart = mountBubbles(els.plot, { places, most, calm, choose: (iso) => void go({ ...st, c: iso }, 'push') });
+      chart = mountBubbles(els.plot, { places, most, calm, choose: (iso) => void go({ ...want, c: iso }, 'push') });
       chart.stack(p.years.at(-1)!);
       root.classList.add('on');
       els.play.disabled = els.year.disabled = false;
@@ -155,6 +160,7 @@ function init(root: HTMLElement) {
     els.fail.hidden = false;
     $('retry').onclick = () => void go(next, how);
     // The pickers go back to what the picture shows.
+    want = st;
     if (v) { els.y.value = st.y; els.x.value = st.x; }
   }
 
@@ -346,21 +352,21 @@ function init(root: HTMLElement) {
     els[k].addEventListener('change', () => {
       const key = els[k].value;
       // Choosing the measure that is already on the other side swaps the two.
-      const next = { ...st, [k]: key };
-      if (key === st[other(k)]) next[other(k)] = st[k];
+      const next = { ...want, [k]: key };
+      if (key === want[other(k)]) next[other(k)] = want[k];
       void go(next, 'push');
     });
   }
-  $('swap').addEventListener('click', () => void go({ ...st, x: st.y, y: st.x }, 'push'));
+  $('swap').addEventListener('click', () => void go({ ...want, x: want.y, y: want.x }, 'push'));
   $('questions').addEventListener('click', (e) => {
     const q = QUESTIONS.find((o) => o.id === (e.target as HTMLElement).closest<HTMLElement>('[data-q]')?.dataset.q);
-    if (q) void go({ ...st, y: q.y, x: q.x, year: null, raw: false }, 'push');
+    if (q) void go({ ...want, y: q.y, x: q.x, year: null, raw: false }, 'push');
   });
   els.regions.addEventListener('click', (e) => {
     const r = (e.target as HTMLElement).closest<HTMLElement>('[data-region]')?.dataset.region;
-    if (r) void go({ ...st, r: r === st.r ? null : r }, 'push');
+    if (r) void go({ ...want, r: r === want.r ? null : r }, 'push');
   });
-  els.raw.addEventListener('click', () => void go({ ...st, raw: !st.raw }, 'push'));
+  els.raw.addEventListener('click', () => void go({ ...want, raw: !want.raw }, 'push'));
   els.notes.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-more]');
     if (!b) return;
@@ -371,8 +377,8 @@ function init(root: HTMLElement) {
   els.card.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
     const iso = t.closest<HTMLElement>('[data-iso]')?.dataset.iso;
-    if (iso) void go({ ...st, c: iso }, 'push');
-    else if (t.closest('[data-clear]')) void go({ ...st, c: null }, 'push');
+    if (iso) void go({ ...want, c: iso }, 'push');
+    else if (t.closest('[data-clear]')) void go({ ...want, c: null }, 'push');
   });
   els.table.addEventListener('click', (e) => {
     const key = (e.target as HTMLElement).closest<HTMLElement>('[data-sort-by]')?.dataset.sortBy as SortKey | undefined;
@@ -393,7 +399,7 @@ function init(root: HTMLElement) {
   }
   function find() {
     const typed = els.country.value.trim();
-    if (!typed) { shut(); if (st.c && v) void go({ ...st, c: null }, 'push'); return; }
+    if (!typed) { shut(); if (want.c && v) void go({ ...want, c: null }, 'push'); return; }
     list = places.filter((p) => fits(typed, p.text)).slice(0, 7);
     els.found.innerHTML = list.length ? list.map((p, i) => `<li role="option" id="tw-f${i}" aria-selected="false" data-i="${i}"><i class="r-${p.region}"></i>${esc(p.name)}${chart && !v?.points.some((q) => q.iso === p.iso) ? '<small>no figure</small>' : ''}</li>`).join('') : '<li class="none" role="option" aria-disabled="true" aria-selected="false">No African country by that name</li>';
     els.found.hidden = false;
@@ -407,11 +413,11 @@ function init(root: HTMLElement) {
     els.country.value = p.name;
     els.country.blur();
     chart?.tell(p.iso);
-    void go({ ...st, c: p.iso }, 'push').then(() => els.plot.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }));
+    void go({ ...want, c: p.iso }, 'push').then(() => els.plot.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }));
   }
   els.country.addEventListener('input', find);
   els.country.addEventListener('focus', () => els.country.select());
-  els.country.addEventListener('blur', () => setTimeout(() => { shut(); els.country.value = st.c ? place.get(st.c)!.name : ''; }, 150));
+  els.country.addEventListener('blur', () => setTimeout(() => { shut(); els.country.value = want.c ? place.get(want.c)!.name : ''; }, 150));
   els.country.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { shut(); return; }
     if (els.found.hidden || !list.length) return;

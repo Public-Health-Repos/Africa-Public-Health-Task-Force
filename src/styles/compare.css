@@ -203,8 +203,9 @@
 .tw-table thead th { white-space: normal; vertical-align: bottom; }
 .tw-table small { display: block; font: 400 0.8rem/1.35 var(--font-body); color: var(--ink-3); text-transform: none; letter-spacing: 0; }
 .tw-table td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tw-table tbody th { font: 500 0.92rem/1.4 var(--font-body); color: var(--ink); text-align: left; vertical-align: top; text-transform: none; letter-spacing: 0; white-space: normal; background: none; }
+.tw-table tbody th { font: 500 0.92rem/1.4 var(--font-body); color: var(--ink); text-align: left; text-transform: none; letter-spacing: 0; white-space: normal; background: none; }
 .tw-table tbody th small { display: none; }
+.tw-table tbody :is(th, td) { vertical-align: baseline; }
 .tw-table tr.me :is(th, td) { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
 .tw-gaps { margin: 0.7rem 0 0; font-size: 0.86rem; color: var(--ink-2); }
 .tw-numbers { margin-top: 0.8rem; border-top: 1px solid var(--line); padding-top: 0.2rem; }
@@ -235,6 +236,7 @@
   .tw-plot { height: clamp(330px, calc(100svh - 32rem), 440px); margin-inline: calc(-1 * var(--gut) + 6px); }
   .tw-regions { justify-self: stretch; justify-content: space-between; }
   .tw-regions button { min-height: 44px; padding: 0.2rem 0.35rem; }
+  .tw-fail { margin-top: 0.7rem; }
   .tw-time { margin-top: 0.1rem; }
   .tw-play { min-height: 44px; }
   .tw-time input { min-height: 44px; }
@@ -253,7 +255,7 @@
 }
 /* A finger needs more room than a mouse, on a tablet too. */
 @media (pointer: coarse) {
-  .tw-pick select, .tw-regions button, .tw-find input, .tw-find li, .tw-odd button, .tw-play, .tw-time input { min-height: 44px; }
+  .tw-pick select, .tw-regions button, .tw-find input, .tw-find li, .tw-odd button, .tw-play, .tw-time input, .tw-fail .btn { min-height: 44px; }
   .tw-swap { width: 44px; height: 44px; }
   .tw-stage details.tw-numbers > summary { padding-block: 0.85rem; }
   .tw-stage .stamp .linkish { min-height: 44px; }

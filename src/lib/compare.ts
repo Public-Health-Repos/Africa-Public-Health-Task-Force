@@ -217,11 +217,13 @@ export function mostCommon(values: number[]): { value: number; n: number } {
 }
 const differ = (values: number[]): boolean => values.length - mostCommon(values).n >= APART;
 
+const columns = (points: Point[]): [number[], number[]] => [points.map((p) => p.x.value), points.map((p) => p.y.value)];
+const rhoOf = ([x, y]: [number[], number[]]): number => (differ(x) && differ(y) ? spearman(x, y) : NaN);
+
 /** `rho` is not a number when the countries differ too little to look for a link. */
 export function linkOf(points: Point[], seed: string, runs = RUNS): Link {
-  const x = points.map((p) => p.x.value);
-  const y = points.map((p) => p.y.value);
-  const rho = differ(x) && differ(y) ? spearman(x, y) : NaN;
+  const [x, y] = columns(points);
+  const rho = rhoOf([x, y]);
   const [lo, hi] = Number.isFinite(rho) ? redraw([x, y], (r) => r(0, 1), runs, seedOf(seed)) : [NaN, NaN];
   return { rho, lo, hi, n: points.length, word: wordFor(rho, lo, hi) };
 }
@@ -360,7 +362,8 @@ export function say(s: Side, f: Figure, part: 0 | 1 | 2 = 0): string {
   const v = [f.value, f.lo, f.hi][part]!;
   const own = f.who[part]!;
   const is = limitOf(s.d.key, own);
-  return is ? sayLimit(s.d.key, own, s.per ? roundLimit(v, is) : `${fmt(s, v)}${mark(s)}`) : `${fmt(s, v)}${mark(s)}`;
+  // WHO writes a limit with no more figures than it needs: "0.1 or less", where the figures around it have two decimals.
+  return is ? sayLimit(s.d.key, own, s.per ? roundLimit(v, is) : `${v}${mark(s)}`) : `${fmt(s, v)}${mark(s)}`;
 }
 /** "61 to 79%". When the low end is only a limit it could be zero, so the range reads "up to 5.0" or "under 85". Empty when WHO gives none. */
 export function sayRange(s: Side, f: Figure): string {
@@ -374,7 +377,7 @@ export function sayRange(s: Side, f: Figure): string {
 /** A limit in WHO’s own numbers, before any division by population: "under 100 deaths", "0.1% or less". */
 export function whoSays(s: Side, f: Figure, part: 0 | 1 | 2 = 0): string {
   const own = f.who[part]!;
-  return `${sayLimit(s.d.key, own, `${fmtNum(own, s.d.decimals)}${s.w.unit.startsWith('%') ? '%' : ''}`)}${s.w.count ? ` ${s.w.count.replace('estimated ', '')}` : ''}`;
+  return `${sayLimit(s.d.key, own, `${limitOf(s.d.key, own) ? own : fmtNum(own, s.d.decimals)}${s.w.unit.startsWith('%') ? '%' : ''}`)}${s.w.count ? ` ${s.w.count.replace('estimated ', '')}` : ''}`;
 }
 export function people(n: number): string {
   if (n >= 1e7) return `${fmtNum(n / 1e6)} million people`;
@@ -555,6 +558,25 @@ export function trapText(v: View, q: Question, g: Given | null, w: Within | null
   }
   const back = w && (l.rho > 0 ? w.down : w.up);
   return back && back * 2 > w.n ? `${q.trap.says} Inside ${back} of ${w.n} countries, years with ${x.w.more} had ${l.rho > 0 ? y.w.less : y.w.more}.` : '';
+}
+
+/** The links of 0.8 or more among all pairs, each in its newest year, and how many of them are built in by the way the figures are made. */
+export interface Strong { pairs: number; strong: number; tied: number }
+export function strongPairs(sides: Side[], pop: Yearly): Strong {
+  const out = { pairs: 0, strong: 0, tied: 0 };
+  for (const [i, x] of sides.entries()) for (const y of sides.slice(0, i)) {
+    const year = stopsOf(x, y).at(-1);
+    if (year === undefined) continue;
+    out.pairs++;
+    if (!(Math.abs(two(rhoOf(columns(pointsAt(x, y, year, pop))))) >= 0.8)) continue;
+    out.strong++;
+    if (tieOf(x.d.key, y.d.key)) out.tied++;
+  }
+  return out;
+}
+export function strongText({ pairs, strong, tied }: Strong): string {
+  if (!tied) return '';
+  return `You can pick ${fmtNum(pairs)} pairs here. In their newest year ${strong} of them have a very strong link, 0.8 or more in either direction. In ${tied === strong ? 'all' : tied} of those, one measure is worked out from the other, or both start from the same data, so some or all of the link is built in. The page says so when you pick one.`;
 }
 
 // ------------------------------------------------------------------ One country

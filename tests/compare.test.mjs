@@ -274,6 +274,30 @@ test('The warning that comes with a misleading question is given only while the 
   assert.equal(C.trapText(u, t, null, { up: 30, down: 10, n: 50, from: 2000, to: 2020 }), '');
 });
 
+test('A limit is written the way WHO writes it, and a range that only repeats the figure stays out of the table', () => {
+  const x = made('hiv_incidence', [2020], (i) => (i === 0 ? 0.1 : 1 + i / 10), 30, { decimals: 2, range: { [isos[0]]: [[2020, 0.1, 0.1]], [isos[1]]: [[2020, 0.9, 1.4]] } });
+  const v = view(x, made('water_basic', [2020], (i) => 40 + i));
+  const p = v.points.find((q) => q.iso === isos[0]);
+  assert.equal(C.say(v.x, p.x), '0.1 or less');
+  assert.equal(C.whoSays(v.x, p.x), '0.1 or less');
+  assert.match(C.limitsText(v), /“0\.1 or less”/);
+  const html = tableHtml(v, places, 'name', false);
+  assert.match(html, />0\.1 or less<\/td>/);
+  assert.match(html, />1\.10<small>0\.90 to 1\.40<\/small><\/td>/);
+});
+
+test('Very strong links are counted in their newest year, up or down, and the ones built in by the method apart', () => {
+  const sides = [
+    made('under5_mortality', [2010, 2020], (i, y) => (y === 2020 ? i : 5)), made('neonatal_mortality', [2010, 2020], (i) => i), // tied by the method
+    made('water_basic', [2020], (i) => 90 - i), // as strong, downwards, and not tied
+    made('tobacco', [2020], (i) => (i * 11) % 30), made('suicide', [2015], (i) => i), // no link, and no year in common
+  ].map((d) => C.sideOf(d, people));
+  assert.deepEqual(C.strongPairs(sides, people), { pairs: 6, strong: 3, tied: 1 });
+  assert.match(C.strongText({ pairs: 1081, strong: 23, tied: 22 }), /^You can pick 1,081 pairs here\. In their newest year 23 of them have a very strong link, .* In 22 of those, /);
+  assert.match(C.strongText({ pairs: 6, strong: 3, tied: 3 }), /In all of those, /);
+  assert.equal(C.strongText({ pairs: 6, strong: 3, tied: 0 }), '');
+});
+
 test('The check on income is called weaker where WHO already uses income to work a measure out', () => {
   for (const k of WITH_INCOME) assert.ok(wordsOf.has(k), k);
   const says = (a, b, g) => C.incomeText({ ...view(made(a, [2020], (i) => i), made(b, [2020], (i) => i)), link: { rho: 0.6, lo: 0.5, hi: 0.7, n: 30, word: 'clear' } }, g);

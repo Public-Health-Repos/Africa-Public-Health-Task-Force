@@ -7,7 +7,7 @@ import '../../styles/compare.css';
 import { countries, byIso, indicators, indicatorsFetchedAt, families, demographics, newMethod } from '../../lib/data';
 import { WORDS, LEFT_OUT, QUESTIONS, START } from '../../lib/comparewords';
 import {
-  answer, givenIncome, incomeText, isLate, limitsAtZero, limitsText, linkOf, pairsInHundred, pairsText, pointsAt, seedFor, sideOf, unitOf, viewOf, warnings, withinCountries, withinText, withoutParts, yearList, yearsText,
+  answer, givenIncome, incomeText, isLate, limitsAtZero, limitsText, linkOf, pairsInHundred, pairsText, pointsAt, seedFor, sideOf, strongPairs, strongText, viewOf, warnings, withinCountries, withinText, withoutParts, yearList, yearsText,
   type Data, type Side, type Yearly,
 } from '../../lib/compare';
 import { axisText, layout, middle, mostPeople, picture, unusual } from '../../lib/comparechart';
@@ -52,6 +52,7 @@ const l = layout(v, WIDE, most);
 const [ty, tx] = [axisText(y, l.ay), axisText(x, l.ax)];
 const odd = unusual(l.bubbles, v.link.word === 'none' ? null : middle(l.bubbles)).slice(0, 4).map((i) => place.get(i)!);
 const aria = `${said.says} ${said.strength}`;
+const strong = strongText(strongPairs(WORDS.map((w) => side(w.key)), pop));
 
 const groups = families.map((f) => ({ name: f.id, list: WORDS.filter((w) => indicators[w.key]?.group === f.id) }));
 const cfg = {
@@ -168,6 +169,7 @@ const cfg = {
   <section class="section tight">
     <div class="wrap narrow">
       <h2 class="h3">What this cannot tell you</h2>
+      {strong && <p>{strong}</p>}
       <ul class="limits-list">{LIMITS.compare.limits.map((t) => <li>{t}</li>)}{Object.values(LEFT_OUT).map((t) => <li>{t}</li>)}</ul>
       <p><a href={u('/limitations/#compare')}>All limitations, page by page</a> · <a href={u('/methods/#together')}>The method, formula and tests</a></p>
     </div>

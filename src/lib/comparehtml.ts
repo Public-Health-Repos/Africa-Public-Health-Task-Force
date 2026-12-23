@@ -9,6 +9,7 @@ import {
   type Change, type Given, type Link, type Part, type Place, type Point, type Side, type SortKey, type View, type Warning, type Within,
 } from './compare.ts';
 import { pathOf, sizeKey, smallestPeople } from './comparechart.ts';
+import { inText } from './comparewords.ts';
 import { fmtNum } from './format.ts';
 
 // ------------------------------------------------------------------ Notes under the answer
@@ -108,10 +109,11 @@ const HEAD: { key: SortKey; of: (v: View) => string; num?: boolean }[] = [
   { key: 'pop', of: () => 'Population', num: true },
 ];
 export function tableHtml(v: View, places: Map<string, Place>, key: SortKey, down: boolean, chosen: string | null = null): string {
-  const cell = (s: Side, f: Point['x'], year: number) => { const range = sayRange(s, f); return `<td class="num">${say(s, f)}${range ? `<small>${range}</small>` : ''}${f.year !== year ? `<small>${f.year}</small>` : ''}</td>`; };
+  // A range that would only repeat the figure ("under 15", under "under 15") is left out.
+  const cell = (s: Side, f: Point['x'], year: number) => { const [value, range] = [say(s, f), sayRange(s, f)]; return `<td class="num">${value}${range && range !== value ? `<small>${range}</small>` : ''}${f.year !== year ? `<small>${f.year}</small>` : ''}</td>`; };
   const rows = sortPoints(v.points, places, key, down);
   const anyLate = v.points.some((p) => isLate(p, v.year));
-  return `<table class="tw-table"><caption>${esc(v.y.w.name)} and ${esc(v.x.w.name)}, ${v.year}. ${[v.x, v.y].some((s) => s.d.range && Object.keys(s.d.range).length) ? 'WHO’s range is under each figure. ' : ''}${anyLate ? 'A year is given where the figure is older.' : ''}</caption><thead><tr>${HEAD.map((h) => `<th scope="col"${h.num ? ' class="num"' : ''}${h.key === key ? ` aria-sort="${down ? 'descending' : 'ascending'}"` : ''}><button type="button" data-sort-by="${h.key}">${h.of(v)}</button></th>`).join('')}</tr></thead><tbody>${rows.map((p) => {
+  return `<table class="tw-table"><caption>${esc(v.y.w.name)} and ${esc(inText(v.x.w))}, ${v.year}. ${[v.x, v.y].some((s) => s.d.range && Object.keys(s.d.range).length) ? 'WHO’s range is under each figure that has one. ' : ''}${anyLate ? 'A year is given where the figure is older.' : ''}</caption><thead><tr>${HEAD.map((h) => `<th scope="col"${h.num ? ' class="num"' : ''}${h.key === key ? ` aria-sort="${down ? 'descending' : 'ascending'}"` : ''}><button type="button" data-sort-by="${h.key}">${h.of(v)}</button></th>`).join('')}</tr></thead><tbody>${rows.map((p) => {
     const c = places.get(p.iso)!;
     return `<tr${p.iso === chosen ? ' class="me"' : ''}><th scope="row">${esc(c.name)}<small>${esc(c.region)}</small></th><td>${esc(c.region)}</td>${cell(v.y, p.y, v.year)}${cell(v.x, p.x, v.year)}<td class="num">${people(p.pop).replace(/ people$/, '')}</td></tr>`;
   }).join('')}</tbody></table>`;
