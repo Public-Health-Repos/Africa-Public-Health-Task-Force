@@ -6,7 +6,7 @@
  * and "protected by two doses" come close, so the shapes carry that difference: a diamond with a hole against a ring.
  */
 :root { --ms-one: var(--cover-4); --ms-been: var(--s2); }
-:root[data-theme='dark'] { @media screen { --ms-one: var(--cover-3); --ms-been: var(--burden-3); } }
+@media screen { :root[data-theme='dark'] { --ms-one: var(--cover-3); --ms-been: var(--burden-3); } }
 .k-two { fill: var(--cover-5); } .k-one { fill: var(--ms-one); } .k-open { fill: var(--ink-3); } .k-ill { fill: var(--alert); } .k-been { fill: var(--ms-been); }
 .ms-sw { width: 1.15rem; height: 1.15rem; flex: none; vertical-align: -0.25em; }
 
@@ -187,6 +187,10 @@
 .ms-strip-a, .ms-strip-b { position: absolute; top: 52px; font: 400 0.74rem var(--font-mono); color: var(--ink-3); } .ms-strip-b { right: 0; }
 .ms-links { padding-left: 1.1rem; }
 
+/* Browsers from before the autumn of 2023 cannot share rows between the schools. The story then stands at the foot, over the counts. */
+@supports not (grid-template-rows: subgrid) {
+  @media (min-width: 17.01em) { .ms-schools .ms-tip, .ms-schools[data-size='400'] .ms-tip { grid-area: auto; inset: auto 0 0; min-height: 3.6rem; } }
+}
 /* A reader who lets the computer choose all colours gets its own button colours, and the story keeps dark on light. */
 @media (forced-colors: active) {
   .ms-drive .ms-play, .ms-drive .ms-play:hover { background: ButtonFace; color: ButtonText; border: 2px solid ButtonText; }
