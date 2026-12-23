@@ -663,8 +663,8 @@ export function malariaPath(p: P, coverage: number, { fine = 1, months = MONTHS 
 }
 
 const NETS: Param[] = [
-  { id: 'usage', label: 'People sleeping under a net', min: 0, max: 100, step: 1, value: 80, unit: '%', group: 'The nets', help: 'What a survey usually reports.', tag: (v) => `${v}% under a net` },
-  { id: 'intact', label: 'Nets still intact', min: 0, max: 100, step: 1, value: 50, unit: '%', group: 'The nets', help: 'The model counts a torn net as no net. A real torn net still helps: keep using it until it is replaced.', tag: (v) => `${v}% of nets intact` },
+  { id: 'usage', label: 'People sleeping under a net', min: 0, max: 100, step: 1, value: 80, unit: '%', group: 'The nets', help: 'What a survey usually reports.', tag: (v) => (v ? `${v}% under a net` : 'nobody under a net') },
+  { id: 'intact', label: 'Nets still intact', min: 0, max: 100, step: 1, value: 50, unit: '%', group: 'The nets', help: 'The model counts a torn net as no net. A real torn net is still better than no net: keep using it until it is replaced.', tag: (v) => (v ? `${v}% of nets intact` : 'every net torn') },
   { id: 'indoor', label: 'Bites a net can stop', min: 30, max: 100, step: 1, value: 80, unit: '%', group: 'The nets', help: 'Those taken indoors, at sleeping time.', tag: (v) => `nets can stop ${v}% of bites` },
   { id: 'kill', label: 'Extra mosquito deaths from the insecticide', min: 0, max: 100, step: 5, value: 30, unit: '%', group: 'The mosquitoes', help: 'If everyone slept under an intact net. Lower where mosquitoes resist it.', tag: (v) => `insecticide adds ${v}% deaths` },
   { id: 'density', label: 'Mosquitoes per person', min: 1, max: 60, step: 1, value: 2, group: 'The mosquitoes', tag: (v) => `${plural(v, 'mosquito', 'mosquitoes')} per person` },
