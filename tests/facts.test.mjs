@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { sections } from '../src/site.ts';
+import { mark } from '../src/lib/guess.ts';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const root = new URL('../', import.meta.url).pathname;
@@ -54,4 +55,18 @@ test('Rain watch names the three cities that are not the capital', () => {
   const at = Object.fromEntries(JSON.parse(read('src/data/countries.json')).map((c) => [c.iso3, c.city]));
   const line = read('src/lib/limits.ts').match(/For Burundi, Côte d’Ivoire and Equatorial Guinea[^']+/)?.[0] ?? '';
   for (const iso of ['BDI', 'CIV', 'GNQ']) assert.ok(line.includes(at[iso]), `${iso}: ${at[iso]} is not in "${line}"`);
+});
+
+test('no page says that the rain is measured in the capital of every country', () => {
+  const found = files('src').filter((f) => /\.(astro|ts|md)$/.test(f))
+    .flatMap((f) => { const m = read(f).match(/\b(54|every African|all African) capitals?\b|\beach capital city\b/i); return m ? [`${f}: "${m[0]}"`] : []; });
+  assert.deepEqual(found, []);
+});
+
+test('the guess page explains "Very close" as the marking does', () => {
+  const close = (real, end) => mark({ up: false }, { years: [2000, 2001, 2002], values: [real, real, real], known: 1, top: 200 }, [real, real, end]).close;
+  const page = read('src/pages/watch/guess.astro');
+  const [share, height] = page.match(/within (\d+)% of WHO’s figure, or within (\d+)% of the height of the chart/).slice(1).map((n) => Number(n) / 100);
+  assert.deepEqual([close(100, 100 + share * 100), close(100, 101 + share * 100)], [true, false]);
+  assert.deepEqual([close(1, 1 + height * 200), close(1, 1.5 + height * 200)], [true, false]);
 });

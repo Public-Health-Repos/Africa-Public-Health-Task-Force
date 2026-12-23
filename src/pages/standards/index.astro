@@ -74,7 +74,7 @@ const tally = REVIEW_LEVELS.map((l) => ({ ...l, n: pieces.filter((x) => x.level 
     <div class="wrap">
       <div class="section-head"><div><h2>Data sources and freshness</h2><p>An automated job reads each source {READ_OFTEN}. If a source does not answer, the last good copy stays in place and its date is shown. Once a day a deeper review compares four of our measures with the World Bank: life expectancy, under-five deaths, maternal deaths and TB. It also looks for new surveys and boundary changes.</p></div><div class="btn-row"><a class="btn sm" href={u('/sources/')}>Today’s data check</a><a class="btn ghost sm" href={u('/limitations/')}>What our figures cannot tell you</a></div></div>
       <div class="table-wrap">
-        <table>
+        <table class="src">
           <thead><tr><th>Source</th><th>Used for</th><th>Refresh</th><th>Last retrieved</th><th>Status</th></tr></thead>
           <tbody>{sources.map((s) => <tr><td><a href={s.url} rel="noopener"><strong>{s.name}</strong></a></td><td>{s.used}</td><td>{s.cadence}</td><td>{s.at ? fmtDate(s.at) : 'n/a'}</td><td>{s.ok ? <span class="tag brand">OK</span> : <span class="tag alert">Using last snapshot</span>}</td></tr>)}</tbody>
         </table>
@@ -142,3 +142,7 @@ const tally = REVIEW_LEVELS.map((l) => ({ ...l, n: pieces.filter((x) => x.level 
     </div>
   </section>
 </Base>
+<style>
+  /* Wide enough for "Development", so that a phone does not break the word. */
+  .table-wrap .src :is(th, td):first-child { min-width: 7.9rem; }
+</style>
