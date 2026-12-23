@@ -74,7 +74,7 @@ const isFile = p.data.video && !player;
           )}
           <hr />
           <div class="tags">{p.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
-          <p class="small muted"><Declared authors={p.data.authors} funding={p.data.funding} /> Published under CC BY 4.0. Found an error? <a href={`${site.repo}/issues/new?title=${encodeURIComponent(`Correction: ${p.data.title}`)}`}>Tell us</a> and we will correct it in public. Cite as: {who(p.data.authors).map((a) => a.name).join(', ')} ({p.data.date.getUTCFullYear()}). {p.data.title}. {site.name}.</p>
+          <p class="small muted"><Declared authors={p.data.authors} funding={p.data.funding} /> Published under CC BY 4.0. Found a mistake? <a href={u('/corrections/#report')}>Tell us</a> and we will correct it in public. Cite as: {who(p.data.authors).map((a) => a.name).join(', ')} ({p.data.date.getUTCFullYear()}). {p.data.title}. {site.name}.</p>
           {others.length > 0 && (
             <div class="readnext">
               <span class="kicker">Read next</span>

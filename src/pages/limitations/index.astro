@@ -1,6 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
+import SectionTabs from '../../components/SectionTabs.astro';
+import OnThisPage from '../../components/OnThisPage.astro';
 import { LIMITS, BOUNDARY_NOTES, newerBoundaries } from '../../lib/limits';
 import { countries, byIso, subnational, areas } from '../../lib/data';
 import { u } from '../../lib/paths';
@@ -13,6 +15,8 @@ const notes = Object.entries(BOUNDARY_NOTES).map(([iso, note]) => ({ c: byIso.ge
 ---
 <Base title="Limits: what our maps and figures cannot tell you" description="Every map, chart and tool on this site, with a plain list of what it cannot tell you: old surveys, estimates, dated boundaries and gaps.">
   <PageHero eyebrow={`Limits · ${total} across ${features.length} features`} title="What our maps and figures cannot tell you" lede="A number is only useful if you know where it stops being true. Each data page shows its own limits beside the visual. This page keeps them all in one place, so nothing is tucked away in a footnote." />
+  <SectionTabs group="trust" />
+  <div class="wrap"><OnThisPage items={[...features.map((f) => ({ id: f.id, label: f.name })), { id: 'boundaries', label: 'Map lines, country by country' }, { id: 'surveys', label: 'Countries without a survey' }]} /></div>
 
   <section class="section tight limits-page">
     <div class="wrap grid g2">

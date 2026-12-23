@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import ContactForm from '../../components/ContactForm.astro';
+import { partner } from '../../lib/forms';
 import { getCollection } from 'astro:content';
 import { site, purpose } from '../../site';
 import { u } from '../../lib/paths';
@@ -219,18 +220,7 @@ const ways = [
         </ol>
       </div>
       <div class="card">
-        <ContactForm
-          subject={`Partnership enquiry: ${site.name}`}
-          submit="Send"
-          fields={[
-            { name: 'name', label: 'Your name', required: true, half: true },
-            { name: 'email', label: 'Email', type: 'email', required: true, half: true },
-            { name: 'organisation', label: 'Organisation', half: true },
-            { name: 'kind', label: 'You are', type: 'select', half: true, options: ['A foundation or funder', 'An NGO', 'A ministry or public health institute', 'A university', 'A company', 'An individual donor', 'Something else'] },
-            { name: 'interest', label: 'Interested in', type: 'select', options: ways.map((w) => w.t).concat('Not sure yet') },
-            { name: 'message', label: 'What you have in mind', type: 'textarea', required: true },
-          ]}
-        />
+        <ContactForm {...partner} />
       </div>
     </div>
   </section>

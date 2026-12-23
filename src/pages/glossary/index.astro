@@ -26,7 +26,7 @@ const ld = {
         <nav class="gloss-az" aria-label="Jump to a letter">
           {letters.map((l) => <a href={`#letter-${l}`}>{l}</a>)}
         </nav>
-        <p class="small muted">A term missing or badly explained? <a href={site.repo + "/issues"}>Tell us</a> and we will fix it.</p>
+        <p class="small muted">A term missing or badly explained? <a href={u('/corrections/#report')}>Tell us</a> and we will fix it.</p>
       </aside>
       <div>
         {byLetter.map((g) => (

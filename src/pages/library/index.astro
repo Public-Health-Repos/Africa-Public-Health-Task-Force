@@ -28,7 +28,7 @@ const embed = (url?: string) => {
     <h2 class="visually-hidden">Files and media</h2>
     <div class="grid g3">
       {items.map((i) => (
-        <article class="card" data-f-item data-kind={i.data.kind} data-text={`${i.data.title} ${i.data.description} ${i.data.kind}`}>
+        <article class="card" id={i.id} data-f-item data-kind={i.data.kind} data-text={`${i.data.title} ${i.data.description} ${i.data.kind}`}>
           {i.data.kind === 'Image' && i.data.file && <img class="card-cover" src={u(i.data.file)} alt={i.data.title} loading="lazy" />}
           {i.data.kind === 'Video' && embed(i.data.url) && <iframe class="video" src={embed(i.data.url)} title={i.data.title} loading="lazy" allowfullscreen></iframe>}
           {i.data.kind === 'Video' && i.data.file && <video class="video" src={u(i.data.file)} controls preload="metadata"></video>}

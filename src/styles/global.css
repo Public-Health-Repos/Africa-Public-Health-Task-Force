@@ -242,6 +242,7 @@ a.card:hover, .card.link:hover { border-color: var(--brand); transform: translat
 .band { background: var(--deep); color: var(--on-deep); }
 .band h2, .band h3 { color: var(--on-deep); }
 .band .figure h3, .band .card h3 { color: var(--ink); }
+.band .card:not(.deep) { color: var(--ink); }
 .band .card p { color: var(--ink-2); }
 .band p, .band .lede { color: var(--on-deep-2); }
 .band .eyebrow { color: var(--on-deep-2); }
@@ -619,6 +620,9 @@ a.tag.link { white-space: normal; line-height: 1.3; text-decoration: none; borde
 .numbers div { border-top: 2px solid var(--ink); padding-top: 0.7rem; }
 .numbers b { display: block; font: 560 clamp(2rem, 4vw, 2.9rem)/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .numbers span { font-size: 0.86rem; color: var(--ink-2); }
+.page-hero.compact .numbers { margin-top: 1.4rem; }
+.page-hero.compact .numbers span { display: block; margin-top: 0.35rem; line-height: 1.45; }
+.page-hero.compact .numbers .btn { margin-top: 0.4rem; }
 .movers { display: grid; gap: clamp(16px, 2.4vw, 28px); grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
 .mover-list { display: grid; }
 .mover { display: grid; grid-template-columns: minmax(0, 1fr) 96px 4.6rem; gap: 0.9rem; align-items: center; padding: 0.7rem 0; border-top: 1px solid var(--line); text-decoration: none; color: inherit; }

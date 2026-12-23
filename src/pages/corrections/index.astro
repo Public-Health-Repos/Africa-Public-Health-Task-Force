@@ -1,18 +1,29 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
+import SectionTabs from '../../components/SectionTabs.astro';
+import ContactForm from '../../components/ContactForm.astro';
 import { corrections } from '../../data/corrections';
+import { mistake } from '../../lib/forms';
+import { median } from '../../lib/stats';
 import { fmtDate, daysBetween } from '../../lib/format';
 import { site } from '../../site';
 import { u } from '../../lib/paths';
 
 const ORIGIN = { ours: 'Our error', source: 'Error at the source', both: 'A change at the source, and our error' } as const;
-const mail = `mailto:${site.contactEmail}?subject=${encodeURIComponent('A mistake on the APHTF site')}&body=${encodeURIComponent('Page address:\n\nWhat looks wrong:\n\nWhat it should say, and where you saw that:\n')}`;
+const days = corrections.map((c) => daysBetween(c.wrongFrom, c.wrongTo));
+const ours = corrections.filter((c) => c.origin !== 'source').length;
 ---
 <Base title="Corrections: every error we have found on this site" description="What was wrong on this site, for how long, how we found it and what now stops it happening again.">
-  <PageHero eyebrow={`${corrections.length} on record`} title="Corrections" lede="When we get something wrong we fix it, and we say so here: what was wrong, for how long, and what now stops it happening again. Nothing on this page is ever deleted.">
-    <div class="btn-row mt2"><a class="btn sm" href={mail}>Report a mistake</a><a class="btn ghost sm" href={`${site.repo}/issues/new?title=${encodeURIComponent('Possible error on the site')}`} rel="noopener">Report it in public on GitHub</a></div>
+  <PageHero compact title="Corrections" lede="When we get something wrong we fix it, and we say so here: what was wrong, for how long, and what now stops it happening again. Nothing on this page is ever deleted.">
+    <div class="numbers">
+      <div><b>{corrections.length}</b><span>mistakes on record since the site opened</span></div>
+      <div><b>{ours}</b><span>were ours, in whole or in part. The rest came from a source</span></div>
+      <div><b>{Math.round(median(days))} days</b><span>the middle one stayed on the site. The longest: {Math.max(...days)} days</span></div>
+      <div><a class="btn" href="#report">Report a mistake</a></div>
+    </div>
   </PageHero>
+  <SectionTabs group="trust" />
 
   <section class="section tight">
     <div class="wrap narrow stack">
@@ -41,9 +52,25 @@ const mail = `mailto:${site.contactEmail}?subject=${encodeURIComponent('A mistak
     </div>
   </section>
 
+  <section class="section band" id="report">
+    <div class="wrap split">
+      <div>
+        <h2>Seen something wrong? Tell us</h2>
+        <p>A wrong figure, a broken chart, a sentence that says too much. A doubt is enough: we will check it.</p>
+        <ol class="steps">
+          <li><div><strong>We check it</strong><span>Against the source the page names, on the day you write.</span></div></li>
+          <li><div><strong>We fix it</strong><span>If you are right, on every page that used it.</span></div></li>
+          <li><div><strong>We say so here</strong><span>What was wrong, for how long, and what stops it now. We name you only if you want us to.</span></div></li>
+        </ol>
+        <p class="small mt1">Would you rather do it in public? <a href={`${site.repo}/issues/new?title=${encodeURIComponent('Possible error on the site')}`} rel="noopener">Open an issue on GitHub</a>.</p>
+      </div>
+      <div class="card"><ContactForm {...mistake} /></div>
+    </div>
+  </section>
+
   <section class="section tight">
     <div class="wrap narrow">
-      <p class="callout info"><strong>Used one of these figures?</strong> Please check your copy against the page it came from. If you quoted a wrong figure in a report or a lesson, <a href={mail}>tell us</a> and we will help you put it right. Every change to every figure is also kept in the <a href={u('/sources/#changes')}>record of refreshes</a>.</p>
+      <p class="callout info"><strong>Used one of these figures?</strong> Please check your copy against the page it came from. If you quoted a wrong figure in a report or a lesson, <a href="#report">tell us</a> and we will help you put it right. Every change to every figure is also kept in the <a href={u('/sources/#changes')}>record of refreshes</a>.</p>
     </div>
   </section>
 </Base>

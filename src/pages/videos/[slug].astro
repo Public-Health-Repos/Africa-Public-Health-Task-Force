@@ -65,7 +65,7 @@ const ld = {
             </div>
           )}
           <hr />
-          <p class="small muted">Part of the series <strong>{d.series}</strong>{blurb && `: ${blurb.charAt(0).toLowerCase()}${blurb.slice(1)}`} Found an error? <a href={`${site.repo}/issues/new?title=${encodeURIComponent(`Correction: ${d.title}`)}`}>Tell us</a> and we will correct it in public.</p>
+          <p class="small muted">Part of the series <strong>{d.series}</strong>{blurb && `: ${blurb.charAt(0).toLowerCase()}${blurb.slice(1)}`} Found a mistake? <a href={u('/corrections/#report')}>Tell us</a> and we will correct it in public.</p>
           {next.length > 0 && (
             <div class="readnext">
               <span class="kicker">Watch next</span>

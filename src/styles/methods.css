@@ -1,7 +1,5 @@
 /* How we work it out (/methods/) */
 [data-methods] { --quiet: color-mix(in srgb, var(--ink-3) 42%, var(--surface)); }
-.m-nums { margin-top: 1.4rem; }
-.m-nums span { display: block; margin-top: 0.35rem; line-height: 1.45; }
 #methods { padding-top: 0.4rem; }
 .m-group { padding-block: clamp(1.6rem, 4vw, 2.6rem) 0; }
 .m-group-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.3rem 2rem; margin-bottom: 0.7rem; }

@@ -65,7 +65,7 @@ import ContactForm from '../../components/ContactForm.astro';
         </ol>
         <p class="small muted">Tell us in words. Please do not send your data file or any patient details.</p>
       </div>
-      <ContactForm subject="EpiSphere: how it went" submit="Send to the task force" fields={[
+      <ContactForm subject="EpiSphere: how it went" fields={[
         { name: 'name', label: 'Your name', half: true, required: true },
         { name: 'role', label: 'Your role and district or organisation', half: true },
         { name: 'email', label: 'Email, if you would like a reply', type: 'email', half: true },

@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import ContactForm from '../../components/ContactForm.astro';
+import { help } from '../../lib/forms';
 import { getCollection } from 'astro:content';
 import { u } from '../../lib/paths';
 import { membersInWords } from '../../lib/format';
@@ -62,19 +63,7 @@ const services = [
       <div class="card" id="request">
         <h2 class="mb0">Request a consultation</h2>
         <p>Tell us what you are facing. We reply to every request.</p>
-        <ContactForm
-          subject="Consultation request: Africa Public Health Task Force"
-          submit="Send request"
-          fields={[
-            { name: 'name', label: 'Your name', required: true, half: true },
-            { name: 'email', label: 'Email', type: 'email', required: true, half: true },
-            { name: 'organisation', label: 'Organisation', required: true, half: true },
-            { name: 'country', label: 'Country', required: true, half: true },
-            { name: 'area', label: 'Area', type: 'select', options: services.map((s) => s.k).concat('Something else') },
-            { name: 'urgency', label: 'How soon do you need help?', type: 'select', options: ['This week (active outbreak)', 'This month', 'This quarter', 'Exploring'] },
-            { name: 'question', label: 'The question or problem', type: 'textarea', required: true },
-          ]}
-        />
+        <ContactForm {...help} />
       </div>
     </div>
   </section>
