@@ -252,7 +252,7 @@ export const TABLES: Record<string, TableText> = {
     key: ['id'],
   },
   rain_capitals: {
-    id: 'rain_capitals', title: 'Rain in capital cities, day by day', topic: 'Emergencies', source: 'rain', method: 'rain',
+    id: 'rain_capitals', title: 'Rain in one city of each country, day by day', topic: 'Emergencies', source: 'rain', method: 'rain',
     text: 'Daily rain in one city of each country, in nearly every case the capital: the last 30 days and a forecast for the next seven.',
     note: 'From a weather model at one point in the city, not from a rain gauge.',
     page: { href: '/watch/climate/', label: 'See it on the climate page' },
