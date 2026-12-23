@@ -571,6 +571,49 @@ const TOOLS = [
     },
   },
   {
+    name: 'Compare two measures: every question, measure and year', long: 1,
+    page: '/watch/compare/',
+    async use(t) {
+      await t.open('/watch/compare/');
+      await t.until('the chart', () => !document.querySelector('[data-c="play"]').disabled);
+      const answers = await t.page.evaluate(async (side) => {
+        const { until, set } = window.pressing, $ = (n) => document.querySelector(`[data-c="${n}"]`), out = {};
+        // Two measures without a year in common have no answer. The page then says why. The sources come last, after the slower sums.
+        const ask = async (name, act, sign) => {
+          const was = sign();
+          act();
+          const came = await until(() => sign() !== was || !$('fail').hidden), none = came && !$('fail').hidden;
+          out[`the answer for ${name}`] = !came ? '' : none ? $('fail-says').innerText : $('says').innerText;
+          if (!none) out[`the strength of the link for ${name}`] = $('strength').innerText;
+        };
+        for (const b of [...$('questions').querySelectorAll('[aria-pressed="false"]')].reverse()) {
+          await ask(`“${b.innerText.trim()}”`, () => b.click(), () => $('sources').textContent);
+          for (const n of ['hold', 'pairs-says', 'income-says', 'within-says']) out[`the lower part (${n}) for “${b.innerText.trim()}”`] = $(n).innerText;
+        }
+        for (const o of [...$(side).options]) if (o.value !== $(side).value) await ask(o.text, () => set($(side), o.value, 'change'), () => document.title);
+        const s = $('year');
+        for (let i = +s.min; i <= +s.max; i++) { set(s, String(i), 'input', 'change'); out[`the year at step ${i + 1}`] = $('year-out').innerText; out[`the answer at step ${i + 1}`] = $('says').innerText; }
+        return out;
+      }, t.phone ? 'x' : 'y');
+      t.expect(Object.keys(answers).length > 50, 'fewer measures or years were found than there should be');
+      for (const w of judge({ answers })) t.expect(false, w);
+      await t.look('after every measure and year');
+      const was = await t.page.locator('[data-c="year-out"]').innerText();
+      await t.press('[data-c="play"]', '“Play”');
+      await t.until('the next year', (y) => document.querySelector('[data-c="year-out"]').innerText !== y, was);
+      await t.press('[data-c="play"]', '“Pause”');
+      await t.type('[data-c="country"]', 'zambia', 'the box for a country');
+      await t.press('[data-c="found"] [role="option"]', 'the country in the list');
+      await t.until('the country in the box', () => document.querySelector('[data-c="country"]').value === 'Zambia');
+      for (const b of await t.page.locator('[data-c="regions"] button').all()) await t.press(b, `“${(await b.innerText()).trim()}”`);
+      await t.press('[data-c="swap"]', '“Swap the two measures”');
+      await t.press('.tw-numbers > summary', '“Show the numbers”');
+      const rows = await t.page.locator('[data-c="table"] tbody tr').count();
+      t.expect(rows >= 25, `the numbers are there for ${rows} countries`);
+      await t.look('with a country, a region and the numbers');
+    },
+  },
+  {
     name: 'Filters: every choice on every list', long: 2,
     async use(t) {
       const lists = pagesWith(t.dist, (h) => /\sdata-filter[\s=>]/.test(h));
@@ -728,7 +771,8 @@ async function main() {
   const site = { ...(await serve(folder, base)), folder };
   const begun = Date.now();
   console.log(`Pressing every button on the site in ${folder}, with ${browser.browserType().name()} ${browser.version()}.`);
-  const tools = TOOLS.filter((x) => !only || x.name.toLowerCase().includes(only));
+  // A tool that names its page is left out while that page is not part of the site.
+  const tools = TOOLS.filter((x) => (!only || x.name.toLowerCase().includes(only)) && (!x.page || existsSync(join(folder, x.page, 'index.html'))));
   const report = new Map(tools.map((x) => [x, {}]));
   let gone = false;
   const sizesOf = (tool) => tool.on ?? Object.keys(SIZES);
