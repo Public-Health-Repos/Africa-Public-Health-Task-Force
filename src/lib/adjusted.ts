@@ -13,7 +13,7 @@ export const ADJUSTED: ReadonlySet<string> = new Set(['air_pollution_deaths', 'd
 export const isAdjusted = (key: string): boolean => ADJUSTED.has(key);
 
 /** What it means, to stand once near the figures. The second sentence was checked against WHO's own figures without the adjustment: they are lower in at least 38 of 44 countries for each measure. */
-export const WHY_ADJUSTED = '“Adjusted for age” means worked out as if every country had the same mix of young and old people, so that they can be compared. In most African countries the real share is lower, because many people there are young.';
+export const WHY_ADJUSTED = '“Adjusted for age” means worked out as if every country had the same mix of young and old people, so that they can be compared. In most African countries the real figure is lower, because many people there are young.';
 
 /** The unit of a measure as people say it: "% of adults, adjusted for age". WHO's own word is "age-standardised". */
 export const ageUnit = (key: string, unit: string): string => (ADJUSTED.has(key) ? `${unit.replace(/, age-standardised$/, '')}, adjusted for age` : unit);

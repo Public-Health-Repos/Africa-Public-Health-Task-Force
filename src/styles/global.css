@@ -376,6 +376,15 @@ a.bar-row:hover .name { text-decoration: underline; }
   .bar-row { grid-template-columns: minmax(0, 46%) 1fr auto; }
 }
 .bar-row .val { font-variant-numeric: tabular-nums; font-size: 0.85rem; color: var(--ink-2); min-width: 3.2rem; text-align: right; }
+/* A finger needs more room than a mouse. In a ranked list the space between two rows belongs to the rows. In a table and in the
+   small lines under a figure, the area to press grows over the empty space around the link, so that no list gets longer. */
+@media (pointer: coarse) {
+  .bars:has(> a.bar-row) { gap: 0; }
+  a.bar-row { min-height: 2.75rem; }
+  .stamp { row-gap: 0.6rem; }
+  .stamp span > a, .reading-more > a, .assume-more > a, tbody :is(td:first-child, th) > a:first-child { padding-block: 0.6rem; }
+  .assume-more > a { margin-block: -0.6rem; }
+}
 
 /* ---- Map ---- */
 .map svg { display: block; width: 100%; height: auto; }
@@ -554,6 +563,8 @@ label small { font-weight: 400; color: var(--ink-3); }
 input, select, textarea { font: inherit; font-size: 1rem; color: var(--ink); background: var(--surface); border: 1px solid var(--field); border-radius: var(--radius); padding: 0.7rem 0.8rem; width: 100%; }
 textarea { min-height: 7.5rem; resize: vertical; }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand); outline-offset: 0; border-color: var(--brand); }
+/* A hint that is too long ends in dots. On a narrow phone "doctors Nigeria" was cut to "doctors Niger", another country. */
+input:placeholder-shown { text-overflow: ellipsis; }
 input[type='range'] { padding: 0; border: 0; background: none; accent-color: var(--brand); height: 1.6rem; }
 input[type='checkbox'] { width: auto; accent-color: var(--brand); }
 
@@ -682,7 +693,8 @@ a.tag.link { white-space: normal; line-height: 1.3; text-decoration: none; borde
 .topic .headline b { font: 560 1.6rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .topic .headline span { font-size: 0.8rem; color: var(--ink-2); }
 .fam-head { display: flex; align-items: baseline; gap: 0.7rem; flex-wrap: wrap; margin: 2.2rem 0 1rem; }
-.fam-head h2 { margin: 0; font-size: 1.5rem; }
+/* A long name breaks beside its dot, not under it. */
+.fam-head h2 { margin: 0; font-size: 1.5rem; max-width: calc(100% - 9px - 0.7rem); }
 .fam-head p { margin: 0; color: var(--ink-2); font-size: 0.95rem; }
 .cmp { display: inline-block; font: 500 0.72rem var(--font-mono); padding: 0.15rem 0.4rem; border-radius: 3px; white-space: nowrap; }
 .cmp.good { color: var(--ok-ink); background: color-mix(in srgb, var(--ok) 12%, transparent); } .cmp.bad { color: var(--alert); background: var(--alert-bg); } .cmp.same { color: var(--ink-3); }

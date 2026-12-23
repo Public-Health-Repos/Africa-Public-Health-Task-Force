@@ -221,7 +221,8 @@ function render() {
   for (const b of all('[data-as-set]')) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.asSet === st.as));
   // The explorer opens on the same measure and countries, and as a number where the reader asked for one.
   const along = st.c.filter(Boolean).join(',');
-  for (const a of all<HTMLAnchorElement>('a[data-explorer]')) a.search = `?i=${st.m}${m.count && st.as === 'number' ? '&n=1' : ''}${along && `&c=${along}`}`;
+  // Only the part after "?" is written anew: a full address would get the arrow of a link to another website.
+  for (const a of all('a[data-explorer]')) a.setAttribute('href', `${a.getAttribute('href')!.split('?')[0]}?i=${st.m}${m.count && st.as === 'number' ? '&n=1' : ''}${along && `&c=${along}`}`);
   const box = document.querySelector<HTMLElement>(`[data-trend="${st.m}"]`);
   if (!box) return;
   pickers(box);

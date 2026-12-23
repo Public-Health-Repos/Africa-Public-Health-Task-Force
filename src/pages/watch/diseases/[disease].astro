@@ -98,12 +98,12 @@ const off = (as: As) => as === 'number';
           <div class="x-head dz-head">
             <div>
               <h2>{m.ind.label}</h2>
-              <p class="muted mb0">{capital(ageUnit(m.key, m.ind.unit))} · {m.year}</p>
+              <p class="muted mb0">{capital(ageUnit(m.key, m.ind.unit))}&nbsp;· {m.year}</p>
             </div>
             <div class="tags">
               <span class="tag">{m.estimate ? 'Modelled estimate' : 'Reported by countries'}</span>
               {m.neutral ? <span class="tag">Neither better nor worse</span> : !m.count && <span class={`tag ${m.worse ? 'warn' : 'brand'}`}>{m.worse ? 'Higher is worse' : 'Higher is better'}</span>}
-              <a class="tag link" href={u(`/watch/explorer/?i=${m.key}`)} data-explorer>Other years, regions and sexes in the explorer</a>
+              <a class="tag link" href={u(`/watch/explorer/?i=${m.key}`)} data-explorer>{m.ind.bySex ? 'Other years, regions and sexes' : 'Other years and regions'} in the explorer</a>
             </div>
           </div>
           {m.count && (

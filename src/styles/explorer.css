@@ -61,6 +61,8 @@
 @media screen { :root[data-theme='dark'] .on-light { display: none; } :root[data-theme='dark'] .on-dark { display: inline; } }
 .ex-year { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin-bottom: 0.5rem; }
 .ex-year input { flex: 1 1 4rem; min-width: 0; min-height: 32px; }
+/* On a phone the slider has a line of its own. Beside the button and the year it was 63 to 133 px long, for up to 26 years. */
+@media (max-width: 479px) { .ex-year input { order: 3; flex-basis: 100%; } }
 .ex-year output { margin-left: auto; min-width: 3.4rem; text-align: right; font: 560 1.55rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .ex-play { min-width: 6.2rem; justify-content: center; }
 .ex-play svg { width: 0.8em; height: 0.8em; fill: currentColor; }
@@ -129,7 +131,8 @@
 .ex-table tbody :is(th, td) { vertical-align: middle; }
 .ex-table tbody th { font: 500 0.92rem/1.4 var(--font-body); color: var(--ink); text-align: left; text-transform: none; letter-spacing: 0; background: none; }
 .ex-table td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ex-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin: 0.7rem 0 0; font-size: 0.9rem; }
+.ex :is(.ex-take, .ex-trend) summary { text-wrap: balance; }
+.ex-links { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; margin: 0.7rem 0 0; font-size: 0.9rem; }
 
 .ex-take .cite .btn { justify-self: start; }
 .ex-limits { margin-top: 1.6rem; padding: 0; border: 0; max-width: 80ch; }

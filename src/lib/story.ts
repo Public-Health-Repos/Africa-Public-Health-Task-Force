@@ -8,6 +8,7 @@ import { fmtDate, theName, capital, inSentence } from './format';
 import { titleNamed } from './yours';
 import { limitOf } from './atmost.ts';
 import { verdict } from './judge';
+import { nameInText } from './measures';
 
 const n0 = (v: number, d = 0) => new Intl.NumberFormat('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
 export const bigNumber = (v: number) => (v >= 1e9 ? `${n0(v / 1e9, 2)} billion` : v >= 1e6 ? `${n0(v / 1e6, 1)} million` : n0(v));
@@ -46,10 +47,6 @@ export function hundreds(iso: string): Hundred[] {
   });
 }
 
-const soft = (label: string) => {
-  const l = label.replace(/\s*\(.*?\)/g, '').replace(/,.*$/, '');
-  return /^[A-Z][a-z]/.test(l) ? l[0].toLowerCase() + l.slice(1) : l;
-};
 /**
  * One country's newest figure beside the African median, by the rule of judge.ts. The table of the atlas and the sentences
  * below both ask here, so they never say two different things about one figure.
@@ -78,7 +75,7 @@ function standing(key: string, iso: string) {
   const ahead = all.filter((x) => (a.ind.dir === 'better' ? x > a.v.value : x < a.v.value)).length;
   const same = all.filter((x) => x === a.v.value).length;
   // With several countries on one figure, all of them have to fit into the quarter.
-  return { key, label: soft(a.ind.label), rank: ahead + 1, of: all.length, place: `${same > 1 ? 'joint ' : ''}${ordinal(ahead + 1)} of ${all.length}`, best: a.is.is === 'better' && ahead + same <= all.length / 4, worst: a.is.is === 'worse' && ahead + 1 >= all.length * 0.75 };
+  return { key, label: nameInText(a.ind).replace(/ \(.*?\)/g, ''), rank: ahead + 1, of: all.length, place: `${same > 1 ? 'joint ' : ''}${ordinal(ahead + 1)} of ${all.length}`, best: a.is.is === 'better' && ahead + same <= all.length / 4, worst: a.is.is === 'worse' && ahead + 1 >= all.length * 0.75 };
 }
 const RANKED = ['malaria_incidence', 'tb_incidence', 'hiv_incidence', 'art_coverage', 'mcv1', 'dtp3', 'ncd_premature', 'diabetes', 'hypertension', 'hypertension_controlled', 'obesity', 'tobacco', 'maternal_mortality', 'under5_mortality', 'neonatal_mortality', 'stunting', 'uhc_index', 'doctors', 'water_basic', 'sanitation_basic'];
 const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
