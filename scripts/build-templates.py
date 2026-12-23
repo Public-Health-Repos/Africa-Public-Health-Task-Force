@@ -74,5 +74,9 @@ for row in t.rows:
 
 f = sec.footer.paragraphs[0]; f.alignment = WD_ALIGN_PARAGRAPH.CENTER
 r = f.add_run('Template by the Africa Public Health Task Force, CC BY 4.0. Replace the text in [brackets]; delete this line if you wish.'); r.font.size = Pt(8); r.font.color.rgb = GREY
+from datetime import datetime
+pr = doc.core_properties
+pr.title, pr.author, pr.comments, pr.language = 'Situation report template', 'Africa Public Health Task Force', '', 'en-GB'
+pr.created = pr.modified = datetime.now()
 doc.save('public/uploads/templates/situation-report-template.docx')
 print('written')

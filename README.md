@@ -82,4 +82,4 @@ public/members/            editor for members
 
 **The code is not open source.** It is public so that anyone can read it and check our work, but all rights are reserved. You may not copy, reuse, run, modify or redistribute any part of the code or the site's design without written permission from the founder. See [LICENSE](LICENSE) for the full terms and how to ask.
 
-Published text, charts and downloadable files: CC BY 4.0, reusable with credit. Data, software and fonts made by others keep their own licences, listed on the site under "Our rules".
+Published text, charts and templates: CC BY 4.0, reusable with credit. The figures in the data files stay under the terms of WHO, the World Bank and Open-Meteo, which the site states beside each file. Software and fonts made by others keep their own licences, listed on the site under "Our rules".

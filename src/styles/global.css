@@ -1157,7 +1157,8 @@ body.wide .section.tight { padding-block: clamp(1rem, 2.2vw, 1.5rem); }
 .listen.playing .on { animation: listen 1.2s ease-in-out infinite alternate; }
 @keyframes listen { from { opacity: 0.25; } }
 .being-read { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: 0 0 0 0.3rem color-mix(in srgb, var(--accent) 16%, transparent); border-radius: 2px; }
-.reading .kicker.with-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; margin-top: -0.3rem; }
+.reading .kicker.with-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; }
+.reading .kicker.with-pills:has(button:not([hidden])) { margin-top: -0.3rem; }
 .with-pills > span { display: inline-flex; gap: 0.45rem; }
 @media (pointer: coarse) { .listen { min-height: 40px; padding: 0.3rem 0.9rem 0.3rem 0.7rem; font-size: 0.9rem; } }
 @media (prefers-reduced-motion: reduce) { .listen.playing .on { animation: none; } }
@@ -1179,7 +1180,7 @@ body.wide .section.tight { padding-block: clamp(1rem, 2.2vw, 1.5rem); }
 .reading-limits li, .limits-list li { padding-left: 1.1rem; position: relative; }
 .reading-limits li::before, .limits-list li::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 0.5rem; height: 2px; background: var(--alert); }
 .reading-limits details { margin-top: 0.4rem; }
-.reading-limits summary { cursor: pointer; font: 500 0.74rem var(--font-mono); letter-spacing: 0.03em; color: var(--ink-2); padding: 0.2rem 0; }
+.reading-limits summary { cursor: pointer; font: 500 0.74rem var(--font-mono); letter-spacing: 0.03em; color: var(--ink-2); padding: 0.95rem 0; }
 .reading-limits details[open] summary { margin-bottom: 0.4rem; }
 .reading-more { margin: 0.6rem 0 0; font-size: 0.8rem; }
 .atlas-limits { margin-top: 1.4rem; border: 1px solid var(--line-2); border-radius: var(--radius); padding: 0.2rem 0.9rem; background: var(--bg); }

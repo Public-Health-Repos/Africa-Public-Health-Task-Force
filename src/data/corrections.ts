@@ -42,6 +42,14 @@ export const corrections: Correction[] = [
     where: [{ label: 'Outbreak notices', href: '/watch/signals/' }, { label: 'Weekly bulletin', href: '/watch/bulletin/' }, { label: 'Today at a glance', href: '/watch/' }, { label: 'Country profiles', href: '/watch/countries/' }, { label: 'Home page', href: '/' }],
   },
   {
+    id: 'who-licence', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-03', wrongTo: '2026-12-23',
+    title: 'We named the wrong licence for WHO’s figures',
+    wrong: 'Two pages said that WHO’s data come under the licence CC BY-NC-SA 3.0 IGO. That is the licence of WHO’s publications. Its data have terms of their own. They allow free use for public health, ask that WHO and the countries be named, and forbid use to promote a company. The library also called everything on it “free to download and reuse with credit”.',
+    found: 'In our audit of December 2026, by reading WHO’s own terms for its data.',
+    fix: 'The download page now names the terms of the publisher beside every file, with a link. A test makes sure that WHO’s figures are never given a Creative Commons licence.',
+    where: [{ label: 'Our rules', href: '/standards/' }, { label: 'Templates and files', href: '/library/' }, { label: 'Download data', href: '/data/' }],
+  },
+  {
     id: 'whose-change', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-23', wrongTo: '2026-12-23',
     title: 'Our record of changes did not say which changes were our own',
     wrong: 'The data check page lists every change in the figures under the words “WHO and others revise past years”. Some of those changes were ours. Deaths from unsafe water changed four times between 9 and 16 December because we had read one age group in place of everyone, and then put it right. The second dose of the measles vaccine looked new on 23 December. WHO had published it in July: we began to show it that day.',

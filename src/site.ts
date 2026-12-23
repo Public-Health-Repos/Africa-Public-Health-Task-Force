@@ -67,7 +67,7 @@ export interface PageLink {
 }
 export interface Section { id: 'data' | 'outbreaks' | 'models' | 'learn' | 'about'; label: string; blurb: string; pages: PageLink[] }
 /** Pages still being built. They stay out of the menu, the footer, search and every list until their line here goes. */
-const soon: string[] = ['/data/'];
+const soon: string[] = [];
 export const isOpen = (href: string): boolean => !soon.includes(href);
 /** Where the files are: on a page of their own once it is open, until then in the library. */
 export const downloads = isOpen('/data/') ? '/data/' : '/library/#open-data';

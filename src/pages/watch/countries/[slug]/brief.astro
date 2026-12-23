@@ -165,7 +165,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
         <p><strong>Sources.</strong> WHO Global Health Observatory (retrieved {fmtDate(indicatorsFetchedAt)}); WHO Disease Outbreak News (retrieved {fmtDate(signals.fetchedAt)}); WHO State Party Self-Assessment, {ihr.latestYear}; Open-Meteo rainfall. Targets and the rules used to read them: {new URL(u('/watch/scorecard/'), Astro.site).href}</p>
         <p><strong>Cite as.</strong> {site.name}. {c.name}: country health brief. Issued {fmtDate(issued)}. {url}brief/</p>
       </div>
-      <footer class="sheet-foot"><span>Compiled automatically from public sources. No one has edited this brief by hand.</span><span>CC BY 4.0</span></footer>
+      <footer class="sheet-foot"><span>Compiled automatically from public sources. No one has edited this brief by hand.</span><span>Our words: CC BY 4.0. Figures: their publishers’ terms.</span></footer>
     </section>
   </div>
 </Base>

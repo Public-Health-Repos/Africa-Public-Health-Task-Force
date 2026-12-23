@@ -1,86 +1,101 @@
 ---
+/**
+ * Templates and files: forms people can fill in, and any report, slides, picture or video we publish.
+ * Every file is an entry in src/content/library. The health figures have their own page, /data/.
+ */
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import FilterScript from '../../components/FilterScript.astro';
+import '../../styles/data.css';
 import { getCollection } from 'astro:content';
-import { indicatorList, indicatorsFetchedAt, families, familyOf, span, ihr, signals, rainfall } from '../../lib/data';
-import { fmtDate } from '../../lib/format';
+import { downloads, columnsOf, lineListRules } from '../../lib/files';
+import { size } from '../../lib/opendata';
+import { fmtDate, inWords } from '../../lib/format';
 import { u } from '../../lib/paths';
-const items = (await getCollection('library')).sort((a, b) => +b.data.date - +a.data.date);
+
+const all = (await getCollection('library')).sort((a, b) => +b.data.date - +a.data.date);
+/** An entry that opens a page of this site is shown apart, below the files. */
+const items = all.filter((i) => !i.data.page).map((i) => ({ ...i, files: downloads(i.data.file), columns: columnsOf(i.data.file) }));
+const pages = all.filter((i) => i.data.page);
 const kinds = [...new Set(items.map((i) => i.data.kind))];
+/** Search and choices help only when there is more than a screen to look through. */
+const many = items.length > 8;
 const embed = (url?: string) => {
   const yt = /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{6,})/.exec(url ?? '');
   return yt ? `https://www.youtube-nocookie.com/embed/${yt[1]}` : null;
 };
+const parts = { 'situation-report-template': [
+  ['Highlights', 'What changed, the numbers, the main action and the main gap, one line each'],
+  ['Epidemiological summary', 'Cases, deaths and districts, in this period and in all'],
+  ['Response', 'What is being done, from laboratory work to vaccination'],
+  ['Gaps and constraints', 'What is missing'],
+  ['Next steps', 'Who does what, and by when'],
+] } as Record<string, [string, string][]>;
 ---
-<Base title="Library" description="Reports, datasets, templates, slide decks, images and videos from the Africa Public Health Task Force, free to use.">
-  <PageHero eyebrow="Library" title="Files, data and media" lede="Reports, datasets, templates, slides, images and recordings. Free to download and reuse with credit." crumbs={[{ href: '/library/', label: 'Library' }]}>
-  </PageHero>
+<Base title="Templates and files: forms for an outbreak" description="Free forms for an outbreak: a line list for Excel and a one-page situation report for Word, ready to fill in. No sign-up.">
+  <PageHero compact eyebrow="Free · No sign-up" title="Templates and files" lede="Forms for an outbreak, ready to fill in on a computer or by hand." />
   <section class="section tight">
-    <div class="wrap" data-filter="f">
-      <div class="filterbar">
-        <label class="fgroup wide"><span class="flabel">Search</span><input type="search" data-f-search placeholder="Title or description" /></label>
-        <div class="fgroup grow"><span class="flabel">Kind</span>
-          <div class="seg" data-f-key="kind"><button type="button" data-value="">All <small>{items.length}</small></button>{kinds.map((k) => <button type="button" data-value={k}>{k} <small>{items.filter((i) => i.data.kind === k).length}</small></button>)}</div>
-        </div>
-        <div class="fmeta"><span data-f-count></span><button type="button" data-f-reset hidden>Clear filters</button></div>
-      </div>
-    <h2 class="visually-hidden">Files and media</h2>
-    <div class="grid g3">
-      {items.map((i) => (
-        <article class="card" id={i.id} data-f-item data-kind={i.data.kind} data-text={`${i.data.title} ${i.data.description} ${i.data.kind}`}>
-          {i.data.kind === 'Image' && i.data.file && <img class="card-cover" src={u(i.data.file)} alt={i.data.title} loading="lazy" />}
-          {i.data.kind === 'Video' && embed(i.data.url) && <iframe class="video" src={embed(i.data.url)} title={i.data.title} loading="lazy" allowfullscreen></iframe>}
-          {i.data.kind === 'Video' && i.data.file && <video class="video" src={u(i.data.file)} controls preload="metadata"></video>}
-          <div class="tags"><span class="tag brand">{i.data.kind}</span></div>
-          <h3>{i.data.title}</h3>
-          <p>{i.data.description}</p>
-          <div class="foot">
-            <span>Published {fmtDate(i.data.date)}{i.data.updated && ` · updated ${fmtDate(i.data.updated)}`} · {i.data.licence}</span>
-            {i.data.file && <a href={u(i.data.file)} download>Download {({ docx: 'Word file', csv: 'CSV, opens in Excel', pdf: 'PDF', xlsx: 'Excel file', pptx: 'slides' } as Record<string, string>)[i.data.file.split('.').pop()!] ?? 'file'} →</a>}
-            {i.data.file?.endsWith('.docx') && <a href={u(i.data.file.replace(/\.docx$/, '.pdf'))}>View as PDF</a>}
-            {!i.data.file && i.data.url && <a href={i.data.url} rel="noopener">Open →</a>}
+    <div class="wrap" data-filter={many ? 'f' : undefined}>
+      {many && (
+        <div class="filterbar">
+          <label class="fgroup wide"><span class="flabel">Search</span><input type="search" data-f-search placeholder="Title or description" /></label>
+          <div class="fgroup grow"><span class="flabel">Kind</span>
+            <div class="seg" data-f-key="kind"><button type="button" data-value="">All <small>{items.length}</small></button>{kinds.map((k) => <button type="button" data-value={k}>{k} <small>{items.filter((i) => i.data.kind === k).length}</small></button>)}</div>
           </div>
-        </article>
-      ))}
-    </div>
-      <p class="empty mt1" data-f-empty hidden>Nothing in the library matches these filters.</p>
-    </div>
-  </section>
-  <section class="section" id="open-data">
-    <div class="wrap" data-filter="d">
-      <div class="section-head"><div><p class="eyebrow">Open data · status</p><h2>Every dataset, and how fresh it is</h2><p>The exact tables behind every chart on this site. For each one: the years it covers, when the source last changed it, and when we last retrieved it.</p></div></div>
-      <div class="filterbar">
-        <label class="fgroup wide"><span class="flabel">Search</span><input type="search" data-f-search placeholder="Try malaria, diabetes, vaccine" /></label>
-        <div class="fgroup grow"><span class="flabel">Topic</span>
-          <div class="seg" data-f-key="family"><button type="button" data-value="">All</button>{families.map((f) => <button type="button" data-value={f.id}><i class={`fam f${f.slot}`}></i>{f.short}</button>)}<button type="button" data-value="Emergencies">Emergencies and climate</button></div>
+          <div class="fmeta"><span data-f-count></span><button type="button" data-f-reset hidden>Clear filters</button></div>
         </div>
-        <div class="fmeta"><span data-f-count></span><button type="button" data-f-reset hidden>Clear filters</button></div>
+      )}
+      <div class="grid g2 lib-grid">
+        {items.map((i) => (
+          <article class="card lib" id={i.id} data-f-item data-kind={i.data.kind} data-text={`${i.data.title} ${i.data.description} ${i.data.kind}`} aria-labelledby={`t-${i.id}`}>
+            {i.data.kind === 'Image' && i.data.file && <img class="card-cover" src={u(i.data.file)} alt={i.data.title} loading="lazy" />}
+            {i.data.kind === 'Video' && embed(i.data.url) && <iframe class="video" src={embed(i.data.url)} title={i.data.title} loading="lazy" allowfullscreen></iframe>}
+            {i.data.kind === 'Video' && i.data.file && <video class="video" src={u(i.data.file)} controls preload="metadata"></video>}
+            <p class="kicker">{i.data.kind}</p>
+            <h2 id={`t-${i.id}`}>{i.data.title}</h2>
+            <p>{i.data.description}</p>
+            {i.files.length > 0 && (
+              <div class="dl-files lib-files" data-n={i.files.length}>
+                {i.files.map((f, n) => <a class="dl-file" href={u(f.href)} download data-kind={n ? undefined : 'xlsx'}><b><span class="visually-hidden">{i.data.title}, </span>{f.name}</b> <span class="dl-size">{size(f.bytes)}</span> <small>{f.use}</small></a>)}
+              </div>
+            )}
+            {!i.files.length && i.data.url && !embed(i.data.url) && <p><a class="btn" href={i.data.url} rel="noopener">Open<span class="visually-hidden">: {i.data.title}</span></a></p>}
+            {i.columns.length > 0 && (
+              <details class="dl-fold">
+                <summary>See its {i.columns.length} columns</summary>
+                <dl class="dl-cols lib-cols">{i.columns.map((c) => <div><dt>{c.name}</dt><dd>{c.help}</dd></div>)}</dl>
+              </details>
+            )}
+            {parts[i.id] && (
+              <details class="dl-fold">
+                <summary>See its {inWords(parts[i.id].length)} parts</summary>
+                <ol class="lib-parts">{parts[i.id].map(([a, b]) => <li><b>{a}.</b> {b}.</li>)}</ol>
+              </details>
+            )}
+            <p class="lib-meta">Published <time datetime={i.data.date.toISOString().slice(0, 10)}>{fmtDate(i.data.date)}</time>{i.data.updated && <Fragment>, last changed <time datetime={i.data.updated.toISOString().slice(0, 10)}>{fmtDate(i.data.updated)}</time></Fragment>}. {i.data.licence === 'CC BY 4.0' ? <Fragment><a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>: use it and change it, and name us as the source.</Fragment> : `Terms: ${i.data.licence}.`}</p>
+          </article>
+        ))}
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th data-sort="text">Dataset</th><th data-sort="text">Kind</th><th class="num" data-sort="num">Countries</th><th data-sort="text">Data cover</th><th data-sort="text">Source updated</th><th data-sort="text">Retrieved</th><th><span class="visually-hidden">Download</span></th></tr></thead>
-          <tbody>
-            {indicatorList.map((ind) => (
-              <tr data-f-item data-family={ind.group} data-text={`${ind.label} ${ind.unit} ${ind.group}`}>
-                <td><i class={`fam f${familyOf(ind.group).slot}`}></i> <strong>{ind.label}</strong><br /><small class="muted">{ind.unit} · WHO GHO {ind.code}</small></td>
-                <td>{ind.kind === 'estimate' ? 'Modelled estimate' : 'Country reports'}</td>
-                <td class="num">{Object.keys(ind.series).length}</td>
-                <td data-v={span(ind.key)[1]}>{span(ind.key).join(' to ')}</td>
-                <td data-v={ind.sourceUpdated ?? ''} style="white-space:nowrap">{ind.sourceUpdated ? fmtDate(ind.sourceUpdated) : 'n/a'}</td>
-                <td data-v={indicatorsFetchedAt} style="white-space:nowrap">{fmtDate(indicatorsFetchedAt)}</td>
-                <td><a href={u(`/data/${ind.key}.csv`)}>CSV</a> · <a href={u(`/watch/explorer/?i=${ind.key}`)}>Explore</a></td>
-              </tr>
-            ))}
-            <tr data-f-item data-family="Emergencies" data-text="IHR capacity scores readiness emergencies"><td><strong>IHR capacity scores</strong><br /><small class="muted">0 to 100 · WHO e-SPAR</small></td><td>Self-assessed by governments</td><td class="num">{Object.keys(ihr.countries).length}</td><td data-v={ihr.latestYear}>to {ihr.latestYear}</td><td>n/a</td><td data-v={ihr.fetchedAt} style="white-space:nowrap">{fmtDate(ihr.fetchedAt)}</td><td><a href={u('/data/ihr_spar.csv')}>CSV</a></td></tr>
-            <tr data-f-item data-family="Emergencies" data-text="Outbreak signals WHO disease outbreak news emergencies"><td><strong>Outbreak signals</strong><br /><small class="muted">{signals.items.length} notices · WHO Disease Outbreak News</small></td><td>Official notices</td><td class="num"></td><td>{fmtDate(signals.items.at(-1)!.date)} to {fmtDate(signals.items[0].date)}</td><td data-v={signals.items[0].date} style="white-space:nowrap">{fmtDate(signals.items[0].date)}</td><td data-v={signals.fetchedAt} style="white-space:nowrap">{fmtDate(signals.fetchedAt)}</td><td><a href={u('/data/outbreak_signals.csv')}>CSV</a></td></tr>
-            <tr data-f-item data-family="Emergencies" data-text="Rainfall climate capitals open-meteo"><td><strong>Rainfall in capital cities</strong><br /><small class="muted">mm per day · Open-Meteo</small></td><td>Observations and forecast</td><td class="num">{rainfall.cities.length}</td><td>Last 30 days, next 7</td><td style="white-space:nowrap">{fmtDate(rainfall.today)}</td><td data-v={rainfall.fetchedAt} style="white-space:nowrap">{fmtDate(rainfall.fetchedAt)}</td><td><a href={u('/watch/climate/')}>View</a></td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="empty mt1" data-f-empty hidden>No dataset matches these filters.</p>
-      <p class="small muted mt1">"Source updated" is the most recent date on which WHO changed any value in that indicator. Data are retrieved automatically every day; a failed retrieval keeps the previous copy.</p>
+      <p class="empty mt1" data-f-empty hidden>Nothing here matches. Try another word, or clear the filters.</p>
     </div>
   </section>
-  <FilterScript />
+
+  <section class="section tight" id="fill-in">
+    <div class="wrap dl-two">
+      <div>
+        <h2>Before you fill in a line list</h2>
+        <ul class="checks lib-rules">{lineListRules.map((r) => <li>{r.split(/(\b[A-Z0-9]+(?:-\d+)+)/).map((x, i) => (i % 2 ? <span>{x}</span> : x))}</li>)}</ul>
+      </div>
+      <div id="open-data">
+        {pages.map((p) => (
+          <div class="lib-page" id={p.id}>
+            <h2>{p.data.title}</h2>
+            <p>{p.data.description}</p>
+            <p class="btn-row"><a class="btn" href={u(p.data.page!)}>Go to Download data</a></p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+  {many && <FilterScript />}
 </Base>

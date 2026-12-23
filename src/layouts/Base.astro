@@ -45,6 +45,7 @@ const built = new Date().toISOString();
     <link rel="icon" type="image/svg+xml" href={u('/favicon.svg')} />
     <link rel="apple-touch-icon" href={u('/apple-touch-icon.png')} />
     <link rel="alternate" type="application/rss+xml" title={`${site.name}: what is new`} href={u('/rss.xml')} />
+    <link rel="alternate" type="application/rss+xml" title="WHO outbreak notices that name an African country" href={u('/outbreaks.xml')} />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={title ?? site.name} />
     <meta property="og:description" content={description} />
@@ -149,7 +150,7 @@ const built = new Date().toISOString();
           </nav>
         </div>
         <div class="foot-base">
-          <span>© {new Date().getFullYear()} {site.name}. Text and charts CC BY 4.0 unless stated. Code and design: all rights reserved.</span>
+          <span>© {new Date().getFullYear()} {site.name}. Our text and charts: CC BY 4.0. Figures from WHO and others keep their own terms. Code and design: all rights reserved.</span>
           <span>Data refreshed <time datetime={refreshed}>{fmtDate(refreshed)}</time> · Site published <time datetime={built}>{fmtDate(built)}</time></span>
           <span>Information here is not clinical advice. <a href={u('/rss.xml')}>RSS</a> · <a href={`${site.repo}/blob/main/LICENSE`}>Code licence</a> · <a href={u('/members/')}>Member sign-in</a></span>
         </div>

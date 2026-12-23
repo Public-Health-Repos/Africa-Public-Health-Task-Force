@@ -102,7 +102,7 @@ Never delete an entry. Say it plainly, also when it is embarrassing: the list is
 - Members edit only their own profile, projects, publications and notes at `/members/`. See [MEMBERS.md](MEMBERS.md).
 - Publications (papers, preprints, theses, posters, talks) go in the Publications collection and appear on `/research/` and on each listed member's profile.
 - Research programmes are edited by admins in the Research programmes collection. Update the "Last updated" date whenever the text changes.
-- Every chart and table prints the years its data cover, when the source last changed it and when the site retrieved it. These come from the data itself; nothing needs to be typed. `/library/#open-data` lists the status of every dataset.
+- Every chart and table prints the years its data cover, when the source last changed it and when the site retrieved it. These come from the data itself; nothing needs to be typed. `/data/` says the same beside every file.
 
 ## Saying where a briefing applies
 

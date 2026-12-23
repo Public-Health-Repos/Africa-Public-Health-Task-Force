@@ -7,6 +7,7 @@ export const launches: Launch[] = [
   { date: '2026-12-23', title: 'Road to 2030', text: 'Will a country reach its health goals? Play 100 possible futures, or change the pace yourself.', href: '/watch/outlook/' },
   { date: '2026-12-23', title: 'Measles in one school', text: 'One case walks in. Watch who catches it, with the vaccine coverage of any African country.', href: '/models/measles-school/' },
   { date: '2026-12-23', title: 'Compare two measures', text: 'Do fewer young children die where more people have basic water? Set any two measures side by side.', href: '/watch/compare/' },
+  { date: '2026-12-23', title: 'Download data', text: 'Every table on the site as an Excel, CSV or JSON file, with each column explained and examples to copy.', href: '/data/' },
   { date: '2026-12-23', title: 'Two years of outbreak notices', text: 'Press play and watch WHO’s notices about Africa arrive on the map, one by one.', href: '/watch/signals/#replay' },
   { date: '2026-12-23', title: 'How the Ebola outbreak grew', text: 'The totals from WHO’s own notices since June 2026, and how many cases were added each week.', href: '/watch/signals/#counts' },
   { date: '2026-12-23', title: 'Draw your guess', text: 'Eight questions about health since 2000. Draw the line you expect, then see the real one.', href: '/watch/guess/' },

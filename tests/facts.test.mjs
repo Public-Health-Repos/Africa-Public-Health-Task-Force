@@ -23,7 +23,7 @@ test('"twice a day" is what the schedule does', () => {
 
 test('no page gives another number for how often the data are read', () => {
   // The library and the data check are being rewritten: take their names away here when they say "twice a day".
-  const later = ['src/pages/library/index.astro', 'src/pages/sources/index.astro', 'src/lib/limits.ts'];
+  const later = ['src/pages/sources/index.astro'];
   const wrong = /(refreshed|updated|rebuilt|retrieved|fetched)( automatically)? (daily|every day|once a day)|\bdaily (check|outbreak page)\b|outbreak news daily|rain every day/i;
   const found = files('src').filter((f) => /\.(astro|ts)$/.test(f) && !later.includes(f))
     .flatMap((f) => { const m = read(f).match(wrong); return m ? [`${f}: "${m[0]}"`] : []; });
