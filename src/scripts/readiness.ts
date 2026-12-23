@@ -7,7 +7,7 @@ import { median } from '../lib/stats.ts';
 import { chooser, el, headButton, type Chooser, type Line, type Sorted } from './chooser.ts';
 
 interface Area { slug: string; name: string; say: string; who: string; mid: number; low: boolean }
-interface Own { iso: string; v: number; d: string | null; a: (number | null)[]; out?: { url: string; year: number; lang?: string } }
+interface Own { iso: string; v: number; d: string | null; a: (number | null)[]; out?: [url: string, text: string] }
 interface Data { base: string; year: number; since: number; areas: Area[]; lowest: number; mid: number; rows: Record<string, Own> }
 interface Scores extends Line { own: Own; shape: Element | null }
 
@@ -17,7 +17,7 @@ if (root) {
   const data: Data = JSON.parse($('[data-h-data]').textContent!), { areas } = data;
   const table = $<HTMLTableElement>('[data-h-grid]'), head = table.tHead!.rows[0], order = $<HTMLSelectElement>('[data-h-s]'), about = $('[data-h-about]'), aboutAll = [...about.childNodes];
   const gains = [...order.options].filter((o) => o.value === 'up' || o.value === 'down');
-  const NUMBERS = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'], LANG: Record<string, string> = { fr: 'French', pt: 'Portuguese' };
+  const NUMBERS = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
   const scoreOf = (l: Scores, i: number) => (i < 0 ? l.own.v : l.own.a[i]);
   const gain = (l: Scores) => Number((l.own.d ?? '0').replace('−', '-'));
   const set = (e: Element | null, v: number) => e?.setAttribute('style', `width:${v}%`);
@@ -48,7 +48,7 @@ if (root) {
       l.shape?.setAttribute('data-tip', `${l.name}|${says}`);
       l.shape?.setAttribute('aria-label', `${l.name}, ${says.replace('|', ', ')}`);
     }
-    root!.querySelectorAll<HTMLElement>('[data-h-band]').forEach((e) => { e.textContent = String(counts[Number(e.dataset.hBand) - 1]); });
+    counts.forEach((n, k) => { $(`[data-h-band="${k + 1}"]`).textContent = String(n); });
     const regions = [...root!.querySelectorAll<HTMLElement>('[data-h-reg]')].map((e) => ({ e, v: median(lines.filter((l) => l.region === e.dataset.hReg).flatMap((l) => scoreOf(l, i) ?? [])) }));
     for (const { e, v } of regions) { set(e.querySelector('i'), v); e.querySelector('b')!.textContent = String(Math.round(v)); }
     regions[0].e.parentElement!.append(...regions.sort((x, y) => y.v - x.v).map((x) => x.e));
@@ -58,10 +58,10 @@ if (root) {
   function words(_: number, l: Scores): HTMLElement[] {
     const scores = areas.map((a, n) => ({ a, v: l.own.a[n] })).sort((x, y) => (x.v ?? 101) - (y.v ?? 101) || x.a.name.localeCompare(y.a.name));
     const { out } = l.own, more = el('p', { className: 'links' }, el('a', { href: `${data.base}${l.slug}/`, textContent: `Full profile of ${l.name}` }));
-    if (out) more.append(el('a', { href: out.url, rel: 'noopener', textContent: `What outside experts found in ${out.year}${out.lang ? ` (in ${LANG[out.lang]})` : ''}` }));
+    if (out) more.append(el('a', { href: out[0], rel: 'noopener', textContent: out[1] }));
     return [
-      el('ul', { className: 'rd-all' }, ...scores.map(({ a, v }) => { const bar = el('i'); set(bar, v ?? 0); const track = el('span', { className: 'rd-track' }, bar); track.setAttribute('aria-hidden', 'true'); return el('li', {}, el('span', { textContent: a.name }), track, el('b', { textContent: v == null ? 'No score' : String(v) })); })),
-      ...(out ? [] : [el('p', { textContent: 'WHO lists no report by outside experts for this country.' })]),
+      el('ul', { className: 'rd-all' }, ...scores.map(({ a, v }) => { const bar = el('i'); set(bar, v ?? 0); const track = el('span', { className: 'rd-track' }, bar); track.setAttribute('aria-hidden', 'true'); track.style.setProperty('--m', `${a.mid}%`); return el('li', {}, el('span', { textContent: a.name }), track, el('b', { textContent: v == null ? 'No score' : String(v) })); })),
+      el('p', { textContent: `The line in each bar is the African median for that area.${out ? '' : ' WHO lists no report by outside experts for this country.'}` }),
       more,
     ];
   }

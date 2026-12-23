@@ -14,8 +14,8 @@ import Reading from '../../components/Reading.astro';
 import AfricaMap from '../../components/AfricaMap.astro';
 import Assumptions from '../../components/Assumptions.astro';
 import Stamp from '../../components/Stamp.astro';
-import evaluations from '../../data/external-evaluations.json';
 import { LIMITS } from '../../lib/limits';
+import { evaluations, evaluationsPage, inLanguage } from '../../lib/evaluations';
 import { sayReadiness, areaMedians } from '../../lib/insights';
 import { areaName, areaSlug, areasAt, bandOf, bands, points, sayScores } from '../../lib/readiness';
 import { ihr, ihrLatest, countries, median, regions } from '../../lib/data';
@@ -39,8 +39,8 @@ const low = areasAt(areas, 'low');
 const every = `Average of all ${areas.length} areas`;
 const byBand = bands.map((_, i) => rows.filter((r) => bandOf(r.value) === i + 1).length);
 const byRegion = regions.map((r) => ({ r, value: median(rows.filter((x) => x.c.region === r).map((x) => x.value)) })).sort((a, b) => b.value - a.value);
-const reports = evaluations.reports as Record<string, { url: string; year: number; lang?: string }>;
-const visited = rows.filter((r) => reports[r.c.iso3]).length, unseen = rows.filter((r) => !reports[r.c.iso3]).map((r) => r.c.name);
+const visited = rows.filter((r) => evaluations[r.c.iso3]).length, unseen = rows.filter((r) => !evaluations[r.c.iso3]).map((r) => r.c.name);
+const outside = (iso: string) => { const e = evaluations[iso]; return e ? { out: [e.url, `What outside experts found in ${e.year}${inLanguage(e)}`] } : {}; };
 
 // Where the task force can help: the areas its people and courses touch, set beside the medians above.
 const ours = ['C06', 'C05', 'C04', 'C07'], weak = ours.filter((id) => low.ids.includes(id)), strong = ours.filter((id) => !low.ids.includes(id));
@@ -50,14 +50,14 @@ const data = {
   areas: areas.map(({ id, slug, name, who, value }) => ({ slug, name, say: areaName[id], who, mid: value, low: low.ids.includes(id) })),
   lowest: low.ids.length,
   mid,
-  rows: Object.fromEntries(rows.map((r) => [r.c.slug, { iso: r.c.iso3, v: r.value, d: r.change, a: areas.map((a) => r.caps[a.id] ?? null), ...(reports[r.c.iso3] ? { out: reports[r.c.iso3] } : {}) }])),
+  rows: Object.fromEntries(rows.map((r) => [r.c.slug, { iso: r.c.iso3, v: r.value, d: r.change, a: areas.map((a) => r.caps[a.id] ?? null), ...outside(r.c.iso3) }])),
 };
 ---
 <Base wide title="Emergency readiness: how ready each African government says it is" description="Every African government scores its own readiness for a health emergency each year, in 15 areas from laboratories to food safety. See the scores on a map, by area and by country.">
-  <PageHero compact eyebrow={`${areas.length} areas · ${rows.length} countries`} title="Emergency readiness" lede={`Each year every government scores its own readiness for a health emergency, from 0 to 100, in ${areas.length} areas. WHO calls it the IHR self-assessment score.`} />
+  <PageHero compact eyebrow={`${areas.length} areas · ${rows.length} countries`} title="Emergency readiness" lede={`Each year every African government scores its own readiness for a health emergency, from 0 to 100, in ${areas.length} areas. WHO calls it the IHR self-assessment score.`} />
   <SectionTabs />
   <div class="wrap"><OnThisPage items={[{ id: 'scores', label: 'Every country, every area' }, { id: 'areas', label: `The ${areas.length} areas` }, { id: 'before', label: 'Before you use these scores' }, { id: 'help', label: 'Where our work could help' }]} /></div>
-  <Reading says={sayReadiness()} how="Choose an area, and the map and the table show it. The darker the green, the higher the score that governments gave themselves." limits={LIMITS.readiness} />
+  <Reading says={sayReadiness()} how="Choose an area, and the map and the table show it. The stronger the green, the higher the score that governments gave themselves." limits={LIMITS.readiness} />
 
   <section class="section tight" id="scores">
     <div class="wrap">
@@ -92,8 +92,8 @@ const data = {
             <div class="rd-map">
               <AfricaMap id="rd-map" values={latest} ramp="cover" unit="of 100" breaks={[20.5, 40.5, 60.5, 80.5]} legend={false} label="Map of the scores. The table has the same figures." />
               <div>
-                <div class="legend cover rd-key">{bands.map((b, i) => <span class="key"><i class={`q${i + 1}`}></i>{b}<small data-h-band={i + 1}>{byBand[i]}</small></span>)}</div>
-                <p class="rd-small">The small number counts the countries.</p>
+                <p class="rd-small" id="rd-key-name">Score out of 100, and how many countries have it</p>
+                <ul class="legend cover rd-key" aria-labelledby="rd-key-name">{bands.map((b, i) => <li class="key"><i class={`q${i + 1}`}></i><span>{b}<span class="visually-hidden">: </span></span><b data-h-band={i + 1}>{byBand[i]}</b></li>)}</ul>
                 <h4 id="rd-reg-name">The middle country of each region</h4>
                 <ul class="rd-reg" aria-labelledby="rd-reg-name">{byRegion.map(({ r, value }) => <li data-h-reg={r}><span>{r} Africa</span><span class="rd-track" aria-hidden="true"><i style={`width:${value}%`}></i></span><b>{fmtNum(value)}</b></li>)}</ul>
               </div>
@@ -152,9 +152,9 @@ const data = {
       <div class="section-head"><div><h2>Before you use these scores</h2></div></div>
       <div class="rd-before">
         <div><h3>Governments score themselves</h3><p>Nobody outside checks the scores. Some governments mark themselves more strictly than others.</p></div>
-        <div><h3>A score is about capacity on paper</h3><p>It records whether plans, laws, laboratories and staff exist. In <a href="https://doi.org/10.1186/s12992-025-01111-w" rel="noopener">a study of 80 countries</a>, higher scores in 2021 did not go with better control of COVID-19 that year.</p></div>
-        <div><h3>Compare a country with itself first</h3><p>These scores start in {since}, when the questionnaire began. WHO brought out <a href="https://www.who.int/emergencies/operations/international-health-regulations-monitoring-evaluation-framework/states-parties-annual-reporting" rel="noopener">a new one in 2026, with 24 areas</a>. Scores from it will not line up with these.</p></div>
-        <div><h3>Outside experts have looked too</h3><p>In a Joint External Evaluation, a country and experts from outside work through its readiness together. Countries choose to take part. <a href={evaluations.source} rel="noopener">WHO lists a report</a> for {visited} of these {rows.length} countries{unseen.length > 0 && unseen.length < 4 && <>, all but {listed(unseen)}</>}. Open a country in the table to find its report.</p></div>
+        <div><h3>A score is about capacity on paper</h3><p>It records whether plans, laws, laboratories and staff exist. <a href="https://doi.org/10.1186/s12992-025-01111-w" rel="noopener">A study of 80 countries</a> compared the scores of 2021 with how severe COVID-19 was that year. Once it allowed for how well each government works, it found no clear link.</p></div>
+        <div><h3>Compare a country with itself first</h3><p>These scores start in {since}, when this questionnaire began. WHO brought out <a href="https://www.who.int/emergencies/operations/international-health-regulations-monitoring-evaluation-framework/states-parties-annual-reporting" rel="noopener">a new one in 2026, with 24 areas</a>. Scores from it will not line up with these.</p></div>
+        <div><h3>Outside experts have looked too</h3><p>In a Joint External Evaluation, a country and experts from outside work through its readiness together. Countries choose to take part. <a href={evaluationsPage} rel="noopener">WHO lists a report</a> for {visited} of these {rows.length} countries{unseen.length > 0 && unseen.length < 4 && <>, all but {listed(unseen)}</>}. Open a country in the table to find its report.</p></div>
       </div>
     </div>
   </section>

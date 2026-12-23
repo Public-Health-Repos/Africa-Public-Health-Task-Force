@@ -180,8 +180,10 @@ body.wide .pr-first { padding-top: 0.4rem; }
 .rb li { display: grid; grid-template-columns: minmax(0, 1fr) 2.4rem; gap: 0.15rem 0.7rem; padding: 0.35rem 0; break-inside: avoid; font-size: 0.9rem; line-height: 1.3; }
 .rb-name { color: var(--ink); }
 .rb b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; grid-area: 1 / 2; }
-.rb-track { grid-column: 1 / -1; height: 7px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
-.rb-track i { display: block; height: 100%; border-radius: 4px; background: var(--s1); }
+.rb-track { grid-column: 1 / -1; position: relative; height: 7px; border-radius: 4px; background: var(--surface-2); }
+.rb-track i { display: block; height: 100%; border-radius: 4px; background: var(--cover-4); }
+.rb-track::after { content: ''; position: absolute; left: var(--m); top: -3px; bottom: -3px; border-left: 2px solid var(--ink); }
+.rb-note { margin: 0.8rem 0 0; font-size: 0.93rem; line-height: 1.5; color: var(--ink-2); }
 .pr-rain { height: 110px; }
 .pr-days { position: relative; margin: 0.3rem 0 0; font-size: 0.78rem; color: var(--ink-2); }
 .pr-days span:last-child { position: absolute; left: var(--today); }

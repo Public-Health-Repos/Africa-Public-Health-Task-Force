@@ -25,7 +25,7 @@
 @media (min-width: 700px) { .ht-more { display: none; } }
 .ht-bar { margin: 0.9rem 0; box-shadow: none; background: var(--bg); }
 .ht-bar[hidden] { display: none; }
-.ht-bar .fgroup { flex: 1 1 9rem; } .ht-bar .ht-find { flex: 1.6 1 12rem; }
+.ht-bar .fgroup { flex: 1 1 9rem; } .ht-bar :is(.ht-find, .ht-show) { flex: 1.6 1 12rem; }
 .ht-says { font-weight: 500; margin: 0.9rem 0 0.7rem; }
 .legend.ht-key { margin: 0 0 0.4rem; } .ht-key i.sc { display: inline-grid; flex: none; }
 .ht-rule { font-size: 0.82rem; line-height: 1.5; color: var(--ink-2); margin: 0 0 0.9rem; max-width: 46rem; }
@@ -43,13 +43,13 @@
 .ht-grid > thead [aria-sort]:not([aria-sort='none']) { color: var(--ink); font-weight: 600; }
 .ht-grid > thead .hc { justify-content: center; }
 .ht-grid > thead th::after { content: none; }
-.ht-grid > thead :is(.hn, .hm, .on)[aria-sort='ascending'] button::after { content: '↑'; color: var(--brand); } .ht-grid > thead :is(.hn, .hm, .on)[aria-sort='descending'] button::after { content: '↓'; color: var(--brand); }
+.ht-grid > thead th:not(.hc:not(.on))[aria-sort='ascending'] button::after { content: '↑'; color: var(--brand); } .ht-grid > thead th:not(.hc:not(.on))[aria-sort='descending'] button::after { content: '↓'; color: var(--brand); }
 .ht-grid > thead .hc:not(.on)[aria-sort]:not([aria-sort='none']) { box-shadow: inset 0 -3px 0 var(--brand); }
 .ht-grid > thead .hc > :is(span:not(.ht-axis), button) { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; align-items: center; justify-content: flex-start; padding: 0.35rem 0; min-width: 100%; height: 8rem; }
 .ht-grid > thead .hc > button span { display: contents; }
 .ht-grid > tbody tr { min-height: 40px; }
 .ht-grid > tbody .hn { font-weight: 500; line-height: 1.25; }
-.ht-grid > tbody .hn a { color: var(--ink); text-decoration: none; padding: 0.55rem 0.6rem 0.55rem 0; flex: 1; }
+.ht-grid > tbody .hn a { color: var(--ink); text-decoration: none; padding: 0.55rem 0.6rem 0.55rem 0; flex: 1; min-width: 0; white-space: normal; }
 .ht-grid > tbody .hn a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .ht-n { font-size: 0.8rem; color: var(--ink-2); white-space: nowrap; } .ht-n b { color: var(--ink); font-weight: 650; }
 .ht-w { display: none; }
@@ -127,6 +127,7 @@
   .ht-list a { min-height: 44px; padding-block: 0.42rem 0.5rem; }
   .ht-bar .ht-show { display: none; }
 }
+@media (min-width: 700px) and (max-width: 999px) { .ht-list { columns: 2; column-gap: 2rem; } .ht-list li { break-inside: avoid; } }
 @media (max-height: 480px) { .ht-grid > thead { position: static; } }
 
 /* On a phone the count stands under the name and all 13 marks fit beside it. */

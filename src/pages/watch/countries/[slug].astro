@@ -31,6 +31,8 @@ import { spanText, ordinal } from '../../../lib/places';
 import { besideIso, besideParts, landNeighbours } from '../../../lib/beside';
 import { areaWords, capitalOf, hasSurvey } from '../../../lib/gazetteer';
 import { areasAt, areaName, pointsInWords } from '../../../lib/readiness';
+import { evaluations, inLanguage } from '../../../lib/evaluations';
+import { areaMedians } from '../../../lib/insights';
 import { listed } from '../../../lib/spoken';
 import type { ChartSpec } from '../../../lib/linechart';
 import { getCollection } from 'astro:content';
@@ -83,11 +85,13 @@ const doses = { one: latest('mcv1', c.iso3), two: latest('mcv2', c.iso3) };
 
 // Emergency readiness.
 const myIhr = ihr.countries[c.iso3];
+const midOf = Object.fromEntries(areaMedians().map((a) => [a.id, a.value]));
 const ihrAll = Object.values(ihrLatest()).map((v) => v.value);
 const total = myIhr?.total.at(-1);
 const ihrFirst = myIhr?.total[0];
-const caps = myIhr ? Object.entries(ihr.capacities).map(([id, name]) => ({ id, name, value: myIhr.caps[id] })).filter((r) => r.value != null).sort((a, b) => a.value - b.value || a.id.localeCompare(b.id)) : [];
+const caps = myIhr ? Object.entries(ihr.capacities).map(([id, name]) => ({ id, name, value: myIhr.caps[id], mid: midOf[id] })).filter((r) => r.value != null).sort((a, b) => a.value - b.value || a.id.localeCompare(b.id)) : [];
 const low = caps.length ? areasAt(caps, 'low') : null;
+const outside = evaluations[c.iso3];
 const rain = rainSummary().find((r) => r.iso3 === c.iso3);
 const rainScale = rain ? Math.max(rain.wettest, 10) : 1;
 
@@ -346,7 +350,7 @@ const parts = [
       <div class="wrap">
         <div class="section-head">
           <div><h2>Emergency readiness: {fmtNum(total[1])} of 100</h2><p>The government’s own score for {total[0]}{ihrFirst && ihrFirst[0] !== total[0] && `, ${pointsInWords(ihrFirst[1], total[1])}${Math.round(total[1]) === Math.round(ihrFirst[1]) ? ' as' : ' than'} in ${ihrFirst[0]}`}. {low.ids.length === 1 ? `The lowest of the ${caps.length} areas is ${areaName[low.ids[0]]}, at ${fmtNum(low.value)}.` : `The lowest score, ${fmtNum(low.value)}, goes to ${low.ids.length > 4 ? `${inWords(low.ids.length)} of the ${caps.length} areas` : listed(low.ids.map((id) => areaName[id]))}.`}</p></div>
-          <a class="more" href={u('/watch/readiness/')}>All 54 countries</a>
+          <a class="more" href={u(`/watch/readiness/?c=${c.slug}`)}>Beside all 54 countries</a>
         </div>
         <Fold class="pr-ready figure">
           <ReadyBars rows={caps.slice(0, 5)} />
@@ -355,6 +359,7 @@ const parts = [
             <ReadyBars rows={caps.slice(5)} />
           </details>
         </Fold>
+        <p class="rb-note">The line in each bar is the African median. {outside ? <>Experts from outside looked at readiness in {the} in {outside.year}. <a href={outside.url} rel="noopener">Read their report{inLanguage(outside)}</a></> : <>WHO lists no report by outside experts on {the}.</>}</p>
         <Assumptions id="readiness" />
         <Stamp source={ihr.source} sourceUrl={ihr.sourceUrl} fetchedAt={ihr.fetchedAt} period={String(myIhr.capYear)} note="Scored by the government itself, not checked from outside" />
       </div>

@@ -93,7 +93,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
       'Governments score themselves more or less strictly, so comparing two countries is rough at best.',
       'A score describes capacity on paper. It does not show how a country performed in a real emergency.',
       'A jump from one year to the next can come from a change in how a government marked itself.',
-      'Scores start in 2021, when the current questionnaire began. Earlier years used a different one and are not shown.',
+      'These scores start in 2021, when this questionnaire began. WHO brought out a new one in 2026, with 24 areas in place of 15, so later scores will not line up with them.',
     ],
   },
   climate: {
