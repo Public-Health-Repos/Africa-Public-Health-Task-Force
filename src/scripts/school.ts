@@ -43,7 +43,8 @@ function init(root: HTMLElement) {
   const both = <T>(make: (id: Side) => T) => ({ here: make('here'), there: make('there') });
   const places = new Map(cfg.places.map((p) => [p.iso, p]));
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const narrow = matchMedia('(max-width: 899px)');
+  /** One column, as on a phone held upright. The stylesheet asks the same question. */
+  const narrow = matchMedia('(max-width: 559px), (max-width: 899px) and (min-height: 481px)');
   const els = {
     country: $<HTMLSelectElement>('country'), main: $('main'), note: $('note'), stage: $('stage'), schools: $('schools'), tip: $('tip'),
     first: $<HTMLButtonElement>('first'), prev: $<HTMLButtonElement>('prev'), play: $<HTMLButtonElement>('play'), next: $<HTMLButtonElement>('next'), last: $<HTMLButtonElement>('last'),
@@ -524,10 +525,8 @@ function init(root: HTMLElement) {
 
   let on = -1;
   let pinned = false;
-  let nearest: Side = 'here';
   const tipOpen = () => on >= 0 && !els.tip.hidden;
-  function look(id: Side, i: number, pin: boolean) {
-    nearest = id;
+  function look(i: number, pin: boolean) {
     on = i;
     pinned = pin;
     if (!frame) SIDES.forEach(rest);
@@ -540,19 +539,12 @@ function init(root: HTMLElement) {
     els.tip.hidden = true;
     if (!frame) SIDES.forEach(rest);
   }
-  /** The story of the same child in both schools. */
+  /** The story of the same child in both schools, each under its own school, where it hides no child and no line. */
   function say(aloud: boolean) {
-    const line = (id: Side) => childText(pics[id], on, round);
+    const line = (id: Side, loud = false) => childText(pics[id], on, round, loud);
     els.tip.innerHTML = `<p><b>${esc(title())}</b> ${esc(line('here'))}</p><p><b>WHO’s 95%</b> ${esc(line('there'))}</p>`;
     els.tip.hidden = false;
-    if (aloud) els.live.textContent = `Child ${on + 1}. ${title()}: ${line('here')} With 95%: ${line('there')}`;
-    const box = els.schools.getBoundingClientRect();
-    const f = fields[nearest].draw.getBoundingClientRect();
-    const k = f.width / plan.w;
-    const [x, y] = [f.left - box.left + plan.seats[on][0] * k, f.top - box.top + plan.seats[on][1] * k];
-    const [w, h] = [els.tip.offsetWidth, els.tip.offsetHeight];
-    els.tip.style.left = `${Math.max(0, Math.min(box.width - w, x - w / 2))}px`;
-    els.tip.style.top = `${y - 16 * k - 8 - h > -60 ? y - 16 * k - 8 - h : y + 16 * k + 8}px`;
+    if (aloud) els.live.textContent = `Child ${on + 1}. ${title()}: ${line('here', true)} With 95%: ${line('there', true)}`;
   }
   function childAt(id: Side, e: MouseEvent): number {
     const r = fields[id].draw.getBoundingClientRect();
@@ -566,21 +558,22 @@ function init(root: HTMLElement) {
   }
   for (const id of SIDES) {
     const { el } = fields[id];
-    el.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch' || pinned) return; const i = childAt(id, e); if (i < 0) drop(); else if (i !== on || nearest !== id) look(id, i, false); });
+    // A pointer that only passes over the schools leaves the counts alone while they are running.
+    el.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch' || pinned || frame) return; const i = childAt(id, e); if (i < 0) drop(); else if (i !== on) look(i, false); });
     el.addEventListener('pointerleave', () => { if (!pinned) drop(); });
-    el.addEventListener('click', (e) => { const i = childAt(id, e); if (i < 0 || (pinned && i === on)) drop(); else look(id, i, true); });
+    el.addEventListener('click', (e) => { const i = childAt(id, e); if (i < 0 || (pinned && i === on)) drop(); else look(i, true); });
     el.addEventListener('keydown', (e) => {
       const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -plan.cols, ArrowDown: plan.cols }[e.key];
-      if (e.key === 'Escape') return drop();
       if (!by && e.key !== 'Home' && e.key !== 'End') return;
       e.preventDefault();
       const n = plan.seats.length;
       const to = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : on < 0 ? 0 : on + by!;
-      if (to >= 0 && to < n) look(id, to, true);
+      if (to >= 0 && to < n) look(to, true);
     });
     // Stepping through the rounds keeps the child in sight. Going anywhere else lets go of it.
     el.addEventListener('blur', (e) => { if (!(e.relatedTarget as Element | null)?.closest('.ms-drive')) drop(); });
   }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') drop(); });
   document.addEventListener('pointerdown', (e) => { if (pinned && !(e.target as Element).closest('.ms-field, .ms-drive')) drop(); });
 
   // ------------------------------------------------------------------ 2,000 schools
@@ -810,4 +803,6 @@ function init(root: HTMLElement) {
   colours();
   const before = (history.state as { ms?: { how: How; over: boolean } } | null)?.ms;
   change(before ? { how: before.how } : {}, before?.over ? Infinity : -1);
+  // The page takes its buttons away if this line is never reached.
+  root.dataset.on = '1';
 }

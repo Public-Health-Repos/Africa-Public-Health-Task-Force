@@ -154,8 +154,13 @@ test('the words of a run tell the same story as its picture', () => {
     a.children.forEach((c, i) => {
       const t = childText(a, i, overAt(a));
       sentence(t, `child ${i}`);
-      if (c.caught > 0) assert.match(t, new RegExp(`Fell ill on day ${c.caught * 12}, infected by ${c.by === -1 ? 'the child who walked in' : 'another child'}\\.`));
-      else assert.match(t, c.open ? /Could have caught measles, and did not\.$/ : /worked\.$/);
+      if (c.caught > 0) assert.match(t, new RegExp(`Fell ill on day ${c.caught * 12}\\. Passed it to`));
+      else assert.match(t, c.open ? /Could have caught measles, and did not\.$/ : /doses?: protected\.$/);
+      // A screen reader hears the number of the child at the other end of the line.
+      const heard = childText(a, i, overAt(a), true);
+      sentence(heard, `child ${i}, aloud`);
+      if (c.caught > 0) assert.ok(heard.includes(`day ${c.caught * 12}, infected by ${c.by === -1 ? 'the child who walked in' : `child ${c.by + 1}`}.`), heard);
+      else assert.equal(heard, t);
       passed += Number(/to (\d+) others/.exec(t)?.[1] ?? (/to one other/.test(t) ? 1 : 0));
     });
     assert.equal(passed, a.total - a.children.filter((c) => c.by === -1).length);

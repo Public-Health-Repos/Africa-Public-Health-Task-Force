@@ -76,7 +76,15 @@ const ICON = {
   <SectionTabs />
 
   <section class="section tight">
-    <div class="wrap" id="school">
+    <div class="wrap off" id="school">
+      <script is:inline>
+        // Until the page's script has run, or if it never does, the reader is told, and the buttons that would do nothing are hidden.
+        (() => {
+          const el = document.getElementById('school');
+          el.classList.remove('off');
+          addEventListener('load', () => el.classList.toggle('off', !el.dataset.on));
+        })();
+      </script>
       <div class="figure ms-stage">
         <h2 class="visually-hidden">Watch one outbreak in two schools</h2>
         <label class="ms-pick fgroup"><span class="flabel">Country</span>
@@ -91,6 +99,7 @@ const ICON = {
           <p data-s="main">{says.main}</p>
           <p class="ms-note" data-s="note">{says.note}</p>
         </div>
+        <p class="callout info ms-off">Playing the outbreak and changing the country need JavaScript, and it is not running in your browser. The bars below show what happened in {RUNS.toLocaleString('en-GB')} simulated schools with the coverage of {place.name}.</p>
 
         <div class="ms-live" data-s="stage">
         <div class="ms-schools" data-s="schools" data-size={START.size}>
@@ -104,7 +113,7 @@ const ICON = {
               <p class="ms-count"><b data-s={`n-${s.id}`}>0</b> <span>caught measles</span><small data-s={`of-${s.id}`}>of {openIn(s.pic)} not protected</small></p>
             </div>
           ))}
-          <div class="ms-tip" data-s="tip" hidden></div>
+          <div class="ms-tip" data-s="tip" aria-hidden="true" hidden></div>
         </div>
         <ul class="ms-key" aria-label="What the shapes mean">{STATES.map((s) => <li><Fragment set:html={swatch(s.id)} />{s.label}</li>)}</ul>
         <div class="ms-drive" role="group" aria-label="Play the outbreak">
@@ -224,7 +233,6 @@ const ICON = {
       </div>
 
       <script type="application/json" id="school-data" set:html={JSON.stringify(cfg)} />
-      <noscript><p class="callout info mt2">Playing the outbreak and changing the country need JavaScript. The bars above show what happened in {RUNS.toLocaleString('en-GB')} simulated schools with the coverage of {place.name}.</p></noscript>
     </div>
   </section>
 

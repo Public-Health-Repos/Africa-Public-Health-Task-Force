@@ -31,8 +31,12 @@
 .ms-count { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 0 0.4rem; margin: 0; font-size: 0.8rem; line-height: 1.25; color: var(--ink-2); }
 .ms-count b { font: 560 2.1rem/1 var(--font-display); letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
 .ms-count small { grid-column: 1 / -1; font-size: 0.76rem; color: var(--ink-3); }
-.ms-tip { position: absolute; z-index: 3; width: min(17rem, 78%); background: var(--ink); color: var(--bg); border-radius: 6px; padding: 0.55rem 0.7rem; font-size: 0.8rem; line-height: 1.4; pointer-events: none; }
-.ms-tip p { margin: 0; } .ms-tip p + p { margin-top: 0.35rem; } .ms-tip b { font-weight: 600; }
+/* One child, in both schools: each half of the story stands under its own school, in place of the counts. */
+.ms-tip { position: absolute; z-index: 3; grid-area: 3 / 1 / auto / -1; inset: 0 0 auto; min-height: 100%; box-sizing: border-box; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; gap: 0.35rem var(--ms-gap); background: var(--ink); color: var(--bg); border-radius: 6px; padding: 0.5rem 0.65rem; font-size: 0.8rem; line-height: 1.4; pointer-events: none; }
+.ms-tip:not([hidden]) { display: grid; } .ms-tip p { margin: 0; } .ms-tip b { display: none; font-weight: 600; }
+
+/* Without its script the page keeps what is true and hides what would do nothing. */
+.ms-off { display: none; } .off .ms-off { display: block; margin: 0.8rem 0 0; } .off :is(.ms-pick, .ms-drive, .ms-tune, .ms-more, .ms-share, .ms-picked) { display: none; }
 
 /* Play, and step by step */
 .ms-drive { display: flex; gap: 0.35rem; align-items: center; margin-top: 0.6rem; }
@@ -40,7 +44,7 @@
 .ms-drive button:hover { border-color: var(--ink); }
 .ms-drive button[aria-disabled] { color: var(--ink-3); opacity: 0.55; cursor: default; border-color: var(--line); }
 .ms-drive svg { width: 1.3rem; height: 1.3rem; fill: currentcolor; }
-.ms-drive .ms-play { flex: 1 1 9rem; max-width: 16rem; width: auto; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; background: var(--brand); border-color: var(--brand); color: var(--on-brand); font: 600 1.05rem/1 var(--font-body); }
+.ms-drive .ms-play { flex: 1 1 9rem; max-width: 16rem; width: auto; height: auto; min-height: 46px; padding: 0.3rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; background: var(--brand); border-color: var(--brand); color: var(--on-brand); font: 600 1.05rem/1 var(--font-body); }
 .ms-drive .ms-play:hover { background: var(--brand-2); border-color: var(--brand-2); }
 
 /* What happened, in words. The room is kept for the longest answer, so a slider never moves away under a finger. */
@@ -70,7 +74,7 @@
 .ms-chips button:hover { border-color: var(--ink); }
 .ms-chips button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .ms-more { margin-top: 0.8rem; }
-.ms-more > summary { cursor: pointer; font: 500 0.8rem var(--font-mono); color: var(--ink-2); padding: 0.7rem 0; width: max-content; }
+.ms-more > summary { cursor: pointer; font: 500 0.8rem var(--font-mono); color: var(--ink-2); padding: 0.7rem 0; width: max-content; max-width: 100%; }
 .ms-fixes { display: grid; gap: 1.1rem clamp(1.2rem, 2.6vw, 2.4rem); padding-top: 0.3rem; }
 .ms-fixes .ms-slide:not(.fixed) output { font-weight: 400; color: var(--ink-2); }
 .ms-stage > .assume { margin-top: 0.7rem; }
@@ -78,7 +82,8 @@
 @media (prefers-reduced-motion: reduce) { .ms-drive [data-s='next'] { display: none; } }
 @media (max-width: 379px) { .ms-name, .ms-count { font-size: 0.75rem; } .ms-drive { gap: 0.15rem; } .ms-drive .ms-play { font-size: 0.95rem; gap: 0.3rem; } .ms-drive .ms-play svg { width: 1rem; height: 1rem; } }
 
-@media (max-width: 899px) {
+/* One column: a phone or a tablet held upright. The page script asks the same question. */
+@media (max-width: 559px), (max-width: 899px) and (min-height: 481px) {
   .ms-stage { padding-top: 0.75rem; }
   /* The chosen country speaks for itself on a phone. The label stays for a screen reader. */
   .ms-pick .flabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -86,17 +91,34 @@
   /* Play stays within reach of the thumb, whatever the height of the screen. */
   .ms-drive { position: sticky; bottom: 0; z-index: 4; background: var(--surface); padding: 0.5rem 0; margin-top: 0.1rem; }
   .ms-answer { margin-top: 0.1rem; }
+  /* The story of one child covers the counts and the whole legend under them, not half of it. */
+  .ms-tip { min-height: calc(100% + 3.4rem); }
   /* The schools stay in sight while the reader moves the coverage under them. */
   .ms-schools { position: sticky; top: 110px; z-index: 3; background: var(--surface); padding: 0.6rem 0 0.35rem; }
   .ms-schools.stuck { z-index: 5; } .ms-schools.stuck::after { content: ''; position: absolute; inset: auto 0 0; border-bottom: 1px solid var(--line-2); }
+  .ms-tune :is(input, button), .ms-more :is(input, summary, a) { scroll-margin-top: min(26rem, 60vh); }
+  /* 400 children need the whole width, so the schools stand one above the other, with their words on one line each. */
   .ms-schools[data-size='400'] { position: relative; top: 0; z-index: auto; grid-template-columns: minmax(0, 1fr); }
-  .ms-schools[data-size='400'] .ms-one { max-width: min(34rem, max(15rem, calc((100vh - 19rem) * 0.7))); } .ms-schools[data-size='400'] .ms-one + .ms-one { margin-top: 0.8rem; }
-  .ms-tune :is(input, button), .ms-more :is(input, summary, a) { scroll-margin-top: 26rem; }
+  .ms-schools[data-size='400'] .ms-one { max-width: 34rem; } .ms-schools[data-size='400'] .ms-one + .ms-one { margin-top: 0.6rem; }
+  .ms-schools[data-size='400'] .ms-field { width: 100%; justify-self: center; max-width: max(13rem, calc((100vh - 20rem) * 0.7)); max-width: max(13rem, calc((100svh - 20rem) * 0.7)); }
+  .ms-schools[data-size='400'] :is(.ms-name, .ms-count) { display: flex; flex-wrap: wrap; gap: 0 0.4rem; align-items: baseline; }
+  .ms-schools[data-size='400'] .ms-tip { grid-area: 3 / 1 / 5 / -1; inset: auto 0 0; min-height: 0; grid-template-columns: minmax(0, 1fr); } .ms-schools[data-size='400'] .ms-tip b { display: inline; }
 }
-@media (max-width: 899px) and (max-height: 480px) { .ms-schools { top: 0; } .ms-tune :is(input, button), .ms-more :is(input, summary, a) { scroll-margin-top: 15rem; } }
+/* The same for every size when the reader has made text much larger. The story of one child then takes a place of its own between the schools. */
+@media (max-width: 17em) {
+  .ms-schools { position: relative; top: 0; z-index: auto; grid-template-columns: minmax(0, 1fr); }
+  .ms-one { max-width: 34rem; grid-row: 1 / span 3; } .ms-one + .ms-one { margin-top: 0.6rem; grid-row: 5 / span 3; }
+  .ms-name, .ms-count { display: flex; flex-wrap: wrap; gap: 0 0.4rem; align-items: baseline; }
+  .ms-schools .ms-tip, .ms-schools[data-size='400'] .ms-tip { position: static; grid-area: 4 / 1; min-height: 0; grid-template-columns: minmax(0, 1fr); } .ms-tip b { display: inline; }
+  .ms-drive .ms-play svg { display: none; }
+}
+/* The header scrolls away on a very short screen, and with very large text. The tabs under it then have nothing to hang from. */
+@media (max-height: 480px), (max-width: 19.9em) { .subnav { position: static; } }
+@media (max-width: 559px) and (max-height: 480px) { .ms-schools { position: relative; top: 0; } }
 
 @media (min-width: 600px) { .ms-slides { grid-template-columns: 1fr 1fr; } .ms-tune { grid-template-columns: 1fr auto; } .ms-slides { grid-column: 1 / -1; } }
-@media (min-width: 900px) {
+/* Two columns: a laptop, or a phone held sideways. */
+@media (min-width: 900px), (min-width: 560px) and (max-height: 480px) {
   .ms-live { display: contents; }
   .ms-stage { display: grid; grid-template-columns: minmax(18rem, 23rem) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto; column-gap: clamp(1.4rem, 3vw, 3rem); grid-template-areas: 'pick schools' 'says schools' 'drive schools' 'answer schools' 'answer key' 'tune tune' 'more more' 'rounds rounds'; --ms-gap: clamp(1rem, 2.4vw, 2.2rem); }
   .ms-pick { grid-area: pick; } .ms-says { grid-area: says; } .ms-schools { grid-area: schools; } .ms-drive { grid-area: drive; margin-top: 1rem; } .ms-answer { grid-area: answer; margin-top: 0.9rem; min-height: 12.3rem; } .ms-key { grid-area: key; } .ms-tune { grid-area: tune; } .ms-more { grid-area: more; } .ms-rounds { grid-area: rounds; }
@@ -107,7 +129,16 @@
   .ms-story { font-size: 1.05rem; }
   .ms-count { font-size: 0.88rem; gap: 0 0.6rem; margin-top: 0.2rem; } .ms-count b { grid-row: span 2; align-self: center; font-size: 2.6rem; } .ms-count span { align-self: end; } .ms-count small { grid-column: 2; align-self: start; font-size: 0.8rem; }
   .ms-name { font-size: 0.86rem; } .ms-name b { font-size: 1.1rem; }
-  .ms-fixes { grid-template-columns: repeat(3, 1fr); }
+  .ms-tip { font-size: 0.86rem; padding: 0.55rem 0.8rem; }
+  .ms-off { grid-area: drive; }
+}
+@media (min-width: 900px) { .ms-fixes { grid-template-columns: repeat(3, 1fr); } }
+/* A phone held sideways: the schools stay in sight while the words beside them scroll. */
+@media (min-width: 560px) and (max-width: 959px) and (max-height: 480px) {
+  .ms-stage { grid-template-columns: minmax(13rem, 2fr) minmax(0, 3fr); } .ms-schools { position: sticky; top: 0.5rem; background: var(--surface); }
+  .ms-count { font-size: 0.8rem; gap: 0 0.4rem; margin-top: 0; } .ms-count b { font-size: 2.1rem; grid-row: auto; align-self: baseline; } .ms-count span { align-self: baseline; } .ms-count small { grid-column: 1 / -1; font-size: 0.76rem; }
+  /* Play has a row of its own, with the steps under it. */
+  .ms-drive { flex-wrap: wrap; margin-top: 0.7rem; } .ms-drive .ms-play { flex: 1 0 100%; max-width: none; order: -1; } .ms-drive button { flex: 1 0 2.4rem; }
 }
 @media (min-width: 1100px) { .ms-tune { grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; } .ms-slides { grid-column: auto; } }
 

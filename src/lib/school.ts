@@ -246,17 +246,17 @@ export function pictureText(p: Picture, round: number, title: string, has: Setup
 }
 
 /** One child's story, up to the round on screen. */
-export function childText(p: Picture, seat: number, round: number): string {
+export function childText(p: Picture, seat: number, round: number, aloud = false): string {
   const c = p.children[seat];
-  const had = ['no dose', 'one dose', 'two doses'][c.doses];
-  const them = c.doses === 2 ? 'they' : 'it';
-  if (!c.open) return `Had ${had}, and ${them} worked.`;
-  const start = c.doses === 0 ? 'Had no dose' : `Had ${had}, but ${them} did not protect this child`;
-  if (c.caught < 0 || round < c.caught) return `${start}. ${round >= overAt(p) ? 'Could have caught measles, and did not.' : 'Can catch measles.'}`;
-  const from = c.by === -1 ? 'the child who walked in' : 'another child';
+  const had = ['No dose', 'One dose', 'Two doses'][c.doses];
+  if (!c.open) return `${had}: protected.`;
+  const start = c.doses === 0 ? `${had}.` : `${had}, but not protected.`;
+  if (c.caught < 0 || round < c.caught) return `${start} ${round >= overAt(p) ? 'Could have caught measles, and did not.' : 'Can catch measles.'}`;
+  // The drawing shows who passed it on with a line. A screen reader is told the number of that child instead.
+  const from = !aloud ? '' : c.by === -1 ? ', infected by the child who walked in' : `, infected by child ${c.by + 1}`;
   const on = p.children.filter((x) => x.by === seat).length;
   const passed = round <= c.caught ? '' : on === 0 ? ' Passed it to nobody.' : ` Passed it to ${on === 1 ? 'one other' : `${num(on)} others`}.`;
-  return `${start}. Fell ill on day ${dayOf(c.caught)}, infected by ${from}.${passed}`;
+  return `${start} Fell ill on day ${dayOf(c.caught)}${from}.${passed}`;
 }
 
 // ------------------------------------------------------------------ All the runs
