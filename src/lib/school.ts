@@ -205,7 +205,7 @@ export function coverageText(p: Place | null, d1: number, d2: number, y: Years):
 }
 /** The name over the first school, short enough for a phone. */
 export const titleOf = (p: Place | null, src: Source): string => (p && (src === 'real' || src === 'latest') ? shortName(p) : src === 'none' ? 'No vaccine' : src === 'who' && !p ? 'WHO’s 95%' : 'Your coverage');
-export const dosesText = (d1: number, d2: number): string => (d1 === d2 ? `${d2}% had both doses` : `${d1}% one dose, ${d2}% both`);
+export const dosesText = (d1: number, d2: number): string => (d1 === d2 ? `Both doses ${d2}%` : `First dose ${d1}%, both ${d2}%`);
 
 /** At WHO's level already, so both schools are the same school. */
 const atTarget = (d: { d1: number; d2: number }): boolean => d.d2 === Math.round(WHO_LEVEL * 100) && d.d1 >= d.d2;
