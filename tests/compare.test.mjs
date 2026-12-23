@@ -152,7 +152,7 @@ test('A figure that is only a limit is said as a limit wherever it is written', 
   assert.equal(C.sayRange(v.x, p.x), 'under 9.1');
   assert.equal(C.say(v.y, p.y), '0.1% or less');
   assert.equal(C.sayRange(v.x, v.points.find((q) => q.iso === one).x), 'under 8.4'); // both ends are the same limit
-  assert.match(C.limitsText(v), /^For five countries WHO gives only a limit, such as “0\.1% or less” or “under 100 deaths”\./);
+  assert.match(C.limitsText(v), /^For five countries WHO’s figure is rough: “0\.1% or less” or “under 100 deaths”\./);
   const card = C.cardOf(v, places.get(two));
   assert.deepEqual(card.rows.map((r) => r.value), ['0.1% or less', 'under 4.6']);
   assert.match(C.spoken(v, places.get(two)), /under 4\.6 per 100,000 people/);
@@ -196,7 +196,7 @@ test('A note appears when the word for a link depends on what the limits stand f
   const v = view(deaths(), share());
   const with_ = (rho, lo, hi) => ({ rho, lo, hi, n: 30, word: C.wordFor(rho, lo, hi) });
   const at = { ...v, link: with_(0.4, 0.1, 0.6) };
-  assert.match(C.warnings(at, [], with_(0.2, -0.1, 0.4)).find((w) => w.id === 'limit').says, /For three countries WHO gives only a limit\. With zero in its place there is no clear link: 0\.20\./);
+  assert.match(C.warnings(at, [], with_(0.2, -0.1, 0.4)).find((w) => w.id === 'limit').says, /For three countries WHO’s figure is rough\. With zero in its place there is no clear link: 0\.20\./);
   assert.ok(!C.warnings(at, [], with_(0.38, 0.1, 0.6)).some((w) => w.id === 'limit'));
 });
 

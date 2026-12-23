@@ -196,7 +196,7 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => f.m
             ))}
           </div>
           {free.map((r) => <p class="ol-sub">{freeText(r)}{few.filter((f) => f.g.key === r.g.key).map((f) => ` ${listed(f.few.map((c) => c.name))} ${f.few.length === 1 ? 'has' : 'have'} too few cases to project.`)}</p>)}
-          {limit.map((r) => <p class="ol-sub">For {r.g.gap} in {r.limit.length} countries, WHO gives only a limit, such as “0.1 or less”. That is low, but too rough to say how far they still have to go. They are {listed(r.limit.map((c) => c.name))}.</p>)}
+          {limit.map((r) => <p class="ol-sub">For {r.g.gap} in {r.limit.length} countries, WHO’s figure is very small, such as “0.1 or less”. That is too rough to say how far they still have to go. They are {listed(r.limit.map((c) => c.name))}.</p>)}
           <Assumptions id="projection" />
         </div>
         <div class="figure">
@@ -223,7 +223,7 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => f.m
             </tbody>
           </table>
         </div>
-        <p class="ol-sub mt1">Chance in 100. ✓ means the country meets the goal today; without a number, it has none to reduce. “Few” means too few cases to project. “Low” means a rate so low that WHO gives only a limit. A dot means no recent figure.</p>
+        <p class="ol-sub mt1">Chance in 100. ✓ means the country meets the goal today; without a number, it has none to reduce. “Few” means too few cases to project. “Low” means a rate so low that we cannot say how far there is to go. A dot means no recent figure.</p>
       </details>
     </div>
   </section>

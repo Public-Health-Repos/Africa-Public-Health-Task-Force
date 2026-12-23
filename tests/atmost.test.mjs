@@ -30,7 +30,7 @@ test('a country with only a limit gets no projection, and the reason is given', 
   const fell = [[2010, 0.43], [2024, 0.12], [2025, 0.1]];
   assert.equal(whyNone(hiv, fell), 'limit');
   assert.equal(gapShort.limit, 'too low to measure');
-  assert.match(gapText(hiv, 'Benin', unit, fell), /WHO gives only a limit for Benin: 0\.1 or less per 1,000 uninfected people in 2025\./);
+  assert.match(gapText(hiv, 'Benin', unit, fell), /WHO’s figure for Benin was 0\.1 or less per 1,000 uninfected people in 2025\./);
   // The baseline is itself a limit: there is no goal to measure against.
   assert.equal(aimFor(hiv, [[2010, 0.1], [2025, 0.1]]), null);
   assert.equal(whyNone(hiv, [[2010, 0.1], [2025, 0.3]]), 'limit');

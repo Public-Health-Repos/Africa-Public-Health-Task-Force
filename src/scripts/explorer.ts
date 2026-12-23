@@ -74,7 +74,8 @@ function init(root: HTMLElement) {
     if (asked && g && asked.topic !== g) g = '';
     const i = asked?.key ?? (g ? cfg.measures.find(([, , t]) => t === g)![0] : START);
     const r = all.find((p) => p.region.toLowerCase() === (q.get('r') ?? '').toLowerCase())?.region ?? '';
-    const c = [...new Set(q.getAll('c').map((x) => x.toUpperCase()))].filter((x) => places.has(x)).slice(0, MOST);
+    // ?c=ZMB&c=NGA, and also ?c=ZMB,NGA, which is how the pages about diseases write it.
+    const c = [...new Set(q.getAll('c').flatMap((x) => x.toUpperCase().split(',')))].filter((x) => places.has(x)).slice(0, MOST);
     const slots: unknown = history.state?.c;
     const sort = q.get('sort');
     return {

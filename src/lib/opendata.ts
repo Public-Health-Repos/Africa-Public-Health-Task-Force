@@ -164,7 +164,7 @@ const rows: Record<string, () => Cell[][]> = {
     const [year, value] = r.value != null ? [r.year, r.value] : t.key === 'workforce' ? [] : series.at(-1) ?? [];
     const base = r.base ?? (t.baseYear ? series.find(([y]) => y === t.baseYear)?.[1] : undefined);
     const unknown = !label && leavesOpen(t.key, { status: r.status, value, base });
-    return [c.iso3, c.name, t.key, t.label, t.goal, t.source, unknown ? 'Too low to measure' : label || statusLabel[r.status] || r.status, unknown ? 'WHO gives only a limit, so we cannot say how far there is to go.' : r.note, year, value, valueIs(t.key, value), base == null ? null : t.baseYear, base, valueIs(t.key, base), unknown || r.need == null ? null : trim(r.need, 3), region(c.iso3), day(indicatorsFetchedAt)];
+    return [c.iso3, c.name, t.key, t.label, t.goal, t.source, unknown ? 'Too low to measure' : label || statusLabel[r.status] || r.status, unknown ? 'The rate is so low that we cannot say how far there is to go.' : r.note, year, value, valueIs(t.key, value), base == null ? null : t.baseYear, base, valueIs(t.key, base), unknown || r.need == null ? null : trim(r.need, 3), region(c.iso3), day(indicatorsFetchedAt)];
   })),
   // One row for each country and goal. Where nothing is projected the row says why, so that a gap is never taken for a zero.
   outlook_2030: () => countries.flatMap((c) => fitted.map((f) => {

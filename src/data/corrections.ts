@@ -25,6 +25,15 @@ export interface Correction {
 
 export const corrections: Correction[] = [
   {
+    id: 'hiv-limits', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',
+    title: 'Some HIV figures were only limits, and we gave them as exact',
+    wrong: 'For very small HIV figures WHO publishes only a limit, such as “<100”. We left the sign out and kept the number. So Comoros seemed to have 100 deaths from HIV in 2025, where WHO says fewer than 100. This was so for 1,152 figures of four measures in 21 countries. Rates, places in a list and changes were worked out from these numbers too. On the health targets page, 13 countries were rated on such a figure: nine “Off track”, three “Close” and Somalia “Target met”.',
+    found: 'In our audit of December 2026, by comparing our files with the figures as WHO writes them.',
+    fix: 'Pages now say “under 100”, “0.1% or less” or “over 98%”. The files have a column that says whether a figure is exact or a limit. A limit is never compared as if it were exact, and a change between two limits is called not known. A country with only a limit is not rated, unless the limit itself settles the answer. Tests check this.',
+    where: [{ label: 'Country profiles and briefs', href: '/watch/countries/' }, { label: 'HIV', href: '/watch/diseases/hiv/' }, { label: 'Data explorer', href: '/watch/explorer/' }, { label: 'Health targets', href: '/watch/scorecard/' }, { label: 'Download data', href: '/data/' }],
+    examples: { caption: 'Deaths from HIV in 2025', head: ['Country', 'We showed', 'WHO writes'], rows: [['Comoros', '100', '<100'], ['Libya', '200', '<200'], ['Algeria', '500', '<500']] },
+  },
+  {
     id: 'cholera-model', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',
     title: 'The cholera model called every infection a case, and made a late vaccine campaign look better than it is',
     wrong: 'The page showed “total cases”, but the model counts everyone who is infected. Many people infected with cholera have no symptoms, so clinics would see fewer people than the page said. The vaccine also did too much when it came late. The model protected the same share of all people on every day of the campaign, even when many of them had already been infected. With 60% of people given the vaccine from day 100, it seemed to prevent about twice as many infections as it should.',

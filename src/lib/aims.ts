@@ -145,7 +145,7 @@ export function gapText(m: OutlookMeasure, who: string, unit: string, series: [n
   if (why === 'few') return `${Who} has too few cases to project. WHO’s figure has been 0 in some years and was ${series!.at(-1)![1].toLocaleString('en-GB', { maximumFractionDigits: 2 })} ${unit.replace(/ population at risk$/, ' people at risk')} in ${series!.at(-1)![0]}, so a yearly percentage means little.`;
   if (why === 'limit') {
     const [year, v] = series!.findLast(([, x]) => onlyLimit(m, x))!;
-    return `WHO gives only a limit for ${who}: ${sayLimit(m.key, v, String(v))} ${unit.replace(/ population$/, ' people')} in ${year}. That is among the lowest rates in Africa, but too rough to say how far there is still to go.`;
+    return `WHO’s figure for ${who} was ${sayLimit(m.key, v, String(v))} ${unit.replace(/ population$/, ' people')} in ${year}. That is among the lowest rates in Africa, but too rough to say how far there is still to go.`;
   }
   return `WHO publishes no recent figure for ${who} on this goal, so there is nothing to project.`;
 }

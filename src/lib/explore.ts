@@ -378,9 +378,9 @@ const changeText = (v: View): string => {
   const thing = v.counts ? (v.rate ? 'the rate' : 'the number') : 'it';
   const was = v.counts && !v.rate ? people(v, c.a.v, c.a.edge) : withUnit(v, c.a);
   if (c.way === 'same') return `In ${c.from} ${thing} was about the same (${was}).`;
-  if (c.way === 'unknown') return `In ${c.from} ${thing} was ${was}. WHO gives only limits here, so the change is not known.`;
+  if (c.way === 'unknown') return `In ${c.from} ${thing} was ${was}. Both figures are rough, so the change is not known.`;
   const went = c.way === 'down' ? 'fallen' : 'risen';
-  if (c.open) return `In ${c.from} ${thing} was ${was}, so it has ${went}. WHO gives only a limit, so how far is not known.`;
+  if (c.open) return `In ${c.from} ${thing} was ${was}, so it has ${went}. One of the two figures is rough, so how far is not known.`;
   if (c.b.v === 0) return `In ${c.from} ${thing} was ${was}, so it has fallen to zero.`;
   const how = w(v)?.change;
   const size = figure(Math.abs(c.diff), Math.max(digits(v, c.a.v), digits(v, c.b.v)));
@@ -405,7 +405,7 @@ function endsText(v: View): string {
   const hi = extremes(rows, (r) => r.high, 'low');
   const lo = extremes(rows, (r) => r.low, 'low');
   const none = v.counts && end.v === 0;
-  if (top.tied === rows.length) return none ? '' : top.edge ? `For all ${rows.length} countries WHO gives only a limit, ${withUnit(v, top)}.` : `All ${rows.length} countries have the same figure, ${withUnit(v, top)}.`;
+  if (top.tied === rows.length) return none ? '' : top.edge ? `In all ${rows.length} countries the figure is ${withUnit(v, top)}.` : `All ${rows.length} countries have the same figure, ${withUnit(v, top)}.`;
   // Countries at different limits share a place: the widest of the limits is true for all of them.
   const at = (tie: Row[]) => `${someOf(tie)} (${withUnit(v, tie.reduce((a, b) => (b.v > a.v ? b : a)))}${tie.length > 1 ? ' each' : ''})`;
   const thing = v.counts ? (v.rate ? 'The rate' : 'The number') : 'The figure';
@@ -430,10 +430,12 @@ export function limitText(v: View): string {
   const widest = rows.reduce((a, b) => ((b.n ?? b.v) > (a.n ?? a.v) ? b : a));
   const example = v.counts ? bound(`${people(v, widest.n ?? widest.v)} ${count(v).unit[1]}`, widest.edge, 'fewer') : withUnit(v, widest);
   const one = rows.length === 1;
+  // “0.1 or less” stands for “<0.1” in most of WHO’s rows and for a plain 0.1 in a few. “Under 500” is always a limit.
+  const limit = widest.edge !== 'or less';
   // Said already, where it is true of every country in the list.
   if (!v.counts && v.rows[0].tied === v.rows.length) return '';
   return [
-    one ? `For ${theName(rows[0].name)} WHO gives only a limit, “${example}”.` : `For ${inWords(rows.length)} countries WHO gives only a limit, such as “${example}”.`,
+    `For ${one ? theName(rows[0].name) : `${inWords(rows.length)} countries`} ${!limit ? 'the figure is' : one ? 'WHO gives only a limit,' : 'WHO gives only a limit, such as'} “${example}”.`,
     v.counts && v.rows.length > 1 ? `The total counts ${one ? 'it' : 'each of them'} at that limit, so it can be a little too high.` : '',
     v.rate ? `${one ? 'It has' : 'They have'} no place in the list, because ${one ? 'its rate' : 'their rates'} could be anywhere below the limit.` : '',
   ].filter(Boolean).join(' ');
@@ -526,7 +528,7 @@ function againstMiddle(v: View, r: Row): string {
   if (r.edge || m.edge) {
     // Under 1 is lower than 2, whatever it is. Under 3 is not.
     const way = r.v < m.v && r.edge !== 'over' && !low(m.edge) ? 'lower' : r.v > m.v && !low(r.edge) && m.edge !== 'over' ? 'higher' : '';
-    return way ? `That is ${way} than in ${middle}.` : `WHO gives only a limit, so we cannot compare it with ${middle}.`;
+    return way ? `That is ${way} than in ${middle}.` : `That is too rough to compare with ${middle}.`;
   }
   const a = verdict({ value: r.v, lo: r.lo, hi: r.hi }, v.middle!, 'neutral');
   if (a.side !== 'same') return `That is ${a.side === 'above' ? 'higher' : 'lower'} than in ${middle}.`;

@@ -75,7 +75,7 @@ export function read(t: Target, iso: string): Reading {
     return { status, value, year, need: t.threshold, note: `${f(value)} in ${year}; target ${f(t.threshold!)} or more` };
   }
   const base = indicators[t.key].series[iso]?.find(([y]) => y === t.baseYear)?.[1];
-  if (limitOf(t.key, value) || (base != null && limitOf(t.key, base))) return { status: 'none', note: 'WHO gives only a limit, “0.1 or less”, so the fall cannot be worked out' };
+  if (limitOf(t.key, value) || (base != null && limitOf(t.key, base))) return { status: 'none', note: 'The figure is “0.1 or less”, so the fall cannot be worked out' };
   if (base === 0 && value === 0) return { status: 'met', value, year, base, need: 0, note: `0 in ${t.baseYear} and 0 in ${year}: there was none to reduce` };
   if (base == null || base === 0) return { status: 'none', note: `No ${t.baseYear} figure to compare with` };
   const fall = (base - value) / base;

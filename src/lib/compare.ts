@@ -470,7 +470,7 @@ export function limitsText(v: View): string {
   for (const p of v.points) for (const [s, f] of [[v.y, p.y], [v.x, p.x]] as const) if (limitAt(s, f)) { who.add(p.iso); const w = whoSays(s, f); words.set(w, (words.get(w) ?? 0) + 1); }
   if (!who.size) return '';
   const such = [...words].sort((a, b) => b[1] - a[1]).map(([w]) => `“${w}”`);
-  return `For ${inWords(who.size)} ${who.size === 1 ? 'country' : 'countries'} WHO gives only a limit, ${such.length === 1 ? such[0] : `such as ${listed(such.slice(0, 2), 'or')}`}. An arrow shows which way the true figure lies.`;
+  return `For ${inWords(who.size)} ${who.size === 1 ? 'country' : 'countries'} WHO’s figure is rough${such.length > 2 ? ', such as ' : ': '}${listed(such.slice(0, 2), 'or')}. An arrow shows which way the true figure can lie.`;
 }
 
 export interface Warning { id: 'tie' | 'count' | 'parts' | 'method' | 'reported' | 'few' | 'more' | 'limit' | 'same'; says: string; link?: string }
@@ -523,7 +523,7 @@ export function warnings(v: View, parts?: Part[], zero?: Link | null): Warning[]
   if (shift) {
     const n = points.filter((p) => isOpen(x, p.x) || isOpen(y, p.y)).length;
     const then = { gone: 'there is no clear link', turned: 'the link reverses', new: `there is ${STRENGTH[zero.word]}`, weaker: `the link is only ${zero.word}`, stronger: `the link is ${zero.word}` }[shift];
-    out.push({ id: 'limit', says: `For ${inWords(n)} ${n === 1 ? 'country' : 'countries'} WHO gives only a limit. With zero in its place ${then}: ${signed(zero.rho)}.` });
+    out.push({ id: 'limit', says: `For ${inWords(n)} ${n === 1 ? 'country' : 'countries'} WHO’s figure is rough. With zero in its place ${then}: ${signed(zero.rho)}.` });
   }
   for (const s of [y, x]) if (s.d.newMethod && v.year >= s.d.newMethod.from && v.stops[0] < s.d.newMethod.from) out.push({ id: 'method', says: `WHO’s figures for ${inText(s.w)} from ${s.d.newMethod.from} on are not comparable with earlier ones. The jump you would see is most likely a new method.` });
   const over = [y, x].flatMap((s, k) => (s.per ? points.filter((p) => (k ? p.x : p.y).value > 1e5).map((p) => p.iso) : []));

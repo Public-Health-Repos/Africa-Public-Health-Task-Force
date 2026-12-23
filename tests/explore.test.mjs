@@ -293,10 +293,10 @@ test('no change is worked out from a limit', () => {
   const v = (a, b) => X.look(m(a, b), null, places, { sex: 'B', region: '', year: 2020, unit: 'rate' });
   const say = (a, b) => X.answer(v(a, b)).more.join(' ');
   assert.equal(v(0.1, 0.1).change.way, 'unknown');
-  assert.match(say(0.1, 0.1), /WHO gives only limits here, so the change is not known\./);
+  assert.match(say(0.1, 0.1), /Both figures are rough, so the change is not known\./);
   // From 0.1 or less to 0.5 is a rise, whatever the first figure was. How large it is, nobody knows.
   assert.equal(v(0.1, 0.5).change.way, 'up');
-  assert.match(say(0.1, 0.5), /so it has risen\. WHO gives only a limit, so how far is not known\./);
+  assert.match(say(0.1, 0.5), /so it has risen\. One of the two figures is rough, so how far is not known\./);
   assert.equal(v(0.5, 0.1).change.way, 'down');
   for (const t of [say(0.1, 0.1), say(0.1, 0.5), say(0.5, 0.1)]) assert.doesNotMatch(t, /\*\*/);
   // A middle figure halfway between a limit and a figure is a limit too.
