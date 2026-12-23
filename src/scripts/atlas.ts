@@ -605,6 +605,8 @@ function init(el: HTMLElement) {
   };
 
   interface Wish { a?: string; m?: string; v?: string; t?: string; animate?: boolean; focus?: boolean }
+  /** What is asked of the country that is on its way. On a slow line a reader can already choose a measure for it. */
+  let wish: Wish = {};
   /** Take over what the address asks for, as far as this country has it. */
   const take = (o: Wish) => {
     const sub = cur!.data.sub;
@@ -624,6 +626,7 @@ function init(el: HTMLElement) {
     const meta = bySlug.get(slug);
     if (!meta) return showHome();
     leaveCountry();
+    wish = { ...o };
     Object.assign(state, { c: slug, a: '', m: '', v: '' });
     selCountry.value = slug;
     el.classList.add('zoomed', 'loading');
@@ -643,7 +646,7 @@ function init(el: HTMLElement) {
       const [data, geo] = await load(slug);
       if (state.c !== slug) return;
       cur = { data, geo };
-      take(o);
+      take(wish);
       drawAreas();
       refresh();
       renderPanel(!!o.focus);
@@ -679,6 +682,7 @@ function init(el: HTMLElement) {
     writeUrl();
   };
   const setMeasure = (key: string) => {
+    if (!cur) { wish.m = key; return; }
     state.m = key;
     // An area that this survey does not name, such as a larger region of another survey, is let go.
     if (state.a && !areaOf(state.a) && !find(viewOf(key), state.a)) state.a = '';
@@ -688,6 +692,7 @@ function init(el: HTMLElement) {
     writeUrl();
   };
   const setWhen = (v: string) => {
+    if (!cur) return;
     state.v = v;
     paintAreas();
     strip();
@@ -763,12 +768,12 @@ function init(el: HTMLElement) {
     const q = new URLSearchParams(location.search);
     const get = (k: string) => q.get(k) ?? '';
     const c = get('c').toLowerCase();
-    const wish = { a: get('a'), m: get('m'), v: get('v'), t: get('t') };
+    const asked = { a: get('a'), m: get('m'), v: get('v'), t: get('t') };
     state.by = cfg.layers.some((l) => l.key === get('by')) ? get('by') : '';
     if (!bySlug.has(c)) return showHome(animate);
-    if (c !== state.c || !cur) return void showCountry(c, { ...wish, animate });
+    if (c !== state.c || !cur) return void showCountry(c, { ...asked, animate });
     // Back or forward inside one country: only what differs is drawn again.
-    take(wish);
+    take(asked);
     refresh();
     renderBody();
     setView(goal());
