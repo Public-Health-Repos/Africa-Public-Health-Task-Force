@@ -5,7 +5,6 @@
  */
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import SectionTabs from '../../components/SectionTabs.astro';
 import FilterScript from '../../components/FilterScript.astro';
 import '../../styles/data.css';
 import { getCollection } from 'astro:content';
@@ -35,7 +34,6 @@ const parts = { 'situation-report-template': [
 ---
 <Base title="Templates and files: forms for an outbreak" description="Free forms for an outbreak: a line list for Excel and a one-page situation report for Word, ready to fill in. No sign-up.">
   <PageHero compact eyebrow="Free · No sign-up" title="Templates and files" lede="Forms for an outbreak, ready to fill in on a computer or by hand." />
-  <SectionTabs />
   <section class="section tight">
     <div class="wrap" data-filter={many ? 'f' : undefined}>
       {many && (

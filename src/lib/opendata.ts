@@ -539,7 +539,7 @@ export function readMe(): string {
 /** Who owns what, and what that allows. The page and the files use the same sentences. */
 export function termsText(): { who: string; text: string; url: string }[] {
   return [
-    { who: 'WHO figures', url: SOURCES.who.termsUrl, text: 'They belong to WHO. Its terms let you copy, share and use them in your own work for public health, free of charge, if you credit WHO and the countries that provided the data. You may not sell them, use them to promote a business or a product, or suggest that WHO supports you. Ask WHO in writing before you change figures beyond fitting them to your layout.' },
+    { who: 'WHO figures', url: SOURCES.who.termsUrl, text: 'They belong to WHO. Its terms let you copy, share and use them in your own work for public health, free of charge. Give credit to WHO and to the countries that provided the data. You may not sell them, use them to promote a business or a product, or suggest that WHO supports you. You need WHO’s written permission to change them beyond fitting them to your layout.' },
     { who: 'WHO outbreak notices', url: SOURCES.news.termsUrl, text: 'The notices and their titles belong to WHO. Its copyright notice lets you use extracts for teaching, research and other non-commercial purposes, if you name WHO and give the address of the notice. Each row has it.' },
     { who: 'World Bank figures', url: SOURCES.bank.termsUrl, text: 'CC BY 4.0: use them for any purpose, with credit to the World Bank.' },
     { who: 'Rain', url: SOURCES.rain.termsUrl, text: 'Weather data by Open-Meteo.com, CC BY 4.0: use them for any purpose, with credit and a link.' },

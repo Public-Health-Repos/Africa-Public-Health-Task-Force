@@ -1,7 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import SectionTabs from '../../components/SectionTabs.astro';
 import OnThisPage from '../../components/OnThisPage.astro';
 import Assumptions from '../../components/Assumptions.astro';
 import Reading from '../../components/Reading.astro';
@@ -69,7 +68,6 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
     <DatasetMeta />
   </Fragment>
   <PageHero compact eyebrow={`${measures.length + 1} measures · ${COUNTRIES} countries`} title="Download data" lede="Choose a measure, look at what is in it, and take it away as an Excel file, a CSV or JSON. No sign-up. We read the sources twice a day." />
-  <SectionTabs />
 
   <section class="section tight" id="choose">
     <div class="wrap">
