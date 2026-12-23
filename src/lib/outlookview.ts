@@ -4,32 +4,46 @@
  * a reader picks another country, so the two can never tell different stories.
  */
 import type { ChartSpec } from './linechart.ts';
-import { outlook, chance, reached, yearlyCut, gapOf, whatIf, recentCuts, precedent, type Outlook, type Aim, type Slim } from './forecast.ts';
-import { aimFor, peopleOf, verdict, type OutlookMeasure } from './aims.ts';
+import { outlook, chance, reached, yearlyCut, gapOf, whatIf, recentCuts, precedent, weights, type Outlook, type Aim, type Slim } from './forecast.ts';
+import { aimFor, inHundred, peopleOf, verdict, type OutlookMeasure } from './aims.ts';
+import { limitOf, sayLimit } from './atmost.ts';
+import { tooClose } from './judge.ts';
 import { quantile, median } from './stats.ts';
-import { theName, capital, possessive } from './format.ts';
+import { theName, capital, possessive, soften } from './format.ts';
 
 export interface Place { iso: string; name: string; births: number; population: number }
 export type Goal = OutlookMeasure & { label: string; unit: string };
-export interface Data { model: Slim; series: Record<string, [number, number][]>; range: Record<string, [number, number, number][]>; jumps: Record<string, [number, number]>; track: { n: number; typicalMiss: number; caught: number; ratio: number } }
+export interface Data { model: Slim; series: Record<string, [number, number][]>; /** The latest figure of a country for which WHO gives only a limit. */ limits?: Record<string, [number, number]>; range: Record<string, [number, number, number][]>; /** How sure WHO's range is meant to be: 80, 90 or 95. */ level: number; jumps: Record<string, [number, number]>; track: { n: number; typicalMiss: number; caught: number; ratio: number } }
 
 export interface View {
   goal: Goal; place: Place; who: string;
   o: Outlook; aim: Aim; p: number; met: boolean; years: number;
+  /** WHO's range for today, when it is too wide to say on which side of the goal the country stands. */
+  close: [number, number] | null;
+  /** WHO's range for today, where it gives one. */
+  range: [number, number] | null;
   /** Total and yearly shrink of the gap needed to reach the goal by 2030. */
   need: number; needPace: number;
   own: number; africa: number; fast: number;
+  /** The year those paces are measured from, and how much the country's own pace counts in the projection. */
+  since: number; ownWeight: number;
   /** Highest and lowest pace the slider offers, in percent a year. */
   paceMin: number; paceMax: number;
   best: { iso: string; from: number; to: number; cut: number }[]; did: number; of: number;
   jump?: [number, number];
 }
 
-const BACK = 5;
 export const isPct = (g: Goal) => g.unit.startsWith('%') || g.scale === 'logit';
-export const fmtV = (g: Goal, v: number): string => `${v.toLocaleString('en-GB', { minimumFractionDigits: g.decimals, maximumFractionDigits: g.decimals })}${isPct(g) ? '%' : ''}`;
+/** Decimals for one figure. A small rate keeps two figures that say something, so it is never rounded to 0 or to its goal: 0.087, 0.12, 3.4. */
+export const decimalsFor = (g: Goal, v: number): number => (isPct(g) || v === 0 ? g.decimals : Math.max(g.decimals, Math.min(4, 1 - Math.floor(Math.log10(Math.abs(v))))));
+export const fmtV = (g: Goal, v: number, d = decimalsFor(g, v)): string => `${v.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d })}${isPct(g) ? '%' : ''}`;
+/** A figure of WHO's. Where WHO gives only a limit, it says so: "over 98%". */
+const fmtWho = (g: Goal, v: number): string => sayLimit(g.key, v, fmtV(g, v));
+/** An end of WHO's range. There WHO can also mean exactly 98, so "98% or more" is true either way. */
+const fmtEnd = (g: Goal, v: number): string => (limitOf(g.key, v) === 'over' ? `${fmtV(g, v)} or more` : fmtWho(g, v));
 export const pc = (v: number): string => { const x = Math.abs(v * 100); return `${x.toFixed(x < 10 ? 1 : 0).replace(/\.0$/, '')}%`; };
-const round2 = (v: number): number => Number(v.toPrecision(2));
+/** People: whole ones below 100, two figures above. */
+const people = (v: number): number => (v < 100 ? Math.round(v) : Number(v.toPrecision(2)));
 
 export function viewOf(goal: Goal, place: Place, d: Data): View | null {
   const o = outlook(d.model, place.iso);
@@ -37,7 +51,8 @@ export function viewOf(goal: Goal, place: Place, d: Data): View | null {
   if (!o || !aim) return null;
   const years = o.years.length;
   const now = o.base.value;
-  const cuts = recentCuts(d.series, goal.scale, BACK);
+  const cuts = recentCuts(d.series, goal.scale);
+  const range = d.range[place.iso]?.find(([y]) => y === o.base.year);
   const need = 1 - gapOf(goal.scale, aim.value) / gapOf(goal.scale, now);
   const needPace = yearlyCut(goal.scale, now, aim.value, years);
   const own = cuts.find((c) => c.iso === place.iso)?.cut ?? NaN;
@@ -46,7 +61,9 @@ export function viewOf(goal: Goal, place: Place, d: Data): View | null {
   const all = precedent(d.series, goal.scale, -Infinity, years);
   const tops = [needPace, own, africa, fast].filter(Number.isFinite);
   return {
-    goal, place, who: theName(place.name), o, aim, p: chance(o, aim), met: reached(aim, now), years, need, needPace, own, africa, fast,
+    goal, place, who: theName(place.name), o, aim, p: chance(o, aim), met: reached(aim, now), years,
+    close: range && tooClose({ value: now, lo: range[1], hi: range[2] }, aim.value, d.level) ? [range[1], range[2]] : null, range: range ? [range[1], range[2]] : null, since: cuts[0]?.from ?? NaN, ownWeight: weights(d.model).own,
+    need, needPace, own, africa, fast,
     paceMin: Math.max(-40, Math.min(0, Math.floor(Math.min(own || 0, africa) * 100))), paceMax: Math.ceil(Math.max(10, ...tops.map((v) => v * 100 * 1.2))),
     best: all.countries, did: all.countries.filter((c) => c.cut >= need).length, of: all.of, jump: d.jumps[place.iso],
   };
@@ -66,9 +83,9 @@ export function chartOf(v: View, d: Data, { pace = null, full = false, playing =
   const ahead = (list: number[]) => x.map((y) => (y < last ? null : y === last ? o.base.value : list[y - last - 1]));
   const who = capital(v.who);
   const spec: ChartSpec = {
-    x, xFmt: 'year', decimals: goal.decimals, height: [290, 440], yMax: goal.scale === 'logit' ? 100 : undefined, yLabel: goal.label, xLabel: undefined,
+    x, xFmt: 'year', decimals: Math.max(goal.decimals, ...[v.aim.value, o.base.value].map((n) => decimalsFor(goal, n))), limits: limitWords(goal, past), height: [290, 440], yMax: goal.scale === 'logit' ? 100 : undefined, yLabel: goal.label, xLabel: undefined,
     ahead: { x: last, label: playing ? 'Simulated futures' : 'Projected' },
-    target: { y: v.aim.value, label: `Goal: ${fmtV(goal, v.aim.value)}${v.aim.type === 'min' ? ' or more' : ' or less'}` },
+    target: { y: v.aim.value, label: `Goal: ${goalLine(goal, v.aim)}` },
     bands: [
       ...(range.size > 1 ? [{ name: 'WHO’s range', slot: 'muted' as const, tone: 'narrow' as const, lo: x.map((y) => range.get(y)?.[0] ?? null), hi: x.map((y) => range.get(y)?.[1] ?? null) }] : []),
       { name: '8 in 10 futures', slot: 1, tone: 'wide', lo: ahead(o.low80), hi: ahead(o.high80) },
@@ -87,41 +104,75 @@ export function chartOf(v: View, d: Data, { pace = null, full = false, playing =
   return spec;
 }
 
-const moves = (cut: number) => (cut >= 0 ? `fell ${pc(cut)} a year` : `rose ${pc(cut)} a year`);
+/** Words for the figures in a series that are only a limit, for the chart's read-out: { 98: "over 98" }. */
+function limitWords(g: Goal, series: [number, number][]): Record<string, string> | undefined {
+  const found = [...new Set(series.map(([, x]) => x))].filter((x) => limitOf(g.key, x));
+  return found.length ? Object.fromEntries(found.map((x) => [x, sayLimit(g.key, x, String(x))])) : undefined;
+}
+/** `least`: the latest figure is only a limit, such as "over 98%", so the true fall may be larger. */
+const moves = (cut: number, least = false) => (pc(cut) === '0%' ? 'hardly changed' : `${cut > 0 ? 'fell' : 'rose'} ${least && cut > 0 ? 'at least ' : ''}${pc(cut)} a year`);
+/** The goal as a figure: "25 or less", "90% or more". */
+export const goalLine = (g: Goal, a: Aim): string => `${fmtV(g, a.value)} or ${a.type === 'min' ? 'more' : 'less'}`;
 
 /** What the goal is, and what it means for this country. */
-export const goalText = (v: View): string => `${v.goal.goal.charAt(0).toLowerCase()}${v.goal.goal.slice(1)}.${v.goal.aim.type === 'cut' ? ` For ${v.who} that means ${fmtV(v.goal, v.aim.value)} or less.` : ''}`;
+export const goalText = (v: View): string => `${soften(v.goal.goal)}.${v.goal.aim.type === 'cut' ? ` For ${v.who} that means ${goalLine(v.goal, v.aim)}.` : ''}`;
 /** What it would take. */
 export function needText(v: View): string {
-  const recent = Number.isFinite(v.own) ? ` Over the last ${BACK} years it ${moves(v.own)}.` : '';
-  if (v.met) return `${capital(v.who)} is already there. The task now is to stay there.${recent}`;
-  return `To reach the goal, ${v.goal.gap} has to fall ${pc(v.needPace)} every year until 2030.${recent}`;
+  const recent = (what: string) => (Number.isFinite(v.own) ? ` Since ${v.since} ${what} ${moves(v.own, limitOf(v.goal.key, v.o.base.value) === 'over')}.` : '');
+  if (v.met) return `${v.close ? `WHO’s figure for ${v.who} meets the goal.` : `${capital(v.who)} is already there.`} The task now is to stay there.${recent(v.goal.gap)}`;
+  return `To reach the goal, ${v.goal.gap} has to fall ${pc(v.needPace)} every year until 2030.${recent('it')}`;
 }
+/** Why a country can be moving fast and still have a small chance: how much its own pace counts in our line. */
+export const paceNote = (v: View): string =>
+  v.ownWeight < 0.05
+    ? 'Our projection does not use this country’s own pace. On past years, the pace of the middle African country was the better guide.'
+    : `In our projection a country’s own pace counts for about ${Math.round(v.ownWeight * 20) * 5} in 100: the mix that did best on past years.`;
 /** What happens at a pace: the 2030 figure against the goal, and what the difference means in people. */
 export function paceFacts(v: View, pace: number): { label: string; value: string; note: string; good?: boolean }[] {
   const { goal, o, aim } = v;
   const end = whatIf(goal.scale, o.base.value, pace, v.years).at(-1)!;
-  const off = Math.abs(end - aim.value);
-  const ok = reached(aim, end) || off < 0.5 * 10 ** -goal.decimals;
-  const out: ReturnType<typeof paceFacts> = [{ label: 'In 2030', value: fmtV(goal, end), note: ok ? 'Goal reached' : `${fmtV(goal, off).replace('%', ' points')} ${aim.type === 'max' ? 'above' : 'short of'} the goal`, good: ok }];
+  // A figure that prints like the goal has reached it. Both are printed with enough decimals to be told apart.
+  const [least, most] = [decimalsFor(goal, end), decimalsFor(goal, aim.value)].sort((a, b) => a - b);
+  const ok = reached(aim, end) || fmtV(goal, end, most) === fmtV(goal, aim.value, most);
+  // The difference has the decimals of the rougher of the two, as a reader would work it out, but is never printed as 0.
+  const gap = Math.abs(end - aim.value);
+  let d = least;
+  while (d < most && !Number(gap.toFixed(d))) d++;
+  const off = fmtV(goal, gap, d);
+  const out: ReturnType<typeof paceFacts> = [{ label: 'In 2030', value: fmtV(goal, end), note: ok ? 'Goal reached' : `${off.replace('%', off === '1%' ? ' point' : ' points')} ${aim.type === 'max' ? 'above' : 'short of'} the goal`, good: ok }];
   if (goal.people) {
     const at = (x: number) => peopleOf(goal, x, v.place.births, v.place.population);
     const fewer = at(o.base.value) - at(end);
-    if (Number.isFinite(fewer) && Math.abs(fewer) >= 1) out.push({ label: 'In that year alone', value: `About ${round2(Math.abs(fewer)).toLocaleString('en-GB')} ${fewer > 0 ? 'fewer' : 'more'}`, note: `${goal.people.noun} than at today’s level` });
+    if (Number.isFinite(fewer) && people(Math.abs(fewer)) > 0) out.push({ label: 'In that year alone', value: `About ${people(Math.abs(fewer)).toLocaleString('en-GB')} ${fewer > 0 ? 'fewer' : 'more'}`, note: `${goal.people.noun} than at today’s level` });
   }
   return out;
 }
 export const jumpText = (v: View): string | null =>
-  v.jump ? `The ${v.o.base.year} figure moved unusually far, from ${fmtV(v.goal, v.jump[0])} to ${fmtV(v.goal, v.jump[1])}, and the projection starts from it.` : null;
+  v.jump ? `The ${v.o.base.year} figure moved unusually far, from ${fmtWho(v.goal, v.jump[0])} to ${fmtWho(v.goal, v.jump[1])}, and the projection starts from it.` : null;
 /** Has anyone done it? */
 export function precedentText(v: View): string {
   const yrs = `${v.years} years`;
-  if (v.met) return `${capital(v.who)} already meets the goal. These are the largest falls any African country has made in ${yrs} since 2000.`;
+  if (v.met) return `${capital(v.who)} already meets the goal. These are the largest falls in ${v.goal.gap} that any African country has made in ${yrs} since 2000.`;
   const need = `${capital(v.goal.gap)} has to fall by ${pc(v.need)} in ${yrs}.`;
   if (v.did === 0) return `${need} No African country has done that since 2000.`;
   return `${need} ${v.did === 1 ? `One of ${v.of} African countries has` : `${v.did} of ${v.of} African countries have`} done that since 2000.`;
 }
-export const chanceLine = (v: View) => verdict(v.who, v.met, v.p);
+export const chanceLine = (v: View) => verdict(v.who, v.met, v.p, v.close && [fmtEnd(v.goal, v.close[0]), fmtEnd(v.goal, v.close[1])]);
+/** What to keep in mind while reading the chance. The first part only where past tests were poor. */
+export const careText = (v: View, t: Data['track']): string =>
+  [
+    t.caught < 0.7 && `Read with care: in past tests this range held ${Math.round(t.caught * 100)} times in 100, not 80.`,
+    t.ratio > 0.98 && 'In past tests the middle path was no closer than assuming nothing changes.',
+    `This is the chance for the figure WHO will publish. The true rate is less certain${v.range && !(v.met && v.close) ? `: WHO’s range for ${v.o.base.year} runs from ${fmtEnd(v.goal, v.range[0])} to ${fmtEnd(v.goal, v.range[1])}` : ''}.`,
+  ].filter(Boolean).join(' ');
+/** What the fan is, before anyone has pressed play. */
+export const fanText = (v: View): string =>
+  `The shaded fan starts from ${possessive(v.who)} latest figure and adds the surprises of African countries that once stood at a similar level. It holds 8 in 10 of the possible futures. Press play to see them one by one.`;
+/** "46 of 100 simulated futures reach the goal", with open ends: the method is not that sure of anything. The number is that of the green dots. */
+export function playedText(p: number): string {
+  const yes = inHundred(p);
+  return yes < 5 ? 'Fewer than 5 of 100' : yes > 95 ? 'More than 95 of 100' : `${yes} of 100`;
+}
 /** What past tests say about this measure. */
 export const trackText = (g: Goal, t: Data['track'], years: number): string =>
   `We made this forecast ${t.n.toLocaleString('en-GB')} times on past years, ${years} years ahead, and compared it with what happened. The range held ${Math.round(t.caught * 100)} times in 100. The typical miss was ${missText(g, t.typicalMiss)}.`;

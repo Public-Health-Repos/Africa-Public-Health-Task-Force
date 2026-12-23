@@ -3,30 +3,37 @@
  * visual comes with its reading. Nothing here is typed by hand: when the data
  * change, the sentences change with them.
  */
-import { countries, byIso, ihr, ihrLatest, median, outbreakEvents, everNamed, recentEvents, recentNamed, rainSummary, signals, africaPopulation, latestMap, type OutbreakEvent } from './data';
+import { countries, byIso, ihr, ihrLatest, median, outbreakEvents, everNamed, endedIn, recentEvents, recentNamed, rainSummary, signals, africaPopulation, latestMap, type OutbreakEvent } from './data';
 import { targets, scorecard } from './targets';
-import { fmtNum, fmtDate, theName, inSentence } from './format';
+import { fmtNum, fmtDate, theName, inSentence, soften as lower } from './format';
+import { running, sayCount } from './counts';
 import { oneIn } from './story';
 
 const list = (names: string[]) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
-const lower = (s: string) => s[0].toLowerCase() + s.slice(1);
 const nameOf = (iso: string) => theName(byIso.get(iso)?.name ?? iso);
-/** "Kenya and Nigeria (last on 20 Nov 2026) and Uganda (last on 17 Jul 2026)", or '' when there are none. */
+/** Countries in the titles of earlier notices only: "Kenya (last on 20 Nov 2026); Nigeria and Uganda (declared over since)", or ''. */
 export function earlierText(e: OutbreakEvent): string {
-  const byDate = new Map<string, string[]>();
-  for (const x of e.earlier) byDate.set(x.last, [...(byDate.get(x.last) ?? []), nameOf(x.iso)]);
-  return list([...byDate].map(([d, names]) => `${list(names.sort())} (last on ${fmtDate(d)})`));
+  const done = new Set(endedIn(e).map((x) => x.iso));
+  const groups = new Map<string, string[]>();
+  for (const x of e.earlier) {
+    const how = done.has(x.iso) ? 'declared over since' : `last on ${fmtDate(x.last)}`;
+    groups.set(how, [...(groups.get(how) ?? []), nameOf(x.iso)]);
+  }
+  return [...groups].map(([how, names]) => `${list(names.sort())} (${how})`).join('; ');
 }
+/** The outbreaks with a notice of the newest day. Often more than one. */
+const newest = (events: OutbreakEvent[]) => events.filter((e) => e.latest.date === events[0].latest.date);
+const whereOf = (e: OutbreakEvent) => (e.countries.length ? list(e.countries.map(nameOf)) : 'the WHO African Region');
 
 export function sayContinent(): string[] {
-  const life = median(Object.values(latestMap('life_expectancy').values).map((v) => v.value));
+  const lives = latestMap('life_expectancy'), life = median(Object.values(lives.values).map((v) => v.value));
   const recent = recentEvents(120);
   const named = recentNamed(120);
   return [
     `Africa is home to about ${fmtNum(africaPopulation() / 1e9, 2)} billion people in ${countries.length} countries.`,
-    `In the typical African country, a baby born today can expect to live about ${fmtNum(life, 0)} years.`,
+    `In the middle African country, a baby born in ${lives.year} could expect to live about ${fmtNum(life, 0)} years.`,
     recent.length
-      ? `In the last 120 days WHO has published notices on ${recent.length} outbreak ${recent.length === 1 ? 'event' : 'events'}${named.length ? `, naming ${named.length} ${named.length === 1 ? 'country' : 'countries'}` : ''}. The latest is about ${inSentence(recent[0].disease)}.`
+      ? `In the last 120 days WHO has published notices on ${recent.length} outbreak ${recent.length === 1 ? 'event' : 'events'}${named.length ? `, naming ${named.length} ${named.length === 1 ? 'country' : 'countries'}` : ''}. The latest, of ${fmtDate(recent[0].latest.date)}, ${newest(recent).length === 1 ? 'is' : 'are'} about ${list(newest(recent).map((e) => inSentence(e.disease)))}.`
       : 'WHO has published no outbreak notice naming an African country in the last 120 days.',
   ];
 }
@@ -70,15 +77,21 @@ export function saySignals(): string[] {
   const since = signals.items.at(-1)?.date;
   const out: string[] = [];
   if (recent.length) {
-    const e = recent[0];
-    const where = e.countries.length ? list(e.countries.map(nameOf)) : 'the WHO African Region';
-    const before = earlierText(e);
+    const last = newest(recent);
     out.push(`WHO has published notices on ${recent.length} outbreak ${recent.length === 1 ? 'event' : 'events'} in Africa in the last 120 days${named.length ? `, naming ${named.length} ${named.length === 1 ? 'country' : 'countries'}` : ''}.`);
-    out.push(`The latest notice, of ${fmtDate(e.latest.date)}, is about ${inSentence(e.disease)} in ${where}.${before ? ` Earlier notices about this outbreak also named ${before}.` : ''}`);
+    out.push(`The latest ${last.length === 1 ? 'notice' : 'notices'}, of ${fmtDate(last[0].latest.date)}, ${last.length === 1 ? 'is' : 'are'} about ${list(last.map((e) => `${inSentence(e.disease)} in ${whereOf(e)}`))}.`);
+    for (const e of last) {
+      const r = running(e);
+      if (r) out.push(sayCount(r.counts.at(-1)!, nameOf(r.of), e.disease));
+    }
+    for (const e of last) if (e.earlier.length) {
+      const over = endedIn(e).map((x) => nameOf(x.iso)).sort();
+      out.push(`Earlier notices about ${inSentence(e.disease)} also had ${list(e.earlier.map((x) => nameOf(x.iso)).sort())} in the title.${over.length ? ` WHO has since said that it was declared over in ${list(over)}.` : ''}`);
+    }
   } else {
     out.push('WHO has published no outbreak notice naming an African country in the last 120 days.');
   }
-  if (top.length && since) out.push(top.length === 1 ? `Since ${fmtDate(since)}, ${top[0]} has been named in more outbreaks than any other country (${most}).` : `Since ${fmtDate(since)}, ${list(top)} have been named in the most outbreaks (${most} each).`);
+  if (top.length && since) out.push(top.length === 1 ? `Since ${fmtDate(since)}, WHO has written about more outbreaks in ${top[0]} than in any other country (${most}).` : `Since ${fmtDate(since)}, WHO has written about the most outbreaks in ${list(top)} (${most} each).`);
   return out;
 }
 
@@ -90,6 +103,6 @@ export function sayClimate(): string[] {
   return [
     `The most rain forecast for the coming week is in ${ahead.city}, ${ahead.country.name}: ${fmtNum(ahead.next7)} mm.`,
     `Over the last 30 days the most rain is estimated to have fallen in ${behind.city}, ${behind.country.name}: ${fmtNum(behind.past30)} mm.`,
-    `${dry} of ${all.length} capital cities expect less than 5 mm this week.`,
+    `${dry} of ${all.length} cities expect less than 5 mm this week.`,
   ];
 }

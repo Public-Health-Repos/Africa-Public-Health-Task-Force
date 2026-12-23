@@ -44,6 +44,9 @@ export function mountChart(el: HTMLElement, initial: ChartSpec, after?: (svg: SV
     cross?.setAttribute('x1', String(cx));
     cross?.setAttribute('x2', String(cx));
     cross?.setAttribute('visibility', 'visible');
+    const say = (v: number) => spec.limits?.[v] ?? compact(v, spec.decimals ?? 0);
+    // At an end of a range "over 98" can also be exactly 98.
+    const end = (v: number) => say(v).replace(/^over (.+)$/, '$1 or more');
     // A line that does not exist at this point (the past of a projection, say) is left out unless every line is missing.
     const some = spec.series.some((s) => s.values[k] != null);
     const rows = spec.series
@@ -52,12 +55,12 @@ export function mountChart(el: HTMLElement, initial: ChartSpec, after?: (svg: SV
         if (v == null && some && spec.ahead) return '';
         const slot = s.slot ?? ((i % 4) + 1);
         const flagged = s.flags?.includes(k) ? ' ⚑' : '';
-        return `<div class="lc-tip-row"><i class="lc-sw lc-b${slot}"></i><span>${esc(s.name)}</span><b>${v == null ? 'no data' : compact(v, spec.decimals ?? 0)}${flagged}</b></div>`;
+        return `<div class="lc-tip-row"><i class="lc-sw lc-b${slot}"></i><span>${esc(s.name)}</span><b>${v == null ? 'no data' : say(v)}${flagged}</b></div>`;
       })
       .join('');
     const ranges = (spec.bands ?? [])
       .filter((b) => b.lo[k] != null && b.hi[k] != null)
-      .map((b) => `<div class="lc-tip-row"><i class="lc-sw lc-sw-band ${b.tone ?? 'narrow'} lc-b${b.slot ?? 1}"></i><span>${esc(b.name)}</span><b>${compact(b.lo[k]!, spec.decimals ?? 0)} to ${compact(b.hi[k]!, spec.decimals ?? 0)}</b></div>`)
+      .map((b) => `<div class="lc-tip-row"><i class="lc-sw lc-sw-band ${b.tone ?? 'narrow'} lc-b${b.slot ?? 1}"></i><span>${esc(b.name)}</span><b>${end(b.lo[k]!)} to ${end(b.hi[k]!)}</b></div>`)
       .join('');
     tip!.innerHTML = `<div class="lc-tip-x">${fmtX(spec.x[k], spec.xFmt)}</div>${rows}${ranges}`;
     tip!.hidden = false;

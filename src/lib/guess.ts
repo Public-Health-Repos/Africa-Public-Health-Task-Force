@@ -1,0 +1,91 @@
+/**
+ * Draw your guess: the reader draws what they think happened, then sees what did.
+ * The questions, the drawing and the marking. No page or browser code here, so tests can run it.
+ */
+export interface Question {
+  key: string;
+  ask: string;
+  /** What the number counts, after a comma: "deaths of every 1,000 children born alive". */
+  of: string;
+  /** Printed after a value: "48%", "65 years". */
+  suffix: string;
+  /** Top of the axis, where a fixed one is clearer than one based on the figures shown. */
+  top?: number;
+  /** Is a rise good news? */
+  up: boolean;
+}
+/** Shown up to this year; the rest is for the reader to draw. */
+export const SHOWN_TO = 2005;
+
+export const questions: Question[] = [
+  { key: 'under5_mortality', ask: 'How many children die before their fifth birthday?', of: 'of every 1,000 born alive', suffix: '', up: false },
+  { key: 'art_coverage', ask: 'How many people with HIV get treatment?', of: 'of every 100 people with HIV', suffix: '%', top: 100, up: true },
+  { key: 'obesity', ask: 'How many adults live with obesity?', of: 'of every 100 adults, adjusted for age', suffix: '%', top: 50, up: false },
+  { key: 'malaria_incidence', ask: 'How many malaria cases are there in a year?', of: 'for every 1,000 people at risk', suffix: '', up: false },
+  { key: 'mcv1', ask: 'How many babies get a measles vaccine?', of: 'of every 100 one-year-olds, first dose', suffix: '%', top: 100, up: true },
+  { key: 'hypertension_controlled', ask: 'High blood pressure: how many have it under control?', of: 'of every 100 adults aged 30 to 79 who have it', suffix: '%', top: 60, up: true },
+  { key: 'sanitation_basic', ask: 'How many people have a basic toilet at home?', of: 'of every 100 people: an improved toilet, not shared with other households', suffix: '%', top: 100, up: true },
+  { key: 'life_expectancy', ask: 'How long can a newborn expect to live?', of: 'years, if death rates stay as they are that year', suffix: ' years', top: 100, up: true },
+];
+
+/** One question with its figures. `known` is how many of the first years are shown. */
+export interface Round { key: string; years: number[]; values: (number | null)[]; lo?: (number | null)[]; hi?: (number | null)[]; level?: number; known: number; top: number; d: number }
+
+/** Lays a series out year by year and decides how much to show. Null when it is too short to be worth guessing. */
+export function toRound(q: Question, series: [number, number][], d: number, range?: [number, number, number][], level?: number): Round | null {
+  const s = series.filter(([y]) => y >= 2000);
+  if (s.length < 10) return null;
+  const years = Array.from({ length: s.at(-1)![0] - s[0][0] + 1 }, (_, i) => s[0][0] + i);
+  const values = years.map((y) => s.find(([yy]) => yy === y)?.[1] ?? null);
+  // A series that starts later, such as South Sudan's, shows its first four years.
+  let known = Math.max(years.indexOf(SHOWN_TO) + 1, 4);
+  while (known > 0 && values[known - 1] == null) known--;
+  if (known < 2 || years.length - known < 5) return null;
+  // The axis is set from the years shown, so that it gives nothing away, and grows only when the figures would not fit.
+  const shown = Math.max(...values.slice(0, known).map((v) => v ?? 0));
+  const top = q.top ?? nice(Math.max(shown * 1.4, Math.max(...s.map(([, v]) => v)) * 1.02));
+  const of = (k: 1 | 2) => years.map((y) => range?.find(([yy]) => yy === y)?.[k] ?? null);
+  return { key: q.key, years, values, ...(range?.length ? { lo: of(1), hi: of(2), level } : {}), known, top, d };
+}
+const nice = (v: number): number => { const m = 10 ** Math.floor(Math.log10(v)); return ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((k) => k * m >= v - 1e-9) ?? 10) * m; };
+
+/** Puts one point of the drawing at year `i`, joined by a straight line to the nearest point already drawn before it. */
+export function put(drawn: (number | null)[], i: number, v: number): (number | null)[] {
+  const next = drawn.slice();
+  let j = i - 1;
+  while (j >= 0 && next[j] == null) j--;
+  if (j >= 0) for (let k = j + 1; k < i; k++) next[k] = next[j]! + ((v - next[j]!) * (k - j)) / (i - j);
+  next[i] = v;
+  return next;
+}
+/** A blank drawing: only the last year shown is fixed. */
+export const blank = (r: Round): (number | null)[] => r.years.map((_, i) => (i === r.known - 1 ? r.values[i] : null));
+/** A straight line from the last year shown to a value at the end. */
+export const straight = (r: Round, end: number): (number | null)[] => put(blank(r), r.years.length - 1, end);
+export const finished = (drawn: (number | null)[]): boolean => drawn.at(-1) != null;
+
+export interface Mark {
+  /** Average distance between the drawing and the figures, over the years that were hidden. */
+  off: number;
+  /** The same for a flat line: assuming nothing changed after the last year shown. */
+  flat: number;
+  better: boolean;
+  end: number;
+  real: number;
+  year: number;
+  close: boolean;
+  /** Compared with the drawing, did things go better or worse? */
+  went: 'better' | 'worse';
+  inRange: boolean | null;
+}
+export function mark(q: Question, r: Round, drawn: (number | null)[]): Mark {
+  const base = r.values[r.known - 1]!;
+  const hidden = r.years.flatMap((_, i) => (i >= r.known && r.values[i] != null && drawn[i] != null ? [i] : []));
+  const mean = (f: (i: number) => number) => hidden.reduce((s, i) => s + f(i), 0) / hidden.length;
+  const off = mean((i) => Math.abs(drawn[i]! - r.values[i]!));
+  const flat = mean((i) => Math.abs(base - r.values[i]!));
+  const n = r.years.length - 1;
+  const [end, real] = [drawn[n]!, r.values[n]!];
+  const inRange = r.lo?.[n] != null && r.hi?.[n] != null ? end >= r.lo[n]! && end <= r.hi[n]! : null;
+  return { off, flat, better: off < flat, end, real, year: r.years[n], close: inRange === true || Math.abs(end - real) <= Math.max(0.1 * real, 0.02 * r.top), went: real > end === q.up ? 'better' : 'worse', inRange };
+}

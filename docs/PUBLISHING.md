@@ -66,9 +66,18 @@ The build stops if a reviewer is not a member, or is also an author. If the piec
 - Write for a busy district health officer: the answer first, then the evidence.
 - Link to other pages on the site with root-relative links such as `/models/` or `/watch/readiness/`.
 
-## Adding a dashboard indicator
+## Adding a page
 
-Add one line to the `INDICATORS` list in `scripts/fetch-data.mjs` with the WHO Global Health Observatory code, then run `npm run data`. The indicator becomes available to pages and as a CSV download at `/data/<key>.csv`.
+1. Add its line to a group in `src/site.ts`. The menu, the row of tabs under the header, the trail of links, the footer and search take its name from there. While you are still building it, put its address in `soon` in the same file, and nothing will point to it.
+2. Say what it cannot tell a reader: one entry in `LIMITS` in `src/lib/limits.ts`.
+3. If it works something out, describe the method in `src/lib/methods.ts`: what it does, what it assumes, where it comes from. The `Assumptions` control beside the result reads it from there, and so does `/methods/`.
+4. Put anything that calculates in a file under `src/lib/` that reads no data, and test it in `tests/`.
+5. Add it to `src/data/launches.ts`, so that it appears on `/new/`.
+6. If it needs the reader's country, use `mine()` and `keepMine()` from `src/scripts/mine.ts`. The site may keep only three things on a reader's device: copies of the pages they opened (`public/sw.js`), the country, and light or dark, and `/standards/` says so.
+
+## Adding a health measure
+
+Add one line to the `INDICATORS` list in `scripts/fetch-data.mjs` with the WHO Global Health Observatory code, then run `npm run data`. The measure becomes available to pages and as a CSV download at `/data/<key>.csv`. List its key under a topic in `src/lib/topics.ts`, and give its range a level in `src/lib/levels.ts` with the page where WHO states it.
 
 ## Adding a model
 
@@ -76,11 +85,17 @@ Add one line to the `INDICATORS` list in `scripts/fetch-data.mjs` with the WHO G
 2. Register it in the `models` object.
 3. Add a Markdown page in `src/content/models/` whose `engine` matches the model's key, with its assumptions and limitations.
 
-New models start as **Experimental** and move to **Reviewed** after two members have checked them.
+Every model carries the stamp **On trial** until a body outside the task force has tested it and is named on the page (`status` and `confirmedBy` in its Markdown file). Its review status is worked out from its reviewers, as for a briefing.
 
 ## Corrections
 
-Fix the page, add a dated note saying what changed, and commit. The repository history is our public corrections log.
+Every mistake that reached readers goes on the public list at `/corrections/`. Fix the page first, then add an entry at the top of `src/data/corrections.ts`:
+
+- what was wrong, in words a reader of that page would recognise, and who could have seen it;
+- from when to when it was online;
+- how it was found, and what now stops it from happening again.
+
+Never delete an entry. Say it plainly, also when it is embarrassing: the list is one of the reasons to trust the rest.
 
 ## Members, publications and dates
 
@@ -88,7 +103,6 @@ Fix the page, add a dated note saying what changed, and commit. The repository h
 - Publications (papers, preprints, theses, posters, talks) go in the Publications collection and appear on `/research/` and on each listed member's profile.
 - Research programmes are edited by admins in the Research programmes collection. Update the "Last updated" date whenever the text changes.
 - Every chart and table prints the years its data cover, when the source last changed it and when the site retrieved it. These come from the data itself; nothing needs to be typed. `/library/#open-data` lists the status of every dataset.
-- To add an indicator, add one line to `INDICATORS` in `scripts/fetch-data.mjs` and list its key under a topic in `src/lib/topics.ts`.
 
 ## Saying where a briefing applies
 
@@ -136,3 +150,16 @@ When a flag turns out to be a feature of the source rather than an error, add it
 When geoBoundaries publishes a newer file for a country, the review says so. Rebuild the boundaries, check the map, then run `npm run review -- --full --accept-boundaries` to record the new files as the baseline.
 
 Scheduled jobs run only from the repository's default branch.
+
+## The last look at the finished pages
+
+After every refresh, `scripts/save-forecasts.mjs` puts new 2030 projections on the record: one file per goal and day in `src/data/generated/forecasts/`. Never edit or delete one. They are what the site is marked on when WHO publishes later figures ([/methods/#on-record](https://public-health-repos.github.io/Africa-Public-Health-Task-Force/methods/#on-record)). If you change how a projection is made, change `METHOD` in `src/lib/forecast.ts` to the day of the change, and the new projections are saved beside the old ones.
+
+After every build, and before anything goes online, `scripts/check-site.mjs` reads every finished page and every download. The rules and their tests are in `scripts/lib/pagecheck.mjs` and `tests/pagecheck.test.mjs`.
+
+- It **stops the publishing** for things nobody should ever read: a missing number or name printed as text, a private address or key, a download that does not open, a country or menu page that was not made, or so many wrong links that something under all pages must have broken. The last good version stays online, and GitHub sends an email about the failed run.
+- It **lists** smaller faults and publishes anyway: one wrong link, a lost picture, "1 countries". They are in the summary of the run and in `/data/page-check.json`.
+
+The tests in `tests/` run before every refresh and stop the publishing if one fails, so they must hold for any data a source could honestly send. A check that a source may break by adding something new belongs in `tests/today/`: it only raises a warning on the run.
+
+Run the last look yourself after `npm run build` with `npm run check:site`. If it stops a version, put the fault right; do not switch the check off.

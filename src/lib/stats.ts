@@ -108,6 +108,20 @@ export function rankRanges(items: Ranged[], best: 'low' | 'high', level: number,
 }
 
 /**
+ * The place one country takes in each run of `rankRanges`, one run at a time, so a reader can watch
+ * the range being built. With the same seed the draws are the same, so 1,000 of them give the same range.
+ */
+export function* placesOf(items: Ranged[], id: string, best: 'low' | 'high', level: number, seed = 1): Generator<number, never> {
+  const r = rng(seed);
+  const dir = best === 'low' ? 1 : -1;
+  const me = items.findIndex((it) => it.id === id);
+  while (true) {
+    const draw = items.map((it) => (it.lo != null && it.hi != null ? drawFromRange(r, it.value, it.lo, it.hi, level) : it.value));
+    yield 1 + draw.filter((v, i) => i !== me && (dir * (v - draw[me]) || i - me) < 0).length;
+  }
+}
+
+/**
  * Has a figure really changed, given how uncertain both ends are? The answer is the
  * share of paired draws that moved in the same direction as the published figures.
  * The two years are drawn separately, which makes the answer cautious: errors in

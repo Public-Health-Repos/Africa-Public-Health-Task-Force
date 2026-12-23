@@ -1,0 +1,120 @@
+/* Home page */
+.h-hero { padding-block: clamp(1.8rem, 5vw, 4rem) clamp(1.8rem, 4vw, 3.2rem); }
+.h-hero .split { align-items: start; }
+.h-hero h1 { margin-bottom: 0; max-width: 19ch; }
+.h-hero h1 em { display: block; }
+@media (max-width: 480px) { .h-hero .eyebrow { font-size: 0.65rem; letter-spacing: 0.01em; white-space: nowrap; } }
+@media (max-width: 380px) { .h-hero .eyebrow span:not(.dot) { display: none; } }
+.h-hero .lede { margin-top: 1rem; max-width: 56ch; }
+
+/* Find: the country first, search for everything else */
+.h-find { margin-top: 1.5rem; max-width: 32rem; }
+.h-find .cpick > label { font-size: 1.02rem; }
+.h-find .cpick select { min-height: 52px; font-size: 1.08rem; background-color: var(--surface); }
+.h-find .cpick .btn { min-height: 52px; padding-inline: 1.35rem; font-size: 1rem; }
+.h-or { margin: 0.6rem 0 0; font-size: 0.92rem; color: var(--ink-2); }
+.h-answer { margin-top: 1.1rem; padding: 1.1rem 1.2rem 1.2rem; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: var(--radius); box-shadow: var(--shadow); max-width: 40rem; }
+.h-answer h2 { font-size: 1.45rem; margin: 0 0 0.5rem; }
+.h-answer p { margin: 0 0 0.7rem; }
+.h-answer ul { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.45rem; }
+.h-answer li { padding-left: 1.1rem; position: relative; line-height: 1.5; }
+.h-answer li::before { content: ''; position: absolute; left: 0; top: 0.58em; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--line-2); }
+.h-answer li.on::before { background: var(--alert); }
+
+/* Four doors */
+.h-doors { list-style: none; margin: 1.6rem 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; max-width: 40rem; }
+.h-doors a { display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.8rem; align-items: center; height: 100%; padding: 0.8rem 0.95rem; text-decoration: none; color: var(--ink); background: color-mix(in srgb, var(--surface) 75%, transparent); border: 1px solid var(--line-2); border-radius: var(--radius); transition: border-color 0.15s, background 0.15s; }
+.h-doors a:hover { border-color: var(--brand); background: var(--surface); }
+.h-doors svg { grid-row: 1 / 3; width: 27px; height: 27px; fill: none; stroke: var(--brand); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.h-doors b { font-weight: 600; line-height: 1.25; }
+.h-doors span { font-size: 0.84rem; line-height: 1.35; color: var(--ink-2); }
+@media (max-width: 480px) { .h-doors a { grid-template-columns: 1fr; padding: 0.75rem 0.8rem; align-content: start; } .h-doors svg { grid-row: auto; } }
+
+/* Outbreaks in WHO notices: map, count and the newest notices */
+.situation { background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px); box-shadow: 0 2px 4px rgb(0 0 0 / 0.04), 0 40px 60px -40px rgb(14 60 48 / 0.5); overflow: hidden; }
+.situation .board { border: 0; border-radius: 0; box-shadow: none; border-top: 1px solid var(--line); }
+.situation-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); align-items: center; gap: 0.5rem; padding: 0.9rem 1.1rem 0.4rem; }
+.situation-map .map { max-width: 240px; }
+.situation-map .big { font: 560 clamp(2.4rem, 5vw, 3.4rem)/1 var(--font-display); letter-spacing: -0.03em; color: var(--alert); }
+.situation-map p { margin: 0.3rem 0 0; font-size: 0.86rem; color: var(--ink-2); line-height: 1.4; }
+
+/* Draw the past, play the future */
+.h-play { align-items: stretch; }
+.h-play > * { min-width: 0; display: flex; flex-direction: column; }
+.h-play .guess { flex: 1; align-content: start; }
+.h-key { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0 0 0.6rem; font-size: 0.8rem; color: var(--ink-2); }
+.h-key span { display: inline-flex; align-items: center; gap: 0.4rem; } .h-key i { width: 11px; height: 11px; border-radius: 2px; }
+.h-goals .there { background: var(--cover-5); } .h-goals .fresh { background: var(--surface); box-shadow: inset 0 0 0 2px var(--cover-5); } .h-goals .mid { background: var(--cover-3); } .h-goals .low { background: var(--cover-1); } .h-goals .none { background: var(--nodata); }
+.h-goals ul { list-style: none; margin: 0 0 0.8rem; padding: 0; }
+.h-goals li a { display: grid; grid-template-columns: 11.2rem minmax(0, 1fr); gap: 0.2rem 0.8rem; align-items: center; padding: 0.4rem 0; text-decoration: none; color: var(--ink); font-size: 0.92rem; line-height: 1.25; }
+.h-goals li a:hover > span:first-child { text-decoration: underline; text-underline-offset: 3px; }
+.h-goals .bar { display: flex; gap: 2px; height: 14px; border-radius: 3px; overflow: hidden; }
+.h-goals li small { grid-column: 2; font-size: 0.8rem; line-height: 1.3; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+/* Where there is room, the words stand beside the bar, and the card is about as tall as the drawing beside it. */
+.h-goals { container-type: inline-size; }
+@container (min-width: 30rem) { .h-goals li a { grid-template-columns: 8.8rem minmax(0, 1fr) 12.3rem; } .h-goals li small { grid-column: 3; } }
+.h-none { margin: 0 0 0.9rem; font-size: 0.92rem; line-height: 1.45; }
+.h-goals .btn-row { margin-top: auto; padding-top: 0.9rem; }
+@media (max-width: 480px) { .h-goals li a { grid-template-columns: 9.2rem minmax(0, 1fr); gap: 0.2rem 0.6rem; } .h-goals li small { grid-column: 1 / -1; } .h-goals .btn { width: 100%; justify-content: center; } }
+/* Counted in em, so that it also holds for readers who enlarge their text: the bar goes under its name. */
+@media (max-width: 20.5em) { .h-goals li a { grid-template-columns: minmax(0, 1fr); } .h-goals li small { grid-column: 1; } }
+
+/* What has changed */
+.movers { display: grid; gap: clamp(16px, 2.4vw, 28px); grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+.movers h3 { font: 600 1rem/1.3 var(--font-body); letter-spacing: 0; margin: 0 0 0.6rem; }
+.movers + .stamp { margin-top: 1rem; }
+.mover { display: grid; grid-template-columns: minmax(0, 1fr) 96px 4.6rem; gap: 0.9rem; align-items: center; padding: 0.7rem 0; border-top: 1px solid var(--line); text-decoration: none; color: inherit; }
+.mover:hover .m-name { text-decoration: underline; }
+.mover .m-name { font-weight: 500; line-height: 1.25; display: block; }
+.mover small { display: block; margin-top: 0.15rem; color: var(--ink-3); font-size: 0.78rem; line-height: 1.4; }
+.mover .pct { font: 560 1.25rem var(--font-display); font-variant-numeric: tabular-nums; text-align: right; }
+.mover .pct.good { color: var(--ok); } .mover .pct.bad { color: var(--alert); } .mover .pct.same { font: 500 0.82rem/1.25 var(--font-body); color: var(--ink-2); }
+@media (max-width: 420px) { .mover { grid-template-columns: minmax(0, 1fr) 64px 3.9rem; gap: 0.6rem; } }
+
+/* What a late start costs. On a phone the model follows the words, and the buttons come last. */
+.h-delay { display: grid; gap: 1.6rem clamp(24px, 5vw, 64px); }
+@media (min-width: 900px) { .h-delay { grid-template: 'words model' auto 'go model' 1fr / 1fr 1fr; } .h-delay > .delay { grid-area: model; } }
+.h-delay > .btn-row { align-self: start; }
+.delay { display: grid; gap: 0.7rem; }
+.delay h3, .delay .sub { margin: 0; }
+.delay .lc { min-width: 0; }
+.d-slide { display: grid; gap: 0.45rem; font-weight: 400; color: var(--ink-2); }
+.d-slide b { color: var(--ink); font-weight: 600; }
+.d-slide input { width: 100%; }
+.band .d-says { margin: 0; color: var(--ink-2); line-height: 1.45; min-height: 3.6em; }
+.d-says b { display: block; font: 560 1.5rem/1.2 var(--font-display); letter-spacing: -0.015em; color: var(--ink); }
+.band .delay .sub { color: var(--ink-2); }
+
+/* Climate: the picture is the menu */
+.h-climate { align-items: center; }
+.h-triad { display: block; width: 100%; max-width: 340px; justify-self: center; height: auto; }
+.h-triad line { stroke: var(--line-2); stroke-width: 3; }
+.h-triad circle { stroke: var(--bg); stroke-width: 4; }
+.h-triad .t-c { fill: var(--s3); } .h-triad .t-i { fill: var(--s2); } .h-triad .t-k { fill: var(--s1); }
+.h-triad text { text-anchor: middle; font: 650 16px var(--font-body); fill: #fff; pointer-events: none; }
+.h-triad a { outline: none; }
+.h-triad a:hover circle, .h-triad a:focus-visible circle { stroke: var(--ink); }
+
+/* Check our work, and what is new */
+.h-proof { list-style: none; margin: 1.4rem 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem clamp(1.2rem, 3vw, 2.4rem); }
+.h-proof a { display: flex; flex-direction: column; height: 100%; border-top: 2px solid var(--ink); padding-top: 0.7rem; text-decoration: none; color: var(--ink); }
+.h-proof b { font: 560 clamp(1.9rem, 3.6vw, 2.6rem)/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.h-proof span { font-size: 0.92rem; line-height: 1.45; color: var(--ink-2); margin: 0.45rem 0 0.4rem; }
+.h-proof em { margin-top: auto; font: 600 0.9rem var(--font-body); color: var(--brand); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.h-new { border-left: 1px solid var(--line-2); padding-left: clamp(1.2rem, 3vw, 2.4rem); }
+.h-new ul { list-style: none; margin: 0.8rem 0 1rem; padding: 0; }
+.h-new li { padding: 0.75rem 0; border-top: 1px solid var(--line); }
+.h-new li span { display: block; font-size: 0.8rem; color: var(--ink-3); }
+.h-new li a { font: 560 1.08rem/1.35 var(--font-display); letter-spacing: -0.01em; color: var(--ink); text-decoration: none; }
+.h-new li a:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 899px) { .h-new { border-left: 0; padding-left: 0; } }
+@media (max-width: 480px) { .h-proof { gap: 1rem 1.1rem; } .h-proof span { font-size: 0.86rem; } }
+
+/* Join, or work with us */
+.h-two { display: grid; gap: 2.4rem clamp(2rem, 5vw, 4.5rem); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.h-two > div { display: flex; flex-direction: column; }
+.h-two h2 { font-size: clamp(1.5rem, 2.8vw, 2.1rem); text-wrap: balance; }
+.h-two .lede { font-size: 1.05rem; }
+.h-two .btn-row { margin-top: auto; padding-top: 0.8rem; }
+.h-two > div + div { border-left: 1px solid rgb(255 255 255 / 0.16); padding-left: clamp(2rem, 5vw, 4.5rem); }
+@media (max-width: 860px) { .h-two { grid-template-columns: minmax(0, 1fr); } .h-two > div + div { border-left: 0; padding-left: 0; border-top: 1px solid rgb(255 255 255 / 0.16); padding-top: 2.2rem; } }

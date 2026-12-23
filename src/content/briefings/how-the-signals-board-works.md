@@ -1,21 +1,22 @@
 ---
 title: "How our outbreak signals board works, and what it cannot see"
-summary: "The board on our home page updates itself from WHO Disease Outbreak News. Here is exactly how, and why you should never mistake it for a complete picture."
+summary: "Our page of outbreak notices updates itself from WHO Disease Outbreak News. Here is how it works, and why it is never a complete picture."
 date: 2026-12-03
+updated: 2026-12-23
 type: Methods note
 authors: [moses-chisunka]
 scope: Africa-wide
 tags: [surveillance, methods, data sources]
 ---
-The [signals board](/watch/signals/) is the most visible live element on this site, so it deserves the most careful explanation.
+The [outbreak notices board](/watch/signals/) is the most visible live part of this site, so it deserves the most careful explanation.
 
 ## What it does
 
-Once a day, an automated job asks the World Health Organization's Disease Outbreak News (DON) service for its most recent notices. Our pipeline keeps the ones from the last two years whose headline names an African country or the African region, groups consecutive notices about the same disease into a single event, and publishes the result. No person edits the feed. Each entry links back to the original WHO notice, which is always the authority.
+Twice a day, an automated job asks the World Health Organization's Disease Outbreak News (DON) service for its most recent notices. Our pipeline keeps the notices from the last two years that concern Africa. Notices about the same disease count as one event until 120 days pass without a new one. Notices about a whole region, or about several parts of the world, are listed apart with the countries they mention. No person edits the feed. Each entry links back to the original WHO notice, which is always the authority.
 
 ## What it cannot see
 
-A Disease Outbreak News notice is published when WHO judges that an event meets specific criteria, such as unusual severity, international spread or the need for international attention. That makes the feed reliable, and it also makes it narrow.
+WHO publishes a Disease Outbreak News notice when it judges that an event meets specific criteria. Examples are unusual severity, international spread or the need for international attention. That makes the feed reliable, and it also makes it narrow.
 
 - **It is not a count of outbreaks.** Many outbreaks, including large cholera and measles outbreaks, are handled nationally and never appear in it.
 - **It lags.** A notice follows verification, so an event is usually days or weeks old when it is published.
@@ -30,4 +31,6 @@ The fuller picture needs sources that are not yet open or machine-readable: nati
 
 ## Check our work
 
-The pipeline is a single script that runs every day. If you find a notice we have missed or grouped wrongly, tell us.
+The same steps run every time, and they are written out in plain words under [how we work it out](/methods/#events). If you find a notice we have missed or grouped wrongly, [tell us](/corrections/#report).
+
+*Updated on 23 December 2026. An earlier version said that the board is read once a day. It has been read twice a day since 14 December. It also said that we keep only notices with an African country or the African Region in the headline. Notices about several parts of the world are now listed too, and our [corrections](/corrections/#wider-notices) say what was missing before.*

@@ -141,7 +141,7 @@ dR/dt =  γ·I + v(t)·S
         { label: 'Peak infectious', value: int(peak), note: `on day ${peakDay}` },
         { label: 'Total infected', value: int(resp.total), note: `${pct(resp.total / p.population)} of the population` },
         { label: 'Infections averted', value: int(averted), note: 'against no response, in one year' },
-        { label: 'Deaths averted', value: int((averted * p.ifr) / 100), note: `at ${p.ifr} deaths per 100 infected` },
+        { label: 'Deaths averted', value: int((averted * p.ifr) / 100), note: `at ${p.ifr} ${p.ifr === 1 ? 'death' : 'deaths'} per 100 infected` },
         { label: 'Effective R at start', value: (p.r0 * s0).toFixed(2), note: p.r0 * s0 > 1 ? 'above 1: the outbreak grows' : 'below 1: it fades out' },
         { label: 'Herd immunity threshold', value: p.r0 > 1 ? pct(1 - 1 / p.r0) : 'n/a', note: 'share immune needed to stop spread' },
       ],

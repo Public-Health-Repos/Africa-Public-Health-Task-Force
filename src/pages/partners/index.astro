@@ -2,15 +2,16 @@
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import ContactForm from '../../components/ContactForm.astro';
+import OnThisPage from '../../components/OnThisPage.astro';
+import { partner } from '../../lib/forms';
 import { getCollection } from 'astro:content';
-import { site, purpose } from '../../site';
+import { site, purpose, groups, inHouse } from '../../site';
+import { facts, counted, READ_OFTEN, RAIN_PLACES } from '../../lib/facts';
 import { u } from '../../lib/paths';
-import { membersInWords } from '../../lib/format';
+import { capital, inWords, membersInWords } from '../../lib/format';
 
 const programmes = (await getCollection('programmes')).sort((a, b) => a.data.order - b.data.order);
-const models = await getCollection('models');
-const breakthroughs = await getCollection('breakthroughs');
-const seats = await getCollection('seats', (s) => s.data.open);
+const n = await facts();
 const people = await getCollection('people');
 const declared = people.filter((p) => p.data.declares);
 const videos = await getCollection('videos', (v) => !v.data.draft);
@@ -22,71 +23,63 @@ const sources = [
   { id: 'who', label: 'World Health Organization (2021). COP26 special report on climate change and health.', url: 'https://www.who.int/publications/i/item/9789240036727' },
   { id: 'wmo', label: 'World Meteorological Organization (2024). State of the Climate in Africa 2023.', url: 'https://wmo.int/publication-series/state-of-climate-africa-2023' },
   { id: 'mora', label: 'Mora C, et al. (2022). Over half of known human pathogenic diseases can be aggravated by climate change. Nature Climate Change 12: 869–875.', url: 'https://www.nature.com/articles/s41558-022-01426-1' },
-  { id: 'heat', label: 'Siddiqui A, et al. (2025). Heat and cardiovascular, respiratory and metabolic disease in low- and middle-income countries: a systematic review and meta-analysis. Environmental Research.', url: 'https://researchonline.lshtm.ac.uk/id/eprint/4676246' },
+  { id: 'heat', label: 'Siddiqui SA, et al. (2025). A systematic review and meta-analysis of the impact of environmental heat exposure on cardiovascular diseases, chronic respiratory diseases and diabetes mellitus in low- and middle-income countries. Environmental Research 282: 121980.', url: 'https://researchonline.lshtm.ac.uk/id/eprint/4676246' },
   { id: 'dmtb', label: 'Jeon CY, Murray MB (2008). Diabetes mellitus increases the risk of active tuberculosis. PLoS Medicine 5(7): e152.', url: 'https://doi.org/10.1371/journal.pmed.0050152' },
-  { id: '717', label: 'Resolve to Save Lives. The 7-1-7 target for epidemic preparedness.', url: 'https://resolvetosavelives.org/epidemic-prevention/7-1-7' },
+  { id: '717', label: 'Bochner AF, et al. (2023). Implementation of the 7-1-7 target for detection, notification, and response to public health threats in five countries. Lancet Global Health 11(6): e871–e879.', url: 'https://doi.org/10.1016/S2214-109X(23)00133-X' },
 ];
-const n = (id: string) => sources.findIndex((s) => s.id === id) + 1;
-const cite = (...ids: string[]) => ids.map((id) => `<a class="cite-n" href="#src-${n(id)}" aria-label="Source ${n(id)}">${n(id)}</a>`).join('');
+const no = (id: string) => sources.findIndex((s) => s.id === id) + 1;
+const cite = (...ids: string[]) => ids.map((id) => `\u2060<a class="cite-n" href="#src-${no(id)}" aria-label="Source ${no(id)}">${no(id)}</a>`).join('');
 
 const problem = [
-  { k: 'Climate', c: 'p-cl', t: 'The threat multiplier', d: `The World Health Organization calls climate change the single biggest health threat facing humanity.${cite('who')} Africa has warmed by about 0.3 °C a decade since 1991, slightly faster than the world as a whole.${cite('wmo')}` },
-  { k: 'Infectious disease', c: 'p-in', t: 'Outbreaks that move with the weather', d: `58% of known human infectious diseases have at some point been made worse by a climate hazard such as flood, drought or heat.${cite('mora')} Many outbreaks are still found late: in a study of 41 events in five countries, nearly half were not detected within 7 days.${cite('717')}` },
-  { k: 'Chronic disease', c: 'p-ch', t: 'The burden that makes everything worse', d: `Heat raises deaths from heart disease: in low- and middle-income countries, about 2% more for each 1 °C.${cite('heat')} Diabetes roughly triples the risk of active tuberculosis.${cite('dmtb')} People live with all three problems at once, but most programmes fund one at a time.` },
+  { k: 'Climate', c: 'p-cl', t: 'The threat multiplier', d: `The World Health Organization calls climate change the single biggest health threat facing humanity.${cite('who')} Africa has warmed by about 0.3 °C a decade since 1991, slightly faster than the world as a whole.${cite('wmo')}` },
+  { k: 'Infectious disease', c: 'p-in', t: 'Outbreaks that move with the weather', d: `58% of known human infectious diseases have at some point been made worse by a climate hazard such as flood, drought or heat.${cite('mora')} Many outbreaks are still found late: in a study of 41 public health events in five countries, nearly half were not detected within 7 days.${cite('717')}` },
+  { k: 'Chronic disease', c: 'p-ch', t: 'The burden that raises other risks', d: `In low- and middle-income countries, each 1 °C of extra heat is linked to about 2% more deaths from heart disease and stroke.${cite('heat')} Diabetes is linked to about three times the risk of active tuberculosis.${cite('dmtb')} People live with all three problems at once, but most programmes fund one at a time.` },
 ];
 
 const live = [
-  { stage: 'Live', t: 'Watch', d: 'Outbreak signals, disease pages and country readiness for the continent, refreshed every day from open sources.', href: u('/watch/'), a: 'Open Watch' },
-  { stage: 'Live', t: 'Climate watch', d: 'Rain estimates and forecasts for every capital city, set beside what heavy rain and flooding can mean for health.', href: u('/watch/climate/'), a: 'Open Climate watch' },
-  { stage: 'Prototype · open source', t: 'EpiSphere', d: 'Free district surveillance software that shows which weekly counts need a call. It runs offline and keeps no patient records. Licensed AGPL-3.0, so any ministry can run, check and improve it.', href: u('/software/'), a: 'See EpiSphere' },
-  { stage: 'On trial', t: `${breakthroughs.length} methods and ${models.length} teaching models`, d: 'The methods were tested on simulated reports, under rules written down before the results were seen, and every result is published, including those that went against us. The models have not been checked against real outbreaks.', href: evidence, a: 'Read the evidence' },
-  { stage: `${programmes.length} programmes`, t: 'Research', d: programmes.map((p) => p.data.title).join(' · '), href: u('/research/'), a: 'See the programmes' },
-  { stage: videos.length || courses.length ? 'Started' : 'In preparation', t: 'Videos and courses', d: `Plain-language videos for communities, and practical courses to be taught on ${site.learning.name}, so that skills stay after we leave.${videos.length || courses.length ? '' : ' None is published yet.'}`, href: u('/videos/'), a: 'See videos and courses' },
-];
-
-const why = [
-  { t: 'Tested in the open', d: 'Our methods face trials with rules fixed in advance, and every result is published, good or bad. You can check our work before you fund it.' },
-  { t: 'Built for where the work is', d: 'Low bandwidth, power cuts, one shared computer. Our health software runs offline and keeps no patient records, so it works in a district office, not just a capital city.' },
-  { t: 'Open source, with no lock-in', d: 'EpiSphere is free under the AGPL-3.0 licence. A ministry that adopts it can run, inspect and change the code itself, with or without us.' },
-  { t: 'African-led, and recruiting many disciplines', d: `Based in the ${site.base}. Our founder is an epidemiologist and biostatistician. Seats are open for pharmacists, doctors, laboratory scientists, environmental health practitioners and engineers, and every piece of work shows whether someone from another discipline has reviewed it.` },
-  { t: 'One lens on three problems', d: 'We look at climate, infectious disease and chronic disease together, because that is how they reach people, and how a health system has to answer.' },
-  { t: 'Skills that stay', d: `We plan videos, courses on ${site.learning.name} and hands-on training around every tool, so that the people we work with can carry on without us.` },
+  { stage: 'Live', t: 'Data and outbreaks', d: `Outbreak notices, disease pages and readiness for all 54 countries, read from open sources ${READ_OFTEN}.`, href: u('/watch/') },
+  { stage: 'Live', t: 'Rain watch', d: `Rain in ${RAIN_PLACES}: the last 30 days and the next 7, played day by day on a map.`, href: u('/watch/climate/') },
+  { stage: 'Prototype · open source', t: 'EpiSphere', d: 'Free district software that shows which weekly counts need a call. It runs offline and keeps no patient records.', href: u('/software/') },
+  { stage: 'On trial', t: `${counted(n.methods, 'method')}, ${counted(n.models, 'teaching model')} and ${counted(n.simulations, 'simulation')}`, d: 'We tested the methods on simulated reports, under rules written first, and published every result, losses included. The teaching models have not been checked against real outbreaks. Of the simulations, Road to 2030 was tested on past years, and Measles in one school was compared with one real outbreak.', href: u('/breakthroughs/') },
+  { stage: `${programmes.length} programmes`, t: 'Research', d: programmes.map((p) => p.data.title).join(' · '), href: u('/research/') },
+  { stage: videos.length || courses.length ? 'Started' : 'In preparation', t: 'Videos and courses', d: `Plain-language videos for communities, and practical courses to be taught on ${site.learning.name}, so that skills stay after we leave.${videos.length || courses.length ? '' : ' None is published yet.'}`, href: u('/videos/') },
 ];
 
 /** Every claim on this page, how to check it, and what is not yet proven. */
 const proof = [
-  { claim: 'Our detection methods work', check: 'Trials with rules fixed in advance, every result published, including losses', checkHref: evidence, gap: 'Tested on simulated reports only. Real district reports come next, in the partner trial.' },
-  { claim: 'Built for a district office', check: 'Runs offline in a browser, nothing to install, weekly counts only', checkHref: 'https://public-health-repos.github.io/EpiSphere/try/', gap: 'Not yet in daily use by a district team.' },
-  { claim: 'Free to keep', check: 'EpiSphere is open source under the AGPL-3.0 licence', checkHref: u('/software/'), gap: '' },
-  { claim: 'We show our sources', check: 'Watch is rebuilt every day from WHO and other public sources, named on every chart', checkHref: u('/standards/#data'), gap: '' },
-  { claim: 'An African-led team', check: `Founded ${site.founded} in the ${site.base}; six working groups`, checkHref: u('/task-force/'), gap: `The founding team is still forming: ${membersInWords(people.length)} so far, and ${seats.length} open seats in other disciplines.` },
-  { claim: 'Accountable funding', check: 'Funding and interests are stated on every briefing, model and method', checkHref: u('/task-force/#governance'), gap: `No funder yet.${declared.length ? ` Interests declared: ${declared.map((p) => `${p.data.name} ${p.data.declares}`).join('; ')}.` : ''}` },
+  { claim: 'Our detection methods work', more: 'They face trials whose rules are fixed before anyone sees a result.', check: 'Trials with rules fixed in advance, every result published, including losses', checkHref: evidence, gap: 'Tested on simulated reports only. Real district reports come next, in the partner trial.' },
+  { claim: 'Built for a district office', more: 'Low bandwidth, power cuts, one shared computer.', check: 'Runs offline in a browser, nothing to install, weekly counts only', checkHref: 'https://public-health-repos.github.io/EpiSphere/try/', gap: 'Not yet in daily use by a district team.' },
+  { claim: 'Free to keep', more: 'A ministry can run, inspect and change our surveillance tool itself, with or without us.', check: 'EpiSphere is open source under the AGPL-3.0 licence', checkHref: u('/software/'), gap: inHouse },
+  { claim: 'We show our sources', more: 'Every chart names who published the figures, the year and the day we fetched them.', check: `The data are read ${READ_OFTEN}, and every refresh and every mistake is on public record`, checkHref: u('/sources/'), gap: '' },
+  { claim: 'An African-led team', more: 'Our founder is an epidemiologist and biostatistician. Seats are open for doctors, pharmacists, laboratory scientists, engineers and others.', check: `Founded ${site.founded} in the ${site.base}; ${inWords(groups.length)} working groups`, checkHref: u('/task-force/'), gap: `The founding team is still forming: ${membersInWords(people.length)} so far, and ${counted(n.seats, 'open seat')} in other disciplines.` },
+  { claim: 'Accountable funding', more: 'Every grant or donation we accept will be named here.', check: 'Funding and interests are stated on every briefing, model and method', checkHref: u('/task-force/#governance'), gap: `No funder yet.${declared.length ? ` Interests declared: ${declared.map((p) => `${p.data.name} ${p.data.declares}`).join('; ')}.` : ''}` },
 ];
 
 const ways = [
   { t: 'Fund a programme', d: 'Pay for a research programme, such as Climate, water and outbreaks, or The double burden. You receive the plan, the outputs and a plain account of what was done.', href: u('/research/'), a: 'Choose a programme' },
   { t: 'Host a partner trial', d: 'A district or national team runs EpiSphere on its own past reports, under a protocol frozen before any data are seen. Reports stay on your computer; only totals are shared. The trial needs 85 recorded outbreaks across partners.', href: `${evidence}partner-trial/`, a: 'Read the trial protocol' },
-  { t: 'Co-produce videos and courses', d: `Work with us on videos for communities or courses for health workers, in English and local languages, taught on ${site.learning.name}.`, href: u('/courses/'), a: 'See courses' },
-  { t: 'Bring us to a community', d: 'Host us for a health talk or a climate-readiness session. We do not offer screening or treatment. Photos are taken only with consent.', href: u('/videos/'), a: 'How we work in communities' },
-  { t: 'Commission advice', d: 'Ministries and institutes can ask for analysis, a model or training for their staff, scoped in writing first.', href: u('/advisory/'), a: 'See advisory services' },
-  { t: 'Give in kind', d: 'Computing, devices, data access or expert time. Volunteers in any of our disciplines can also take an open seat.', href: u('/join/'), a: `See ${seats.length} open seats` },
+  { t: 'Co-produce videos and courses', d: `Work with us on videos for communities or courses for health workers, in English and local languages, taught on ${site.learning.name}.`, href: u('/courses/'), a: courses.length ? 'See courses' : 'See what we plan' },
+  { t: 'Bring us to a community', d: 'Host us for a health talk or a climate-readiness session. We do not offer screening or treatment. Photos are taken only with consent.', href: '#talk', a: 'Ask us to come' },
+  { t: 'Commission advice', d: 'Ministries and institutes can ask for analysis, a model or training for their staff, agreed in writing first.', href: u('/advisory/'), a: 'See advisory services' },
+  { t: 'Give in kind', d: 'Computing, devices, data access or expert time. Volunteers in any of our disciplines can also take an open seat.', href: u('/join/'), a: `See ${counted(n.seats, 'open seat')}` },
 ];
 ---
-<Base title="Partner with us" description={`Why NGOs, funders and donors partner with the ${site.name}: the problem we work on, what already exists, what makes us different, where we honestly stand, and how to work with us.`}>
-  <PageHero eyebrow="Partner · For NGOs, funders and donors" title="Fund readiness you can check" lede="The numbers that warn of an outbreak are usually already on a form. We build free tools that read them in time, and we test those tools in public, so that the next outbreak is found while it is small. Everything on this page exists today unless it says otherwise." crumbs={[{ href: '/partners/', label: 'Partner' }]}>
+<Base title="Partner with us" description="For NGOs, funders and donors: the problem we work on, what exists today, what is not proven yet, and how to work with us.">
+  <PageHero eyebrow="Partner with us · For NGOs, funders and donors" title="Fund readiness you can check" lede="The numbers that warn of an outbreak are usually already on a form. We build free tools that read them in time, and we test those tools in public. The aim is to find the next outbreak while it is small. Everything on this page exists today unless it says otherwise.">
     <div class="btn-row mt2">
       <a class="btn" href="#talk">Start a conversation</a>
-      <a class="btn ghost" href="#ways">Ways to partner</a>
       <a class="btn ghost" href="#proof">See the proof</a>
     </div>
+    <OnThisPage items={[{ id: 'story', label: 'Why we exist' }, { id: 'exists', label: 'What exists today' }, { id: 'proof', label: 'Proof' }, { id: 'promise', label: 'What you can count on' }, { id: 'ways', label: 'Ways to partner' }, { id: 'talk', label: 'Start a conversation' }]} />
   </PageHero>
 
   <section class="section tight" id="story">
     <div class="wrap story" style="border-top:0;padding-top:0">
       <div><p class="eyebrow">Why we exist</p><h2>The data are not missing. The time to read them is.</h2></div>
       <div class="story-body">
-        {purpose.story.map((p) => <p><strong>{p.lead}</strong> {p.text}</p>)}
+        {purpose.story.slice(0, 2).map((p) => <p><strong>{p.lead}</strong> {p.text}</p>)}
         <p class="story-end">{purpose.storyEnd} That is what we are asking you to help us prove.</p>
+        <p><a class="more" href={u('/task-force/#why')}>Read why we started</a></p>
       </div>
     </div>
   </section>
@@ -95,7 +88,7 @@ const ways = [
     <div class="wrap">
       <div class="section-head"><div>
         <h2>Three problems, one population</h2>
-        <p>The evidence behind the story. Climate change, infectious disease and chronic disease each make the others worse. We work where they meet.</p>
+        <p>The evidence behind the story. Climate change affects both infectious and chronic disease, and each kind of disease can make the other worse. We work where they meet.</p>
       </div></div>
       <ul class="text-grid">
         {problem.map((p) => (
@@ -106,32 +99,12 @@ const ways = [
     </div>
   </section>
 
-  <section class="section">
+  <section class="section" id="exists">
     <div class="wrap">
-      <div class="section-head"><div>
-        <h2>Not a plan: working tools and published evidence</h2>
-        <p>Each card says honestly how far along it is.</p>
-      </div></div>
-      <div class="grid g3">
-        {live.map((x) => (
-          <article class="card doing">
-            <span class="tag">{x.stage}</span>
-            <h3 class="mt1">{x.t}</h3>
-            <p>{x.d}</p>
-            <p class="mt1"><a class="more" href={x.href}>{x.a}</a></p>
-          </article>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <section class="section band">
-    <div class="wrap">
-      <div class="section-head"><div>
-        <h2>What you get with the task force that you will not easily find elsewhere</h2>
-      </div></div>
-      <ul class="text-grid">
-        {why.map((w) => <li><h3>{w.t}</h3><p>{w.d}</p></li>)}
+      <h2>What exists today</h2>
+      <p class="lede mb0">Each line says how far along it is.</p>
+      <ul class="ways three">
+        {live.map((x) => <li><a href={x.href}><em class="tag">{x.stage}</em><b>{x.t}</b><span>{x.d}</span></a></li>)}
       </ul>
     </div>
   </section>
@@ -141,7 +114,7 @@ const ways = [
       <div class="section-head"><div>
         <p class="eyebrow">Proof</p>
         <h2>Every claim, how to check it, and what we have not proven yet</h2>
-        <p>Judge us on evidence, not adjectives. The right-hand column is where your support makes the biggest difference.</p>
+        <p>What is not yet proven is where your support makes the biggest difference.</p>
       </div></div>
       <div class="table-wrap">
         <table class="proof">
@@ -149,7 +122,7 @@ const ways = [
           <tbody>
             {proof.map((r) => (
               <tr>
-                <th scope="row">{r.claim}</th>
+                <th scope="row">{r.claim}<small>{r.more}</small></th>
                 <td data-label="How you can check it"><a href={r.checkHref} rel={r.checkHref.startsWith('http') ? 'noopener' : undefined}>{r.check}</a></td>
                 <td data-label="Not yet proven">{r.gap || <span class="muted">Nothing outstanding</span>}</td>
               </tr>
@@ -160,30 +133,17 @@ const ways = [
     </div>
   </section>
 
-  <section class="section" id="status">
-    <div class="wrap split">
-      <div>
-        <p class="eyebrow">Where we stand</p>
-        <h2>An honest picture</h2>
-        <p>What you would be backing, as it stands today.</p>
-        <ul class="checks mt1">
-          <li><strong>Young.</strong> Founded in {site.founded} in the {site.base}. We are assembling the founding team; {seats.length} seats are open.</li>
-          <li><strong>No funder declared yet.</strong> Every grant or donation we accept will be named on this site.</li>
-          <li><strong>Simulated before real.</strong> Our methods have been tested on simulated reports. Testing on real district reports with partners is the next step, and the one where we most need help.</li>
-          <li><strong>Open where it counts.</strong> EpiSphere, our surveillance tool, is open source. A few forecasting methods are kept in-house; for those we publish how they were tested and how often they were wrong.</li>
-        </ul>
-      </div>
-      <div class="card flat">
-        <h3>What every partner can count on</h3>
-        <ul class="checks">
-          <li><strong>Independence.</strong> Funding never buys a finding. Our advice is not for sale.</li>
-          <li><strong>Declared interests.</strong> Funding and interests are stated on every briefing, model and method.</li>
-          <li><strong>Your data stay yours.</strong> We never publish a partner's data without written agreement.</li>
-          <li><strong>No patient records.</strong> We do not collect or publish anything that identifies a patient.</li>
-          <li><strong>Public corrections.</strong> When we are wrong, we say so where everyone can see it.</li>
-        </ul>
-        <p class="mt1"><a class="more" href={u('/standards/')}>Read our standards</a></p>
-      </div>
+  <section class="section band" id="promise">
+    <div class="wrap">
+      <h2>What every partner can count on</h2>
+      <ul class="text-grid">
+        <li><h3>Independence</h3><p>Funding never buys a finding. Our advice is not for sale.</p></li>
+        <li><h3>Declared interests</h3><p>Funding and interests are stated on every briefing, model and method.</p></li>
+        <li><h3>Your data stay yours</h3><p>We never publish a partner’s data without written agreement.</p></li>
+        <li><h3>No patient records</h3><p>This site holds no patient records. If we help with a line list, it stays under your control and is never published.</p></li>
+        <li><h3>Public corrections</h3><p>When we are wrong, we say so where everyone can see it. <a href={u('/corrections/')}>See the list</a>.</p></li>
+        <li><h3>Written rules</h3><p>How we work is published, so you can hold us to it. <a href={u('/standards/')}>Read our rules</a>.</p></li>
+      </ul>
     </div>
   </section>
 
@@ -191,7 +151,7 @@ const ways = [
     <div class="wrap">
       <div class="section-head"><div>
         <p class="eyebrow">Ways to partner</p>
-        <h2>Six ways to work with us</h2>
+        <h2>{capital(inWords(ways.length))} ways to work with us</h2>
         <p>Large or small, money or time. Tell us what fits and we will shape it together, in writing.</p>
       </div></div>
       <div class="grid g3">
@@ -219,18 +179,7 @@ const ways = [
         </ol>
       </div>
       <div class="card">
-        <ContactForm
-          subject={`Partnership enquiry: ${site.name}`}
-          submit="Send"
-          fields={[
-            { name: 'name', label: 'Your name', required: true, half: true },
-            { name: 'email', label: 'Email', type: 'email', required: true, half: true },
-            { name: 'organisation', label: 'Organisation', half: true },
-            { name: 'kind', label: 'You are', type: 'select', half: true, options: ['A foundation or funder', 'An NGO', 'A ministry or public health institute', 'A university', 'A company', 'An individual donor', 'Something else'] },
-            { name: 'interest', label: 'Interested in', type: 'select', options: ways.map((w) => w.t).concat('Not sure yet') },
-            { name: 'message', label: 'What you have in mind', type: 'textarea', required: true },
-          ]}
-        />
+        <ContactForm {...partner} />
       </div>
     </div>
   </section>

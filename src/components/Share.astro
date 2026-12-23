@@ -1,0 +1,18 @@
+---
+/**
+ * A quiet button that passes one finding on, with its words. See scripts/share.ts.
+ * Either `says`, the sentence itself, or `from`, where on the page the sentences are (the first ones that fit are taken when the button is pressed).
+ * `to`: the part of the page it is about, such as "#counts". `pill`: looks like "Listen" and stands beside it, on phones and tablets only.
+ */
+interface Props { says?: string; from?: string; to?: string; label?: string; pill?: boolean }
+const { says, from, to, label = 'Copy link to this', pill } = Astro.props;
+---
+{pill
+  ? <button type="button" class="listen no-print" data-share data-from={from} data-to={to} data-phone="Share" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M7 12.6 16.6 7M7 11.4l9.6 5.6" /><circle cx="6" cy="12" r="2.6" /><circle cx="17.6" cy="6.2" r="2.6" /><circle cx="17.6" cy="17.8" r="2.6" /></svg><span>Share</span></button>
+  : <button type="button" class="linkish" data-share={says} data-from={from} data-to={to} data-needs-script>{label}</button>}
+<script>
+  import { passOn } from '../lib/passon';
+  import { shareButton } from '../scripts/share';
+  const words = (b: HTMLButtonElement) => passOn([...document.querySelectorAll(`${b.dataset.from} p`)].map((p) => p.textContent ?? ''));
+  document.querySelectorAll<HTMLButtonElement>('[data-share]').forEach((b) => shareButton(b, () => b.dataset.share || words(b)));
+</script>

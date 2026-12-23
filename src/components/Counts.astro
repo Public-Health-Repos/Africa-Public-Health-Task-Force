@@ -1,0 +1,94 @@
+---
+/**
+ * How one outbreak grew, by WHO's own running totals: the totals above, the pace between them below, on one scale of days.
+ * Drawn when the site is built. Hover or tap a day for its figures; the same figures stand in the table, each with its notice.
+ */
+import '../styles/counts.css';
+import Assumptions from './Assumptions.astro';
+import Stamp from './Stamp.astro';
+import Share from './Share.astro';
+import { byIso, signals } from '../lib/data';
+import type { OutbreakEvent } from '../lib/events';
+import { about, between, diedInHundred, sayCount, sayPace, type Running } from '../lib/counts';
+import { niceTicks } from '../lib/linechart';
+import { fmtDate, fmtNum, theName } from '../lib/format';
+
+interface Props { e: OutbreakEvent; r: Running; id?: string }
+const { e, r, id = 'counts' } = Astro.props;
+const place = theName(byIso.get(r.of)!.name);
+const first = r.counts[0], last = r.counts.at(-1)!;
+const t = (d: string) => Date.parse(d) / 86_400_000;
+const x = (d: string) => ((t(d) - t(first.at)) / (t(last.at) - t(first.at))) * 100;
+const pct = (v: number) => `${v.toFixed(2)}%`;
+
+const upTo = niceTicks(0, last.cases, 4), paceTo = niceTicks(0, Math.max(...r.steps.map((s) => s.week)), 3);
+const top = Math.max(last.cases * 1.04, upTo.at(-1)!), most = Math.max(...r.steps.map((s) => s.week)) * 1.12;
+const y = (v: number) => (v / top) * 100;
+const line = (k: 'cases' | 'deaths') => r.counts.map((c) => `${x(c.at).toFixed(2)},${(100 - y(c[k])).toFixed(2)}`).join(' ');
+/** Each day of a total answers for the space around it, half way to its neighbours. */
+const zones = r.counts.map((c, i) => {
+  const a = i ? (x(r.counts[i - 1].at) + x(c.at)) / 2 : 0, b = i < r.counts.length - 1 ? (x(c.at) + x(r.counts[i + 1].at)) / 2 : 100;
+  return { a, w: b - a, tip: `${fmtDate(c.at)}|${fmtNum(c.cases)} confirmed cases|${fmtNum(c.deaths)} deaths` };
+});
+/** The first day of each month between the two ends. */
+const months: { d: string; label: string }[] = [];
+for (let d = new Date(`${first.at.slice(0, 7)}-01T00:00:00Z`); ; d.setUTCMonth(d.getUTCMonth() + 1)) {
+  const day = d.toISOString().slice(0, 10);
+  if (day > last.at) break;
+  if (day >= first.at) months.push({ d: day, label: `${fmtDate(day).split(' ')[1]}${d.getUTCMonth() === 0 ? ` ${d.getUTCFullYear()}` : ''}` });
+}
+const fastest = r.steps.reduce((a, b) => (b.week > a.week ? b : a));
+const marked = [...new Set([fastest, r.steps.at(-1)!])];
+---
+<div class="figure cn" id={id}>
+  <div class="cn-says">
+    <h2>What WHO has counted</h2>
+    <p class="cn-what">{e.disease} in {place}</p>
+    <dl class="cn-now">
+      <div><dt><i class="cases"></i>Confirmed cases</dt><dd>{fmtNum(last.cases)}</dd></div>
+      <div><dt><i class="deaths"></i>Deaths among them</dt><dd>{fmtNum(last.deaths)}</dd></div>
+    </dl>
+    <p class="small muted">Up to {fmtDate(last.at)}. That is {diedInHundred(last)} deaths for every 100 confirmed cases so far.</p>
+    <p>{sayPace(r)}</p>
+  </div>
+  <div class="cn-draw">
+    <div class="cn-plot cn-total" role="img" aria-label={`Confirmed cases and deaths up to each day, from ${fmtNum(first.cases)} cases and ${fmtNum(first.deaths)} deaths on ${fmtDate(first.at)} to ${fmtNum(last.cases)} cases and ${fmtNum(last.deaths)} deaths on ${fmtDate(last.at)}. The table below has every figure.`}>
+      <h3>Confirmed cases and deaths so far</h3>
+      <div class="cn-box">
+        {upTo.filter((v) => v <= top).map((v) => <span class="cn-grid" style={`bottom:${pct(y(v))}`}><small>{fmtNum(v)}</small></span>)}
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline class="cases" points={line('cases')} /><polyline class="deaths" points={line('deaths')} /></svg>
+        {(['cases', 'deaths'] as const).map((k) => r.counts.map((c) => <i class={`cn-dot ${k}`} style={`left:${pct(x(c.at))};bottom:${pct(y(c[k]))}`}></i>))}
+        <b class="cn-name" style={`bottom:${pct(y(last.cases))}`}>Cases</b><b class="cn-name" style={`bottom:${pct(y(last.deaths))}`}>Deaths</b>
+        {zones.map((z) => <span class="cn-zone" style={`left:${pct(z.a)};width:${pct(z.w)}`} data-tip={z.tip}></span>)}
+      </div>
+    </div>
+    <div class="cn-plot cn-pace" role="img" aria-label={`New confirmed cases a week, worked out between one total and the next. ${sayPace(r)}`}>
+      <h3>New confirmed cases a week</h3>
+      <div class="cn-box">
+        {paceTo.filter((v) => v <= most).map((v) => <span class="cn-grid" style={`bottom:${pct((v / most) * 100)}`}><small>{fmtNum(v)}</small></span>)}
+        {r.steps.map((s) => (
+          <span class="cn-zone bar" style={`left:${pct(x(s.from))};width:${pct(x(s.to) - x(s.from))}`} data-tip={`Between ${between(s.from, s.to)}|${fmtNum(s.cases)} more confirmed cases in ${s.days} days|about ${about(s.week)} a week|${fmtNum(s.deaths)} more deaths`}>
+            <i style={`height:${pct((s.week / most) * 100)}`}></i>
+            {marked.includes(s) && <b style={`bottom:${pct((s.week / most) * 100)}`}>{about(s.week)}</b>}
+          </span>
+        ))}
+        {months.map((m) => <span class="cn-month" style={`left:${pct(x(m.d))}`}>{x(m.d) < 95 && <small>{m.label}</small>}</span>)}
+      </div>
+    </div>
+  </div>
+  <blockquote class="who-quote cn-quote"><p>{last.says}</p><footer><a href={last.url} rel="noopener">WHO, {fmtDate(last.said)}</a></footer></blockquote>
+  <div class="cn-foot">
+    <details class="data">
+      <summary>Every total, with its notice</summary>
+      <div class="table-wrap"><table class="proof pairs">
+        <thead><tr><th>Up to</th><th class="num">Confirmed cases</th><th class="num">Deaths</th><th class="num">New cases a week</th><th>WHO’s notice</th></tr></thead>
+        <tbody>{r.counts.map((c, i) => (
+          <tr><th scope="row">{fmtDate(c.at)}</th><td class="num" data-label="Confirmed cases">{fmtNum(c.cases)}</td><td class="num" data-label="Deaths">{fmtNum(c.deaths)}</td><td class="num" data-label="New cases a week">{i ? `about ${about(r.steps[i - 1].week)}` : 'first total'}</td><td data-label="WHO’s notice"><a href={c.url} rel="noopener">{fmtDate(c.said)}</a></td></tr>
+        )).reverse()}</tbody>
+      </table></div>
+      {r.without > 0 && <p class="small muted mt1">{r.without} of WHO’s {e.notices.length} notices about this outbreak {r.without === 1 ? 'gives' : 'give'} no total of this kind for {place} in the summary.</p>}
+    </details>
+    <Assumptions id="counts" />
+    <Stamp source="WHO Disease Outbreak News" sourceUrl="https://www.who.int/emergencies/disease-outbreak-news" updated={last.said} fetchedAt={signals.fetchedAt} download="/data/outbreak_signals.csv"><Share says={sayCount(last, byIso.get(r.of)!.name, e.disease)} to="#counts" /></Stamp>
+  </div>
+</div>

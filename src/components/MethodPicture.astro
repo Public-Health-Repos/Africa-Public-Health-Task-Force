@@ -1,0 +1,43 @@
+---
+/**
+ * A small drawing of what a method does, so the methods page can be scanned by eye.
+ * These are sketches of the idea, not data. Colours are the site's own chart colours.
+ * a: main, b: second, g: good, n: quiet, l: thin line, d: dashed line, w: soft band.
+ */
+interface Props { id: string }
+const { id } = Astro.props;
+const bar = (x: number, h: number, c: string, w = 8) => `<rect class="${c}" x="${x}" y="${68 - h}" width="${w}" height="${h}" rx="1.5"/>`;
+const dot = (x: number, y: number, c: string, r = 4) => `<circle class="${c}" cx="${x}" cy="${y}" r="${r}"/>`;
+const line = (d: string, c: string) => `<path class="${c}" d="${d}"/>`;
+const person = (x: number, y: number, c: string) => `<g class="${c}"><circle cx="${x}" cy="${y}" r="3.2"/><path d="M${x - 5} ${y + 12}v-3.4a5 5 0 0 1 10 0v3.4z"/></g>`;
+
+const P: Record<string, string> = {
+  typical: [12, 17, 21, 27, 33, 40, 47, 56, 62].map((h, i) => bar(8 + i * 12, h, i === 4 ? 'a' : 'n')).join('') + '<path class="ink" d="M60 28.5l-4-6.5h8z"/>',
+  totals: [18, 11, 25, 14].map((h, i) => bar(8 + i * 13, h, ['a', 'a2', 'a', 'a2'][i], 9)).join('') + line('M66 44h12M73 39l5 5-5 5', 'l')
+    + '<rect class="a" x="90" y="50" width="16" height="18" rx="1.5"/><rect class="a2" x="90" y="38" width="16" height="11" rx="1.5"/><rect class="a" x="90" y="24" width="16" height="13" rx="1.5"/><rect class="hole" x="90.75" y="9.75" width="14.5" height="12.5" rx="1.5"/>',
+  ranges: line('M8 22L34 26L60 38L86 42L112 50L112 66L86 60L60 54L34 48L8 42Z', 'w') + line('M8 31L34 36L60 46L86 51L112 58', 'la') + dot(112, 58, 'a'),
+  readiness: [88, 46, 70, 30, 62].map((w, i) => `<rect class="n" x="8" y="${8 + i * 13}" width="${w}" height="8" rx="1.5"/>`).join('') + line('M67 4V72', 'la'),
+  events: line('M6 50H114', 'l') + '<rect class="w" x="9" y="18" width="42" height="40" rx="6"/><rect class="w" x="83" y="18" width="28" height="40" rx="6"/>'
+    + [18, 30, 42].map((x) => dot(x, 50, 'a')).join('') + [91, 103].map((x) => dot(x, 50, 'b')).join('') + line('M56 34H78', 'd') + '<text x="30" y="38" text-anchor="middle">1</text><text x="97" y="38" text-anchor="middle">2</text>',
+  rain: [10, 0, 26, 40, 18, null, 30, 8, 22].map((h, i) => (h === null ? `<rect class="hole" x="${8.75 + i * 12}" y="44.75" width="6.5" height="22.5" rx="1.5"/>` : bar(8 + i * 12, h, i > 6 ? 'a2' : 'a'))).join('') + line('M6 68.75H114', 'l'),
+  surveys: '<path class="c4" d="M14 10L48 6L52 34L20 40Z"/><path class="c2" d="M51 6L98 12L92 36L55 34Z"/><path class="c3" d="M20 43L53 37L58 68L28 64Z"/><path class="hole" d="M57 38L92 39.5L84 66L61.5 67Z"/>',
+  verdict: line('M60 4V72', 'd') + [[14, 44, 29, 16, 'g'], [38, 86, 62, 38, 'q'], [72, 112, 92, 60, 'b']].map(([a, b, m, y, c]) => `<path class="s-${c}" d="M${a} ${y}H${b}"/>${dot(m as number, y as number, c as string)}`).join(''),
+  change: line('M8 20L20 26L32 22L44 30', 'ln') + line('M54 6V70', 'd') + line('M64 24L76 32L88 40L108 56', 'la') + dot(64, 24, 'a') + dot(108, 56, 'a'),
+  ranks: [14, 26, 38, 50, 62].map((y) => line(`M6 ${y}H114`, 'grid')).join('') + [[18, 14, 9, 28], [39, 26, 12, 40], [60, 38, 24, 63], [81, 50, 36, 64], [102, 62, 48, 67]].map(([x, y, a, b], i) => `<path class="s-${i === 2 ? 'a' : 'q'}" d="M${x} ${a}V${b}"/>${dot(x, y, i === 2 ? 'a' : 'q')}`).join(''),
+  targets: line('M6 44H114', 'd') + dot(24, 57, 'g', 7) + '<circle class="ring g-ring" cx="60" cy="33" r="6"/><path class="g" d="M60 27a6 6 0 0 0 0 12z"/><circle class="ring b-ring" cx="96" cy="14" r="6"/>',
+  together: '<ellipse class="w" cx="60" cy="38" rx="54" ry="17" transform="rotate(-27 60 38)"/>' + [[18, 60], [26, 50], [36, 56], [42, 44], [52, 47], [56, 34], [66, 38], [74, 28], [80, 36], [90, 20], [100, 22], [46, 58]].map(([x, y]) => dot(x, y, 'a', 3.4)).join(''),
+  projection: line('M6 58H114', 'd') + '<path class="w" d="M50 34L112 10L112 70Z"/><path class="w" d="M50 34L112 26L112 58Z"/>' + line('M8 14L22 20L36 26L50 34', 'la') + line('M50 34L112 43', 'dla') + dot(50, 34, 'a'),
+  pace: [56, 42, 31.5, 23.6, 17.7].map((h, i) => bar(10 + i * 21, h, i === 4 ? 'g' : 'a', 13)).join('') + line('M26 13L35 23M47 27L56 34M68 38L77 43M89 46L98 49.5', 'l'),
+  precedent: line('M6 48H114', 'd') + line('M10 12L36 20L62 28L88 34L112 38', 'ln') + line('M10 22L36 26L62 38L88 42L112 44', 'ln') + line('M10 14L36 28L62 44L88 56L112 64', 'lg') + dot(112, 64, 'g'),
+  lives: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => person(18 + i * 12, 14, i === 2 ? 'b' : 'n') + person(18 + i * 12, 34, i === 5 ? 'b' : 'n') + person(18 + i * 12, 54, 'n')).join(''),
+  classroom: Array.from({ length: 28 }, (_, i) => { const [c, r] = [i % 7, Math.floor(i / 7)]; const k = `${c},${r}`; return dot(18 + c * 14, 11 + r * 18, k === '3,1' ? 'b' : ['2,1', '4,1', '3,2', '4,2', '3,0'].includes(k) ? 'b2' : ['1,0', '5,3', '0,2', '6,1', '2,3', '5,0', '0,3', '6,3', '1,2'].includes(k) ? 'a' : 'n', 5); }).join(''),
+  gate: '<rect class="ink" x="57" y="4" width="6" height="18" rx="2"/><rect class="ink" x="57" y="40" width="6" height="32" rx="2"/>' + line('M14 31H100M93 25l7 6-7 6', 'lg') + dot(14, 31, 'g', 5) + line('M14 56H46', 'lb') + dot(14, 56, 'b', 5) + line('M46 50V62', 'lb'),
+  'second-look': [12, 30, 48].map((y, i) => `<rect class="n" x="8" y="${y}" width="${[34, 26, 38][i]}" height="10" rx="1.5"/><rect class="a2" x="74" y="${y}" width="${[34, 26, 38][i]}" height="10" rx="1.5"/><path class="lg" d="M56 ${y + 3}h8M56 ${y + 7}h8"/>`).join(''),
+  // The Model Lab
+  seir: line('M6 68H114', 'l') + line('M8 67C34 66 38 10 56 10S80 66 112 67', 'dl') + line('M8 67C40 66 52 42 68 42S92 66 112 67', 'la'),
+  cholera: line('M8 48C22 48 24 14 36 14S50 40 62 40S74 26 84 26S98 48 112 48', 'la') + line('M6 60q9-6 18 0t18 0t18 0t18 0t18 0t18 0', 'lg') + line('M6 69q9-6 18 0t18 0t18 0t18 0t18 0t18 0', 'lg'),
+  'malaria-nets': line('M14 70C14 30 40 8 60 8S106 30 106 70', 'l') + line('M22 44H98M16 58H104M36 24H84M36 24V70M60 8V28M84 24V70', 'grid') + '<path class="hole" d="M50 36L60 30L71 37L73 52L62 61L49 54Z"/>' + dot(61, 45, 'b', 3.6),
+  detection: [14, 18, 12, 20, 16, 22, 17, 50, 34, 19].map((h, i) => bar(8 + i * 10.6, h, i === 7 ? 'b' : 'n', 7)).join('') + line('M6 34C34 32 60 26 114 30', 'd'),
+};
+---
+<svg class="mpic" viewBox="0 0 120 76" aria-hidden="true" focusable="false" set:html={P[id] ?? ''} />

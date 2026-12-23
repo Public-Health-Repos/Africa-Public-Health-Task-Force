@@ -12,7 +12,7 @@ export interface FeatureLimits { id: string; name: string; href: string; limits:
 
 export const LIMITS: Record<string, FeatureLimits> = {
   atlas: {
-    id: 'atlas', name: 'Country atlas', href: '/watch/countries/',
+    id: 'atlas', name: 'Countries', href: '/watch/countries/',
     limits: [
       'Province and county figures come from household surveys. They are estimates with a margin of error, and the newest survey for a country can be several years old. Surveys from before 2010 are left out.',
       'Survey regions do not always match the areas drawn. Where they do not, the figure is listed without shading rather than drawn on the wrong area.',
@@ -27,7 +27,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
     limits: [
       'Each figure is the latest published for that country, so two figures on the same page can be from different years. The year is shown beside each one.',
       'Ranks compare each country\'s latest figure, and those can be from different years too.',
-      'The count of indicators better or worse than the African median treats every indicator as equally important. It is a summary, not a score.',
+      'The count of measures better or worse than the African median treats every measure as equally important. It is a summary, not a score.',
       'Readiness scores are each government\'s own assessment and are not independently checked.',
       'Outbreak events are only those WHO chose to publish a notice about.',
     ],
@@ -35,21 +35,21 @@ export const LIMITS: Record<string, FeatureLimits> = {
   explorer: {
     id: 'explorer', name: 'Data explorer', href: '/watch/explorer/',
     limits: [
-      'Most indicators are modelled estimates, not counts. Two countries with the same value can have very different data behind them.',
+      'Most measures are modelled estimates, not counts. Two countries with the same value can have very different data behind them.',
       'Reported cases show how well a country finds and reports disease as much as how much disease there is.',
       'Not every country has a figure for every year. African totals and medians use only the countries with data, and say how many.',
       'An African median counts every country once, whatever its size. It is not the figure for the average African.',
       'WHO revises whole series when its methods change, so past values can move between refreshes.',
-      'The newest year differs by indicator and is usually one to three years behind today.',
+      'The newest year differs by measure and is usually one to three years behind today.',
     ],
   },
   scorecard: {
-    id: 'scorecard', name: 'Africa Health Scorecard', href: '/watch/scorecard/',
+    id: 'scorecard', name: 'Health targets', href: '/watch/scorecard/',
     limits: [
       'Each target is read with one stated rule on the latest published figure. A country improving fast can still be shown as off track.',
       'The figures lag by one to three years, so recent gains or setbacks do not show yet.',
       'Estimates carry uncertainty that a met, close or off-track mark cannot show.',
-      '"No data" means no usable figure in our source. It does not mean zero.',
+      '“Not rated” means that no usable figure is published. It does not mean zero.',
       'Thirteen targets are a sample of what a health system does, not the whole of it.',
     ],
   },
@@ -59,13 +59,27 @@ export const LIMITS: Record<string, FeatureLimits> = {
       'It carries the past forward. It does not know about new vaccines, budgets, laws, wars or epidemics that have not happened yet.',
       'It is our own projection. It is not an official forecast by WHO, the United Nations or any government.',
       'The starting figures are WHO estimates. Where a country has little data of its own, WHO’s model fills the gap, and the projection inherits that.',
-      'The ranges were tested on past years. For early death from chronic disease and for tuberculosis treatment they caught only about 6 in 10 outcomes, not the 8 in 10 they aim for.',
+      'The ranges were tested on past years. They should catch 8 in 10 outcomes. For early death from chronic disease and for tuberculosis treatment they caught only about 6 to 7 in 10.',
+      'Those tests are kinder than real life: they use past years as WHO counts them today. Real forecasts start from rougher figures and miss by more.',
+      'The chance is for the figure WHO will publish for 2030. In most countries WHO’s own range for today is wide, so the true rate is less certain than that.',
+      'For new HIV infections, WHO gives only a limit, such as “0.1 or less”, for countries where they are very rare. We cannot say how far those countries still have to go.',
       'A small chance is not a reason to stop. The slider shows what would change it, and other countries show that fast change is possible.',
       'It covers whole countries. A country can reach a goal while some of its provinces stay far behind.',
     ],
   },
+  compare: {
+    id: 'compare', name: 'Compare two measures', href: '/watch/compare/',
+    limits: [
+      'It compares whole countries. A link between countries need not hold between the people inside them.',
+      'It cannot say which measure comes first, or whether something else causes both. We check income. Age, war, climate and much else stay unchecked.',
+      'Most figures are WHO estimates. Where a country has little data of its own, WHO’s model uses other countries instead. That can make countries look more alike than they are.',
+      'There are more than 1,000 pairs to try, and some will look linked by chance. Check a link you find here against other evidence before you use it.',
+      'The range tells you how much the answer depends on which countries are on the chart. It leaves out WHO’s own uncertainty about each figure, which you can see by choosing a country.',
+      'For very small HIV figures WHO gives only a limit, such as “under 100 deaths”. Those countries are drawn at the limit, so a small country can look worse than it is. An arrow marks them.',
+    ],
+  },
   diseases: {
-    id: 'diseases', name: 'Disease atlas', href: '/watch/diseases/',
+    id: 'diseases', name: 'Diseases', href: '/watch/diseases/',
     limits: [
       'Estimated figures come from models that fill gaps where countries report little. The less a country reports, the more the model is doing.',
       'Reported cases depend on testing and reporting. A rise can mean better detection, not more disease.',
@@ -74,17 +88,19 @@ export const LIMITS: Record<string, FeatureLimits> = {
     ],
   },
   signals: {
-    id: 'signals', name: 'Outbreak signals', href: '/watch/signals/',
+    id: 'signals', name: 'Outbreak notices', href: '/watch/signals/',
     limits: [
       'This board holds only what WHO publishes in Disease Outbreak News, a small and selective share of outbreaks. Most outbreaks never receive a notice.',
       'A notice describes a moment. It is not a live case count, and an event can continue long after its last notice.',
       'Notices are read by software. Diseases and countries are picked out of the text by rules and can occasionally be grouped wrongly.',
       'Dates are publication dates, which can be weeks after the first case.',
-      'Regional notices, and notices about several parts of the world, are listed but not drawn on the map or added to a country’s total.',
+      'WHO’s totals of confirmed cases leave out everyone who was never tested. Software reads them from one sentence in each summary. Each number links to its notice.',
+      'A country stays marked for 120 days after a notice, even when its outbreak has been declared over since. Where WHO’s summary says so, we say it beside the country.',
+      'A country named only in a regional notice is paler on the map and is not added to that country’s total. Notices about several parts of the world are listed, but not drawn on the map.',
     ],
   },
   readiness: {
-    id: 'readiness', name: 'Readiness', href: '/watch/readiness/',
+    id: 'readiness', name: 'Emergency readiness', href: '/watch/readiness/',
     limits: [
       'Scores are each government\'s own assessment, reported to WHO once a year. Nobody checks them independently.',
       'Governments score themselves more or less strictly, so comparing two countries is rough at best.',
@@ -93,19 +109,20 @@ export const LIMITS: Record<string, FeatureLimits> = {
     ],
   },
   climate: {
-    id: 'climate', name: 'Climate watch', href: '/watch/climate/',
+    id: 'climate', name: 'Rain watch', href: '/watch/climate/',
     limits: [
-      'Rainfall is for one point in each capital city. It says little about the rest of the country.',
+      'Rainfall is for one point in one city of each country, nearly always the capital. It says little about the rest of the country.',
+      'For Burundi, Côte d’Ivoire and Equatorial Guinea we use the largest city or the former capital: Bujumbura, Abidjan and Malabo.',
       'All values, past days included, come from a weather model, not from rain gauges.',
       'There is no comparison with the normal for the season yet, so a large total is not necessarily unusual.',
       'This is context for an analyst. It is not a flood forecast or an outbreak forecast.',
     ],
   },
   desk: {
-    id: 'desk', name: 'Surveillance desk and weekly bulletin', href: '/watch/',
+    id: 'desk', name: 'Today at a glance and the weekly bulletin', href: '/watch/',
     limits: [
-      'The desk and the bulletin are assembled by software from the sources named on each panel, and carry the limits of each source.',
-      'Panels refresh on different clocks: outbreak notices and rainfall daily, health indicators when WHO revises them, surveys every few years.',
+      'Software puts this page and the bulletin together from the sources named on each panel. They carry the limits of those sources.',
+      'The panels change at different speeds: outbreak notices and rain every day, health figures when WHO revises them, surveys every few years.',
       'Nothing here is a real-time count of cases.',
     ],
   },
@@ -117,6 +134,16 @@ export const LIMITS: Record<string, FeatureLimits> = {
       'A model run shows what follows from its assumptions. It is not a forecast, and it should not drive a decision without local data and expert review.',
     ],
   },
+  school: {
+    id: 'school', name: 'Measles in one school', href: '/models/measles-school/',
+    limits: [
+      'It is a simulation with made-up children. It is not a forecast for a real school, and it is not an official estimate.',
+      'Nobody steps in. In real life, catch-up vaccination and staying at home can stop an outbreak early.',
+      'The school gets the coverage of its country. A real school can be far above it or far below it, because children without the vaccine often live near each other.',
+      'WHO’s figures are estimates, and they count the doses that routine services give. Doses from campaigns are left out, and so is protection from having had measles. Campaigns reached about 341 million people in WHO’s African Region from 2017 to 2021, so the real risk can be lower than shown.',
+      'It counts the children who catch measles. It does not say how ill they become, and it leaves out their families, teachers and neighbours.',
+    ],
+  },
   breakthroughs: {
     id: 'breakthroughs', name: 'Breakthroughs', href: '/breakthroughs/',
     limits: [
@@ -126,7 +153,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
     ],
   },
   review: {
-    id: 'review', name: 'Daily source review', href: '/sources/',
+    id: 'review', name: 'Today’s data check', href: '/sources/',
     limits: [
       'The review compares publishers with each other and with the day before. It cannot check a figure against what is true on the ground.',
       'Two publishers often draw on the same surveys and registers, so agreement between them is weaker evidence than it looks.',
@@ -217,7 +244,7 @@ export function countryLimits(iso: string): string[] {
     .flatMap((k) => k.items)
     .filter((i) => i.includes(`, ${c.name}, `))
     .map((i) => i.replace(`, ${c.name}`, ''));
-  if (doubtful.length) out.push(`Our source review doubts ${doubtful.length === 1 ? 'one figure' : `${doubtful.length} figures`} in the published series for ${c.name}: ${doubtful.join('; ')}. We show ${doubtful.length === 1 ? 'it' : 'them'} as published. Treat ${doubtful.length === 1 ? 'it' : 'them'} with care.`);
+  if (doubtful.length) out.push(`Our daily data check doubts ${doubtful.length === 1 ? 'one figure' : `${doubtful.length} figures`} in the published series for ${c.name}: ${doubtful.join('; ')}. We show ${doubtful.length === 1 ? 'it' : 'them'} as published. Treat ${doubtful.length === 1 ? 'it' : 'them'} with care.`);
 
   // How old the national figures are.
   const years = Object.keys(indicators).map((k) => latest(k, iso)?.year).filter((y): y is number => y != null);

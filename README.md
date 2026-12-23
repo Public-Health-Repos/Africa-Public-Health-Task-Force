@@ -2,22 +2,33 @@
 
 **So the next pandemic finds Africa ready.**
 
-The website and working platform of the Africa Public Health Task Force: an independent, practitioner-led team of epidemiologists, biostatisticians, clinicians, environmental health specialists and engineers.
+The code behind the website of the Africa Public Health Task Force: open health data for 54 African countries, disease models anyone can run in a browser, and guides to reading them. The task force is independent and voluntary. It was founded in Zambia in December 2026 and is still recruiting its founding team.
 
-The site is organised around what a health system needs when something unusual starts to happen:
+**The site:** https://public-health-repos.github.io/Africa-Public-Health-Task-Force/
 
-| | Section | What it is |
-|---|---|---|
-| **Detect** | `/watch/` | Surveillance desk: WHO outbreak signals, a data explorer with 47 indicators on chronic and infectious disease (filter by topic, sex, region and year), a 19-topic disease atlas, IHR readiness scores, rainfall watch and 54 country profiles. Refreshes itself daily. |
-| **Understand** | `/models/` | Model Lab: interactive, experimental models (SEIR response timing, cholera with a flood, malaria effective coverage, outbreak detection). |
-| **Advise** | `/briefings/`, `/advisory/` | Blog and publications, plus the advisory offer for ministries and partners. |
-| | `/research/` | Research programmes and the register of publications and outputs by members. |
-| **Build** | `/software/` | Surveillance, outbreak-management and facility-records software. |
-| | `/task-force/`, `/join/`, `/notes/` | Member directory with individual profiles (projects, publications, notes), working groups, open seats and onboarding. |
-| | `/library/` | Files, datasets, templates, images and video. |
-| | `/standards/`, `/roadmap/` | How we work, data sources and freshness, and what comes next. |
+## What is on it
 
-Read **[docs/CONCEPT.md](docs/CONCEPT.md)** for the thinking behind the design, and **[docs/PUBLISHING.md](docs/PUBLISHING.md)** for how admins publish. Members have their own workspace with access limited to their own profile and work: see **[docs/MEMBERS.md](docs/MEMBERS.md)**.
+| In the menu | What a reader can do there |
+|---|---|
+| **Data** | Open a profile and a two-page brief for any country, explore every health measure on a map, a ranking and a chart, set any two measures side by side, draw a guess before the answer appears, see which international targets each country has met, and download every table. |
+| **Outbreaks** | Read what WHO has reported about African countries, grouped into events; play two years of notices on a map; follow the growth of a large outbreak from WHO's own totals; see what is next door to a country, and where heavy rain may bring trouble. |
+| **Models** | Watch one case of measles spread through a school with a country's own vaccine coverage, play 100 possible roads to 2030, and change the settings of simple outbreak models. |
+| **Learn** | Look up a word, read how each number is worked out and what it assumes, and find what the site cannot tell you. |
+| **About us** | Meet the people, join, ask for help, or report a mistake. |
+
+A page that was opened once can be read again without a connection. Where a phone or computer has a voice, it can read the main points of a page aloud.
+
+Every tool states its assumptions beside the result. The methods, their formulas and their tests are on the page "How we work it out". Every mistake we have found is listed on the page "Corrections".
+
+## How a number reaches a page
+
+1. Twice a day, the tests run. If one fails, nothing is published.
+2. `scripts/fetch-data.mjs` reads the open sources: the World Health Organization, the World Bank, the Demographic and Health Surveys and Open-Meteo.
+3. Each new copy is checked before it replaces the last one. If a source is down or sends something broken, the last good copy stays, with its true date.
+4. `npm run test:today` warns about wording or data that a person should look at. New projections are saved once, on the day they first appear, and never changed.
+5. The pages are built from the saved copies, and `scripts/check-site.mjs` reads every finished page and download. A serious fault stops the publishing, and the last good version stays online.
+
+All of this is in `.github/workflows/deploy.yml`. There is no server and no database.
 
 ## Run it
 
@@ -30,6 +41,10 @@ npm run dev
 ```
 
 ```bash
+npm test
+```
+
+```bash
 npm run data
 ```
 
@@ -37,39 +52,34 @@ npm run data
 npm run build
 ```
 
-`npm run data` refreshes the snapshots in `src/data/generated/` from WHO and Open-Meteo. The site builds from those snapshots, so it never breaks when a source is down.
+`npm run data` fetches fresh copies of the data. `npm run check:site` reads the finished pages after a build.
 
-## How it works
-
-- **Static site ([Astro](https://astro.build)).** Pages are pre-built HTML. Charts and maps are drawn at build time as SVG, so they appear without JavaScript and cost very little data. No database or server to run, pay for or secure.
-- **Self-updating data.** `.github/workflows/deploy.yml` runs daily: it fetches fresh data, commits the snapshots, rebuilds and deploys to GitHub Pages.
-- **Content as files.** Briefings, members, open seats, software and library items are Markdown files in `src/content/`. Members edit them in the browser at `/admin/`; every save is a Git commit.
-- **Models as functions.** Each Model Lab model is one pure function in `src/models/registry.ts`.
+## Where things are
 
 ```
-scripts/fetch-data.mjs     data pipeline (WHO GHO, WHO Disease Outbreak News, Open-Meteo)
-src/data/generated/        committed data snapshots
-src/content/               briefings, people, seats, models, software, library (Markdown)
-src/models/registry.ts     Model Lab simulations
-src/lib/                   data access, chart renderer, helpers
-src/components/            map, charts, model lab, forms
-src/pages/                 routes
-src/site.ts                site name, navigation, working groups, contact settings
-public/admin/              browser editor (Sveltia CMS)
-public/uploads/            uploaded images and files
+scripts/                   fetching, checking and reviewing the data; reading the finished pages
+src/data/generated/        saved copies of the data, written by the scripts and never by hand
+src/data/corrections.ts    the public list of mistakes
+src/lib/                   the methods and the words that go with them, each with tests in tests/
+src/lib/methods.ts         every method: what it does, what it assumes, where it comes from
+src/lib/limits.ts          what each page cannot tell a reader
+src/models/                the Model Lab
+src/content/               briefings, people, seats, software and library items (Markdown)
+src/pages/                 one file for each page
+src/site.ts                the name of every page, the menu, contact settings
+public/admin/              editor for admins
+public/members/            editor for members
 ```
 
-## Going live
+## Guides
 
-1. Merge to `main`.
-2. In the repository settings, open **Pages** and set **Source** to **GitHub Actions**.
-3. The workflow deploys the site and then keeps it fresh every day.
-4. Set `contactEmail` (or a form endpoint) in `src/site.ts` to switch on the Join and Advisory forms.
-
-A custom domain can be added later in the same Pages settings; no code changes are needed.
+- [Publishing](docs/PUBLISHING.md): how to write, upload, correct and add to the site.
+- [Member accounts](docs/MEMBERS.md): what a member can change, and how that is enforced.
+- [Private data](docs/PRIVATE-DATA.md): what may go in the private repository, and what must never go in either.
+- [Concept](docs/CONCEPT.md): the idea the site was built on.
 
 ## Licence
 
 **The code is not open source.** It is public so that anyone can read it and check our work, but all rights are reserved. You may not copy, reuse, run, modify or redistribute any part of the code or the site's design without written permission from the founder. See [LICENSE](LICENSE) for the full terms and how to ask.
 
-Published text, charts and downloadable files: CC BY 4.0, reusable with credit. Third-party data, software and fonts keep their own licences (see `/standards/`).
+Published text, charts and downloadable files: CC BY 4.0, reusable with credit. Data, software and fonts made by others keep their own licences, listed on the site under "Our rules".

@@ -4,6 +4,7 @@ import PageHero from '../../components/PageHero.astro';
 import Reading from '../../components/Reading.astro';
 import TrialStamp from '../../components/TrialStamp.astro';
 import ContactForm from '../../components/ContactForm.astro';
+import { tryIt } from '../../lib/forms';
 import { getCollection } from 'astro:content';
 import { LIMITS } from '../../lib/limits';
 import { fmtDate } from '../../lib/format';
@@ -68,7 +69,7 @@ const confirmed = all.length - onTrial;
         <p class="muted">We would rather publish a promising result with its stamp on than wait years in silence. The stamp tells you exactly how far the evidence has come.</p>
       </div>
       <ol class="steps">
-        <li><div><strong>On trial: tested by us</strong><span>The protocol is written before the tests run. Each change is tested against the published model it improves on, on simulated data, many times over, with the code public so anyone can repeat it.</span></div></li>
+        <li><div><strong>On trial: tested by us</strong><span>The protocol is written before the tests run. Each change is tested against the published model it improves on, many times over, on simulated data. The code is public, so anyone can repeat it.</span></div></li>
         <li><div><strong>On trial: tested with partners</strong><span>Districts, ministries and research groups run it on their own reports, under a protocol published in advance. Results are published whether they are good or bad.</span></div></li>
         <li><div><strong>Confirmed</strong><span>A body outside the task force has tested it and confirms the result. The stamp names that body and links to its confirmation.</span></div></li>
       </ol>
@@ -80,7 +81,7 @@ const confirmed = all.length - onTrial;
       <div>
         <p class="eyebrow">Use our models</p>
         <h2>Want to use one of these, or help us test it?</h2>
-        <p class="lede">Health agencies, ministries, districts, NGOs and research groups can ask for access to any model here, for help setting it up on their own data, or to join a partner trial.</p>
+        <p class="lede">Health agencies, ministries, districts, NGOs and research groups can ask for access to any model here. They can also ask for help to set it up on their own data, or join a partner trial.</p>
         <ul class="checks">
           <li>Access to a model or method, and the documents behind it</li>
           <li>Help setting it up and reading its results on your own reports</li>
@@ -89,14 +90,7 @@ const confirmed = all.length - onTrial;
         <p class="small">How a partner trial works, for EpiSphere: <a href="https://public-health-repos.github.io/EpiSphere/evidence/partner-trial/">the protocol</a>. Your reports can stay on your own computer; only totals are shared, with your consent.</p>
         <p class="small muted">Tell us in words. Please do not send data files or any patient details.</p>
       </div>
-      <ContactForm subject="Breakthroughs: access or setup" submit="Send to the task force" fields={[
-        { name: 'name', label: 'Your name', half: true, required: true },
-        { name: 'organisation', label: 'Organisation and country', half: true, required: true },
-        { name: 'email', label: 'Email', type: 'email', half: true, required: true },
-        { name: 'need', label: 'What do you need?', type: 'select', options: ['Access to a model', 'Help with setup', 'Join a partner trial', 'Something else'], half: true },
-        { name: 'model', label: 'Which model or method?', type: 'select', options: [...all.map((m) => m.title), 'Not sure yet'] },
-        { name: 'message', label: 'Tell us about your setting and what you hope to do', type: 'textarea', required: true },
-      ]} />
+      <ContactForm {...tryIt(all.map((m) => m.title))} />
     </div>
   </section>
 </Base>

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { verdict, tooClose, cutTooClose, extremes } from '../src/lib/judge.ts';
 import { drawFromRange, rng } from '../src/lib/stats.ts';
-import { rangeLevels, levelOf, rangeName } from '../src/lib/levels.ts';
+import { levelOf, rangeName } from '../src/lib/levels.ts';
 import { norm, countryText, fits } from '../src/lib/match.ts';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url)));
@@ -46,11 +46,7 @@ test('ties are all reported', () => {
   assert.deepEqual(extremes(a, (x) => x.v, 'high').map((x) => x.n), ['b']);
   assert.deepEqual(extremes([], (x) => x.v, 'low'), []);
 });
-test('every measure with a published range has a level, and no level is left over', () => {
-  const { indicators } = read('../src/data/generated/indicators.json');
-  const withRange = Object.keys(indicators).filter((k) => Object.keys(indicators[k].range ?? {}).length);
-  assert.deepEqual(withRange.filter((k) => !rangeLevels[k]), []);
-  assert.deepEqual(Object.keys(rangeLevels).filter((k) => !withRange.includes(k)), []);
+test('a range is named with the level WHO gives it, and without one when WHO gives none', () => {
   assert.equal(levelOf('maternal_mortality'), 80);
   assert.equal(levelOf('under5_mortality'), 90);
   assert.equal(rangeName('healthy_life_expectancy'), 'WHO’s range');

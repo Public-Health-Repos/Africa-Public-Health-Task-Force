@@ -2,32 +2,41 @@
 /**
  * Enquiry form with no server of its own.
  *  - site.formEndpoint set  → posts to that form service.
- *  - site.contactEmail set  → opens the visitor's email app with the answers filled in.
+ *  - site.contactEmail set  → opens the visitor's email app with the answers filled in, or copies the message.
  *  - neither                → explains that the mailbox is being set up and points to GitHub.
+ * The forms themselves are in src/lib/forms.ts.
  */
 import { site } from '../site';
-interface Field { name: string; label: string; type?: 'text' | 'email' | 'textarea' | 'select'; options?: string[]; hint?: string; required?: boolean; half?: boolean; }
-interface Props { subject: string; fields: Field[]; submit: string; }
-const { subject, fields, submit } = Astro.props;
+import type { FormDef } from '../lib/forms';
+type Props = FormDef;
+const { subject, fields } = Astro.props;
 const ready = Boolean(site.formEndpoint || site.contactEmail);
+const auto: Record<string, string> = { name: 'name', email: 'email', organisation: 'organization', country: 'country-name' };
+const half = fields.filter((f) => f.half);
+const full = fields.filter((f) => !f.half);
+// Half-width answers come first, except where the form starts with a full-width question.
+const blocks = fields[0].half ? [{ two: true, list: half }, { two: false, list: full }] : [{ two: false, list: full }, { two: true, list: half }];
 ---
 {ready ? (
   <form class="form contact-form" method="post" action={site.formEndpoint || undefined} data-mailto={site.formEndpoint ? undefined : site.contactEmail} data-subject={subject}>
     <input type="hidden" name="_subject" value={subject} />
-    <div class="two">
-      {fields.filter((f) => f.half).map((f) => (
-        <label>{f.label}{f.hint && <small>{f.hint}</small>}
-          {f.type === 'select' ? <select name={f.name} required={f.required}>{f.options!.map((o) => <option>{o}</option>)}</select> : <input type={f.type ?? 'text'} name={f.name} required={f.required} />}
-        </label>
-      ))}
-    </div>
-    {fields.filter((f) => !f.half).map((f) => (
-      <label>{f.label}{f.hint && <small>{f.hint}</small>}
-        {f.type === 'textarea' ? <textarea name={f.name} required={f.required}></textarea> : f.type === 'select' ? <select name={f.name} required={f.required}>{f.options!.map((o) => <option>{o}</option>)}</select> : <input type={f.type ?? 'text'} name={f.name} required={f.required} />}
-      </label>
+    {blocks.filter((b) => b.list.length).map((b) => (
+      <div class={b.two ? 'two' : 'form'}>
+        {b.list.map((f) => (
+          <label data-ask={f.label}><span>{f.label}{!f.required && f.type !== 'select' && !/ if /.test(f.label) && <i> (optional)</i>}</span>{f.hint && <small>{f.hint}</small>}
+            {f.type === 'textarea' ? <textarea name={f.name} required={f.required}></textarea>
+              : f.type === 'select' ? <select name={f.name} required={f.required}>{f.options!.map((o) => <option>{o}</option>)}</select>
+              : <input type={f.type ?? 'text'} name={f.name} required={f.required} autocomplete={auto[f.name]} data-from={f.from} />}
+          </label>
+        ))}
+      </div>
     ))}
-    <div><button class="btn" type="submit">{submit}</button></div>
-    <p class="small muted mb0">We use what you send only to reply to you. Please do not include patient-identifiable information.</p>
+    <div class="btn-row">
+      <button class="btn" type="submit">{site.formEndpoint ? 'Send' : 'Open in my email app'}</button>
+      {!site.formEndpoint && <button class="btn ghost" type="button" data-copy-message>Copy my message</button>}
+      <span class="small muted" role="status" data-form-says></span>
+    </div>
+    <p class="small muted mb0">{!site.formEndpoint && 'Your answers become an email, ready to send. Nothing leaves this page until you send it yourself. '}We use what you send only to reply to you. Please leave out anything that could identify a patient.</p>
   </form>
 ) : (
   <div class="callout info">
@@ -35,15 +44,30 @@ const ready = Boolean(site.formEndpoint || site.contactEmail);
   </div>
 )}
 <script>
-  // With no form service configured, compose an email in the visitor's own mail app.
-  document.querySelectorAll<HTMLFormElement>('.contact-form[data-mailto]').forEach((form) => {
+  // With no form service configured, the answers become an email in the visitor's own mail app.
+  document.querySelectorAll<HTMLFormElement>('.contact-form').forEach((form) => {
+    const says = form.querySelector<HTMLElement>('[data-form-says]')!;
+    const body = () => [...new FormData(form)].filter(([k, v]) => !k.startsWith('_') && String(v).trim())
+      .map(([k, v]) => `${form.querySelector(`[name="${k}"]`)?.closest('label')?.dataset.ask ?? k}:\n${v}\n`).join('\n');
+    const from = form.querySelector<HTMLInputElement>('[data-from]');
+    // A mistake is usually on the page the reader has just left.
+    try { const last = new URL(document.referrer); if (from && !from.value && last.origin === location.origin && last.pathname !== location.pathname) from.value = last.href; } catch {}
+    if (!form.dataset.mailto) return;
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const lines: string[] = [];
-      new FormData(form).forEach((v, k) => {
-        if (!k.startsWith('_')) lines.push(`${form.querySelector(`[name="${k}"]`)?.closest('label')?.firstChild?.textContent?.trim() ?? k}:\n${v}\n`);
-      });
-      location.href = `mailto:${form.dataset.mailto}?subject=${encodeURIComponent(form.dataset.subject!)}&body=${encodeURIComponent(lines.join('\n'))}`;
+      location.href = `mailto:${form.dataset.mailto}?subject=${encodeURIComponent(form.dataset.subject!)}&body=${encodeURIComponent(body())}`;
+      says.textContent = 'Your email app should open now. If it does not, copy the message instead.';
+    });
+    form.querySelector('[data-copy-message]')?.addEventListener('click', async () => {
+      if (!form.reportValidity()) return;
+      try {
+        await navigator.clipboard.writeText(`To: ${form.dataset.mailto}\nSubject: ${form.dataset.subject}\n\n${body()}`);
+        says.textContent = 'Copied, with the address to send it to. Paste it into any email.';
+      } catch { says.textContent = 'Your browser did not allow copying. Please use the first button.'; }
     });
   });
 </script>
+<style>
+  i { font-style: normal; font-weight: 400; color: var(--ink-3); }
+  [data-form-says]:empty { display: none; }
+</style>

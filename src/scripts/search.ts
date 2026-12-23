@@ -1,75 +1,86 @@
-/** Site search: a dialog over a small index built with the site. Opens with the header button, "/" or Ctrl/Cmd+K. */
-type Row = [title: string, kind: string, href: string, extra: string];
+/**
+ * Site search: a box over a small index built with the site. Opens with the header button, "/" or Ctrl/Cmd+K.
+ * What a question means is worked out in src/lib/find.ts; this file only draws the answer.
+ */
+import type { Finder, Hit } from '../lib/find.ts';
+import { mine } from './mine';
+
 const dlg = document.getElementById('search') as HTMLDialogElement | null;
 if (dlg) {
   const input = dlg.querySelector('input')!;
   const list = dlg.querySelector<HTMLElement>('[data-s-results]')!;
   const note = dlg.querySelector<HTMLElement>('[data-s-note]')!;
-  let rows: (Row & { hay?: string })[] | null = null;
-  let hits: Row[] = [];
-  let at = 0;
-  const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const says = dlg.querySelector<HTMLElement>('[data-s-says]')!;
+  const tries = dlg.querySelector<HTMLElement>('[data-s-try]')!;
+  const base = dlg.dataset.base!;
+  let finder: Finder | null = null, find: typeof import('../lib/find.ts').find, coming: Promise<void> | null = null, hits: Hit[] = [], at = 0;
+  /** The country chosen in the menu, if any (its code is also its address). */
+  const home = () => mine().toUpperCase() || undefined;
 
-  const load = async () => {
-    if (rows) return;
-    try {
-      rows = await (await fetch(dlg.dataset.index!)).json();
-      for (const r of rows!) (r as any).hay = norm(`${r[0]} ${r[1]} ${r[3]}`);
-    } catch {
-      rows = [];
-      note.textContent = 'Search could not load. Check your connection and try again.';
-    }
+  /** The index and the program that reads it come only when someone is about to search. */
+  const load = () => (coming ??= Promise.all([import('../lib/find.ts'), fetch(dlg.dataset.index!).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })])
+    .then(([m, index]) => { find = m.find; finder = m.prepare(index); }).catch(() => { coming = null; }));
+  const el = (tag: string, text: string, cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
+  const mark = () => {
+    [...list.children].forEach((a, i) => (i === at ? a.setAttribute('aria-selected', 'true') : a.removeAttribute('aria-selected')));
+    if (hits.length) input.setAttribute('aria-activedescendant', `s-opt-${at}`); else input.removeAttribute('aria-activedescendant');
+    list.children[at]?.scrollIntoView({ block: 'nearest' });
   };
-  const render = () => {
-    list.replaceChildren(
-      ...hits.map((r, i) => {
-        const a = document.createElement('a');
-        a.href = r[2];
-        a.setAttribute('role', 'option');
-        a.id = `s-opt-${i}`;
-        if (i === at) a.setAttribute('aria-selected', 'true');
-        const t = document.createElement('span');
-        t.textContent = r[0];
-        const k = document.createElement('small');
-        k.textContent = r[1];
-        a.append(t, k);
-        return a;
-      }),
-    );
-    input.setAttribute('aria-activedescendant', hits.length ? `s-opt-${at}` : '');
-    list.querySelector('[aria-selected]')?.scrollIntoView({ block: 'nearest' });
+  const draw = () => {
+    list.replaceChildren(...hits.map((h, i) => {
+      const a = document.createElement('a');
+      a.href = base + h.href.slice(1);
+      a.setAttribute('role', 'option');
+      a.id = `s-opt-${i}`;
+      if (h.figure) { a.className = 's-fig'; a.append(el('b', h.figure, /\d/.test(h.figure) ? '' : 'none')); }
+      a.append(el('strong', h.title), el('small', h.kind));
+      if (h.note) a.append(el('span', h.note));
+      return a;
+    }));
+    list.scrollTop = 0;
+    mark();
   };
+  const START = ['/watch/countries/', '/watch/diseases/', '/watch/signals/', '/watch/explorer/', '/models/', '/glossary/'];
   const search = () => {
-    const words = norm(input.value).split(/\s+/).filter(Boolean);
     at = 0;
-    if (!rows || !words.length) {
-      hits = (rows ?? []).filter((r) => r[1] === 'Page').slice(0, 8);
-      note.textContent = rows?.length ? `Try a country, a disease or an indicator. ${rows.length} entries.` : note.textContent;
-      return render();
+    const typed = input.value.trim();
+    tries.hidden = !finder || !!typed;
+    note.textContent = '';
+    if (!finder) { hits = []; says.textContent = coming ? 'Loading…' : 'Search could not load. Check your connection and try again.'; return draw(); }
+    if (!typed) {
+      hits = START.flatMap((href) => { const r = finder!.index.rows.find((x) => x[2] === href); return r ? [{ title: r[0], kind: r[1], href, note: r[4] }] : []; });
+      says.textContent = '';
+      return draw();
     }
-    const scored: [number, Row][] = [];
-    for (const r of rows) {
-      const hay = (r as any).hay as string;
-      if (!words.every((w) => hay.includes(w))) continue;
-      const title = norm(r[0]);
-      let s = 0;
-      for (const w of words) s += title.startsWith(w) ? 6 : new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(title) ? 4 : title.includes(w) ? 2 : 0;
-      if (r[1] === 'Country') s += 1;
-      scored.push([s - title.length / 200, r]);
-    }
-    hits = scored.sort((a, b) => b[0] - a[0]).slice(0, 12).map((x) => x[1]);
-    note.textContent = hits.length ? `${scored.length} ${scored.length === 1 ? 'result' : 'results'}` : `Nothing matches "${input.value}".`;
-    render();
+    const r = find(finder, typed, { home: home() });
+    hits = r.hits;
+    says.textContent = r.says;
+    if (!r.says) note.textContent = `${r.total} ${r.total === 1 ? 'result' : 'results'}${r.total > hits.length ? `, the first ${hits.length} shown` : ''}`;
+    draw();
+  };
+  /** Four questions to start from, with the reader's own country in them when it is known. */
+  const examples = () => {
+    if (!finder || tries.childElementCount > 1) return;
+    const place = finder.index.countries.find((c) => c[0] === home())?.[2] ?? 'Zambia';
+    tries.append(...[`malaria ${place}`, 'TB', 'what is incidence', `${place} brief`].map((q) => { const b = el('button', q) as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', () => { input.value = q; input.focus(); search(); }); return b; }));
   };
   const open = async () => {
     if (dlg.open) return;
     dlg.showModal();
     input.value = '';
     input.focus();
-    await load();
+    const p = load();
+    search();
+    await p;
+    examples();
     search();
   };
-  document.querySelectorAll('[data-search-open]').forEach((b) => b.addEventListener('click', open));
+  document.querySelectorAll('[data-search-open]').forEach((b) => {
+    b.addEventListener('click', open);
+    // On its way to the button already: fetch the index, so that the box opens ready.
+    b.addEventListener('pointerenter', load, { once: true });
+    b.addEventListener('focus', load, { once: true });
+  });
   document.addEventListener('keydown', (e) => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as Element).tagName) || (e.target as HTMLElement).isContentEditable;
     if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey)) {
@@ -82,14 +93,20 @@ if (dlg) {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (hits.length) at = (at + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length;
-      render();
+      mark();
     } else if (e.key === 'Enter' && hits[at]) {
       e.preventDefault();
-      location.href = hits[at][2];
+      (list.children[at] as HTMLAnchorElement).click();
     }
   });
+  // The row under the pointer is the one Enter opens, so that two rows never look chosen at once.
+  list.addEventListener('pointermove', (e) => {
+    const i = [...list.children].indexOf((e.target as Element).closest('a')!);
+    if (i >= 0 && i !== at) { at = i; mark(); }
+  });
   dlg.addEventListener('click', (e) => {
-    if (e.target === dlg) dlg.close();
+    // A result on the page that is already open only moves the page, so the box has to go.
+    if (e.target === dlg || (e.target as Element).closest?.('[data-s-results] a')) dlg.close();
   });
 }
 // Print buttons anywhere on the site.

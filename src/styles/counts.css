@@ -1,0 +1,41 @@
+/* How an outbreak grew, by WHO's running totals (src/components/Counts.astro) */
+.cn { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem 2.4rem; }
+.cn h2 { margin: 0; font-size: 1.35rem; }
+.cn-what { margin: 0.2rem 0 0.9rem; color: var(--ink-2); }
+.cn-now { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 0 0 0.5rem; }
+.cn-now div { border-top: 2px solid var(--ink); padding-top: 0.55rem; display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.cn-now dd { margin: 0; font: 560 clamp(1.9rem, 5vw, 2.5rem)/1.05 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.cn-now dt { margin-top: 0.25rem; font-size: 0.9rem; line-height: 1.35; color: var(--ink-2); }
+.cn-now dt i { display: inline-block; width: 0.7rem; height: 0.7rem; margin-right: 0.4rem; border-radius: 50%; }
+.cn .cases { --mark: var(--s1); } .cn .deaths { --mark: var(--alert); }
+.cn-now dt i { background: var(--mark); }
+.cn-says p { margin: 0 0 0.7rem; } .cn-says p:last-child { margin: 0; } .cn-quote { margin: 0; }
+.cn-plot h3 { margin: 0 0 0.6rem; font: 600 0.92rem/1.3 var(--font-body); letter-spacing: 0; }
+.cn-box { position: relative; margin: 0 0.35rem 0 2.9rem; }
+.cn-total .cn-box { height: 220px; margin-top: 1.7rem; } .cn-pace .cn-box { height: 120px; margin-bottom: 1.7rem; }
+.cn-pace { margin-top: 1.5rem; }
+.cn-grid { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+.cn-grid small { position: absolute; right: calc(100% + 0.45rem); transform: translateY(-50%); font: 500 0.72rem/1 var(--font-mono); color: var(--ink-3); }
+.cn-grid:first-child { border-color: var(--line-2); }
+.cn-box svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cn-box polyline { fill: none; stroke: var(--mark); stroke-width: 2.25px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.cn-dot { position: absolute; width: 9px; height: 9px; margin: 0 0 -4.5px -4.5px; border-radius: 50%; background: var(--mark); border: 1.5px solid var(--surface); }
+/* On a phone the names stand above the ends of the lines, on a wide screen beside them. */
+.cn-name { position: absolute; right: 0; margin-bottom: 0.75rem; font-size: 0.86rem; font-weight: 600; line-height: 1; }
+.cn-zone { position: absolute; top: 0; bottom: 0; }
+.cn-total .cn-zone:hover { background: linear-gradient(var(--ink-3), var(--ink-3)) center / 1px 100% no-repeat; opacity: 0.6; }
+.cn-zone.bar { border: solid transparent; border-width: 0 1px; }
+.cn-zone.bar i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--s1); border-radius: 4px 4px 0 0; min-height: 1px; }
+.cn-zone.bar:hover i { background: color-mix(in srgb, var(--s1) 78%, var(--ink)); }
+.cn-zone.bar b { position: absolute; left: 50%; transform: translate(-50%, -0.2rem); font-size: 0.84rem; line-height: 1; }
+.cn-month { position: absolute; bottom: -6px; height: 6px; border-left: 1px solid var(--line-2); }
+.cn-month small { position: absolute; top: 7px; left: -2px; font: 500 0.72rem var(--font-mono); color: var(--ink-3); white-space: nowrap; }
+.cn-foot > .data { margin-top: 0; }
+@media (min-width: 900px) {
+  .cn { grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); grid-template-rows: auto 1fr auto; }
+  .cn-draw { grid-area: 1 / 2 / span 2; }
+  .cn-foot { grid-column: 1 / -1; }
+  .cn-box { margin-right: 3.6rem; }
+  .cn-total .cn-box { height: 250px; margin-top: 0; }
+  .cn-name { right: auto; left: calc(100% + 0.6rem); margin: 0; transform: translateY(50%); }
+}

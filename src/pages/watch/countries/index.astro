@@ -1,7 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import PageHero from '../../../components/PageHero.astro';
-import SectionTabs from '../../../components/SectionTabs.astro';
 import FilterScript from '../../../components/FilterScript.astro';
 import Stamp from '../../../components/Stamp.astro';
 import Atlas from '../../../components/Atlas.astro';
@@ -20,7 +19,6 @@ const cols = [
 ---
 <Base wide title="Country atlas" description="Zoom into any of 54 African countries: population, chronic and infectious disease, survey results by province, outbreak notices and our own analysis.">
   <PageHero compact eyebrow="Watch · 54 countries" title="Country atlas" lede="Choose a country and the map zooms in to its provinces, with its people, its chronic and infectious disease figures, what surveys found in each area, and what has been written about it." crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/countries/', label: 'Countries' }]} />
-  <SectionTabs />
   <section class="section tight">
     <div class="wrap"><Atlas /></div>
   </section>

@@ -51,6 +51,8 @@ const REF = {
   serial: { cite: 'Vink, Bootsma and Wallinga, 2014', title: 'Serial intervals of respiratory infectious diseases: a systematic review and analysis', where: 'American Journal of Epidemiology 180:865', url: 'https://doi.org/10.1093/aje/kwu209' },
   chain: { cite: 'Abbey, 1952', title: 'An examination of the Reed-Frost theory of epidemics', where: 'Human Biology 24:201', url: 'https://pubmed.ncbi.nlm.nih.gov/12990130/' },
   between: { cite: 'Robinson, 1950, reprinted 2009', title: 'Ecological correlations and the behavior of individuals', where: 'International Journal of Epidemiology 38:337', url: 'https://doi.org/10.1093/ije/dyn357' },
+  bestSet: { cite: 'Hansen, Lunde and Nason, 2011', title: 'The model confidence set', where: 'Econometrica 79:453', url: 'https://doi.org/10.3982/ECTA5771' },
+  scoring: { cite: 'Gneiting and Raftery, 2007', title: 'Strictly proper scoring rules, prediction, and estimation', where: 'Journal of the American Statistical Association 102:359', url: 'https://doi.org/10.1198/016214506000001437' },
   testing: { cite: 'Tashman, 2000', title: 'Out-of-sample tests of forecasting accuracy: an analysis and review', where: 'International Journal of Forecasting 16:437', url: 'https://doi.org/10.1016/S0169-2070(00)00065-0' },
 } satisfies Record<string, Ref>;
 
@@ -59,7 +61,13 @@ const PROFILES = { label: 'Country profiles', href: '/watch/countries/' };
 const OUTLOOK = { label: 'Road to 2030', href: '/watch/outlook/' };
 const COMPARE = { label: 'Compare two measures', href: '/watch/compare/' };
 const CLASSROOM = { label: 'Measles in one school', href: '/models/measles-school/' };
-const SCORECARD = { label: 'Health scorecard', href: '/watch/scorecard/' };
+const SCORECARD = { label: 'Health targets', href: '/watch/scorecard/' };
+const DISEASES = { label: 'Diseases', href: '/watch/diseases/' };
+const COUNTRIES = { label: 'Countries', href: '/watch/countries/' };
+const BULLETIN = { label: 'Weekly bulletin', href: '/watch/bulletin/' };
+const NOTICES = { label: 'Outbreak notices', href: '/watch/signals/' };
+const READINESS = { label: 'Emergency readiness', href: '/watch/readiness/' };
+const CHECK = { label: 'Today’s data check', href: '/sources/' };
 
 export const methods: Method[] = [
   // ---------------------------------------------------------------- Reading the figures
@@ -73,14 +81,14 @@ export const methods: Method[] = [
       'The one in the middle is the typical country. With an even number of countries, it is halfway between the middle two.',
     ],
     assumes: [
-      'Every country counts once, so Comoros weighs as much as Nigeria. This is the typical country, not what the typical person in Africa lives with.',
+      'Every country counts once, so the Comoros weighs as much as Nigeria. This is the typical country, not what the typical person in Africa lives with.',
       'Countries with no recent figure are left out. They may be worse off than the ones that report.',
       'Figures up to three years apart can stand side by side.',
     ],
     limits: ['It hides how far apart countries are. The map and the ranking show that.'],
     formula: 'M = the middle value of x₁ … xₙ, one x for each country',
     checked: ['The calculation has to match known answers from R and NumPy before each publication.'],
-    used: [EXPLORER, PROFILES, { label: 'Disease atlas', href: '/watch/diseases/' }, { label: 'Health bulletin', href: '/watch/bulletin/' }],
+    used: [EXPLORER, PROFILES, DISEASES, BULLETIN],
   },
   {
     id: 'totals', group: 'reading', name: 'African totals',
@@ -89,14 +97,14 @@ export const methods: Method[] = [
     steps: [
       'Used only for counts: reported cases, estimated deaths and people. Rates and percentages are never added up.',
       'Add every country’s figure for the year.',
-      'Years in which many countries have no figure are left out of the line.',
+      'A year counts only when at least 80% of the countries that usually report have done so. Years with fewer are left out of the line, or marked.',
     ],
     assumes: [
       'A country with no figure adds nothing to the total. That is not the same as having no cases.',
       'Countries count in the same way. In practice, one that tests more finds more.',
     ],
     checked: ['Totals are worked out from the same table you can download, so anyone can add them up again.'],
-    used: [EXPLORER, { label: 'Disease atlas', href: '/watch/diseases/' }],
+    used: [EXPLORER, DISEASES],
   },
   {
     id: 'ranges', group: 'reading', name: 'WHO’s published ranges',
@@ -105,6 +113,7 @@ export const methods: Method[] = [
     steps: [
       'For most of its modelled figures, WHO publishes a low and a high value as well as a best estimate.',
       'We show them as published. A range that does not contain its own figure is left out.',
+      'Ranges are not all the same width by design. Most are meant to hold the true figure 95 times in 100, child deaths 90 times and maternal deaths 80 times. We looked up each one, and the list is below.',
     ],
     assumes: [
       'The range covers the doubt WHO’s model knows about. A mistake in the surveys or records behind the model is not in it.',
@@ -123,7 +132,7 @@ export const methods: Method[] = [
       'Each year governments answer a WHO questionnaire on 15 areas, from laboratories to food safety.',
       'An area’s score is the average of its own questions, from 0 to 100.',
       'The total is the average of the 15 areas.',
-      'We work out each area from its own questions, because WHO’s ready-made score for radiation emergencies is wrong for many countries.',
+      'We work out each area from its own questions, because WHO’s ready-made score for radiation emergencies does not match WHO’s own questions in 42 of 54 countries.',
     ],
     assumes: [
       'Governments judged themselves honestly, and all by the same standard.',
@@ -131,31 +140,64 @@ export const methods: Method[] = [
     ],
     limits: ['A score is about capacity on paper. It does not show how a country performs in a real emergency.'],
     checked: ['The 15 areas, averaged, have to give WHO’s own total for each country. They do for all of them, and the nightly review checks it again.'],
-    used: [{ label: 'Readiness', href: '/watch/readiness/' }, PROFILES],
+    used: [READINESS, PROFILES],
   },
   {
     id: 'events', group: 'reading', name: 'Counting outbreak events',
-    asks: 'How many outbreaks, when WHO writes several notices about each?',
+    asks: 'How many outbreaks are there, when WHO writes several notices about each?',
     line: 'Notices about one disease count as one event until 120 days pass without a new one.',
     steps: [
       'Software reads every WHO outbreak notice from the last two years and picks out the disease and the African countries in its headline.',
       'Notices about the same disease with no gap longer than 120 days become one event.',
-      'Notices about the whole region, or about several parts of the world, are listed separately and never added to a country’s count.',
+      'A country is shown beside the latest notice only if it is in the title of that notice. Countries in earlier titles are listed with the last date, or with “declared over” when WHO’s summary says so.',
+      'A notice about the whole African Region, or about several parts of the world, often names countries in its text. Those are shown in a lighter colour and listed apart, and never added to a country’s own count. For a regional notice we take the countries from WHO’s summary, which lists where the cases are.',
+      'We say that no notice has been about a country only when none of the three kinds is. The text of a notice about another country can still mention it.',
     ],
     assumes: [
       'WHO publishes notices for a small and selective share of outbreaks. No notice does not mean no outbreak.',
       'Outbreaks of the same disease in two countries at about the same time are counted as one event that names both.',
       'The date is when WHO published, which can be weeks after the first case.',
     ],
-    checked: ['Every African country has to be found under each of its names, and tricky names (Sudan virus disease in Uganda, Papua New Guinea, Guinea-Bissau) have their own tests.'],
-    used: [{ label: 'Outbreak signals', href: '/watch/signals/' }, { label: 'Health bulletin', href: '/watch/bulletin/' }],
+    checked: [
+      'Every African country has to be found under each of its names, and tricky names (Sudan virus disease in Uganda, Papua New Guinea, Guinea-Bissau) have their own tests.',
+      'What each of the 54 country pages says about notices is compared with every notice before the site is published.',
+    ],
+    used: [NOTICES, BULLETIN, PROFILES],
   },
   {
-    id: 'rain', group: 'reading', name: 'Rain in capital cities',
-    asks: 'How wet has it been, and what is coming?',
-    line: 'From a weather model at one point in the capital, not from a rain gauge.',
+    id: 'counts', group: 'reading', name: 'How an outbreak grows, by WHO’s totals',
+    asks: 'How many cases has WHO counted, and how fast does the number grow?',
+    line: 'Only people with a positive test are in it, and it grows when results arrive, not when people fall ill.',
     steps: [
-      'For each capital, take the daily rain that Open-Meteo’s weather models estimate for the last 30 days and forecast for the next seven.',
+      'Read WHO’s summary of every notice about the outbreak and look for one exact form: “As of” a day, a number of confirmed cases, and the deaths among them.',
+      'If anything leaves a doubt, take no number. Examples are another number in between, two countries in one sentence, more deaths than cases, or a day that does not fit the notice.',
+      'Keep the totals about one country. A total can never fall. If one does not fit, keep the longest row that never goes down.',
+      'For the pace, divide the cases added between two totals by the days between them, and multiply by seven. We show it to the nearest ten.',
+      'Draw the chart as soon as there are four totals.',
+    ],
+    assumes: [
+      'A case enters the total when its result is reported. A laboratory that catches up looks like a faster outbreak.',
+      'Between two totals we show one even pace. Single days can differ a lot.',
+      'WHO can revise its totals later. Each number links to its notice, so you can check it.',
+    ],
+    limits: [
+      'People who fell ill and were never tested are not in the total.',
+      'Deaths divided by cases is not the chance of dying for someone who falls ill today. Some people in the total are still ill, and mild cases are often never tested.',
+    ],
+    formula: 'cases a week = (total now − total before) ÷ days between them × 7',
+    checked: [
+      'WHO also writes how many cases were added since its last notice. For the Ebola outbreak of 2026 we compared 15 notices. In 14 the number is the same as ours. In one, of 8 October, WHO counts from two days later.',
+      'Each number has to stand in the sentence that is kept with it. A test checks this before the site is published.',
+      'We tried nine kinds of doubtful sentence, and totals made too high or too low on purpose. All were refused or left out.',
+    ],
+    used: [NOTICES],
+  },
+  {
+    id: 'rain', group: 'reading', name: 'Rain in one city of each country',
+    asks: 'How wet has it been, and what is coming?',
+    line: 'From a weather model at one point in one city, not from a rain gauge.',
+    steps: [
+      'For one city in each country, nearly always the capital, take the daily rain that Open-Meteo’s weather models estimate for the last 30 days and forecast for the next seven.',
       'Add up the days. A day with no figure stays empty and is counted as missing, not as dry.',
     ],
     assumes: [
@@ -163,8 +205,8 @@ export const methods: Method[] = [
       'The model’s estimate for past days is close to what fell.',
     ],
     limits: ['There is no comparison with a normal year yet, so a large total is not necessarily unusual.'],
-    checked: ['A refresh is refused when a capital is missing, when more than a quarter of days are empty, or when an amount is impossible.'],
-    used: [{ label: 'Climate watch', href: '/watch/climate/' }],
+    checked: ['A refresh is refused when a city is missing, when more than a quarter of days are empty, or when an amount is impossible.'],
+    used: [{ label: 'Rain watch', href: '/watch/climate/' }],
   },
   {
     id: 'surveys', group: 'reading', name: 'Survey results by province',
@@ -180,25 +222,46 @@ export const methods: Method[] = [
       'The homes that were visited are like the ones that were not.',
     ],
     checked: ['Names are matched by software, and mismatches are listed on each country’s page instead of being guessed.'],
-    used: [{ label: 'Country atlas', href: '/watch/countries/' }],
+    used: [COUNTRIES],
   },
 
   // ---------------------------------------------------------------- Comparing
   {
     id: 'verdict', group: 'comparing', name: 'Better, worse or too close to call',
     asks: 'Is this country doing better than the middle African country?',
-    line: '“Too close to call” means WHO’s range for this country includes the African middle.',
+    line: '“Too close to call” means WHO’s range for this country includes the African median.',
     steps: [
-      'Where WHO publishes a range, we say better or worse only when the whole range lies on one side of the African middle.',
+      'Where WHO publishes a range, we say better or worse only when the whole range lies on one side of the African median.',
       'Where it does not, we say so only when the figure is more than 5% away from the middle.',
       'Counts of cases and deaths are not compared this way, because large countries have more of everything.',
+      'The share of adults living with HIV is never called better or worse. It rises when treatment keeps people alive.',
     ],
     assumes: [
-      'The African middle is treated as exact. It is steadier than any one country’s figure, but not certain.',
+      'The African median is treated as exact. It is steadier than any one country’s figure, but not certain.',
       'The 5% margin is our choice: a rule of thumb, not a test.',
     ],
     checked: ['The rule is the same for every measure and country, and is applied by software.'],
     used: [PROFILES],
+  },
+  {
+    id: 'change', group: 'comparing', name: 'Change over time',
+    asks: 'Has it got better or worse?',
+    line: 'Compares two of the publisher’s own figures for the same country. WHO also revises past years.',
+    steps: [
+      'For a change since a year, take the figure for that year and the latest one, and give the difference as a share of the first.',
+      'For the direction, look at the last ten years. A country that improved for 20 years and then slipped back is shown as getting worse now.',
+      'When a publisher changes how it works out a measure, figures from before and after the change are never compared. The line is broken at that year.',
+    ],
+    assumes: [
+      'Both figures were made in the same way. We break the line where we know they were not, but a change nobody announced would be missed.',
+      'The first and the last year are typical. A bad year at either end makes the change look larger or smaller than it is.',
+      'We compare the two figures alone, without WHO’s ranges. A small change may be no change at all.',
+      'A rise in reported cases can mean more disease, or more testing.',
+    ],
+    limits: ['It says nothing about why the figure moved.'],
+    formula: 'change = (latest − first) / first',
+    checked: ['The nightly review looks for sudden jumps shared by many countries at once, which is what a change of method looks like. A person then reads the publisher’s notes.'],
+    used: [EXPLORER, PROFILES, DISEASES, BULLETIN],
   },
   {
     id: 'ranks', group: 'comparing', name: 'Range of places',
@@ -231,7 +294,7 @@ export const methods: Method[] = [
     steps: [
       'A limit (for example, no more than 25 deaths) is met at or below the line, and close within one and a half times of it.',
       'A minimum (for example, at least 90% vaccinated) is met at or above the line, and close within nine tenths of it.',
-      'A cut (for example, 80% lower than in 2015) is met when the whole cut has been made, and close when at least half has.',
+      'A cut (for example, 80% lower than in 2015) is met when the whole cut has been made, and close when at least half has. Where WHO gives only a limit, such as “0.1 or less”, the cut cannot be worked out, and the country is not rated.',
       'Where WHO publishes a range, we also draw believable values from it. If more than 1 in 10 land on the other side of the line, the mark says “too close to call”.',
     ],
     assumes: [
@@ -240,7 +303,7 @@ export const methods: Method[] = [
       'For cuts, the first and the last year are treated as unrelated. Their errors usually point the same way, so we say “too close to call” a little too often.',
     ],
     limits: ['A country improving fast from a bad start can still be off track, and a country getting worse can still meet the target.'],
-    checked: ['Each target was checked against the text of the agreement it comes from. Three were found to be wrong and corrected in December 2026.'],
+    checked: ['Each target was checked against the text of the agreement it comes from. Four were found to be wrong and corrected in December 2026.'],
     used: [SCORECARD, PROFILES],
   },
   {
@@ -248,18 +311,33 @@ export const methods: Method[] = [
     asks: 'Do countries that are high on one measure tend to be high on the other?',
     line: 'Moving together does not show that one causes the other.',
     steps: [
-      'Put the countries in order on each measure, and see how closely the two orders agree. The answer runs from +1 (same order) through 0 (no pattern) to −1 (opposite order).',
+      'Take a year for which at least 25 countries have both figures. A country without a figure for that year may use one from up to three years before, and its bubble is then hollow. Numbers of cases, deaths or people are divided by population first.',
+      'Put the countries in order on each measure, and see how closely the two orders agree. The answer runs from +1 (same order) through 0 (no pattern) to −1 (opposite order). When nearly all countries share one figure, and fewer than 12 differ from it, no link is worked out.',
       'Redraw the list of countries at random 1,000 times, allowing repeats, and work it out again each time. The middle 95% of the answers is the range.',
+      'Put it in words by one rule, whatever the sign. Below 0.3, or with a range that includes 0, there is no clear link. Up to 0.5 the link is weak, up to 0.7 it is clear, and above that it is strong.',
+      'Leave out one region at a time, then the six island states, and work it out again. We say so when the link disappears or reverses, or when it moves by 0.1 or more into another word.',
+      'For small numbers WHO gives only a limit, such as “under 100 deaths”. The country is then drawn at that limit with an arrow. We work the link out once with the limit and once with zero, and say so when the answer changes.',
+      'Ask what is left among countries with similar incomes, by taking out what each measure shares with income per person. Then look inside each country with at least eight years of figures. Count where the two rose and fell together, and where one rose as the other fell (0.3 or more, either way).',
     ],
     assumes: [
       'Each country counts once, whatever its size.',
       'The link runs steadily up or steadily down. A U-shaped link would look like no link.',
       'Countries are separate pieces of evidence. Neighbours are alike, so the real range is wider than the one shown.',
-      'The two measures were worked out separately. WHO sometimes uses one measure to estimate another, which makes a link by itself.',
+      'The two measures were worked out separately. WHO sometimes uses one measure to estimate another, which makes a link by itself. The page says so for the pairs we know of.',
+      'The pair was chosen before looking. There are more than 1,000 pairs to try, and some will look linked by chance.',
+      'Each figure is taken as exact. WHO’s own uncertainty is shown for a chosen country and is not part of the range.',
     ],
-    limits: ['A pattern between countries need not hold between people inside them.'],
-    formula: 'ρ = correlation between the two sets of places (Spearman)\nrange = 2.5th to 97.5th percentile over 1,000 redrawn lists of countries (percentile bootstrap)',
-    checked: ['The correlation has to match worked examples from R, including tied places.'],
+    limits: [
+      'A pattern between countries need not hold between people inside them.',
+      'Two things that both change steadily over the years nearly always seem to move together, so what happened inside countries is weak proof.',
+      'WHO’s own models of deaths of mothers and of anaemia already use income. For these two, the check on similar incomes says less.',
+    ],
+    formula: 'ρ = correlation between the two sets of places (Spearman)\nrange = 2.5th to 97.5th percentile over 1,000 redrawn lists of countries (percentile bootstrap)\nwith similar incomes: (ρxy − ρxz·ρyz) / √((1 − ρxz²)(1 − ρyz²)), where z is income per person (partial rank correlation)',
+    checked: [
+      'The correlation has to match worked examples from R, including tied places.',
+      'Four pairs were worked out a second time in Python, straight from WHO’s own rows. The website has to give the same answers.',
+      'No sentence may claim a cause. A test reads every sentence for every pair of measures.',
+    ],
     refs: [REF.between],
     used: [COMPARE],
   },
@@ -271,29 +349,36 @@ export const methods: Method[] = [
     line: 'Assumes the years to 2030 hold no bigger surprises than past years did.',
     steps: [
       'Start from the country’s latest WHO figure.',
-      'Carry it forward at a yearly pace: a blend of the country’s own recent pace and the pace of the middle African country. The blend is whichever would have been most accurate in past years.',
-      'Now test that rule on the past. Stand in each earlier year, look as far ahead as 2030 is today, and write down how wrong it was, for every country.',
-      'Those past errors, from the other countries, become the possible futures. Each one is a real country’s surprise replayed on this one. If past ranges caught fewer than 8 in 10 of what happened, we stretch them.',
-      'The chance of reaching a target is the share of those futures that reach it.',
+      'Carry it forward at a yearly pace that blends two: the country’s own recent pace and the pace of the middle African country. There are 29 such blends. We test all of them on past years, and use every one that was not clearly worse than the best. On most goals the African pace counts for more than the country’s own.',
+      'Stand in each earlier year, look as far ahead as 2030 is today, and write down how wrong each blend was, for every country.',
+      'Those past errors become the possible futures. Each one is a real country’s surprise, replayed on this one. We take them from other countries only, and from the half of past cases that started at the most similar level.',
+      'If past ranges caught fewer than 8 in 10 of what happened, we stretch them.',
+      'The chance of reaching a goal is the share of those futures that reach it. We say likely from 65 in 100, and unlikely below 35.',
     ],
     assumes: [
       'What drove the last few years carries on. A war, an epidemic, a funding cut or a breakthrough larger than those already in the record would break the forecast.',
       'The outlook starts from the latest WHO figure, even when that year was unusual. When it jumped, we say so.',
-      'Other countries’ past surprises are a fair guide to this country’s future ones. The range has the same relative width everywhere.',
-      'We forecast the figure WHO will publish for 2030. WHO also revises past years, and that extra uncertainty is not in the range.',
+      'In 2020 and 2021 many figures dipped during the COVID-19 pandemic and then came back. We measure the pace from 2019 instead, so that the return does not look like a trend. No past year can test this choice.',
+      'One odd year at the start is not a trend. The pace starts from the middle of three years around its first year.',
+      'Other countries’ past surprises are a fair guide to this country’s future ones.',
+      'We forecast the figure WHO will publish for 2030, starting from a single figure. In most countries WHO’s own range for today is wider than our range for 2030, so the true rate is less certain than the chance we give.',
     ],
     limits: [
       'It does not know about new vaccines, budgets, laws or plans.',
-      'Our test is easier than real forecasting, because past figures have since been revised and smoothed with later data.',
+      'Where WHO gives only a limit for a very low rate, such as “0.1 or less” new HIV infections per 1,000 people, we leave the figure out and say that we cannot tell.',
+      'Our test is easier than real forecasting. It uses past years as WHO counts them today, revised and smoothed with later data. Real forecasts start from rougher figures and miss by more.',
+      'At the real vaccine goals, high chances came true less often than we said.',
       'It is a reading of the past, not a promise and not an official projection by WHO or any government.',
     ],
-    formula: 'z = ln(rate), or ln(p / (1 − p)) for a percentage p\nẑ(T + h) = z(T) + h · (a · own pace + b · African median pace)\nfutures: ẑ(T + h) + k · e, with e every past error at the same distance, other countries only\na, b, the years used for the pace, and k are chosen on past years alone',
+    formula: 'z = ln(rate), or ln(p / (1 − p)) for a percentage p\nẑ(T + h) = z(T) + h · (a · own pace + b · African median pace), for each blend (a, b, 3 or 5 years) in use\nin use: every blend whose average miss is at most 2 standard errors above the best one’s, countries compared in pairs\nfutures: ẑ(T + h) + e, with e that blend’s past error for each other country and year among the half nearest in z\nstretched: middle + k · (future − middle), with the smallest k from 1 to 3 that would have held 80 in 100\nblends and k are chosen on past years alone',
     checked: [
-      'Every past forecast uses only what was known at the time, and never the country’s own errors.',
+      'Every past forecast uses only earlier years, as WHO counts them today, and never the country’s own errors.',
+      'We tried nine versions of the method on past years and publish how each one did.',
       'A second version, written separately in Python, has to give the same results.',
       'We publish how often it was right for each measure, including the ones where it does no better than assuming nothing changes.',
+      'Every projection is saved on the day it first appears here, never changed, and marked when WHO publishes the answer.',
     ],
-    refs: [REF.testing],
+    refs: [REF.testing, REF.bestSet, REF.scoring],
     used: [OUTLOOK],
   },
   {
@@ -303,7 +388,7 @@ export const methods: Method[] = [
     steps: [
       'For a death or disease rate, the pace is how much it falls each year. For coverage, it is how much the share of people still missed falls each year.',
       'Apply the pace you choose, year after year, from the latest figure.',
-      'The marks on the slider show the real recent pace of this country, of the middle African country, and of the fastest tenth.',
+      'The marks on the slider show the real recent pace of this country, of the middle African country, and of the fastest tenth. As in the projection, that pace never starts in 2020 or 2021, and one odd year at the start does not count.',
     ],
     assumes: [
       'The same percentage is cut every year. In real life the last stretch is usually harder.',
@@ -353,26 +438,43 @@ export const methods: Method[] = [
     asks: 'If one child with measles walks in, what happens?',
     line: 'Assumes children mix evenly and nobody steps in to stop it.',
     steps: [
-      'Fill a school with made-up children, vaccinated at the country’s real rates for one and two doses.',
-      'Decide by chance who is protected: a dose protects most children, but not all.',
-      'One child arrives with measles. In each round, about 12 days, every unprotected child may catch it from every infected child.',
-      'Go on until nobody new falls ill. Then do it again, thousands of times, because chance matters.',
+      'Take WHO’s coverage for each of the six years in which children now aged 6 to 11 were one year old, for the first dose and for the second. The average of the six is the coverage of the school.',
+      'Fill a school with made-up children and give that many of them one dose or two.',
+      'Draw how well the vaccine works and how fast measles spreads from the published ranges. Then decide by chance which children the vaccine protects: it protects most, but not all.',
+      'One child arrives with measles. In each round, about 12 days, every child without protection can catch it from every child who fell ill in the round before.',
+      'Go on until nobody new falls ill. Then do it again, 2,000 times in all, because chance matters.',
+      'Play the same children, with the same luck, in a school at WHO’s 95%. The vaccine is then the only difference between the two schools.',
     ],
     assumes: [
       'Children mix evenly. In real schools they sit in classes and play with friends.',
       'Nobody steps in: no catch-up vaccination, no staying at home, no closed school.',
-      'The school is like the country. Real children without the vaccine tend to live near each other, so some schools are at far more risk than this and others at far less.',
-      'Nobody is protected by an earlier infection, or by a campaign that is not in WHO’s coverage figure.',
-      'One dose protects 72% to 95% of children, two doses 88% to 98%, and one case infects 12 to 18 others when nobody is protected. Each run draws from these ranges.',
+      'The school is like the country. Real children without the vaccine often live near each other, so some schools are at far more risk than this and others at far less.',
+      'Nobody is protected by measles they had earlier or by a vaccination campaign. WHO’s figures count the doses that routine services give. Campaigns reached about 341 million people in WHO’s African Region from 2017 to 2021, so the real risk can be lower than shown.',
+      'One dose protects 72 to 95 in 100 children and two doses 88 to 98. These hold the middle half of the studies in the review, for a first dose at 9 to 11 months. Each run draws its own values, and none is more likely than another.',
+      'The review found generally lower values in WHO’s African Region than elsewhere, so the vaccine may protect fewer children than it does here.',
+      'One case infects 12 to 18 others when nobody is protected. This often cited range describes whole communities. A study of one German school found about 31, and a vaccine that protected more than 99 in 100. So in a school measles may spread faster than it does here, and the vaccine may also hold better.',
+      'The model knows who was ill in the same round, not who met whom. The child who passed it on is drawn at random among those who were ill.',
     ],
-    limits: ['It is a way to see why coverage matters. It is not a forecast for a real school or an official estimate.'],
-    formula: 'chance that an unprotected child is infected in a round with I infected children = 1 − (1 − R₀/N)ᴵ\nN is the number of children in the school (Reed and Frost’s chain of infection)',
+    limits: [
+      'It is a way to see why coverage matters. It is not a forecast for a real school or an official estimate.',
+      'The page calls an outbreak large when at least one child in ten catches measles. That line is ours.',
+    ],
+    formula: 'chance that an unprotected child is infected in a round with I ill children = 1 − (1 − R₀/N)ᴵ\nN is the number of children in the school, R₀ the 12 to 18 above (Reed and Frost’s chain of infection)',
     checked: [
-      'For a small group, 60,000 simulated outbreaks have to match the exact chances of every possible size.',
-      'More vaccine must never give larger outbreaks.',
-      'The school you watch and the table of results have to tell the same story over thousands of runs.',
+      'For schools of 12, 40 and 100 children, the simulated average, spread and chances have to match the exact ones, worked out through every possible chain of infection.',
+      'A second simulation, written separately from the textbook rule, has to agree with the first.',
+      'The same children are followed at several levels of coverage. More vaccine must never make a single run worse.',
+      'The school you watch and the count of 2,000 schools have to agree in every run.',
+      'A real outbreak has to fall inside the range that holds 9 in 10 runs: a French school where 49 of 643 students caught measles.',
     ],
-    refs: [REF.vaccine, REF.spread, REF.serial, REF.chain],
+    refs: [
+      REF.vaccine, REF.spread,
+      { cite: 'van Boven and others, 2010', title: 'Estimation of measles vaccine efficacy and critical vaccination coverage in a highly vaccinated population', where: 'Journal of the Royal Society Interface 7:1537', url: 'https://doi.org/10.1098/rsif.2010.0086' },
+      REF.serial, REF.chain,
+      { cite: 'Burton and others, 2009', title: 'WHO and UNICEF estimates of national infant immunization coverage: methods and processes', where: 'Bulletin of the World Health Organization 87:535', url: 'https://doi.org/10.2471/BLT.08.053819' },
+      { cite: 'Masresha and others, 2023', title: 'Progress toward measles elimination: African Region, 2017–2021', where: 'Morbidity and Mortality Weekly Report 72:985', url: 'https://doi.org/10.15585/mmwr.mm7236a3' },
+      { cite: 'Bénet and others, 2025', title: 'Investigation of a measles outbreak in a highly vaccinated middle school, France, 2023', where: 'Eurosurveillance 30(46)', url: 'https://doi.org/10.2807/1560-7917.ES.2025.30.46.2500130' },
+    ],
     used: [CLASSROOM],
   },
 
@@ -392,7 +494,7 @@ export const methods: Method[] = [
       'The limits are our choice. They are strict enough to catch a wrong unit and loose enough to let real revisions through.',
     ],
     checked: ['Made-up faults, such as a changed unit or missing countries, have to be caught before each publication.'],
-    used: [{ label: 'Source review', href: '/sources/' }],
+    used: [CHECK],
   },
   {
     id: 'second-look', group: 'guarding', name: 'The nightly second look',
@@ -408,7 +510,7 @@ export const methods: Method[] = [
       'Two publishers often draw on the same surveys, so their agreement is weaker evidence than it looks.',
     ],
     checked: ['Results are published every day, including the figures on which two publishers disagree.'],
-    used: [{ label: 'Source review', href: '/sources/' }],
+    used: [CHECK],
   },
 ];
 

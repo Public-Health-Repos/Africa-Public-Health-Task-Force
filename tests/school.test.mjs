@@ -1,0 +1,268 @@
+/** The page "Measles in one school": every child is drawn once, every sentence is whole, and the bars add up. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { atWho, classroom, middleRun, schoolYears, studyNow, summary, yearsAverage } from '../src/lib/measles.ts';
+import {
+  SIZES, STATES, answerText, barsSVG, childText, coverageText, curveNote, curveSpec, curveText, dosesText, facts, fieldSVG, groupCounts, groupName, groups, guestOf, inHundred, leftOver, markedText,
+  openIn, overAt, pathsOf, pictureText, planOf, presets, roundText, runName, soFar, sourceOf, stateOf, titleOf, underText,
+} from '../src/lib/school.ts';
+
+const read = (f) => JSON.parse(readFileSync(new URL(`../src/data/${f}`, import.meta.url)));
+const { mcv1, mcv2 } = read('generated/indicators.json').indicators;
+const countries = read('countries.json');
+const newest = Math.max(...countries.map((c) => mcv1.series[c.iso3]?.at(-1)[0] ?? 0));
+const years = { ...schoolYears(newest), latest: newest };
+const places = countries.flatMap(({ iso3: iso, name }) => {
+  const [a, b] = [mcv1.series[iso] ?? [], mcv2.series[iso] ?? []];
+  const [d1, d2] = [yearsAverage(a, years.from, years.to), yearsAverage(b, years.from, years.to)];
+  if (d1 == null || d2 == null || !a.length || !b.length) return [];
+  const few = d2 === 0 && b.some(([y, v]) => y >= years.from && y <= years.to && v > 0);
+  return [{ iso, name, d1, d2: Math.min(d1, d2), l1: Math.round(a.at(-1)[1]), l2: Math.round(b.at(-1)[1]), ...(few ? { few } : {}), runs: [1, 1, 1] }];
+});
+const setup = (d1, d2, size = 100) => ({ size, dose1: d1 / 100, dose2: d2 / 100 });
+/** A sentence a reader can be shown: no hole in it, one full stop at its end, no figure without its noun. */
+const whole = (text, what) => {
+  assert.ok(text.length > 0, `${what}: empty`);
+  assert.doesNotMatch(text, /undefined|NaN|null|Infinity|\[object|  |\.\.|,\.| \.|\b1 children\b/, `${what}: ${text}`);
+};
+const sentence = (text, what) => { whole(text, what); assert.match(text, /^[A-Z“][^]*[.?]$/, `${what}: ${text}`); };
+
+test('every African country has what the page needs', () => {
+  assert.equal(countries.length, 54);
+  assert.equal(places.length, 54, `without: ${countries.filter((c) => !places.some((p) => p.iso === c.iso3)).map((c) => c.name)}`);
+  for (const p of places) assert.ok(p.d2 <= p.d1 && p.d1 <= 100 && p.d2 >= 0, p.name);
+});
+
+test('every sentence is whole, for every country, at its average and its latest coverage', () => {
+  for (const p of places) {
+    for (const x of presets(p, years)) {
+      const src = sourceOf(p, x.d1, x.d2, years);
+      assert.ok(x.d2 <= x.d1, `${p.name} ${x.id}`);
+      const says = coverageText(p, x.d1, x.d2, years);
+      sentence(says.main, `${p.name} ${x.id}`);
+      sentence(says.note, `${p.name} ${x.id} note`);
+      whole(titleOf(p, src), p.name);
+      whole(dosesText(x.d1, x.d2), p.name);
+      // The coverage in use is always in the sentence, as a number or in words.
+      if (src === 'real' || src === 'latest') assert.ok(says.main.includes(String(x.d1)), says.main);
+      if (src === 'real') assert.ok(says.note.includes(`${years.from} to ${years.to}`), says.note);
+    }
+  }
+});
+
+test('a country without a second dose is said to have none, and one with a few is not', () => {
+  const of = (iso) => { const p = places.find((x) => x.iso === iso); return coverageText(p, p.d1, p.d2, years).main; };
+  const none = { iso: 'X', name: 'X', d1: 42, d2: 0, l1: 68, l2: 52, runs: [] };
+  assert.equal(coverageText(none, 42, 0, years).main, 'In X, about 42 in 100 children had one routine measles dose and none had two.');
+  assert.equal(coverageText({ ...none, few: true }, 42, 0, years).main, 'In X, about 42 in 100 children had a first measles dose and fewer than 1 had both.');
+  for (const p of places) if (p.d2 === 0) assert.match(of(p.iso), p.few ? /fewer than 1 had both/ : /had one routine measles dose and none had two\.$/);
+});
+
+test('campaign doses are said to be left out on the first screen, and their size and source are given', async () => {
+  for (const p of places) assert.match(coverageText(p, p.d1, p.d2, years).note, /\. Doses from campaigns are not counted\.$/, p.name);
+  const { methods } = await import('../src/lib/methods.ts');
+  const m = methods.find((x) => x.id === 'classroom');
+  const size = 'Campaigns reached about 341 million people in WHO’s African Region from 2017 to 2021';
+  assert.ok(m.assumes.some((x) => x.includes(size)), 'in the assumptions');
+  assert.ok(readFileSync(new URL('../src/lib/limits.ts', import.meta.url), 'utf8').includes(size), 'in the limits');
+  assert.ok(m.refs.some((r) => r.url === 'https://doi.org/10.15585/mmwr.mm7236a3'), 'with the report it comes from');
+});
+
+test('a latest second dose above the first is explained, because in one school it cannot be', () => {
+  const p = { iso: 'X', name: 'X', d1: 90, d2: 55, l1: 80, l2: 81, runs: [] };
+  const x = presets(p, years).find((c) => c.id === 'latest');
+  assert.deepEqual([x.d1, x.d2], [80, 80]);
+  assert.match(coverageText(p, 80, 80, years).note, /80 and 81.*different years.*both are 80 here/);
+});
+
+test('each ready-made coverage is recognised as itself, and anything else is the reader’s own', () => {
+  for (const p of [...places, null]) {
+    const all = presets(p, years);
+    for (const x of all) {
+      const id = sourceOf(p, x.d1, x.d2, years);
+      // Two of them can be the same numbers. Then the first one counts.
+      assert.deepEqual([x.d1, x.d2], (({ d1, d2 }) => [d1, d2])(all.find((c) => c.id === id)), `${p?.name} ${x.id}`);
+    }
+    assert.equal(sourceOf(p, 37, 21, years), 'own');
+  }
+  sentence(coverageText(null, 37, 21, years).main, 'own');
+  sentence(coverageText(null, 37, 21, years).note, 'own note');
+  assert.equal(titleOf(null, 'own'), 'Your coverage');
+});
+
+test('the answer reads well for nobody, one, many and the same number', () => {
+  const p = places.find((x) => x.iso === 'ZMB');
+  const o = summary([0, 1, 1, 5, 9], 100);
+  const say = (here, there, out = o, d = { d1: 94, d2: 66 }, src = 'real', who = p) => { const a = answerText(here, there, out, 100, d, who, src); return [a.run, a.half, a.other].filter(Boolean).join(' '); };
+  assert.equal(say(12, 6), 'In this run, 12 of 100 children caught measles. In half of all runs, 1 or fewer did. With both doses for 95 in 100 and the same luck, 6 would have.');
+  assert.match(say(0, 0), /^In this run, nobody else caught measles\..*just as many would have\.$/);
+  assert.match(say(1, 0), /^In this run, 1 of 100 children caught measles\..*nobody else would have\.$/);
+  assert.match(say(3, 4, o, { d1: 99, d2: 99 }), /95 in 100 instead of 99 and the same luck, 4 would have\.$/);
+  assert.match(say(6, 6, o, { d1: 95, d2: 95 }), /Zambia is at WHO’s 95%, so the two schools are the same\.$/);
+  assert.match(say(6, 6, o, { d1: 95, d2: 95 }, 'who'), /This school is at WHO’s 95%, so the two schools are the same\.$/);
+  assert.match(say(0, 0, summary([0, 0, 0, 4], 100)), /In at least half of all runs, nobody else did\./);
+  // Before the 2,000 schools have been counted, nothing is said about them.
+  assert.doesNotMatch(say(12, 6, null), /half/);
+});
+
+test('a chance is never called none or certain unless it is', () => {
+  assert.equal(inHundred(0), 'none');
+  assert.equal(inHundred(0.0004), 'fewer than 1 in 100');
+  assert.equal(inHundred(0.124), '12 in 100');
+  assert.equal(inHundred(0.9996), 'more than 99 in 100');
+  assert.equal(inHundred(1), 'all');
+});
+
+test('every child has a seat of its own, inside the walls, clear of the door and the hall', () => {
+  for (const size of SIZES) for (const wide of [false, true]) {
+    const p = planOf(size, wide);
+    assert.equal(p.seats.length, size);
+    const far = ([a, b], [c, d]) => Math.hypot(a - c, b - d);
+    p.seats.forEach((s, i) => {
+      assert.ok(s[0] > 12 && s[0] < p.w - 12 && s[1] > 12 && s[1] < p.h - 24, `${size}: seat ${i} at ${s}`);
+      assert.ok(far(s, p.hall) >= 16 && far(s, p.door) >= 18, `${size}: seat ${i} too near the first child`);
+      for (let j = i + 1; j < size; j++) assert.ok(far(s, p.seats[j]) >= 19.99, `${size}: seats ${i} and ${j}`);
+    });
+  }
+});
+
+/** How many shapes a path holds: every shape starts with one outer move. */
+const shapes = { two: 3, one: 1, open: 2, ill: 2, been: 1 };
+test('every child is drawn once in every round, and the counts under the picture are those of the picture', () => {
+  for (const [size, d1, d2] of [[40, 63, 25], [100, 94, 66], [100, 0, 0], [400, 54, 8]]) {
+    const s = setup(d1, d2, size);
+    const plan = planOf(size);
+    for (const run of [1, 17, 305]) {
+      const p = classroom(s, run);
+      for (let r = -1; r <= overAt(p); r++) {
+        const paths = pathsOf(p, r, plan);
+        const drawn = Object.fromEntries(STATES.map(({ id }) => [id, (paths[id].match(/M/g) ?? []).length / shapes[id]]));
+        assert.equal(Object.values(drawn).reduce((a, b) => a + b, 0), size, `${size} children, run ${run}, round ${r}`);
+        assert.equal(drawn.ill + drawn.been, soFar(p, r));
+        assert.equal(drawn.ill, r < 1 ? 0 : p.generations[r] ?? 0);
+        assert.equal(drawn.open, openIn(p) - soFar(p, r));
+        for (const { id } of STATES) assert.equal(drawn[id], p.children.filter((c) => stateOf(c, r) === id).length);
+      }
+      assert.equal(soFar(p, overAt(p)), p.total);
+      assert.equal(guestOf(-1, plan).state, 'ill');
+      assert.equal(guestOf(1, plan).state, 'been');
+      const svg = fieldSVG(p, 2, plan, 'x');
+      assert.doesNotMatch(svg, /NaN|undefined/);
+    }
+  }
+});
+
+test('the words of a run tell the same story as its picture', () => {
+  for (const [d1, d2] of [[94, 66], [42, 0], [95, 95], [0, 0]]) for (let run = 1; run <= 60; run++) {
+    const s = setup(d1, d2);
+    const [a, b] = [classroom(s, run), classroom(atWho(s), run)];
+    for (let r = -1; r <= Math.max(overAt(a), overAt(b)); r++) sentence(roundText(r, a, b, 'Zambia'), `run ${run}, round ${r}`);
+    sentence(`${underText(a)[0].toUpperCase()}${underText(a).slice(1)}.`, 'under');
+    // Adding up what every child passed on gives everybody who caught it, less those the first child reached.
+    let passed = 0;
+    a.children.forEach((c, i) => {
+      const t = childText(a, i, overAt(a));
+      sentence(t, `child ${i}`);
+      if (c.caught > 0) assert.match(t, new RegExp(`Fell ill on day ${c.caught * 12}\\. Passed it to`));
+      else assert.match(t, c.open ? /Could have caught measles, and did not\.$/ : /doses?: protected\.$/);
+      // A screen reader hears the number of the child at the other end of the line.
+      const heard = childText(a, i, overAt(a), true);
+      sentence(heard, `child ${i}, aloud`);
+      if (c.caught > 0) assert.ok(heard.includes(`day ${c.caught * 12}, infected by ${c.by === -1 ? 'the child who walked in' : `child ${c.by + 1}`}.`), heard);
+      else assert.equal(heard, t);
+      passed += Number(/to (\d+) others/.exec(t)?.[1] ?? (/to one other/.test(t) ? 1 : 0));
+    });
+    assert.equal(passed, a.total - a.children.filter((c) => c.by === -1).length);
+  }
+});
+
+test('the text for a screen reader counts every child', () => {
+  const s = setup(94, 66);
+  const p = classroom(s, 116);
+  for (let r = -1; r <= overAt(p); r++) {
+    const t = pictureText(p, r, 'Zambia', s);
+    whole(t, 'picture');
+    const [, both, one, none] = /(\d+) had both doses, (\d+) had one and (\d+) had none/.exec(t).map(Number);
+    assert.deepEqual([both, one, none], [66, 28, 6]);
+    const [, safe, open] = /(\d+) are protected and (\d+) are not/.exec(t).map(Number);
+    const ill = Number(/(\d+) (?:is|are) ill now/.exec(t)?.[1] ?? 0) + Number(/(\d+) (?:has|have) been ill/.exec(t)?.[1] ?? 0);
+    assert.equal(safe + open + ill, 100, t);
+  }
+});
+
+test('the groups cover every result once, and the bars add up to all the runs', () => {
+  for (const size of SIZES) {
+    const g = groups(size);
+    assert.equal(g.length, 21);
+    const seen = g.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i));
+    assert.deepEqual(seen, Array.from({ length: size + 1 }, (_, i) => i));
+    g.forEach((x) => whole(groupName(x), 'group'));
+    const o = studyNow(setup(94, 66, size)).here;
+    assert.equal(groupCounts(o, size).reduce((a, b) => a + b, 0), o.runs);
+  }
+});
+
+test('the bars are drawn to one scale, stay inside the drawing, and mark the run on screen', () => {
+  const num = (s) => Number(s);
+  for (const [d1, d2] of [[94, 66], [0, 0], [99, 99], [42, 0]]) for (const width of [262, 720]) {
+    const o = studyNow(setup(d1, d2)).here;
+    const counts = groupCounts(o, 100);
+    const top = Math.max(...counts) / o.runs;
+    const svg = barsSVG(o, 100, width, top, o.middle, 'Simulated');
+    assert.doesNotMatch(svg, /NaN|undefined|Infinity/);
+    assert.equal((svg.match(/class="ms-hit"/g) ?? []).length, 21);
+    assert.equal((svg.match(/tabindex="0"/g) ?? []).length, 1, 'one bar takes the focus');
+    assert.equal((svg.match(/class="ms-bar on"/g) ?? []).length, 1);
+    assert.match(svg, new RegExp(`this run ${o.middle}<`));
+    assert.match(svg, new RegExp(`middle ${o.middle}<`));
+    const highs = [...svg.matchAll(/class="ms-bar[^"]*" data-b="\d+" d="M[\d.]+ [\d.]+v(-?[\d.]+)q0 (-?[\d.]+)/g)].map((m) => -num(m[1]) - num(m[2]));
+    const some = counts.filter((n) => n > 0);
+    assert.equal(highs.length, some.length);
+    some.forEach((n, i) => { const want = Math.max(1.5, (n / o.runs / top) * 104); assert.ok(Math.abs(highs[i] - want) < 0.21, `${highs[i]} for ${want}`); });
+    for (const m of svg.matchAll(/ x="([\d.-]+)"[^>]* width="([\d.]+)"/g)) assert.ok(num(m[1]) >= 0 && num(m[1]) + num(m[2]) <= width + 0.5, m[0]);
+  }
+  assert.doesNotMatch(barsSVG(studyNow(setup(94, 66)).here, 100, 720, 0.3, null, 'x'), /this run/);
+});
+
+test('the three facts, the curve and the marker say what was counted', () => {
+  const p = places.find((x) => x.iso === 'ZMB');
+  const { here, who, curve } = studyNow(setup(p.d1, p.d2), { who: true, curve: true });
+  const src = sourceOf(p, p.d1, p.d2, years);
+  assert.deepEqual(facts(here).map((f) => f.value), [`${Math.round(here.none * 100)} in 100 runs`, `${here.middle} children`, `${here.low} to ${here.high}`]);
+  const t = curveText(here, who, 100, p, p, src);
+  sentence(t, 'curve');
+  assert.ok(t.includes(`10 children or more caught measles in ${Math.round(here.large * 100)} in every 100 schools`), t);
+  assert.ok(t.includes(`that happened in ${Math.round(who.large * 100)} in every 100 schools`), t);
+  assert.equal(curveText(who, who, 100, { d1: 95, d2: 95 }, p, 'who').match(/schools/g).length, 1, 'at 95% it is not compared with itself');
+  const spec = curveSpec(curve, 100);
+  assert.equal(spec.x.length, 101);
+  assert.ok(Math.abs(spec.series[0].values[p.d2] / 100 - here.large) < 0.00051, 'the point of the country lies on the curve');
+  for (const d of [0, 42, 94, 100]) sentence(curveNote(d), 'curve note');
+  sentence(leftOver(0.106), 'left over');
+  sentence(markedText(116, 12, 6, p, p, src), 'marked');
+  assert.match(markedText(17, 6, 6, { d1: 95, d2: 95 }, p, 'real'), /6 children in both schools\.$/);
+  for (const how of ['middle', 'drawn', 'picked', 'given']) assert.match(runName(1234, how), /^Run 1,234 of 2,000/);
+});
+
+test('the middle run the page opens with is a middle one in both schools', () => {
+  for (const p of places.filter((x) => ['ZMB', 'NGA', 'RWA', 'TCD', 'ETH'].includes(x.iso))) {
+    const s = setup(p.d1, p.d2);
+    const { here, who } = studyNow(s, { who: true });
+    const run = middleRun(here, who);
+    assert.equal(classroom(s, run).total, here.middle, p.name);
+    assert.equal(classroom(atWho(s), run).total, who.middle, p.name);
+  }
+});
+
+test('the picture that goes with a shared link shows what the model still says', () => {
+  // public/og-measles-school.png shows run 305 for 100 children, a first dose of 54% and both doses of 8%, next to 95%. If this fails, draw it again.
+  const s = setup(54, 8);
+  assert.deepEqual([classroom(s, 305).total, classroom(atWho(s), 305).total], [54, 6]);
+  const png = readFileSync(new URL('../public/og-measles-school.png', import.meta.url));
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+  assert.ok(png.length < 100_000, 'small enough for a phone on a slow line');
+  const page = readFileSync(new URL('../src/pages/models/measles-school.astro', import.meta.url), 'utf8');
+  assert.match(page, /image=\{\{ file: '\/og-measles-school\.png', alt: SHARED \}\}/);
+  assert.match(page, /const SHARED = '[^']*first dose of 54% and both doses of 8%, 54 children catch it\. With both doses at 95%, 6 do\.'/);
+});
