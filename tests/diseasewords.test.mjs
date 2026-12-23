@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { bigSay, change, counted, ends, figure, hasWords, list, moved, named, sayEnds, sayEndsOpen, sayMiddle, sayMissing, sayOwn, saySwing, sayTotal } from '../src/lib/diseasewords.ts';
+import { countName, bigSay, change, counted, ends, figure, hasWords, list, moved, named, sayEnds, sayEndsOpen, sayMiddle, sayMissing, sayOwn, saySwing, sayTotal } from '../src/lib/diseasewords.ts';
 
 const pc = { decimals: 1, unit: '% of adults' };
 const whole = { decimals: 0, unit: 'cases per 1,000 population at risk' };
@@ -23,6 +23,9 @@ test('the middle country: the figure, its year, and a change only when there is 
   assert.equal(sayMiddle('life_expectancy', '', { decimals: 1, unit: 'years' }, 2023, 65.3, null), 'In the middle African country, a baby born in 2023 could expect to live 65.3 years.');
   assert.equal(moved({ from: 2000, was: 37.7, now: 37.3 }, pc), 'about the same as in 2000 (37.7%)');
   assert.equal(moved({ from: 2000, was: 5, now: 5 }, pc), 'the same as in 2000');
+  // More than 25 words become two sentences.
+  assert.equal(sayMiddle('ncd_premature', '', pc, 2023, 21.1, { from: 2000, was: 23.4, now: 21.1 }), 'In the middle African country, a 30-year-old in 2023 had a 21.1% chance of dying before 70 from heart disease, cancer, diabetes or lung disease. In 2000 it was 23.4%.');
+  assert.equal(sayMiddle('ncd_premature', '', pc, 2023, 23.1, { from: 2000, was: 23.4, now: 23.1 }), 'In the middle African country, a 30-year-old in 2023 had a 23.1% chance of dying before 70 from heart disease, cancer, diabetes or lung disease. That is about the same as in 2000 (23.4%).');
   assert.equal(sayMiddle('new_measure', 'New measure', pc, 2024, 4, null), 'In the middle African country, the figure for New measure was 4% in 2024.');
 });
 
@@ -77,6 +80,8 @@ test('the reader’s own country is placed without a judgement', () => {
   assert.equal(sayOwn(own(9), '%', 2025, [1, 2]), '9% in 2025. No other country has a higher figure.');
   assert.equal(sayOwn(own(0), 'cases', 2025, [1, 2]), '0 cases in 2025. Every other country with a figure has a higher one.');
   assert.equal(sayOwn(own(100, 'under 100'), 'deaths', 2025, [1, 2]), 'under 100 deaths in 2025. WHO gives only an upper limit, so its place among the other countries is not known.');
+  assert.equal(sayOwn(own(0.1, '0.1 or less'), '%', 2025, [1, 0.1]), '0.1% or less in 2025. 1 of the 3 countries with a figure has a higher one.');
+  assert.equal(sayOwn(own(98, 'over 98'), '%', 2025, [90, 80]), 'over 98% in 2025. No other country has a higher figure.');
   assert.equal(sayOwn(null, '%', 2025, [1, 2]), 'no figure for 2025.');
 });
 
@@ -85,4 +90,7 @@ test('a name with its unit does not say a word twice', () => {
   assert.equal(named('Deaths from air pollution', 'deaths per 100,000 people'), 'Deaths from air pollution, per 100,000 people');
   assert.equal(named('Suicide rate', 'deaths per 100,000 people'), 'Suicide rate, deaths per 100,000 people');
   assert.equal(named('Life expectancy at birth', 'years'), 'Life expectancy at birth, years');
+  assert.equal(countName('HIV-related deaths', 'estimated deaths'), 'HIV-related deaths, estimated');
+  assert.equal(countName('People needing treatment for neglected tropical diseases', 'people'), 'People needing treatment for neglected tropical diseases');
+  assert.equal(countName('Leprosy', 'new cases'), 'Leprosy, new cases');
 });

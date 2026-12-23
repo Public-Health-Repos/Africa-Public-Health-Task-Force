@@ -4,7 +4,8 @@
  * browser (for hover read-outs and the interactive Model Lab).
  * Colours come from CSS variables, so light and dark themes share one renderer.
  */
-import { chartLabel } from './chartwords.ts';
+import { chartLabel, limitAt } from './chartwords.ts';
+import type { Limit } from './atmost.ts';
 export { fmtX } from './chartwords.ts';
 
 export interface Series {
@@ -20,6 +21,11 @@ export interface Series {
   flags?: number[];
   /** Words printed beside the last point, for example "38 in 2030". Keep it short. */
   endLabel?: string;
+  /**
+   * For values that were worked out from WHO's figures, such as a rate: which of them are only a limit ("under 19"),
+   * in the place of the value. WHO's own figures need no list, only the `key` of the chart.
+   */
+  limits?: (Limit | null)[];
 }
 
 /** A shaded range between two edges: a published range, or the spread of possible futures. */
@@ -30,6 +36,8 @@ export interface Band {
   slot?: 1 | 2 | 3 | 4 | 'muted';
   /** 'wide' is drawn lighter, for the outer of two ranges. */
   tone?: 'wide' | 'narrow';
+  /** Which ends are only a limit, for a range that was worked out from WHO's (see Series.limits). */
+  limits?: { lo: (Limit | null)[]; hi: (Limit | null)[] };
 }
 /** Many thin lines drawn behind the rest: simulated runs. `hit` marks the runs that reach the target. */
 export interface Ghost { x: number[]; values: number[]; hit?: boolean }
@@ -57,6 +65,10 @@ export interface ChartSpec {
   ahead?: { x: number; label: string };
   /** First year of a new method: no line is drawn from the years before it. */
   breakAt?: number;
+  /** The key of the measure, when the chart shows WHO's own figures. A figure that is only a limit then says so, in words and in the line (src/lib/atmost.ts). */
+  key?: string;
+  /** Estimated numbers of people: a sentence gives three figures of them. The table keeps them all. */
+  rounded?: boolean;
   /** Reported numbers that jump from year to year: the sentence gives the lowest, the highest and the latest, and calls nothing a rise or a fall. */
   jumps?: boolean;
 }
@@ -214,6 +226,9 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
       });
     } else {
       let d = '';
+      // Where only a limit is known the true line lies somewhere below (or above) it, so that part is dotted.
+      let dots = '';
+      let dotting = false;
       let pen = false;
       let first: [number, number] | null = null;
       let last: [number, number] | null = null;
@@ -221,7 +236,11 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
         if (v == null) return void (pen = false);
         if (k && crosses(spec.x[k - 1], spec.x[k])) pen = false;
         const p: [number, number] = [sx(spec.x[k]), sy(Math.min(v, L.yTop))];
-        d += `${pen ? 'L' : 'M'}${f(p[0])},${f(p[1])}`;
+        const loose = pen && !!(limitAt(spec, s, k) || limitAt(spec, s, k - 1));
+        // One path for neighbouring years, so that the dots stay evenly spaced.
+        if (loose) dots += `${dotting ? '' : `M${f(last![0])},${f(last![1])}`}L${f(p[0])},${f(p[1])}`;
+        dotting = loose;
+        d += `${pen && !loose ? 'L' : 'M'}${f(p[0])},${f(p[1])}`;
         pen = true;
         first ??= p;
         last = p;
@@ -231,6 +250,7 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
         out.push(`<path class="lc-area lc-f${slot}" d="${d}L${f((last as [number, number])[0])},${f(sy(0))}L${f((first as [number, number])[0])},${f(sy(0))}z"/>`);
       }
       out.push(`<path class="lc-line lc-s${slot}${s.dashed ? ' lc-dash' : ''}" d="${d}"/>`);
+      if (dots) out.push(`<path class="lc-line lc-limit lc-s${slot}" d="${dots}"/>`);
       if (s.endLabel && last) out.push(`<circle class="lc-dot lc-f${slot}" cx="${f((last as [number, number])[0])}" cy="${f((last as [number, number])[1])}" r="4"/>`);
       if (s.endLabel && last) ends.push({ x: (last as [number, number])[0] + 9, y: (last as [number, number])[1] + 4, text: s.endLabel });
       // Years without a figure: join the figures on either side with a faint line, except across a new method.
@@ -259,12 +279,14 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
 }
 
 export function legendHTML(spec: ChartSpec): string {
-  if (spec.series.length < 2 && !spec.bands?.length && !spec.ghosts?.length && !spec.series.some((s) => s.flags?.length)) return '';
+  const loose = spec.series.some((s) => s.values.some((_, k) => limitAt(spec, s, k)));
+  if (spec.series.length < 2 && !spec.bands?.length && !spec.ghosts?.length && !loose && !spec.series.some((s) => s.flags?.length)) return '';
   const items = spec.series.map((s, i) => {
     const slot = s.slot ?? ((i % 4) + 1);
     return `<span class="lc-key"><i class="lc-sw lc-b${slot}${s.kind === 'bar' ? ' lc-sw-bar' : ''}${s.dashed ? ' lc-sw-dash' : ''}"></i>${esc(s.name)}</span>`;
   });
   for (const b of spec.bands ?? []) items.push(`<span class="lc-key"><i class="lc-sw lc-sw-band ${b.tone ?? 'narrow'} lc-b${b.slot ?? 1}"></i>${esc(b.name)}</span>`);
+  if (loose) items.push('<span class="lc-key"><i class="lc-sw lc-sw-limit"></i>Only a limit is known</span>');
   if (spec.series.some((s) => s.flags?.length)) items.push('<span class="lc-key"><i class="lc-sw lc-sw-flag"></i>Flagged</span>');
   return items.join('');
 }

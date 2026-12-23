@@ -15,7 +15,7 @@ import { verdict } from './judge';
 import { exact } from './chartwords';
 import { limitOf, sayLimit } from './atmost';
 import { per100k, rateDecimals, rateText, sayRate, together, NUMBER, PER_PEOPLE, type Points } from './percapita';
-import { bigSay, change, counted, ends, figure, isPercent, list, moved, named, printed, sayEnds, sayEndsOpen, sayMiddle, sayMissing, saySwing, sayTotal, type Move, type Place, type Unit } from './diseasewords';
+import { bigSay, change, counted, countName, ends, figure, isPercent, list, moved, named, printed, sayEnds, sayEndsOpen, sayMiddle, sayMissing, saySwing, sayTotal, type Move, type Place, type Unit } from './diseasewords';
 import { capital, fmtCompact, inSentence, inWords, theName } from './format';
 
 export type As = '' | 'rate' | 'number';
@@ -106,7 +106,8 @@ function moveTiles(cont: Points, year: number, u: Unit, of: string, say: (v: num
 function plainView(key: string, ind: Indicator, year: number, neutral: boolean): { view: View; lead: string; move: Move | null } {
   const u: Unit = { decimals: ind.decimals, unit: ind.unit };
   const pc = isPercent(u) ? '%' : '';
-  const say = (v: number) => sayLimit(key, v, exact(v, ind.decimals, true));
+  // A limit is written as WHO writes it: "0.1 or less", without a zero behind it.
+  const say = (v: number) => sayLimit(key, v, exact(v, ind.decimals, !limitOf(key, v)));
   const saying = (v: number) => sayLimit(key, v, figure(v, u));
   const values = Object.fromEntries(Object.entries(atYear(key, year)).map(([iso, v]) => {
     const r = rangeOf(key, iso, year);
@@ -128,6 +129,7 @@ function plainView(key: string, ind: Indicator, year: number, neutral: boolean):
         { name: `African median, method used since ${method.from}`, values: line.map((v, i) => (x[i] >= method.from ? v : null)), slot: 4, says: 'With the new method, the African median' },
       ]
     : [{ name: 'African median', values: line, slot: 'muted' }];
+  const limited = Object.values(ind.series).some((s) => s.some(([, v]) => limitOf(key, v)));
   const worse = ind.dir === 'worse';
   const top = items.slice().sort((a, b) => (worse ? b.value - a.value : a.value - b.value) || a.name.localeCompare(b.name)).slice(0, 10);
   const byRegion = regions.flatMap((r) => {
@@ -149,7 +151,7 @@ function plainView(key: string, ind: Indicator, year: number, neutral: boolean):
       top: top.map((x) => ({ name: x.name, value: x.value, href: href(x.iso), note: String(year) })),
       topTitle: `${worse ? 'Highest' : 'Lowest'} ten countries, ${year}`,
       regions: byRegion, regionTitle: `Median of each region, ${year}`,
-      spec: { x, xFmt: 'year', yLabel: `${ind.label}, ${ind.unit}`, decimals: ind.decimals, height: 300, breakAt: method?.from, jumps: ind.kind === 'reported' || undefined, series },
+      spec: { x, xFmt: 'year', yLabel: `${ind.label}, ${ind.unit}`, decimals: ind.decimals, height: 300, breakAt: method?.from, jumps: ind.kind === 'reported' || undefined, key: limited ? key : undefined, series },
       first: x[0] ?? year,
     },
   };
@@ -191,6 +193,8 @@ function countViews(key: string, ind: Indicator, year: number): { views: View[];
     const lo = recent.length > 2 && !estimate ? pick((r) => (rate ? r.rate! : r.n), true) : null;
     const hi = lo ? pick((r) => (rate ? r.rate! : r.n), false) : null;
     const v = (r: (typeof totals)[number]) => (rate ? r.rate! : r.n);
+    // Our own sum of WHO's estimates is not known to the last person.
+    const totalText = (n: number) => (estimate && n < 1e6 ? bigSay(n, true) : short(n));
     const unit = rate ? `${of} per 100,000 people` : ind.unit === 'people' ? of : ind.unit;
     const tilesOfEnds = endTiles(places, say, short);
     if (rate && limited.length) tilesOfEnds[1] = { label: 'Lowest', value: printed(ends(places, say).low[0], short), note: 'WHO gives only a limit' };
@@ -200,7 +204,7 @@ function countViews(key: string, ind: Indicator, year: number): { views: View[];
       title: rate ? `${ind.label} per 100,000 people` : `${ind.label}, number`,
       values: Object.fromEntries(here.map((c) => [c.iso, { year, value: val(c)!, under: c.under || undefined, range: c.lo != null && c.hi != null ? ([scale(c.lo, c.pop), scale(c.hi, c.pop)] as [number, number]) : undefined }])),
       tiles: [
-        { label: rate ? 'Africa together' : 'African total', value: short(v(now)), note: `${unit} · ${year}` },
+        { label: rate ? 'Africa together' : 'African total', value: rate ? short(v(now)) : totalText(now.n), note: `${unit} · ${year}` },
         ...tilesOfEnds,
         // A number of people grows with the population, so only the rate is called better or worse.
         ...(estimate ? moveTiles(cont, year, { decimals: 0, unit: '' }, rate ? 'Africa' : 'Total', rate ? sayRate : (n) => bigSay(n, true), ind, key, !rate) : []),
@@ -220,12 +224,12 @@ function countViews(key: string, ind: Indicator, year: number): { views: View[];
         const t = together(them.map((c) => ({ n: c.n, people: c.pop })));
         const k = them.length;
         const l = them.filter((c) => c.under).length;
-        return k ? [{ name: `${r} Africa`, value: rate ? t.rate! : t.n, note: `${k} ${k === 1 ? 'country' : 'countries'}${l ? `, ${l} counted at WHO’s upper limit` : ''}` }] : [];
+        return k ? [{ name: `${r} Africa`, value: rate ? t.rate! : estimate && t.n >= 1000 ? Number(t.n.toPrecision(3)) : t.n, note: `${k} ${k === 1 ? 'country' : 'countries'}${l ? `, ${l} counted at WHO’s upper limit` : ''}` }] : [];
       }),
       regionTitle: rate ? `Each region taken together, ${year}` : `Total of each region, ${year}`,
       mapNote: rate ? undefined : `Large countries have more ${of} because more people live there. Switch to “${PER_PEOPLE}” to compare countries.`,
       spec: {
-        x, xFmt: 'year', yLabel: rate ? `${ind.label} per 100,000 people` : `${ind.label}, ${ind.unit}`, decimals: rate ? Math.max(rateDecimals(Math.max(...cont.map(([, n]) => n))), rateDecimals(cont.at(-1)![1])) : 0, height: 300, jumps: !estimate || undefined,
+        x, xFmt: 'year', yLabel: rate ? `${ind.label} per 100,000 people` : countName(ind.label, ind.unit), decimals: rate ? Math.max(rateDecimals(Math.max(...cont.map(([, n]) => n))), rateDecimals(cont.at(-1)![1])) : 0, height: 300, jumps: !estimate || undefined, rounded: estimate || undefined, key: !rate && limited.length ? key : undefined,
         series: [{ name: rate ? 'Africa together' : 'African total', values: onto(x, cont), slot: 'muted', says: rate ? 'The rate for Africa as a whole' : 'The African total' }],
       },
       first: x[0] ?? year,
@@ -282,15 +286,13 @@ export function headline(topic: Topic): Headline {
     return v == null || !comparable(key, y, year) ? [] : [[y, v] as [number, number]];
   });
   const u: Unit = { decimals: ind.decimals, unit: ind.unit };
+  // The colour and the words follow one margin (judge.ts), so a card without a colour never reads like a rise or a fall.
   const way = move ? tone(move.was, move.now, ind, m.neutral) ?? '' : '';
-  // A card without a colour must not read like a rise or a fall.
-  const words = move ? moved(move, u) : '';
-  const still = !way && !m.neutral ? words.replace(/^(up|down) from/, 'little change from') : words;
   return {
     topic, line: pts,
-    value: m.count ? bigSay(pts.at(-1)![1]) : view.tiles[0].value,
+    value: m.count ? bigSay(pts.at(-1)![1], m.estimate) : view.tiles[0].value,
     what: `${m.count || isPercent(u) ? ind.label : named(ind.label, shortUnit(ind.unit))}. ${m.count ? 'African total' : 'African median'}, ${year}.`,
-    moved: move ? capital(still) : m.count || ind.kind === 'reported' ? `Reported, ${pts[0][0]} to ${year}` : m.method ? `New method since ${m.method.from}` : '',
+    moved: move ? capital(moved(move, u)) : m.count || ind.kind === 'reported' ? `Reported, ${pts[0][0]} to ${year}` : m.method ? `New method since ${m.method.from}` : '',
     tone: way,
     since: move?.from ?? null,
   };

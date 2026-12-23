@@ -16,7 +16,7 @@ import { classes, keyLabels, keySteps, SPREAD, type Classes } from '../lib/break
 import { sentOnce } from '../lib/once';
 import { u } from '../lib/paths';
 import { fmtNum } from '../lib/format';
-import { exact } from '../lib/chartwords';
+import { exact, percent } from '../lib/chartwords';
 
 interface Props {
   /**
@@ -90,7 +90,12 @@ const say = Astro.props.say ?? ((v: number) => exact(v, decimals, true));
 const tipFor = (c: (typeof countries)[number]) => {
   if (highlight) return `${c.name}|${highlight.includes(c.iso3) ? highlightLabel ?? 'Affected' : mention.includes(c.iso3) ? 'Named in a recent regional notice' : 'No recent notice'}`;
   const v = values[c.iso3];
-  return v ? `${c.name}|${`${v.under ? 'under ' : ''}${say(v.value)} ${unit}`.trim().replace(' %', '%')}|${v.under ? 'WHO gives only this upper limit|' : v.range ? `range ${say(v.range[0])} to ${say(v.range[1])}${unit === '%' ? '%' : ''}|` : ''}${v.year}` : `${c.name}|No recent data`;
+  if (!v) return `${c.name}|No recent data`;
+  const text = (n: number) => (unit === '%' ? percent(say(n)) : say(n));
+  // "range 119 to 268%" needs one sign, "range 0.1% or less to 0.2%" two.
+  const from = v.range && (/[a-z]/.test(say(v.range[0])) ? text(v.range[0]) : say(v.range[0]));
+  const span = v.range && say(v.range[0]) !== say(v.range[1]) ? `range ${from} to ${text(v.range[1])}|` : '';
+  return `${c.name}|${`${v.under ? 'under ' : ''}${text(v.value)}${unit === '%' ? '' : ` ${unit}`}`.trim()}|${v.under ? 'WHO gives only this upper limit|' : span}${v.year}`;
 };
 const link = (c: (typeof countries)[number]) => ({ href: u(`/watch/countries/${c.slug}/`), class: cls(c.iso3), 'aria-label': tipFor(c).replaceAll('|', ', '), 'data-tip': tipFor(c), 'data-iso': c.iso3 });
 const steps = keySteps(scale);

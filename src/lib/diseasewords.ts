@@ -6,7 +6,7 @@
  * one set of rules. No data and no page code in here: tests/diseasewords.test.mjs checks the rules, and
  * that every measure on a disease page has its own words.
  */
-import { alike, exact, inText } from './chartwords.ts';
+import { alike, exact, inText, percent } from './chartwords.ts';
 import { rateText } from './percapita.ts';
 import { capital, inWords, theName } from './format.ts';
 
@@ -29,7 +29,7 @@ const FIGURE: Record<string, string> = {
   sanitation_basic: '{v} of people had basic sanitation',
   mcv1: '{v} of one-year-olds had received a first dose of measles vaccine',
   dtp3: '{v} of one-year-olds had received three doses of the vaccine against diphtheria, tetanus and whooping cough',
-  ncd_premature: 'an adult aged 30 in {year} had a {v} chance of dying before 70 from heart disease, cancer, diabetes or lung disease',
+  ncd_premature: 'a 30-year-old in {year} had a {v} chance of dying before 70 from heart disease, cancer, diabetes or lung disease',
   hypertension: '{v} of adults aged 30 to 79 had high blood pressure',
   hypertension_diagnosed: '{v} of adults with high blood pressure had been diagnosed',
   hypertension_controlled: '{v} of adults with high blood pressure had it under control',
@@ -91,13 +91,20 @@ export function named(label: string, unit: string): string {
   return `${label}, ${word && new RegExp(`\\b${word}\\b`, 'i').test(label) ? unit.slice(word.length + 1) : unit}`;
 }
 
+/** The name of a count with its unit, without the same word twice: "HIV-related deaths, estimated". */
+export function countName(label: string, unit: string): string {
+  const word = unit.split(' ').at(-1)!;
+  const rest = new RegExp(`\\b${word}\\b`, 'i').test(label) ? unit.slice(0, -word.length).trim() : unit;
+  return rest ? `${label}, ${rest}` : label;
+}
+
 /** The first and the last year of one line, when they may be compared. */
 export interface Move { from: number; was: number; now: number }
 /** "down from 2.1% in 2000", "up from 53.1 in 2000", "about the same as in 2000 (37.7%)". One rule with the sentence under the chart. */
 export function moved(m: Move, u: Unit): string {
   const was = figure(m.was, u);
   if (was === figure(m.now, u)) return `the same as in ${m.from}`;
-  if (alike(m.was, m.now, isPercent(u), u.decimals)) return `about the same as in ${m.from} (${was})`;
+  if (alike(m.was, m.now, u.decimals)) return `about the same as in ${m.from} (${was})`;
   return `${m.now < m.was ? 'down' : 'up'} from ${was} in ${m.from}`;
 }
 
@@ -105,7 +112,12 @@ export function moved(m: Move, u: Unit): string {
 export function sayMiddle(key: string, label: string, u: Unit, year: number, v: number, move: Move | null): string {
   const own = FIGURE[key];
   const text = own ? own.replace('{v}', figure(v, u)).replace('{year}', String(year)) : `the figure for ${label} was ${figure(v, u)}${isPercent(u) ? '' : ` ${u.unit}`}`;
-  return `In the middle African country, ${text}${own?.includes('{year}') ? '' : ` in ${year}`}${move ? `, ${moved(move, u)}` : ''}.`;
+  const first = `In the middle African country, ${text}${own?.includes('{year}') ? '' : ` in ${year}`}`;
+  if (!move) return `${first}.`;
+  const change = moved(move, u);
+  // A long sentence is told in two.
+  if (`${first} ${change}`.split(' ').length <= 25) return `${first}, ${change}.`;
+  return `${first}. ${/same/.test(change) ? `That is ${change}` : `In ${move.from} it was ${figure(move.was, u)}`}.`;
 }
 
 /** Africa taken together, for a count. `was` only for estimates: reported numbers jump from year to year, and so does the list of countries that report. */
@@ -181,7 +193,7 @@ export function change(was: number, now: number, u: Unit): string {
  */
 export function sayOwn(own: { value: number; text: string } | null, unit: string, year: number, others: number[]): string {
   if (!own) return `no figure for ${year}.`;
-  const first = `${own.text}${unit === '%' ? '%' : ` ${unit}`} in ${year}.`;
+  const first = `${unit === '%' ? percent(own.text) : `${own.text} ${unit}`} in ${year}.`;
   if (own.text.startsWith('under ')) return `${first} WHO gives only an upper limit, so its place among the other countries is not known.`;
   const all = others.length + 1;
   const more = others.filter((v) => v > own.value).length;

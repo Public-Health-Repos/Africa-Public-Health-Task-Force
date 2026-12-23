@@ -46,7 +46,7 @@ const layers = LAYERS.filter((k) => indicators[k]).map((key) => {
   };
 });
 const notices = [
-  `${recent.length ? capital(inWords(recent.length)) : 'No'} ${recent.length > 1 ? 'countries have' : 'country has'} a WHO outbreak notice of ${recent.length > 1 ? 'their' : 'its'} own from the last 120 days${mentioned.length ? `, and ${inWords(mentioned.length)} more ${mentioned.length === 1 ? 'is' : 'are'} named in a notice about the African Region` : ''}.`,
+  `${recent.length ? capital(inWords(recent.length)) : 'No'} ${recent.length > 1 ? 'countries have' : 'country has'} a WHO outbreak notice of ${recent.length > 1 ? 'their' : 'its'} own from the last 120 days.${mentioned.length ? ` ${capital(inWords(mentioned.length))} more ${mentioned.length === 1 ? 'is' : 'are'} named in a notice about the African Region.` : ''}`,
   'No notice does not mean no outbreak.',
 ];
 const lifeMed = median(Object.values(latestMap('life_expectancy').values).map((v) => v.value));

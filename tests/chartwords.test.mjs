@@ -1,8 +1,9 @@
 // The words of a chart: its label, its sentence and its table, all worked out from its own numbers.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { exact, chartLabel, chartSentence, chartTable } from '../src/lib/chartwords.ts';
-import { renderLineChart } from '../src/lib/linechart.ts';
+import { alike, exact, chartLabel, chartSentence, chartTable, percent } from '../src/lib/chartwords.ts';
+import { legendHTML, renderLineChart } from '../src/lib/linechart.ts';
+import { MARGIN, verdict } from '../src/lib/judge.ts';
 
 const years = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 const chart = (values, more = {}, from = 2000) => ({ x: years(from, from + values.length - 1), xFmt: 'year', series: [{ name: 'Zambia', values, slot: 1 }], ...more });
@@ -26,7 +27,7 @@ test('the sentence says where the line starts, where it ends and its lowest year
 test('a tie names every year, or says how many there are', () => {
   assert.match(chartSentence(chart([200, 100, 150, 100, 120])), /the lowest value, 100, in 2001 and 2003\./);
   assert.match(chartSentence(chart([200, 100, 100, 100, 120])), /the lowest value, 100, from 2001 to 2003\./);
-  assert.match(chartSentence(chart([200, 100, 100, 150, 100, 120])), /the lowest value, 100, in 3 different years\./);
+  assert.match(chartSentence(chart([200, 100, 100, 150, 100, 120])), /the lowest value, 100, in three different years\./);
 });
 
 test('reported numbers that jump are never told as a rise or a fall', () => {
@@ -44,9 +45,58 @@ test('reported numbers that jump are never told as a rise or a fall', () => {
 test('a small difference is not called a rise or a fall', () => {
   assert.equal(chartSentence(chart([100, 101])), 'Was about the same in 2001 (101) as in 2000 (100).');
   assert.equal(chartSentence(chart([100, 60, 140, 100])), 'Was 100 in both 2000 and 2003. Between them it was lowest in 2001 (60) and highest in 2002 (140).');
-  // Less than one point of a percentage, unless that is a large part of it.
   assert.match(chartSentence(chart([80, 80.8], { yLabel: '% of births', decimals: 1 })), /about the same/);
   assert.equal(chartSentence(chart([1.2, 0.6], { yLabel: '% of children', decimals: 1 })), 'Fell from 1.2% in 2000 to 0.6% in 2001.');
+  // The margin is the one the rest of the site uses, so a sentence and a coloured tile cannot disagree.
+  for (const now of [94.9, 95, 95.1, 100, 104.9, 105, 105.1]) assert.equal(alike(100, now, 1), verdict({ value: now }, 100, 'low').is === 'close', String(now));
+  assert.equal(MARGIN, 0.05);
+  // A peak that the last figure has fallen from is still named.
+  assert.match(chartSentence(chart([70, 88, 85], { yLabel: '% of children' })), /with the highest value, 88%, in 2001\./);
+});
+
+test('a figure that is only a limit is never told as an exact one', () => {
+  const say = (values, more = {}) => chartSentence(chart(values, { key: 'hiv_deaths', ...more }));
+  assert.equal(say([200, 100]), 'Was under 200 in 2000 and under 100 in 2001, so the change is not known.');
+  assert.equal(say([100, 200, 100]), 'Was under 100 in both 2000 and 2002.');
+  // From a figure above the limit it fell, whatever the true figure is. Its size and the lowest year stay open.
+  assert.equal(say([1900, 2400, 500, 500]), 'Fell from 1,900 in 2000 to under 500 in 2003, with the highest value, 2,400, in 2001.');
+  assert.equal(say([500, 900]), 'Rose from under 500 in 2000 to 900 in 2001.');
+  assert.equal(say([300, 500]), 'Was 300 in 2000 and under 500 in 2001, so the change is not known.');
+  assert.doesNotMatch(say([1900, 200, 800]), /lowest/);
+  // A figure just above a limit is not "about the same": the true one can be far below.
+  assert.equal(say([510, 500]), 'Fell from 510 in 2000 to under 500 in 2001.');
+  const share = (key, values) => chartSentence(chart(values, { key, decimals: 1, yLabel: '% of adults' }));
+  assert.equal(share('hiv_prevalence', [0.1, 0.1]), 'Was 0.1% or less in both 2000 and 2001.');
+  assert.equal(share('art_coverage', [0, 98]), 'Rose from 0% in 2000 to over 98% in 2001.');
+  // A rate is a limit when the number behind it is one. The measure alone would not know.
+  const rate = { x: [2000, 2001], xFmt: 'year', decimals: 1, series: [{ name: 'Cabo Verde', values: [44.1, 19], limits: ['under', 'under'], slot: 1 }] };
+  assert.equal(chartSentence(rate), 'Was under 44.1 in 2000 and under 19 in 2001, so the change is not known.');
+  assert.match(chartLabel(rate), /Cabo Verde: under 44\.1 in 2000, under 19 in 2001/);
+  assert.deepEqual(chartTable(rate).rows.map((r) => r.cells[0]), ['under 44.1', 'under 19']);
+});
+
+test('limits show in the table, the range, the line and the key', () => {
+  const spec = chart([1200, 500, 100], { key: 'hiv_deaths', bands: [{ name: 'Range', lo: [500, 200, 100], hi: [2000, 780, 200] }] });
+  assert.deepEqual(chartTable(spec).rows.map((r) => r.cells), [['1,200', 'under 500 to 2,000'], ['under 500', 'under 200 to 780'], ['under 100', 'under 200']]);
+  assert.match(renderLineChart(spec), /class="lc-line lc-limit lc-s1" d="M[\d.,]+L[\d.,]+L[\d.,]+"/);
+  assert.match(legendHTML(spec), /Only a limit is known/);
+  // The same numbers of another measure are exact.
+  const other = { ...spec, key: 'malaria_deaths' };
+  assert.doesNotMatch(renderLineChart(other), /lc-limit/);
+  assert.doesNotMatch(legendHTML(other), /limit/);
+  assert.equal(chartTable(other).rows[1].cells[0], '500');
+});
+
+test('a percent sign stands behind the number, not behind the words', () => {
+  assert.equal(percent('0.1 or less'), '0.1% or less');
+  assert.equal(percent('over 98'), 'over 98%');
+  assert.equal(percent('1,234.5'), '1,234.5%');
+});
+
+test('our own sums of estimates are given to three figures in words, and in full in the table', () => {
+  const spec = { x: [2000, 2001], xFmt: 'year', rounded: true, series: [{ name: 'African total', values: [806671, 619462], slot: 'muted' }] };
+  assert.equal(chartSentence(spec), 'The African total fell from 807,000 in 2000 to 619,000 in 2001.');
+  assert.deepEqual(chartTable(spec).rows.map((r) => r.cells[0]), ['806,671', '619,462']);
 });
 
 test('figures made with an older method are never compared with newer ones', () => {

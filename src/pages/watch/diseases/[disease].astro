@@ -143,7 +143,7 @@ const off = (as: As) => as === 'number';
           <Assumptions
             id={m.count ? 'totals' : 'typical'}
             extra={m.count
-              ? [`A rate divides the number by the people who live in the country in the same year, as estimated by the ${demographics.source.replace(/^The /, '')}. “Africa together” divides all of them by everyone who lives in the ${countries.length - m.missing.length} countries with a figure.`, 'The rate counts everyone who lives there, also for an illness that only some people can get.', ...(m.limits ? [`For ${m.limits.n} countries WHO gives only an upper limit, such as “fewer than 100”. They are not ranked. The total counts the limit, so it can be up to ${bigSay(m.limits.sum)} ${counted(m.key)} too high.`] : [])]
+              ? [`A rate divides the number by the people who live in the country in the same year. Their number comes from the ${demographics.source.replace(/^The /, '')}. “Africa together” divides all of them by everyone who lives in the ${countries.length - m.missing.length} countries with a figure.`, 'The rate counts everyone who lives there, also for an illness that only some people can get.', ...(m.limits ? [`For ${m.limits.n} countries WHO gives only an upper limit, such as “fewer than 100”. They are not ranked. The total counts the limit, so it can be up to ${bigSay(m.limits.sum)} ${counted(m.key)} too high.`] : [])]
               : [`Every figure on the map and in the lists is for ${m.year}, the last year with figures from most countries.`]}
           />
         </div>

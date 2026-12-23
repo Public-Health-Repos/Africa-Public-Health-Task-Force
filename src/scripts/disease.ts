@@ -11,6 +11,7 @@ import type { ChartSpec, Band } from '../lib/linechart';
 import { per100k, rateDecimals, rateSeries, type Points } from '../lib/percapita';
 import { sayOwn } from '../lib/diseasewords';
 import { capital, theName } from '../lib/format';
+import { limitOf, type Limit } from '../lib/atmost';
 
 interface Cfg {
   profiles: string;
@@ -132,21 +133,34 @@ async function draw(box: HTMLElement, m: Cfg['measures'][number]) {
     const of = new Map(pts);
     return base.x.map((y) => of.get(y) ?? null);
   };
-  const series = picked.map((p) => ({ name: p.name, slot: p.slot, says: `In ${theName(p.name)} it`, values: onto(rate ? rateSeries(data!.series[p.iso] ?? [], people!.series[p.iso]) : data!.series[p.iso] ?? []) }));
+  /** Which figures of a country are only a limit. A rate is one when the number it was worked out from is. */
+  const limitsOf = (iso: string): (Limit | null)[] => {
+    const of = new Map(data!.series[iso] ?? []);
+    return base.x.map((y) => (of.has(y) ? limitOf(m.key, of.get(y)!) ?? null : null));
+  };
+  const series = picked.map((p) => ({ name: p.name, slot: p.slot, says: `In ${theName(p.name)} it`, limits: limitsOf(p.iso), values: onto(rate ? rateSeries(data!.series[p.iso] ?? [], people!.series[p.iso]) : data!.series[p.iso] ?? []) }));
   // WHO's range is drawn for one country. Two or three would lie on top of each other.
   const one = picked.length === 1 ? data!.range?.[picked[0].iso] : undefined;
   const folk = new Map(rate && one ? people!.series[picked[0].iso] : []);
   const scale = (y: number, v: number) => (rate ? per100k(v, folk.get(y)) : v);
-  const bands: Band[] = one && m.range
-    ? [{ name: `${m.range} for ${picked[0].name}`, slot: 1, tone: 'narrow', lo: base.x.map((y) => { const r = one.find((x) => x[0] === y); return r ? scale(y, r[1]) : null; }), hi: base.x.map((y) => { const r = one.find((x) => x[0] === y); return r ? scale(y, r[2]) : null; }) }]
+  // Around a figure that is only a limit there is nothing to draw a range around.
+  const spans = base.x.map((y, k) => (series[0]?.limits[k] ? undefined : one?.find((r) => r[0] === y)));
+  const edge = (v?: number): Limit | null => (v == null ? null : limitOf(m.key, v) ?? null);
+  const bands: Band[] = m.range && spans.some(Boolean)
+    ? [{
+        name: `${m.range} for ${picked[0].name}`, slot: 1, tone: 'narrow',
+        lo: spans.map((r) => (r ? scale(r[0], r[1]) : null)), hi: spans.map((r) => (r ? scale(r[0], r[2]) : null)),
+        limits: { lo: spans.map((r) => edge(r?.[1])), hi: spans.map((r) => edge(r?.[2])) },
+      }]
     : [];
   if (ranges) ranges.hidden = !bands.length;
   if (c.shows === shows) return;
   c.shows = shows;
   // The African total is so much larger than one country that beside it every country would lie flat on the axis.
   const africa = picked.length && m.count && !rate ? [] : base.series.map((s) => ({ ...s, dashed: picked.length > 0, says: picked.length ? '' : s.says }));
-  const tops = [...series, ...africa].map((s) => Math.max(0, ...s.values.map((v) => v ?? 0))).filter((v) => v > 0);
-  c.update({ ...base, series: [...series, ...africa], bands, decimals: rate ? Math.max(0, ...tops.map(rateDecimals)) : base.decimals });
+  // As many decimals as the largest and the latest figure of a line need, so that a small one is never read as 0.
+  const sizes = [...series, ...africa].flatMap((s) => { const v = s.values.filter((n): n is number => n != null); return v.length ? [Math.max(...v), v.at(-1)!] : []; });
+  c.update({ ...base, series: [...series, ...africa], bands, decimals: rate ? Math.max(0, ...sizes.map(rateDecimals)) : base.decimals });
 }
 
 /**
