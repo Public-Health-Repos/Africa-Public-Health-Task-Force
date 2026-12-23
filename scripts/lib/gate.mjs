@@ -372,9 +372,9 @@ const seenIn = (d) => new Set([...(d?.items ?? []), ...(d?.wider ?? [])].flatMap
 
 /**
  * Outbreak notices. A new notice is never held back: whatever this says, mergeNotices()
- * publishes it. The list as a whole is only doubted when its newest notice is older than
- * the newest one we had. One or two notices gone can be a withdrawal by WHO, and then the
- * same answer on three days settles it. More than that looks like an old list.
+ * publishes it. The list as a whole is doubted when its newest notice is older than the
+ * newest one we had, or when more than two notices are gone. One or two can be a withdrawal
+ * by WHO: they stay for three days, marked, and then leave.
  */
 export function compareNotices(prev, next, now = Date.now()) {
   const v = verdict();
@@ -383,10 +383,10 @@ export function compareNotices(prev, next, now = Date.now()) {
     // A date in the future is a slip of the pen and must not count as the newest.
     const cap = new Date(now + DAY).toISOString().slice(0, 10);
     const newest = (d) => d.items.map((s) => s.date).filter((d) => d <= cap).sort().at(-1) ?? '';
-    if (newest(next) < newest(prev)) {
-      const gone = mergeNotices(prev, next, new Date(now).toISOString().slice(0, 10), { keep: true });
-      (missingNotices(gone).length > 2 ? v.ask : v.wait)(`the newest notice went back from ${newest(prev)} to ${newest(next)}`);
-    }
+    // Those that have been marked for three days have had their time and are no reason for new doubts.
+    const gone = missingNotices(mergeNotices(prev, next, new Date(now).toISOString().slice(0, 10), { keep: true })).filter((s) => now - Date.parse(s.missing) < MISSING_DAYS * DAY).length;
+    if (newest(next) < newest(prev)) (gone > 2 ? v.ask : v.wait)(`the newest notice went back from ${newest(prev)} to ${newest(next)}`);
+    else if (gone > 2) v.wait(`${gone} notices that we had are no longer on WHO's list`);
   }
   return v.result();
 }

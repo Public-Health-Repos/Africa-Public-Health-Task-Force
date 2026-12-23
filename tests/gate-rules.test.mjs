@@ -176,6 +176,22 @@ test('one notice that is no longer on WHO’s list stays, marked, and leaves aft
   assert.deepEqual(missingNotices(back), []);
 });
 
+test('many notices gone at once: the list is doubted although a new notice stands on top', () => {
+  let shown = board(notice('e', '2026-12-18'), notice('d', '2026-12-10'), notice('c', '2026-11-20'), notice('b', '2026-11-10'), notice('a', '2026-11-01'));
+  const now = board(notice('new', '2026-12-22'), notice('e', '2026-12-18'), notice('a', '2026-11-01'));
+  let held;
+  for (let k = 0; k < HOLD_DAYS; k++) {
+    const v = judgeNotices(shown, now, { today: day(k, '2026-12-23'), held });
+    if (k < HOLD_DAYS - 1) says(v, 'hold', /3 notices that we had are no longer on WHO's list/, false);
+    else assert.equal(v.action, 'accept');
+    assert.ok(v.list.items.some((s) => s.id === 'new'), 'the new notice is shown on the first day');
+    assert.equal(missingNotices(v.list).length, 3);
+    [shown, held] = [v.list, v.held];
+  }
+  // WHO's answer was the same on three days, so the three leave with the next refresh.
+  assert.deepEqual(judgeNotices(shown, now, { today: day(HOLD_DAYS, '2026-12-23') }).list.items.map((s) => s.id), ['new', 'e', 'a']);
+});
+
 test('an empty list of notices is refused, and a date in the future does not count as the newest', () => {
   const had = board(notice('d', '2026-12-18'), notice('b', '2026-11-20'));
   const v = judgeNotices(had, board(), { today: '2026-12-23' });

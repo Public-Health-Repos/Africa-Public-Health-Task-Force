@@ -213,6 +213,12 @@ export const FAULTS = [
     const all = [...k.now.signals.items, ...(k.now.signals.wider ?? [])].every((s) => [...(v.list?.items ?? []), ...(v.list?.wider ?? [])].some((x) => x.url === s.url));
     return v.action !== 'accept' && all ? { how: 'kept', why: v.reasons.join('; ') } : missed;
   } },
+  { id: 'notices-third', group: NOTICE, all: true, name: 'Every third notice missing, with a new one on top', run: (k) => {
+    const fresh = { ...k.now.signals.items[0], id: 'drill', url: 'drill', date: k.c.today };
+    const v = k.drops((d) => { d.items = [fresh, ...d.items.filter((_, i) => i % 3)]; });
+    const all = k.now.signals.items.every((s) => v.list?.items.some((x) => x.url === s.url)) && v.list?.items[0].url === 'drill';
+    return v.action !== 'accept' && all ? { how: 'kept', why: `${v.reasons.join('; ')}; the new notice is published at once` } : missed;
+  } },
   { id: 'notice-gone', group: NOTICE, name: 'One old notice missing from WHO’s list', run: (k) => {
     const gone = k.now.signals.items[k.now.signals.items.length >> 1];
     const v = k.drops((d) => { d.items = d.items.filter((s) => s.url !== gone.url); });
