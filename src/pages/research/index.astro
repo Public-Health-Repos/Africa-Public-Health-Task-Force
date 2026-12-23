@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
+import OnThisPage from '../../components/OnThisPage.astro';
 import FilterScript from '../../components/FilterScript.astro';
 import { getCollection, render } from 'astro:content';
 import { allOutputs } from '../../lib/outputs';
@@ -22,6 +23,7 @@ const lastUpdated = outputs.map((o) => o.updated ?? o.date).sort((a, b) => +b - 
 <Base title="Research" description="Research programmes, publications and other outputs from the Africa Public Health Task Force and its members.">
   <PageHero eyebrow="Research" title="Research programmes and publications" lede="The questions we are organising work around, and a register of what the task force and its members have published or are working on: papers, briefings, models, software and data.">
     <p class="hero-meta mt2">{programmes.length} programmes, {programmes.filter((p) => p.p.data.stage === 'Active').length} active · {outputs.length} outputs on the register{pubs.length > 0 && <> · {pubs.length} publications</>} · Updated {fmtDate(lastUpdated)}</p>
+    <OnThisPage items={[{ id: 'programmes', label: 'Programmes' }, { id: 'register', label: 'Publications and outputs' }, { id: 'together', label: 'Work with us' }]} />
   </PageHero>
 
   <section class="section" id="programmes">
@@ -80,7 +82,7 @@ const lastUpdated = outputs.map((o) => o.updated ?? o.date).sort((a, b) => +b - 
     </div>
   </section>
 
-  <section class="section band">
+  <section class="section band" id="together">
     <div class="wrap split even" style="align-items:center">
       <div>
         <p class="eyebrow">Work with us</p>

@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
+import OnThisPage from '../../components/OnThisPage.astro';
 import { getCollection, render } from 'astro:content';
 import { u } from '../../lib/paths';
 const items = await Promise.all((await getCollection('software')).sort((a, b) => a.data.order - b.data.order).map(async (s) => ({ s, Content: (await render(s)).Content })));
@@ -11,7 +12,9 @@ import { site } from '../../site';
 import ContactForm from '../../components/ContactForm.astro';
 ---
 <Base title="Software" description="Disease surveillance, outbreak management and facility records software built by the Africa Public Health Task Force for low-bandwidth, real-world health systems.">
-  <PageHero eyebrow="Software" title="Tools that make good public health the easy path" lede={`Software for the connectivity and power health workers really have. ${usable.join(' and ')} can be tried today. The others are ideas, marked Concept, that we want to design with the people who would use them.`} />
+  <PageHero eyebrow="Software" title="Tools that make good public health the easy path" lede={`Software for the connectivity and power health workers really have. ${usable.join(' and ')} can be tried today. The others are ideas, marked Concept, that we want to design with the people who would use them.`}>
+    <OnThisPage items={[...items.map(({ s }) => ({ id: s.id, label: s.data.name })), { id: 'feedback', label: 'Tell us how it went' }]} />
+  </PageHero>
   <section class="section tight">
     <div class="wrap stack">
       {items.map(({ s, Content }) => (

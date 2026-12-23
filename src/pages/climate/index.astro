@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
+import OnThisPage from '../../components/OnThisPage.astro';
 import VideoCard from '../../components/VideoCard.astro';
 import { getCollection } from 'astro:content';
 import { u } from '../../lib/paths';
@@ -59,9 +60,9 @@ const videos = (await getCollection('videos', (v) => !v.data.draft && (v.data.se
   <PageHero eyebrow="Climate and health" title="Climate, infection and chronic disease are one problem" lede="A warming, less predictable climate changes where infections spread, makes chronic illness more dangerous and forces people from their homes. In the people we serve, the three arrive together. So we work on them together.">
     <div class="btn-row mt2">
       <a class="btn" href="#connections">See how they connect</a>
-      <a class="btn ghost" href="#doing">What we are doing</a>
-      <a class="btn ghost" href={u('/partners/')}>Partner with us</a>
+      <a class="btn ghost" href={u('/watch/climate/')}>See this week’s rain</a>
     </div>
+    <OnThisPage items={[{ id: 'connections', label: 'How they connect' }, { id: 'doing', label: 'What we are doing' }, { id: 'together', label: 'Who we need' }, { id: 'sources', label: 'Sources' }]} />
   </PageHero>
 
   <section class="section tight">
@@ -157,7 +158,7 @@ const videos = (await getCollection('videos', (v) => !v.data.draft && (v.data.se
     </section>
   )}
 
-  <section class="section">
+  <section class="section" id="together">
     <div class="wrap split">
       <div>
         <p class="eyebrow">Who we need</p>
