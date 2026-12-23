@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SOURCES, atWho, classroom, doses, middleRun, outbreaks, schoolYears, studyNow, summary, unprotected, yearsAverage } from '../src/lib/measles.ts';
 import {
-  CAMPAIGN_LINE, FRENCH, SIZES, STATES, about, aboutPct, answerText, at95Text, barsSVG, childText, coverageText, curveNote, curveSpec, curveText, dosesText, facts, fieldSVG, groupCounts, groupName, groups, guestOf, leftOver, markedText,
+  CAMPAIGN_LINE, FRENCH, SIZES, STATES, about, aboutPct, answerText, at95Text, barsSVG, childText, coverageText, curveNote, curveSpec, curveText, dosesText, facts, fieldSVG, groupCounts, groupName, groups, guestOf, leftOver, markedText, narrowNames,
   openIn, overAt, ownValues, pathsOf, pictureText, planOf, presets, roundText, runName, soFar, sourceOf, stateOf, titleOf, underText,
 } from '../src/lib/school.ts';
 
@@ -50,8 +50,15 @@ test('every sentence is whole, for every country, at its average and its latest 
         if (src === 'real') assert.ok(says.note.includes(`${years.from} to ${years.to}`), says.note);
         // The average of six years is ours. The yearly estimates are made by WHO and UNICEF.
         assert.doesNotMatch(says.main + says.note, /WHO’s (average|figures?)/);
-        assert.equal(says.note.includes('Here a campaign also reached 50 in 100.'), camp === 50, says.note);
+        assert.equal(says.note.includes('Added: a campaign for 50%.'), camp === 50, says.note);
         assert.equal(/ \+ campaign$|^Campaign only$/.test(titleOf(p, src, camp)), camp === 50);
+        // Over a narrow school there is room for the campaign or for the doses. The name is never longer than without a campaign.
+        const slim = narrowNames(p, src, { d1: x.d1, d2: x.d2, camp });
+        whole(slim.title, p.name);
+        assert.ok(slim.doses.includes(camp ? '50%' : `${x.d1}%`), slim.doses);
+        assert.ok(slim.title.length <= Math.max(13, titleOf(p, src).length) && slim.doses.length <= 24, `${slim.title} / ${slim.doses}`);
+        // Nor does the note above the schools grow, so nothing under it moves while the reader adds a campaign.
+        assert.equal(says.note.length, coverageText(p, x.d1, x.d2, years).note.length);
       }
     }
   }
@@ -75,7 +82,7 @@ test('campaign doses are said to be left out on the first screen, and their size
   const m = methods.find((x) => x.id === 'classroom');
   const size = 'Campaigns reached about 341 million people in WHO’s African Region from 2017 to 2021';
   assert.ok(m.assumes.some((x) => x.includes(size)), 'in the assumptions');
-  assert.ok(readFileSync(new URL('../src/lib/limits.ts', import.meta.url), 'utf8').includes(size), 'in the limits');
+  assert.match(readFileSync(new URL('../src/lib/limits.ts', import.meta.url), 'utf8'), /Campaign doses are left out/, 'in the limits');
   assert.ok(m.refs.some((r) => r.url === 'https://doi.org/10.15585/mmwr.mm7236a3'), 'with the report it comes from');
   // The visible line names the campaign first, and changes once the reader has added one.
   assert.match(m.line, /^Assumes no child had a campaign dose or measles before/);
@@ -116,11 +123,10 @@ test('the answer reads well for nobody, one, many and the same number', () => {
   assert.match(say(6, 6, o, { d1: 95, d2: 95 }, 'who'), /This school is at WHO’s 95%, so the two schools are the same\.$/);
   assert.match(say(0, 0, summary([0, 0, 0, 4], 100)), /In at least half of all runs, nobody else did\./);
   // With a campaign, the same run without it comes first.
-  const with50 = (d1, d2, bare, src = 'real') => say(5, 6, o, { d1, d2, camp: 50 }, src, p, bare);
-  assert.match(with50(94, 66, 12), /did\. Without the campaign and with the same luck, 12 would have\. With both doses for 95 in 100, 6 would have\.$/);
-  assert.match(with50(94, 66, 5), /luck, just as many would have\. With both/);
-  assert.match(with50(99, 99, 12), /With both doses for 95 in 100 instead of 99, 6 would have\.$/);
-  assert.match(with50(95, 95, 6, 'who'), /did\. Without the campaign and with the same luck, 6 would have\.$/);
+  const with50 = (d1, d2, bare, there = 6, src = 'real') => say(5, there, o, { d1, d2, camp: 50 }, src, p, bare);
+  assert.match(with50(94, 66, 12), /did\. The same run without the campaign: 12\. At WHO’s 95%: 6\.$/);
+  assert.match(with50(99, 99, 12, 0), /At WHO’s 99%: 0\.$|At WHO’s 95%: 0\.$/);
+  assert.match(with50(95, 95, 6, 6, 'who'), /did\. The same run without the campaign: 6\.$/);
   // Before the 2,000 schools have been counted, nothing is said about them.
   assert.doesNotMatch(say(12, 6, null), /half/);
 });
@@ -307,7 +313,7 @@ test('a share too small to be one child in 100 is never called none, and none is
   }
   const few = places.filter((p) => p.few).map((p) => p.name);
   assert.ok(few.length > 0, 'at least one country is in this position, so the rule is used');
-  assert.equal(dosesText(69, 0, 0, true), 'First dose 69%, both under 1%');
+  assert.equal(dosesText(69, 0, 0, 'under 1'), 'First dose 69%, both under 1%');
   assert.equal(dosesText(42, 0), 'First dose 42%, both 0%');
 });
 

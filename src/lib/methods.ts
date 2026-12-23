@@ -386,7 +386,7 @@ export const methods: Method[] = [
     asks: 'If one child with measles walks in, what happens?',
     line: 'Assumes no child had a campaign dose or measles before, that children mix evenly and that nobody steps in.',
     steps: [
-      'Take the estimates by WHO and UNICEF for each of the six years in which children now aged 6 to 11 were one year old, for the first dose and for the second. Our average of the six is the coverage of the school.',
+      'Children now aged 6 to 11 were one year old in six different years. Take the estimates by WHO and UNICEF for those years, for each dose. Our average of the six is the coverage of the school.',
       'Fill a school with made-up children and give that many of them one dose or two.',
       'If the reader adds a campaign, draw at random which children it reaches. Each of them gets one more dose. For a child who already had two, a third changes nothing.',
       'Draw how well the vaccine works and how fast measles spreads from the published ranges. Then decide by chance which children the vaccine protects: it protects most, but not all.',
@@ -397,7 +397,7 @@ export const methods: Method[] = [
     assumes: [
       'No child had a dose in a campaign, and none had measles before. The estimates by WHO and UNICEF count only the doses that routine services give. Campaigns reached about 341 million people in WHO’s African Region from 2017 to 2021, with follow-up campaigns every 2 to 4 years. So the real risk can be lower than shown.',
       'The campaign slider is the reader’s own “what if”. The page does not know how many children campaigns reached in a country, so the slider starts at 0.',
-      'A campaign on the slider reaches children by chance, whether or not they had a dose, and its dose protects like a routine one. Real campaigns reach children without a dose less often: in 12 surveys after campaigns, from 12 to 92 in 100 of them, each time a smaller share than of all children. So a real campaign can protect fewer children than one of the same size here.',
+      'A campaign on the slider reaches children by chance, whether or not they had a dose, and its dose protects like a routine one. Real campaigns reach children without a dose less often. In 12 surveys after campaigns, from 12 to 92 in 100 of those children had been reached, each time a smaller share than of all children. So a real campaign can protect fewer children than one of the same size here.',
       'Children mix evenly. In real schools they sit in classes and play with friends.',
       'Nobody steps in: no catch-up vaccination, no staying at home, no closed school.',
       'The school is like the country. Real children without the vaccine often live near each other, so some schools are at far more risk than this and others at far less.',
@@ -412,7 +412,7 @@ export const methods: Method[] = [
     ],
     formula: 'chance that an unprotected child is infected in a round with I ill children = 1 − (1 − R₀/N)ᴵ\nN is the number of children in the school, R₀ the 12 to 18 above (Reed and Frost’s chain of infection)',
     checked: [
-      'For schools of 12, 40 and 100 children, the simulated average, spread and chances have to match the exact ones, worked out through every possible chain of infection. For the school of 12 this is done with a campaign too.',
+      'For schools of 12, 40 and 100 children, the simulated average, spread and chances have to match the exact ones. Those are worked out through every possible chain of infection. For the school of 12 this is done with a campaign too.',
       'A second simulation, written separately from the textbook rule, has to agree with the first.',
       'The same children are followed at several levels of coverage, and with campaigns of every size on the slider. More vaccine must never make a single run worse, and a campaign that reaches nobody must change nothing.',
       'The school you watch and the count of 2,000 schools have to agree in every run.',

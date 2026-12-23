@@ -12,7 +12,7 @@
 
 .ms-stage { --ms-floor: var(--surface); --ms-gap: 0.75rem; }
 .ms-pick select { font: 600 1.05rem var(--font-body); padding: 0.6rem 0.8rem; min-height: 46px; }
-.ms-says { margin: 0.7rem 0 0; }
+.ms-says { margin: 0.45rem 0 0; }
 .ms-says p { margin: 0; line-height: 1.4; }
 .ms-says p:first-child { font-size: 1.02rem; font-weight: 500; }
 .ms-stage .ms-note { font-size: 0.82rem; line-height: 1.45; color: var(--ink-2); margin: 0.2rem 0 0; }
@@ -36,6 +36,7 @@
 .ms-tip:not([hidden]) { display: grid; } .ms-tip p { margin: 0; } .ms-tip b { display: none; font-weight: 600; }
 
 /* Without its script the page keeps what is true and hides what would do nothing. */
+:root:has(#school.off) .ms-try { display: none; }
 .ms-off { display: none; } .off .ms-off { display: block; margin: 0.8rem 0 0; } .off :is(.ms-pick, .ms-drive, .ms-tune, .ms-more, .ms-share, .ms-picked) { display: none; }
 
 /* Play, and step by step */
@@ -66,7 +67,7 @@
 .ms-slides { display: grid; gap: 0.5rem clamp(1.2rem, 2.6vw, 2.4rem); }
 .ms-slide { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem; align-items: baseline; font-size: 0.92rem; }
 .ms-slide label { font-weight: 500; }
-.ms-slide output { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.ms-slide output { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
 .ms-slide input { grid-column: 1 / -1; height: 44px; margin: 0; touch-action: pan-y; }
 .ms-slide p { grid-column: 1 / -1; margin: 0; font-size: 0.8rem; line-height: 1.45; color: var(--ink-2); }
 .ms-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
@@ -76,7 +77,10 @@
 .ms-more { margin-top: 0.8rem; }
 .ms-more > summary { cursor: pointer; font: 500 0.8rem var(--font-mono); color: var(--ink-2); padding: 0.7rem 0; width: max-content; max-width: 100%; }
 .ms-fixes { display: grid; gap: 1.1rem clamp(1.2rem, 2.6vw, 2.4rem); padding-top: 0.3rem; }
-.ms-fixes + .ms-note { margin-top: 0.7rem; }
+.ms-french p { font-size: 0.8rem; line-height: 1.45; color: var(--ink-2); margin: 0.45rem 0 0; }
+.ms-effect { font-size: 0.95rem; line-height: 1.45; margin: 0 0 0.35rem; } .ms-effect:empty { display: none; }
+/* The number keeps the width of the range it replaces. The name beside it then breaks at the same word, and the slider stays under the finger. */
+.ms-fixes .ms-slide output { min-width: 8ch; }
 .ms-fixes .ms-slide:not(.fixed) output { font-weight: 400; color: var(--ink-2); }
 .ms-stage > .assume { margin-top: 0.7rem; }
 
@@ -116,7 +120,7 @@
 /* On a very short screen the schools scroll away with the rest. Held at the top they would fill it. */
 @media (max-width: 559px) and (max-height: 480px) { .ms-schools { position: relative; top: 0; } }
 
-@media (min-width: 600px) { .ms-slides { grid-template-columns: 1fr 1fr; } .ms-tune { grid-template-columns: 1fr auto; } .ms-slides { grid-column: 1 / -1; } }
+@media (min-width: 600px) { .ms-tune { grid-template-columns: 1fr auto; } .ms-slides { grid-template-columns: 1fr 1fr; grid-column: 1 / -1; } .ms-slides > :is(.ms-note, .ms-camp) { grid-column: 1 / -1; } }
 /* Two columns: a laptop, or a phone held sideways. */
 @media (min-width: 900px), (min-width: 560px) and (max-height: 480px) {
   .ms-live { display: contents; }
@@ -132,10 +136,17 @@
   .ms-tip { font-size: 0.86rem; padding: 0.55rem 0.8rem; }
   .ms-off { grid-area: drive; }
 }
-/* The three sliders stand on one line, however long their names are. */
+/* The three sliders stand on one line, however long their names are. The French vaccine stands under the slider it sets, and what it changes beside it. */
 @media (min-width: 900px) {
   .ms-fixes { grid-template-columns: repeat(3, 1fr); row-gap: 0; }
   .ms-fixes .ms-slide { grid-row: span 3; grid-template-rows: subgrid; }
+  .ms-french { grid-area: 4 / 3; margin-top: 0.5rem; } .ms-result { grid-area: 4 / 1 / auto / 3; margin-top: 0.9rem; max-width: 62ch; }
+  @supports (grid-template-rows: subgrid) {
+    .ms-slides { grid-template-columns: 1fr 1fr 1.2fr; row-gap: 0; }
+    .ms-slides .ms-slide { grid-row: 1 / span 3; grid-template-rows: subgrid; }
+    .ms-slides .ms-slide:nth-child(1) { grid-column: 1; } .ms-slides .ms-slide:nth-child(2) { grid-column: 2; } .ms-slides .ms-camp { grid-column: 3; }
+    .ms-slides > .ms-note { grid-area: 3 / 1 / auto / 3; margin: 0; }
+  }
 }
 /* A phone held sideways: the schools stay in sight while the words beside them scroll. */
 @media (min-width: 560px) and (max-width: 959px) and (max-height: 480px) {
@@ -144,7 +155,6 @@
   /* Play has a row of its own, with the steps under it. */
   .ms-drive { flex-wrap: wrap; margin-top: 0.7rem; } .ms-drive .ms-play { flex: 1 0 100%; max-width: none; order: -1; } .ms-drive button { flex: 1 0 2.4rem; }
 }
-@media (min-width: 1100px) { .ms-tune { grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; } .ms-slides { grid-column: auto; } }
 
 /* All the runs, and the curve */
 .ms-below { display: grid; gap: clamp(14px, 1.8vw, 22px); margin-top: clamp(14px, 1.8vw, 22px); grid-template-columns: minmax(0, 1fr); align-items: start; }
@@ -204,6 +214,6 @@
   body.wide .page-hero.compact :is(.lede, .hero-top) { display: none; }
   body.wide .section.tight:has(#school) { padding-top: 0.5rem; }
   .ms-stage { padding-top: 0.5rem; }
-  .ms-says { margin-top: 0.45rem; } .ms-says p:first-child { font-size: 0.93rem; } .ms-says .ms-note { font-size: 0.8rem; line-height: 1.35; margin-top: 0.1rem; }
+  .ms-says { margin-top: 0.2rem; } .ms-says p:first-child { font-size: 0.93rem; } .ms-says .ms-note { font-size: 0.8rem; line-height: 1.35; margin-top: 0.1rem; }
   .ms-schools { padding-top: 0.3rem; } .ms-drive { padding: 0.3rem 0; }
 }

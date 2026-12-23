@@ -200,7 +200,8 @@ export const sourceOf = (p: Place | null, d1: number, d2: number, y: Years): Sou
  */
 export function coverageText(p: Place | null, d1: number, d2: number, y: Years, camp = 0): { main: string; note: string } {
   const src = sourceOf(p, d1, d2, y);
-  const extra = camp ? `Here a campaign also reached ${camp} in 100.` : '';
+  // Both are 26 letters long, so adding a campaign does not move what stands under this note.
+  const extra = camp ? `Added: a campaign for ${camp}%.` : 'Campaigns are not counted.';
   const say = (...parts: string[]) => parts.filter(Boolean).join(' ');
   const ours = 'Our average of WHO and UNICEF estimates';
   /** The country's own average in half a sentence. A share under 1 in 200 is small, and it is not none. */
@@ -208,17 +209,17 @@ export function coverageText(p: Place | null, d1: number, d2: number, y: Years, 
   const real = p ? `${ours} for ${placeName(p)}, ${y.from} to ${y.to}: ${average}.` : '';
   if (src === 'real') return {
     main: `In ${placeName(p!)}, about ${d1} in 100 children had ${d2 === 0 && !p!.few ? 'one measles dose from routine services and none had two' : `a first measles dose from routine services and ${p!.few ? 'fewer than 1' : d2} had both`}.`,
-    note: say(`${ours} for ${y.from} to ${y.to}.`, extra || 'Campaigns are not counted.'),
+    note: say(`${ours} for ${y.from} to ${y.to}.`, extra),
   };
   if (src === 'latest') return {
     main: `If this school were vaccinated like ${placeOwn(p!)} youngest children in ${y.latest}: ${d1} in 100 with a first dose${d2 > 0 ? ` and ${d2} with both` : ' and none with a second'}.`,
     note: p!.l2 > p!.l1
-      ? say(`The WHO and UNICEF estimates for ${y.latest} are ${p!.l1} and ${p!.l2}. They count children born in different years, so the second can be higher. In one school it cannot, so both are ${d1} here.`, extra || 'Campaigns are not counted.')
-      : say(`WHO and UNICEF estimates for ${y.latest}.`, extra || 'Campaigns are not counted.', `Our average for ${y.from} to ${y.to} is ${average}.`),
+      ? say(`The WHO and UNICEF estimates for ${y.latest} are ${p!.l1} and ${p!.l2}. They count children born in different years, so the second can be higher. In one school it cannot, so both are ${d1} here.`, extra)
+      : say(`WHO and UNICEF estimates for ${y.latest}.`, extra, `Our average for ${y.from} to ${y.to} is ${average}.`),
   };
   if (src === 'who') return { main: 'WHO’s 95%: in 100 children, 95 had both doses.', note: say(real, extra) };
   if (src === 'none') return { main: camp ? 'Nobody in this school had a dose from routine services.' : 'Nobody in this school has been vaccinated.', note: say(real, extra) };
-  return { main: `Your own coverage: ${d1} in 100 children had a first measles dose and ${d2 > 0 ? `${d2} had both` : 'none had a second'}.`, note: say(real || 'Move the two sliders to change it.', extra) };
+  return { main: `Your own coverage: ${d1} in 100 children had a first measles dose and ${d2 > 0 ? `${d2} had both` : 'none had a second'}.`, note: p || camp ? say(real, extra) : 'Move the two sliders to change it.' };
 }
 /** The line of assumptions once the reader has added a campaign. Without one, the page shows the method's own line. */
 export const CAMPAIGN_LINE = 'Assumes that a campaign reached children by chance, that no child had measles before, that children mix evenly and that nobody steps in.';
@@ -227,8 +228,17 @@ export function titleOf(p: Place | null, src: Source, camp = 0): string {
   const name = p && (src === 'real' || src === 'latest') ? shortName(p) : src === 'none' ? 'No vaccine' : src === 'who' && !p ? 'WHO’s 95%' : 'Your coverage';
   return !camp ? name : src === 'none' ? 'Campaign only' : `${name} + campaign`;
 }
-/** The doses over a school. `few`: some children had both, but fewer than 1 in 200. */
-export const dosesText = (d1: number, d2: number, camp = 0, few = false): string => `${d1 === d2 ? `Both doses ${d2}%` : `First dose ${d1}%, both ${few && d2 === 0 ? 'under 1' : d2}%`}${camp ? `, campaign ${camp}%` : ''}`;
+/** The doses over a school. `few`: what to write for both doses where some children had them, but fewer than 1 in 200. */
+export const dosesText = (d1: number, d2: number, camp = 0, few: string | null = null): string => `${d1 === d2 ? `Both doses ${d2}%` : `First dose ${d1}%, both ${few && d2 === 0 ? few : d2}%`}${camp ? `, campaign ${camp}%` : ''}`;
+
+/**
+ * The two lines over the first school where the schools are narrow, as on a phone. A campaign takes the place of the doses, which
+ * the sentence above and the sliders give. So these lines never take more room when a campaign is added, and nothing moves under a finger.
+ */
+export function narrowNames(p: Place | null, src: Source, d: Level): { title: string; doses: string } {
+  if (!d.camp) return { title: titleOf(p, src), doses: dosesText(d.d1, d.d2, 0, src === 'real' && p?.few ? '<1' : null) };
+  return src === 'none' ? { title: 'Campaign only', doses: `for ${d.camp}% of children` } : { title: titleOf(p, src), doses: `with a campaign for ${d.camp}%` };
+}
 
 /** Routine services are at WHO's level already. Without a campaign both schools are then the same school. */
 const atTarget = (d: Level): boolean => d.d2 === Math.round(WHO_LEVEL * 100) && d.d1 >= d.d2;
@@ -239,11 +249,10 @@ export function answerText(here: number, there: number, o: Outcomes | null, size
   // Until the 2,000 schools have been counted, there is nothing to say about them.
   const half = !o ? '' : o.middle === 0 ? 'In at least half of all runs, nobody else did.' : `In half of all runs, ${num(o.middle)} or fewer did.`;
   const who = Math.round(WHO_LEVEL * 100);
-  const would = (n: number) => (n === here ? 'just as many would have' : n === 0 ? 'nobody else would have' : `${num(n)} would have`);
-  const added = d.camp && bare != null ? `Without the campaign and with the same luck, ${would(bare)}.` : '';
-  const target = `With both doses for ${who} in 100 ${d.d2 > who ? `instead of ${d.d2} ` : ''}${added ? '' : 'and the same luck'}`.trim();
-  const other = !atTarget(d) ? `${added ? `${added} ` : ''}${target}, ${would(there)}.`
-    : added || `${src === 'real' && p ? `${capital(placeName(p))} is` : 'This school is'} at WHO’s 95%, so the two schools are the same.`;
+  const would = (n: number) => (n && n !== here ? `${num(n)} would have` : `${n === here ? 'just as many' : 'nobody else'} would have`);
+  const other = d.camp && bare != null ? `The same run without the campaign: ${num(bare)}.${atTarget(d) ? '' : ` At WHO’s ${who}%: ${num(there)}.`}`
+    : !atTarget(d) ? `With both doses for ${who} in 100 ${d.d2 > who ? `instead of ${d.d2} ` : ''}and the same luck, ${would(there)}.`
+    : `${src === 'real' && p ? `${capital(placeName(p))} is` : 'This school is'} at WHO’s 95%, so the two schools are the same.`;
   return { run, half, other };
 }
 /** One sentence for each round, short enough to be read aloud while the next one starts. The page prints the day before it. */

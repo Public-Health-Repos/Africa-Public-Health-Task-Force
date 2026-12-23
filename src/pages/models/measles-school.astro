@@ -49,7 +49,7 @@ const says = coverageText(place, place.d1, place.d2, years);
 const plan = planOf(START.size);
 const top = Math.max(tallest(all.here, START.size), tallest(all.who, START.size));
 const sides = [
-  { id: 'here', name: title, doses: dosesText(place.d1, place.d2, 0, place.few), pic: pics.here, setup: here, o: all.here },
+  { id: 'here', name: title, doses: dosesText(place.d1, place.d2, 0, place.few ? 'under 1' : null), pic: pics.here, setup: here, o: all.here },
   { id: 'there', name: 'WHO’s 95%', doses: dosesText(95, 95), pic: pics.there, setup: there, o: all.who },
 ] as const;
 const cfg = { places, years, start: START, explorer: u('/watch/explorer/'), outlook: u('/watch/outlook/'), profiles: u('/watch/countries/') };
@@ -148,16 +148,16 @@ const ICON = {
               <label for="ms-d2">Second dose</label><output for="ms-d2" data-s="out-d2">{place.d2}%</output>
               <input type="range" id="ms-d2" data-s="d2" min="0" max="100" step="1" value={place.d2} />
             </div>
+            <p class="ms-note">Children aged {AGES.from} to {AGES.to} in {years.in} were one year old in {years.from} to {years.to}, so we average those years.</p>
             <div class="ms-slide ms-camp">
-              <label for="ms-camp">What if a campaign had reached this school?</label><output for="ms-camp" data-s="out-camp">no</output>
+              <label for="ms-camp">What if a campaign had reached this school?</label><output for="ms-camp" data-s="out-camp">0%</output>
               <input type="range" id="ms-camp" data-s="camp" min="0" max="90" step="10" value="0" aria-valuetext="no campaign" aria-describedby="ms-camp-note" />
-              <p id="ms-camp-note">Each child it reaches gets one more dose. This is your own “what if”: we do not know how many children campaigns reached in each country.</p>
+              <p id="ms-camp-note">Each child reached gets one more dose. The share is your “what if”: we do not know the real one.</p>
             </div>
           </div>
           <div class="ms-ready">
             <span class="flabel" id="ms-ready">Try the coverage of</span>
             <div class="ms-chips" role="group" aria-labelledby="ms-ready" data-s="ready">{presets(place, years).map((p) => <button type="button" data-ready={p.id} aria-pressed={p.id === src ? 'true' : 'false'}>{p.label}</button>)}</div>
-            <p class="ms-note">Children aged {AGES.from} to {AGES.to} in {years.in} were one year old in {years.from} to {years.to}. So the page starts with our average of those years.</p>
           </div>
           <div class="ms-size">
             <span class="flabel" id="ms-size">Children in the school</span>
@@ -186,9 +186,11 @@ const ICON = {
               <div class="ms-chips"><button type="button" data-s="french" aria-pressed="false">Vaccine as in the French school</button></div>
               <p>There, two doses protected about {FRENCH} in 100 children who had the first at 9 to 11 months. This rests on one outbreak, <a href="#france">described below</a>.</p>
             </div>
+            <div class="ms-result">
+              <p class="ms-effect" data-s="effect"></p>
+              <p class="ms-note"><span data-s="fixed">Each run draws its own value from these published ranges. Move a slider to fix one for every run.</span> <button type="button" class="linkish" data-s="free" hidden>Use the published ranges again</button></p>
+            </div>
           </div>
-          <p class="ms-effect" data-s="effect"></p>
-          <p class="ms-note"><span data-s="fixed">Each run draws its own value from these published ranges. Move a slider to fix one for every run.</span> <button type="button" class="linkish" data-s="free" hidden>Use the published ranges again</button></p>
         </details>
         <details class="ms-more ms-rounds">
           <summary>This run as a table</summary>
@@ -263,16 +265,14 @@ const ICON = {
       <div class="ms-real">
         <div class="figure">
           <h3>Uganda, 2025</h3>
-          <p>An outbreak of 106 cases, 5 of them confirmed in a laboratory, gathered around one infant school. It began with a pupil who had been to a district where measles was spreading. Of the 58 schoolchildren who fell ill, 30 went to that school. One child died, and measles is the suspected cause.</p>
-          <p>Of the neighbours of the same age who stayed well, 72 in 100 had at least one dose of the vaccine. The health centres’ own records put the first dose far lower, at about a third of children.</p>
-          <p>At least one dose protected about 60 in 100 children, the authors estimate. They warn that parents’ memory may make this too low.</p>
+          <p>An outbreak of 106 cases, 5 confirmed in a laboratory, gathered around one infant school. It began with a pupil who had been to a district where measles was spreading. Of 58 schoolchildren who fell ill, 30 went to it. One child died, and measles is the suspected cause.</p>
+          <p>Of the neighbours of the same age who stayed well, 72 in 100 had at least one dose. The health centres’ own records put the first dose far lower, at about a third of children. At least one dose protected about 60 in 100, the authors estimate. They warn that parents’ memory may make this too low.</p>
           <p class="ms-sub">The report does not say how many pupils the school had, so we cannot set the model to it. <a href="https://doi.org/10.1186/s12982-026-02544-3" rel="noopener">Namasambi and others, 2026</a></p>
         </div>
         <div class="figure" id="france">
           <h3>France, 2023, and our model of the same school</h3>
-          <p>Measles entered a school with {REAL.size} students. {REAL.two} had two doses, {REAL.one} had one and {REAL.none} had none. For {REAL.unknown} there was no record. {REAL.ill} fell ill: all {REAL.none} without a dose, and {REAL.ill - REAL.none} of those with two. None of the {REAL.unknown} fell ill, so we count them as vaccinated.</p>
-          <p>We set the model to the same school. In half of {RUNS.toLocaleString('en-GB')} runs, {real.middle} or fewer caught it. In {asMany(real)}, {REAL.ill} or more did. So the model finds an outbreak of this size possible, and larger than usual at this coverage.</p>
-          <p>There is another way to read this: measles may move faster in a school than in our model. With the spread found in <a href={doi(SOURCES.inSchool.doi)} rel="noopener">one German school</a>, {REAL.ill} or more fall ill in {asMany(faster)}.</p>
+          <p>Of {REAL.size} students, {REAL.two} had two doses, {REAL.one} had one, {REAL.none} had none and {REAL.unknown} had no record. {REAL.ill} fell ill: all {REAL.none} without a dose, and {REAL.ill - REAL.none} with two. None of the {REAL.unknown} fell ill, so we count them as vaccinated.</p>
+          <p>In half of {RUNS.toLocaleString('en-GB')} simulated runs, {real.middle} or fewer caught it. In {asMany(real)}, {REAL.ill} or more did. So this outbreak was larger than usual, or measles moves faster in a school than in our model. With the spread found in <a href={doi(SOURCES.inSchool.doi)} rel="noopener">one German school</a>, {asMany(faster)} reach {REAL.ill}.</p>
           <div class="ms-strip" role="img" aria-label={`Simulated: 9 in 10 runs ended between ${real.low} and ${real.high} students, the middle run with ${real.middle}. The real outbreak reached ${REAL.ill}.`}>
             <i class="ms-strip-range" style={`left:${(real.low / strip) * 100}%;width:${((real.high - real.low) / strip) * 100}%`}></i>
             <i class="ms-strip-mid" style={`left:${(real.middle / strip) * 100}%`}></i>
@@ -280,8 +280,8 @@ const ICON = {
             <span class="ms-strip-a">{real.low}</span><span class="ms-strip-b">{strip} students</span>
           </div>
           <p class="ms-legend"><span><i class="ms-l-range"></i>9 in 10 simulated runs: {real.low} to {real.high}</span><span><i class="ms-l-mid"></i>The middle run: {real.middle}</span></p>
-          <p>The age at the first dose mattered. Two doses protected about {FRENCH} in 100 children who had the first at 9 to 11 months (95% range {pct(SOURCES.french.early.low)} to {pct(SOURCES.french.early.high)}), and {pct(SOURCES.french.later.middle)} in 100 of those who had it from 12 months. Most countries in WHO’s African Region <a href="https://doi.org/10.15585/mmwr.mm7236a3" rel="noopener">give the first dose at 9 months</a>. <a class="ms-try" href="#more-settings">Try that vaccine in the settings</a></p>
-          <p class="ms-sub">One outbreak cannot prove a model right, and large outbreaks are more likely to be studied than small ones. In France control measures began after two rounds of cases. In the model nobody steps in. <a href="https://doi.org/10.2807/1560-7917.ES.2025.30.46.2500130" rel="noopener">Bénet and others, 2025</a></p>
+          <p>Two doses protected about {FRENCH} in 100 children who had the first at 9 to 11 months (95% range {pct(SOURCES.french.early.low)} to {pct(SOURCES.french.early.high)}), and {pct(SOURCES.french.later.middle)} in 100 of those who had it from 12 months. Most countries in WHO’s African Region <a href="https://doi.org/10.15585/mmwr.mm7236a3" rel="noopener">give it at 9 months</a>. <a class="ms-try" href="#more-settings">Try that vaccine in the settings</a></p>
+          <p class="ms-sub">One outbreak cannot prove a model right, and large outbreaks are studied more often than small ones. In France control measures began after two rounds of cases. In the model nobody steps in. <a href="https://doi.org/10.2807/1560-7917.ES.2025.30.46.2500130" rel="noopener">Bénet and others, 2025</a></p>
         </div>
       </div>
     </div>
@@ -303,7 +303,6 @@ const ICON = {
           <li><a data-s="to-goal" href={u(`/watch/outlook/?c=${START.iso.toLowerCase()}&m=mcv1`)}>Where measles vaccination in {place.name} is heading by 2030</a></li>
           <li><a data-s="to-country" href={u(`/watch/countries/${START.iso.toLowerCase()}/`)}>The public health profile of {place.name}</a></li>
           <li><a href={u('/watch/diseases/measles/')}>Measles across Africa</a></li>
-          <li><a href={u('/watch/scorecard/')}>Health targets, country by country</a></li>
         </ul>
       </div>
     </div>

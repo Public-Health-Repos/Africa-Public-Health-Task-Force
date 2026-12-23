@@ -4,7 +4,7 @@ import { esc, scales } from '../lib/linechart';
 import { RUNS, SOURCES, atWho, classroom, dayOf, outbreaks, study, type Outcomes, type Picture, type Setup, type Study } from '../lib/measles';
 import {
   CAMPAIGN_LINE, FRENCH, ILL_REACH, SIZES, aboutPct, answerText, at95Text, barsSVG, childText, coverageText, curveNote, curveSpec, curveText, dosesText, facts, fieldSVG, groupCounts, groupName, groupOf, groups, guestOf,
-  leftOver, markSVG, markedText, overAt, ownValues, pathsOf, pictureText, placeName, placeOwn, planOf, presets, roundText, runName, soFar, sourceOf, tallest, titleOf, underText, type Place, type Plan, type Size, type State, type Years,
+  leftOver, markSVG, markedText, narrowNames, overAt, ownValues, pathsOf, pictureText, placeName, placeOwn, planOf, presets, roundText, runName, soFar, sourceOf, tallest, titleOf, underText, type Place, type Plan, type Size, type State, type Years,
 } from '../lib/school';
 
 /**
@@ -115,7 +115,7 @@ function init(root: HTMLElement) {
   const source = () => sourceOf(place(), st.d1, st.d2, cfg.years);
   const title = () => titleOf(place(), source(), st.camp);
   /** The doses over the first school, for a setting on screen. */
-  const dosesOf = (s: Setting, p: Place | null) => dosesText(s.d1, s.d2, s.camp, sourceOf(p, s.d1, s.d2, cfg.years) === 'real' && p?.few);
+  const dosesOf = (s: Setting, p: Place | null) => dosesText(s.d1, s.d2, s.camp, sourceOf(p, s.d1, s.d2, cfg.years) === 'real' && p?.few ? 'under 1' : null);
   const setupOf = (s: Setting): Setup => ({ size: s.size, dose1: s.d1 / 100, dose2: s.d2 / 100, camp: s.camp / 100, spread: s.r0, works1: s.v1 == null ? null : s.v1 / 100, works2: s.v2 == null ? null : s.v2 / 100 });
 
   // ------------------------------------------------------------------ The two schools
@@ -422,6 +422,13 @@ function init(root: HTMLElement) {
     els.run.textContent = `Simulated. ${runName(st.run, st.how === 'middle' && o && o.here.middle !== pics.here.total ? 'given' : st.how)}. ${ownValues(st)}`.trim();
   }
   const press = (size: Size) => els.size.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.size === String(size))));
+  /** The name and the doses over the first school. A narrow school has shorter ones. */
+  function names() {
+    const p = place();
+    const slim = narrowNames(p, source(), st);
+    put(fields.here.title, narrow.matches ? slim.title : title());
+    put(fields.here.doses, narrow.matches ? slim.doses : dosesOf(st, p));
+  }
   /** Names, sentences and sliders: everything that follows from the setting and not from the round. */
   function settings() {
     const p = place();
@@ -430,16 +437,15 @@ function init(root: HTMLElement) {
     put(els.main, says.main);
     put(els.note, says.note);
     if (els.country.value !== st.iso) els.country.value = st.iso;
-    put(fields.here.title, title());
-    put(fields.here.doses, dosesOf(st, p));
+    names();
     put(fields.there.doses, dosesText(Math.max(95, st.d1), 95));
     for (const id of SIDES) {
       fields[id].el.setAttribute('aria-label', `${id === 'here' ? title() : 'WHO’s 95%'}: look at one child at a time with the arrow keys`);
     }
     for (const k of ['d1', 'd2'] as const) { els[k].value = String(st[k]); put($(`out-${k}`), `${st[k]}%`); }
     els.camp.value = String(st.camp);
-    els.camp.setAttribute('aria-valuetext', st.camp ? `yes, ${st.camp} in 100 children` : 'no campaign');
-    put($('out-camp'), st.camp ? `${st.camp} in 100` : 'no');
+    els.camp.setAttribute('aria-valuetext', st.camp ? `${st.camp} in 100 children` : 'no campaign');
+    put($('out-camp'), `${st.camp}%`);
     put(els.assume, st.camp ? CAMPAIGN_LINE : usualLine);
     put(els.left, leftOver(st.d1, st));
     const chips = presets(p, cfg.years);
@@ -868,6 +874,7 @@ function init(root: HTMLElement) {
     if (w === broad) return;
     broad = w;
     fit();
+    names();
     if (!frame) for (const id of SIDES) { paint(id, round); rest(id); }
   }).observe(els.schools);
   new ResizeObserver(() => { const w = Math.round(bars.here.clientWidth); if (w && Math.abs(w - wide) > 4) { wide = w; soon(); } }).observe(bars.here);
