@@ -225,16 +225,15 @@ export function widerEvents(): WiderEvent[] {
   return out;
 }
 
+/** The day the notices were read. Counted in whole days, so that the hour of a refresh never decides whether a notice is recent. */
+const readOn = new Date(signals.fetchedAt.slice(0, 10)).getTime();
 /** Events with a WHO notice in the `days` before the snapshot was taken. */
 export function recentEvents(days = 120): OutbreakEvent[] {
-  const ref = new Date(signals.fetchedAt).getTime();
+  const ref = readOn;
   return outbreakEvents().filter((e) => (ref - new Date(e.latest.date).getTime()) / 86_400_000 <= days);
 }
 
-const recentNotices = (days: number) => {
-  const ref = new Date(signals.fetchedAt).getTime();
-  return signals.items.filter((s) => (ref - new Date(s.date).getTime()) / 86_400_000 <= days);
-};
+const recentNotices = (days: number) => signals.items.filter((s) => (readOn - new Date(s.date).getTime()) / 86_400_000 <= days);
 /** Countries with a notice of their own in the last `days` days. */
 export const recentCountries = (days = 120): string[] => [...new Set(recentNotices(days).flatMap((s) => s.countries))];
 /** Countries named in the text of a regional notice in the last `days` days, and in no notice of their own. */

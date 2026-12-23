@@ -361,7 +361,7 @@ a.bar-row:hover .name { text-decoration: underline; }
 .legend i { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
 .burden i.q1, i.burden.q1 { background: var(--burden-1); } .burden i.q2 { background: var(--burden-2); } .burden i.q3 { background: var(--burden-3); } .burden i.q4 { background: var(--burden-4); } .burden i.q5 { background: var(--burden-5); }
 .cover i.q1 { background: var(--cover-1); } .cover i.q2 { background: var(--cover-2); } .cover i.q3 { background: var(--cover-3); } .cover i.q4 { background: var(--cover-4); } .cover i.q5 { background: var(--cover-5); }
-.legend i.q0 { background: var(--nodata); }
+.legend i.q0 { background: var(--nodata); box-shadow: inset 0 0 0 1px var(--line-2); }
 .legend i.hl { background: var(--alert); }
 .legend i.hm { background: color-mix(in srgb, var(--alert) 38%, var(--nodata)); }
 
@@ -1368,7 +1368,7 @@ main:has(> section.band:last-of-type) ~ .site-footer { margin-top: 0; border-top
 .who-quote p { margin: 0 0 0.35rem; }
 .who-quote footer { font-size: 0.8rem; color: var(--ink-3); }
 details.mentions { margin-top: 0.9rem; }
-.wider details summary, details.mentions summary { cursor: pointer; font-weight: 500; font-size: 0.92rem; padding: 0.35rem 0; }
+details.mentions summary { cursor: pointer; font-weight: 500; font-size: 0.92rem; padding: 0.35rem 0; }
 .uptime i.idle, .up-key i.idle { background: repeating-linear-gradient(135deg, var(--line) 0 2px, transparent 2px 5px); }
 .uptime { display: grid; gap: 5px; }
 .up-row { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); align-items: center; gap: 0.8rem; }

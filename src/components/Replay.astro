@@ -1,0 +1,70 @@
+---
+/**
+ * Two years of outbreak notices on one map and one timeline. Press play, drag the day, or go from notice to notice.
+ * Without a script it stands still on today: the map, and every notice as a dot.
+ */
+import '../styles/replay.css';
+import AfricaMap from './AfricaMap.astro';
+import { byIso, outbreakEvents, recentCountries, recentRegional, signals } from '../lib/data';
+import { dayNo, lanesOf, momentAt, placesOfLane, sayMoment, sayNotice, saySpan } from '../lib/replay';
+import { fmtDate } from '../lib/format';
+
+const lanes = lanesOf(outbreakEvents());
+const name = (iso: string) => byIso.get(iso)?.name ?? iso;
+const start = lanes.at(-1)!.dots[0].d;
+const end = signals.fetchedAt.slice(0, 10);
+const now = momentAt(lanes, end);
+const span = dayNo(end) - dayNo(start);
+const x = (d: string) => ((dayNo(d) - dayNo(start)) / span) * 100;
+const pct = (v: number) => `${v.toFixed(2)}%`;
+/** The first day of every half year between the two ends, for the scale under the lanes. */
+const ticks: { d: string; label: string }[] = [];
+for (let y = +start.slice(0, 4); y <= +end.slice(0, 4); y++) for (const [m, label] of [['01', `Jan ${y}`], ['07', 'Jul']] as const) {
+  const d = `${y}-${m}-01`;
+  if (d > start && d < end) ticks.push({ d, label });
+}
+const used = [...new Set(lanes.flatMap((l) => l.dots.flatMap((d) => [...d.to, ...d.text])))];
+const data = { start, end, lanes, names: Object.fromEntries(used.map((c) => [c, name(c)])) };
+const ICON = { back: 'M16.5 5v14L6.5 12z', play: 'M7.5 4.6v14.8L19.4 12z', next: 'M7.5 5v14l10-7z' };
+---
+<div class="figure rp" id="replay" data-replay>
+  <div class="rp-head">
+    <h2>Two years of notices</h2>
+    <p>Press play and watch them arrive. A dot is one notice, not a number of cases.</p>
+  </div>
+  <div class="rp-map">
+    <p class="rp-cap">Countries named in the 120 days up to <strong data-p="day">{fmtDate(end)}</strong></p>
+    <AfricaMap id="replay-map" highlight={recentCountries(120)} mention={recentRegional(120)} highlightLabel="Named in a notice" label="Map of African countries named in WHO outbreak notices" />
+  </div>
+  <div class="rp-drive" data-needs-script>
+    <button type="button" data-p="back" aria-label="The notice before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON.back} /></svg></button>
+    <button type="button" class="rp-go" data-p="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON.play} /></svg><span>Play</span></button>
+    <button type="button" data-p="next" aria-label="The next notice" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON.next} /></svg></button>
+    <label class="rp-slide"><span class="visually-hidden">Day</span><input type="range" min="0" max={span} value={span} step="1" data-p="slider" aria-valuetext={fmtDate(end)} /></label>
+  </div>
+  <div class="rp-says" aria-live="polite" data-p="says">
+    <div data-p="last">
+      {now.last.map((x) => <p><time datetime={x.dot.d}>{fmtDate(x.dot.d)}</time> <strong>{sayNotice(x, name)}</strong> <a href={x.dot.url} rel="noopener">Read it</a></p>)}
+    </div>
+    <p data-p="state">{sayMoment(now, start)}</p>
+  </div>
+  <div class="rp-time" style="--now:100%">
+    <ol class="rp-lanes">
+      {lanes.map((l, i) => (
+        <li>
+          <button type="button" data-lane={i} title="Go to its latest notice">
+            <span class="rp-name"><b>{l.disease}</b> <small>{placesOfLane(l, name)}</small> <small class="rp-when">{saySpan(l)}</small></span>
+            <span class="rp-track">
+              <i class="rp-bar" style={`left:${pct(x(l.dots[0].d))};right:${pct(100 - x(l.dots.at(-1)!.d))}`}></i>
+              {l.dots.map((d) => <i class:list={['rp-dot', { text: !d.to.length }]} style={`left:${pct(x(d.d))}`} data-d={dayNo(d.d) - dayNo(start)}></i>)}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ol>
+    <div class="rp-scale" aria-hidden="true">{ticks.map((t) => <span class={x(t.d) < 8 ? 'first' : x(t.d) > 92 ? 'last' : undefined} style={`left:${pct(x(t.d))}`}>{t.label}</span>)}<i class="rp-now"></i></div>
+    <p class="rp-key small muted"><span><i class="rp-dot"></i> About named countries</span><span><i class="rp-dot text"></i> About the whole region</span></p>
+  </div>
+  <script type="application/json" data-p="data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
+</div>
+<script>import '../scripts/replay';</script>
