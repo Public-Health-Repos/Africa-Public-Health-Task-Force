@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SOURCES, atWho, classroom, doses, middleRun, outbreaks, schoolYears, studyNow, summary, unprotected, yearsAverage } from '../src/lib/measles.ts';
 import {
-  CAMPAIGN_LINE, FRENCH, SIZES, STATES, about, aboutPct, answerText, at95Text, barsSVG, childText, coverageText, curveNote, curveSpec, curveText, dosesText, facts, fieldSVG, groupCounts, groupName, groups, guestOf, leftOver, markedText, narrowNames,
+  CAMPAIGN_LINE, FRENCH, SIZES, STATES, about, aboutPct, answerText, at95Text, barsSVG, childText, coverageText, curveNote, curveSpec, curveText, dosesText, facts, fieldSVG, groupCounts, groupName, groups, guestOf, leftOver, markedText, narrowNames, placeWords,
   openIn, overAt, ownValues, pathsOf, pictureText, planOf, presets, roundText, runName, soFar, sourceOf, stateOf, titleOf, underText,
 } from '../src/lib/school.ts';
 
@@ -87,6 +87,25 @@ test('campaign doses are said to be left out on the first screen, and their size
   // The visible line names the campaign first, and changes once the reader has added one.
   assert.match(m.line, /^Assumes no child had a campaign dose or measles before/);
   assert.match(CAMPAIGN_LINE, /^Assumes that a campaign reached children by chance/);
+});
+
+test('the words on the curve stand clear of the lines, of the points and of each other', () => {
+  // Two falling lines, as the simulation draws them: without a campaign and, lower, with one.
+  const plain = Array.from({ length: 101 }, (_, x) => (x < 90 ? 0.9 - 0.004 * x : 0.54 - 0.045 * (x - 90)));
+  const camp = plain.map((v) => v * 0.6);
+  const [sx, sy] = [(v) => 40 + v * 4, (v) => 230 - v * 2];
+  for (const lines of [[plain], [camp, plain]]) for (let d2 = 0; d2 <= 90; d2 += 5) {
+    const points = [{ x: 95, share: plain[95], words: 'At 95%: about 30%' }, { x: d2, share: lines[0][d2], words: 'With the campaign: about 45%' }];
+    const spots = placeWords(points, lines, sx, sy);
+    const boxes = spots.map((s) => [s.x, s.x + s.w, s.y - 11, s.y + 3]);
+    const meet = ([l, r, t, b], [l2, r2, t2, b2]) => l < r2 && r > l2 && t < b2 && b > t2;
+    assert.ok(!meet(boxes[0], boxes[1]), `words on words at ${d2}`);
+    for (const box of boxes) {
+      assert.ok(box[0] >= sx(0) && box[1] <= sx(100) + 0.01 && box[2] >= sy(100) && box[3] <= sy(0), `outside at ${d2}`);
+      for (const line of lines) for (let i = 0; i < 100; i++) assert.ok(!meet(box, [sx(i), sx(i + 1), sy(line[i] * 100), sy(line[i + 1] * 100)]), `words on a line at ${d2}, ${i}`);
+      for (const p of points) assert.ok(!meet(box, [sx(p.x) - 5, sx(p.x) + 5, sy(p.share * 100) - 5, sy(p.share * 100) + 5]), `words on a point at ${d2}`);
+    }
+  }
 });
 
 test('a latest second dose above the first is explained, because in one school it cannot be', () => {

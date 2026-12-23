@@ -394,6 +394,37 @@ export function curveText(o: Outcomes, who: Outcomes, size: number, d: Level, p:
   const already = src === 'who' ? '' : ` ${p && src !== 'own' ? capital(placeName(p)) : 'Your coverage'} is already at WHO’s 95%.`;
   return atTarget(d) ? start + already : `${start} With both doses for 95 in 100, that happened in ${about(who.large)}.`;
 }
+/** Where words stand on the curve: `x` is their left end and `y` the line they stand on, in pixels. */
+export interface Spot { x: number; y: number; w: number }
+/**
+ * Finds a place for the words of each point: the nearest one that covers no line, no point, not the upright line at 95% and no other words.
+ * Where nothing is free, the place that covers least. `lines` are the curves, one height for each whole percentage from 0 to 100.
+ */
+export function placeWords(points: { x: number; share: number; words: string }[], lines: number[][], sx: (v: number) => number, sy: (v: number) => number, letter = 6.3): Spot[] {
+  const done: Spot[] = [];
+  const over = (l: number, r: number, t: number, b: number, s: Spot) => s.x < r && s.x + s.w > l && s.y - 11 < b && s.y + 4 > t;
+  for (const p of points) {
+    const [px, py] = [sx(p.x), sy(p.share * 100)];
+    const w = p.words.length * letter;
+    let best: Spot | null = null;
+    let least = Infinity;
+    [19, -11, 4, 12, -4, 27, -19, 34, -26, 42, -34, 49, -41, 64, -56, 79, -71].forEach((dy, k) => [px - 9 - w, px + 9].forEach((from, side) => {
+      const s = { x: Math.max(sx(0) + 3, Math.min(from, sx(100) - w)), y: py + dy, w };
+      if (s.y - 11 < sy(100) || s.y + 5 > sy(0)) return;
+      let cost = k / 2 + side / 4 + Math.abs(s.x - from) / 20;
+      for (const line of lines) for (let i = 0; i < 100; i++) {
+        const [a, b] = [sy(line[i] * 100), sy(line[i + 1] * 100)];
+        if (over(sx(i), sx(i + 1), Math.min(a, b) - 1, Math.max(a, b) + 1, s)) cost += 10;
+      }
+      if (over(sx(95) - 1, sx(95) + 1, sy(100), sy(0), s)) cost += 20;
+      for (const o of points) if (over(sx(o.x) - 6, sx(o.x) + 6, sy(o.share * 100) - 6, sy(o.share * 100) + 6, s)) cost += 40;
+      for (const d of done) if (over(d.x - 4, d.x + d.w + 4, d.y - 11, d.y + 4, s)) cost += 200;
+      if (cost < least) { least = cost; best = s; }
+    }));
+    done.push(best ?? { x: px + 9, y: py + 19, w });
+  }
+  return done;
+}
 /** What the curve does with the first dose. */
 export const curveNote = (d1: number, camp = 0): string => (d1 >= 100 ? `Along ${camp ? 'both lines' : 'the line'} every child has the first dose.` : `Along ${camp ? 'both lines' : 'the line'} the first dose stays at ${d1}% until the second reaches it. From there both rise together, so children who had no dose at all now get two.`);
 /**

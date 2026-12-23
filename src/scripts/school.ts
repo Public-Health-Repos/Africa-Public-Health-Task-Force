@@ -4,7 +4,7 @@ import { esc, scales } from '../lib/linechart';
 import { RUNS, SOURCES, atWho, classroom, dayOf, outbreaks, study, type Outcomes, type Picture, type Setup, type Study } from '../lib/measles';
 import {
   CAMPAIGN_LINE, FRENCH, ILL_REACH, SIZES, aboutPct, answerText, at95Text, barsSVG, childText, coverageText, curveNote, curveSpec, curveText, dosesText, facts, fieldSVG, groupCounts, groupName, groupOf, groups, guestOf,
-  leftOver, markSVG, markedText, narrowNames, overAt, ownValues, pathsOf, pictureText, placeName, placeOwn, planOf, presets, roundText, runName, soFar, sourceOf, tallest, titleOf, underText, type Place, type Plan, type Size, type State, type Years,
+  leftOver, markSVG, markedText, narrowNames, overAt, ownValues, pathsOf, pictureText, placeName, placeOwn, placeWords, planOf, presets, roundText, runName, soFar, sourceOf, tallest, titleOf, underText, type Place, type Plan, type Size, type State, type Years,
 } from '../lib/school';
 
 /**
@@ -790,17 +790,12 @@ function init(root: HTMLElement) {
     if (!shown) return;
     const { s, o } = shown;
     const { sx, sy } = scales(specOf(o, s), width);
-    // More vaccine never means more large outbreaks, so the line only falls: under it to the left, and over it to the right, there is room for words.
-    const dot = (x: number, share: number, words: string, lift = 0) => {
-      const [px, py] = [sx(x), sy(share * 100)];
-      const right = x < 50;
-      const y = lift ? py - lift : right && py > sy(100) + 16 ? py - 9 : py + 19;
-      return `<circle class="lc-dot lc-f1" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5.5"/><text class="lc-endlabel" x="${(px + (right ? 9 : -9)).toFixed(1)}" y="${Math.min(y, sy(0) - 6).toFixed(1)}" text-anchor="${right ? 'start' : 'end'}">${esc(words)}</text>`;
-    };
+    // The two points are the same one at WHO's 95% without a campaign.
     const same = s.d2 === 95 && s.d1 >= 95 && !s.camp;
-    const near = Math.abs(sx(95) - sx(s.d2)) < 150 && Math.abs(sy(o.who.large * 100) - sy(o.here.large * 100)) < 18;
+    const points = [{ x: 95, share: o.who.large, words: `At 95%: ${aboutPct(o.who.large)}` }, ...(same ? [] : [{ x: s.d2, share: o.here.large, words: `${s.camp ? 'With the campaign' : shown.title}: ${aboutPct(o.here.large)}` }])];
+    const spots = placeWords(points, s.camp ? [o.curve, o.plain] : [o.curve], sx, sy);
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    g.innerHTML = dot(95, o.who.large, `At 95%: ${aboutPct(o.who.large)}`) + (same ? '' : dot(s.d2, o.here.large, `${shown.title}: ${aboutPct(o.here.large)}`, near ? 26 : 0));
+    g.innerHTML = points.map((p, i) => `<circle class="lc-dot lc-f1" cx="${sx(p.x).toFixed(1)}" cy="${sy(p.share * 100).toFixed(1)}" r="5.5"/><text class="lc-endlabel" x="${spots[i].x.toFixed(1)}" y="${spots[i].y.toFixed(1)}">${esc(p.words)}</text>`).join('');
     svg.appendChild(g);
   });
 
