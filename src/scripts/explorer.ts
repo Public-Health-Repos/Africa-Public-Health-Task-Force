@@ -260,8 +260,9 @@ function init(root: HTMLElement) {
     // that opens on a country does it at once, so that the sentence is complete before it is scrolled into view.
     const when = root.dataset.ready ? idle : (f: () => void) => f();
     if (question && !sure) when(() => {
-      if (!known.has(question.id)) known.set(question.id, placesFrom(question, simulate(question)));
+      // Not for a year that a thumb has already left behind.
       if (placesQuestion(v, fromOf(st.sort))?.id !== question.id) return;
+      if (!known.has(question.id)) known.set(question.id, placesFrom(question, simulate(question)));
       sure = known.get(question.id)!;
       map.paint(v, from, sure, st.c);
       addRanges();
