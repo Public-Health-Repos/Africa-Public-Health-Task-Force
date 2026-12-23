@@ -92,7 +92,8 @@ test('a page can bring its own words for limits, and its lines keep their style'
     series: [{ name: 'Botswana', values: [95, 98, null], slot: 1 }, { name: 'Middle path', values: [null, 98, 99], slot: 1, dashed: true }],
     bands: [{ name: '8 in 10 futures', lo: [null, 98, 97], hi: [null, 98, 99] }] };
   assert.match(chartLabel(spec), /Botswana: 95% in 2024, over 98% in 2025\./);
-  assert.deepEqual(chartTable(spec).rows[1].cells, ['over 98', 'over 98', '98 or more to 98 or more']);
+  assert.deepEqual(chartTable(spec).rows[1].cells, ['over 98', 'over 98', '98 or more']);
+  assert.deepEqual(chartTable({ ...spec, bands: [{ name: 'R', lo: [98.7, 91, 97], hi: [99.2, 98, 99] }] }).rows.map((r) => r.cells[2]), ['99', '91 to 98 or more', '97 to 99']);
   assert.doesNotMatch(renderLineChart(spec), /lc-limit/);
   assert.doesNotMatch(legendHTML(spec), /Only a limit/);
 });

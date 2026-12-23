@@ -49,7 +49,8 @@ export function rangeText(spec: Pick<ChartSpec, 'key' | 'limits'>, b: Band, k: n
   const is = (end: 'lo' | 'hi') => (b.limits ? b.limits[end][k] : spec.key ? limitOf(spec.key, b[end][k]!) : worded(spec.limits?.[b[end][k]!]));
   // The end of a projected range can also be exactly 98, so "over 98" becomes "98 or more" there.
   const text = (end: 'lo' | 'hi') => (is(end) === 'over' && !own ? `${say(b[end][k]!)} or more` : bounded(is(end), say(b[end][k]!)));
-  return below(is('lo')) && below(is('hi')) ? text('hi') : `${text('lo')} to ${text('hi')}`;
+  // Two ends that print the same are one figure, not "99 to 99".
+  return (below(is('lo')) && below(is('hi'))) || text('lo') === text('hi') ? text('hi') : `${text('lo')} to ${text('hi')}`;
 }
 /** A value of a chart in words, with its percent sign. */
 const sayer = (spec: ChartSpec) => {
