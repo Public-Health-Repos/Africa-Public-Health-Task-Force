@@ -14,7 +14,10 @@
  *   - a figure that WHO gives only as a limit, such as "<500", mostly stays one, and nothing exact lies below it;
  *   - a few countries lose their newest figure;
  *   - WHO publishes one to five new outbreak notices, some about a whole region, and the oldest ones drop out;
- *   - it rains differently in every city.
+ *   - it rains differently in every city;
+ *   - the World Bank adds a year that goes on as the last one did, and WHO a year of readiness scores;
+ *   - up to three countries have a new survey of the same regions;
+ *   - the record of refreshes goes on, so its oldest ones drop out, sometimes in the middle of a day.
  * The changed data are made up. They never touch src/data, and nothing is published from here.
  *
  * It is not part of publishing. Run it after you write or change a test, or a rule in src/lib.
@@ -29,7 +32,7 @@ import { limitOf } from '../src/lib/atmost.ts';
 const root = fileURLToPath(new URL('..', import.meta.url)), data = 'src/data/generated';
 const [copies = 6, first = 1] = process.argv.slice(2).map(Number);
 const read = (f) => JSON.parse(readFileSync(join(root, f), 'utf8'));
-const real = Object.fromEntries(['indicators', 'signals', 'rainfall'].map((f) => [f, read(`${data}/${f}.json`)]));
+const real = Object.fromEntries(['indicators', 'signals', 'rainfall', 'demographics', 'ihr', 'subnational', 'history'].map((f) => [f, read(`${data}/${f}.json`)]));
 const countries = read('src/data/countries.json').map((c) => c.iso3);
 const DAY = 86_400_000, day = (ms) => new Date(ms).toISOString().slice(0, 10);
 
@@ -72,6 +75,35 @@ function revised(number) {
   // We read after WHO writes. In every third copy the newest notice carries tomorrow's date.
   d.signals.fetchedAt = `${day(newest + (extra + (number % 3 ? 1 : -1)) * DAY)}T22:09:00.000Z`;
   for (const c of d.rainfall.cities) for (const p of c.days) p[1] = r() < 0.6 ? 0 : Math.round(-Math.log(1 - r()) * 80) / 10;
+
+  if (r() < 0.5) for (const m of Object.values(d.demographics.measures)) for (const s of Object.values(m.series)) if (s.length > 1) {
+    const [[, before], [year, now]] = s.slice(-2), next = Number((2 * now - before).toFixed(2));
+    s.push([year + 1, now < 0 ? next : Math.max(0, next)]);
+  }
+  if (r() < 0.5) {
+    const year = ++d.ihr.latestYear;
+    // One country in twenty has not sent its report yet.
+    for (const c of Object.values(d.ihr.countries)) if (r() < 0.95) {
+      for (const k of Object.keys(c.caps)) c.caps[k] = Math.min(100, Math.max(0, c.caps[k] + 10 * Math.round(z())));
+      const all = Object.values(c.caps);
+      c.capYear = year;
+      c.total.push([year, Math.round(all.reduce((a, b) => a + b, 0) / all.length)]);
+    }
+  }
+  const surveyed = Object.values(d.subnational.countries), unitOf = Object.fromEntries(d.subnational.catalogue.map((m) => [m.key, m.unit]));
+  for (let i = Math.floor(r() * 4); i > 0; i--) {
+    const c = surveyed[Math.floor(r() * surveyed.length)], year = 1 + Math.max(2025, ...Object.values(c.surveys).map((x) => x.year)), id = `NEW${year}DHS`;
+    c.surveys[id] = { year, label: `${year} DHS` };
+    for (const [key, lists] of Object.entries(c.measures)) {
+      const [list] = lists, top = unitOf[key].startsWith('%') ? 100 : Infinity;
+      if (c.inside?.[list.survey]) c.inside[id] = c.inside[list.survey];
+      const rows = list.rows.map(([name, v, area, lo, hi, n]) => { const k = 1 + 0.1 * z(), to = (x) => (x == null ? null : Math.min(top, Math.max(0, Number((x * k).toFixed(1))))); return [name, to(v), area, to(lo), to(hi), n]; });
+      c.measures[key] = [{ ...list, survey: id, rows }, ...lists].slice(0, 3);
+    }
+  }
+  const { runs } = d.history, now = Date.parse(runs[0].at);
+  runs.unshift(...[2, 1].map((i) => ({ at: new Date(now + i * DAY / 2).toISOString(), sources: runs[0].sources, changes: [] })));
+  runs.splice(2 + Math.ceil(r() * (runs.length - 2)));
   return d;
 }
 

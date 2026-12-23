@@ -81,7 +81,10 @@ function kit(now) {
     const next = clone(prev);
     return outcome(judgeSurveys(prev, f(next, iso) ?? next, { ...c, units }));
   };
-  const ready = (f) => { const next = clone(now.ihr); f(next); return outcome(judgeReadiness(now.ihr, next, c)); };
+  // Readiness, too, with room for one more year: a report about this year would leave the next one in the future.
+  const { latestYear } = now.ihr;
+  const ihr = latestYear < year ? now.ihr : { ...now.ihr, latestYear: latestYear - 1, countries: Object.fromEntries(Object.entries(now.ihr.countries).map(([iso, x]) => [iso, { ...x, total: x.total.filter(([y]) => y < latestYear) }]).filter(([, x]) => x.total.length)) };
+  const ready = (f) => { const next = clone(ihr); f(next); return outcome(judgeReadiness(ihr, next, c)); };
   const rain = (f, today = now.rainfall.today) => { const next = clone(now.rainfall); f(next); return outcome(judgeRain(now.rainfall, next, { ...c, today, cities: now.countries.length })); };
   const drops = (f) => { const next = { ...now.signals, items: [...now.signals.items], wider: [...(now.signals.wider ?? [])] }; f(next); return judgeNotices(now.signals, next, c); };
   return { now, c, isos, names, people, year, units, measure, steady, judge, rows, read, bank, surveys, ready, rain, drops };
