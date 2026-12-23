@@ -50,8 +50,9 @@
 .ts-key i { position: static; margin: 0; flex: none; display: inline-block; }
 .ts-key .ts-good { width: 16px; height: 12px; } .ts-key .ts-range { width: 18px; } .ts-key .ts-line { height: 14px; }
 @media print {
-  .tcards { grid-template-columns: repeat(3, 1fr); gap: 5pt; }
-  .tcard { break-inside: avoid; padding: 5pt; }
+  .tcards { grid-template-columns: repeat(4, 1fr); gap: 4pt; margin-block: 6pt; }
+  .tcard { break-inside: avoid; padding: 5pt; } .tcard summary { grid-template-columns: 5mm minmax(0, 1fr); gap: 0 4pt; } .tcard .sc { width: 5mm; height: 5mm; font-size: 6.4pt; }
+  .tcard h3 { font-size: 8.4pt; } .tcard-is { font-size: 6.8pt; } .tcard-in { margin-left: 0; } .tcard p { font-size: 7.4pt; line-height: 1.35; }
   .tcard-in a, .tcard-next, .ts-key { display: none; }
   .tstrip, .tstrip i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

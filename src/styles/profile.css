@@ -208,8 +208,24 @@ body.wide .pr-first { padding-top: 0.4rem; }
   .pr-plain { grid-template-columns: minmax(0, 1fr) 62mm; }
   .pr-story > p { font-size: 10.5pt; }
   .pr-where, .nb-m, .board { break-inside: avoid; }
-  .pr-table { font-size: 8.4pt; } .pr-table th, .pr-table td { padding: 2.5pt 4pt; } .pr-upd { display: none; }
+  .pr-facts { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 4pt 8pt 7pt; font-size: 9pt; line-height: 1.35; } .pr-facts dt { max-width: none; margin-top: 4pt; } .pr-facts :is(dt, small) { font-size: 8pt; }
+  /* The table has to fit the paper: when it is wider, the browser makes the whole page smaller. */
+  .pr-table { font-size: 8.4pt; } .pr-table th, .pr-table td { padding: 2.5pt 4pt; } .pr-table small { font-size: 7.4pt; } .pr-table .pr-upd { display: none; } .pr-table th { white-space: normal; } .pr-table td:nth-child(5) { white-space: normal; min-width: 34mm; }
+  .pr-table tr { break-inside: avoid; } .assume-name { break-after: avoid; }
+  /* The words of a button are printed on the first page only, those of a plain head on every page. */
+  .pr-table .th-sort { display: contents; } .pr-table .th-sort::after { content: none; }
   .pr-nav { display: none; }
-  .pr-trends { grid-template-columns: 1fr 1fr; gap: 6pt; } .pr-trends > .figure { break-inside: avoid; }
+  .pr-trends { grid-template-columns: 1fr 1fr; gap: 6pt; } .pr-trends > .figure { break-inside: avoid; padding: 7pt 8pt; } .pr-trends > details > summary { margin-bottom: 4pt; }
+  .pr-trends h3 { font-size: 9.4pt; } .pr-trends .sub, .pr-trends .lc-legend { font-size: 7.6pt; line-height: 1.35; } .pr-trends .lc-say { font-size: 8.4pt; line-height: 1.4; margin-block: 3pt 0; }
+  .pr-trends .stamp { font-size: 6.4pt; line-height: 1.45; gap: 0 7pt; margin-top: 4pt; padding-top: 3pt; } .pr-trends .stamp a[href$='.csv'] { display: none; }
+  /* The chart is drawn for the screen and shrinks to half the paper: its numbers are set larger to stay readable. */
+  .pr-trends :is(.lc-tick, .lc-axis) { font-size: 14.5px; }
+  .rb li { font-size: 8.6pt; padding-block: 3pt; } .pr-ready { gap: 0 7mm; } .pr-ready > details .rb { column-gap: 7mm; }
   .nb-track i, .nb-key i, .loc path, .rain i, .rb-track, .rb-track i, .fam { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+@media print and (max-width: 1059px) {
+  .nb { --row: 6mm; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9pt 13pt; }
+  .nb-m h3 { font-size: 8.8pt; } .nb-m h3 small { display: block; font-size: 7.4pt; }
+  .nb-row { grid-template-columns: 19mm minmax(0, 1fr) 9mm; gap: 4pt; font-size: 7.8pt; }
+  .nb-foot { margin: 0 calc(9mm + 4pt) 0 calc(19mm + 4pt); font-size: 7.4pt; }
 }
