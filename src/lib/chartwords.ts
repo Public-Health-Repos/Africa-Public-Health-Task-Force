@@ -61,10 +61,11 @@ const sayer = (spec: ChartSpec) => {
 export function fmtX(v: number, f: ChartSpec['xFmt']): string {
   if (f === 'day') return `Day ${v}`;
   if (f === 'week') return `Week ${v}`;
+  if (f === 'month') return `Month ${v}`;
   return String(v);
 }
 /** The same, inside a sentence: "in 2004", "on day 85", "at 3". */
-const when = (v: number, f: ChartSpec['xFmt']) => (f === 'day' ? `on day ${v}` : f === 'week' ? `in week ${v}` : f === 'year' ? `in ${v}` : `at ${+v.toFixed(2)}`);
+const when = (v: number, f: ChartSpec['xFmt']) => (f === 'day' ? `on day ${v}` : f === 'week' ? `in week ${v}` : f === 'month' ? `in month ${v}` : f === 'year' ? `in ${v}` : `at ${+v.toFixed(2)}`);
 
 const isShare = (spec: ChartSpec) => /%/.test(spec.yLabel ?? '');
 const known = (s: Series) => s.values.flatMap((v, k) => (v == null || !Number.isFinite(v) ? [] : [k]));
@@ -206,7 +207,7 @@ export interface ChartTable {
 export function chartTable(spec: ChartSpec): ChartTable {
   const d = spec.decimals ?? 0;
   const bands = spec.bands ?? [];
-  const first = spec.xFmt === 'year' ? 'Year' : spec.xLabel ?? (spec.xFmt === 'day' ? 'Day' : spec.xFmt === 'week' ? 'Week' : 'Point');
+  const first = spec.xFmt === 'year' ? 'Year' : spec.xLabel ?? (spec.xFmt === 'day' ? 'Day' : spec.xFmt === 'week' ? 'Week' : spec.xFmt === 'month' ? 'Month' : 'Point');
   const rows = spec.x.flatMap((x, k) => {
     const cells = [
       ...spec.series.map((s) => {

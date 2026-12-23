@@ -28,7 +28,7 @@ function tableHTML(spec: ChartSpec): string {
   const t = chartTable(spec);
   const head = t.head.map((h, i) => `<th scope="col"${i ? ' class="num"' : ''}>${esc(h)}</th>`).join('');
   // A line of the future has no past, and the other way round. Only in a chart of past years is a gap a missing figure.
-  const none = spec.ahead ? '' : '<span class="muted">no data</span>';
+  const none = spec.ahead ? '' : `<span class="muted">${esc(spec.none ?? 'no data')}</span>`;
   const body = t.rows.map((r) => `<tr><th scope="row">${esc(r.x)}</th>${r.cells.map((c) => `<td class="num">${c ? esc(c) : none}</td>`).join('')}</tr>`).join('');
   return `<div class="lc-table" tabindex="0" role="region" aria-label="${esc(`The numbers of the chart. ${t.caption}`)}"><table><caption>${esc(t.caption)}</caption><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
@@ -60,7 +60,7 @@ export function mountChart(el: HTMLElement, initial: ChartSpec, after?: After): 
   live.setAttribute('role', 'status');
   if (says) says.setAttribute('aria-live', 'polite');
 
-  // Charts written by hand (the Model Lab) get the same "Show the numbers" as the others.
+  // Charts written by hand get the same "Show the numbers" as the others. A page with a table of its own says data-numbers="off".
   let numbers = el.querySelector<HTMLDetailsElement>('.lc-data');
   if (!numbers && el.dataset.numbers !== 'off') {
     numbers = make('details', 'data lc-data') as HTMLDetailsElement;
@@ -110,7 +110,7 @@ export function mountChart(el: HTMLElement, initial: ChartSpec, after?: After): 
     const { lines, ranges } = rowsAt(k);
     tip.innerHTML =
       `<div class="lc-tip-x">${fmtX(spec.x[k], spec.xFmt)}</div>` +
-      lines.map((l) => `<div class="lc-tip-row"><i class="lc-sw lc-b${l.slot}"></i><span>${esc(l.name)}</span><b>${l.v == null ? 'no data' : bounded(l.is, num(l.v))}${l.flag ? ' ⚑' : ''}</b></div>`).join('') +
+      lines.map((l) => `<div class="lc-tip-row"><i class="lc-sw lc-b${l.slot}"></i><span>${esc(l.name)}</span><b>${l.v == null ? esc(spec.none ?? 'no data') : bounded(l.is, num(l.v))}${l.flag ? ' ⚑' : ''}</b></div>`).join('') +
       ranges.map((r) => `<div class="lc-tip-row"><i class="lc-sw lc-sw-band ${r.tone} lc-b${r.slot}"></i><span>${esc(r.name)}</span><b>${r.say(num)}</b></div>`).join('') +
       (hint ? '<div class="lc-tip-hint">← → to move, Esc to close</div>' : '');
     tip.hidden = false;
@@ -189,7 +189,7 @@ export function mountChart(el: HTMLElement, initial: ChartSpec, after?: After): 
     const unit = /%/.test(spec.yLabel ?? '') ? '%' : '';
     const full = (v: number) => exact(v, d) + unit;
     const { lines, ranges } = rowsAt(k);
-    live.textContent = `${fmtX(spec.x[k], spec.xFmt)}. ${[...lines.map((l) => `${l.name}: ${l.v == null ? 'no data' : bounded(l.is, full(l.v))}${l.flag ? ', flagged' : ''}`), ...ranges.map((r) => `${r.name}: ${r.say(full)}`)].join('. ')}.`;
+    live.textContent = `${fmtX(spec.x[k], spec.xFmt)}. ${[...lines.map((l) => `${l.name}: ${l.v == null ? spec.none ?? 'no data' : bounded(l.is, full(l.v))}${l.flag ? ', flagged' : ''}`), ...ranges.map((r) => `${r.name}: ${r.say(full)}`)].join('. ')}.`;
   });
 
   new ResizeObserver(() => {

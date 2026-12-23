@@ -48,8 +48,10 @@ export interface ChartSpec {
   xLabel?: string;
   /** What the values are, with their unit. It is heard and not drawn, so write it in full: "Under-five mortality, deaths per 1,000 live births". A "%" in it makes every value a percentage. */
   yLabel?: string;
-  /** How to print x values: calendar year, plain number, or "day n". */
-  xFmt?: 'year' | 'num' | 'day' | 'week';
+  /** How to print x values: a calendar year, a plain number, or "Day 5", "Week 5", "Month 5". */
+  xFmt?: 'year' | 'num' | 'day' | 'week' | 'month';
+  /** What an empty point says in the read-out and the table. Default "no data"; a simulation can say "none yet". */
+  none?: string;
   decimals?: number;
   /** One height, or [on phones, on wider screens]. */
   height?: number | [number, number];

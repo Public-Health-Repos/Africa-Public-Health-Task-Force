@@ -154,6 +154,11 @@ test('the table holds every number of the picture and leaves out empty years', (
   assert.deepEqual(t.head, ['Year', 'Zambia', 'WHO’s 95% range']);
   assert.deepEqual(t.rows, [{ x: '2000', cells: ['366.0', '300.0 to 400.0'] }, { x: '2002', cells: ['268.4', '200.0 to 340.0'] }]);
   assert.equal(t.caption, '% of adults. Line across the chart: Goal: 3.');
+  // A chart by month says so, and does not leave the reader with a bare number.
+  const nets = { x: [0, 1, 2], xFmt: 'month', series: [{ name: 'With nets', values: [61.2, 40, 52.7] }] };
+  assert.equal(chartTable(nets).head[0], 'Month');
+  assert.match(chartTable(nets).rows[1].x, /1$/);
+  assert.match(chartLabel(nets), /61 in month 0, 53 in month 2/);
   const flagged = chartTable({ x: [1], xFmt: 'week', series: [{ name: 'Cases', values: [12], flags: [0] }] });
   assert.deepEqual(flagged.head, ['Week', 'Cases']);
   assert.deepEqual(flagged.rows[0].cells, ['12 (flagged)']);
