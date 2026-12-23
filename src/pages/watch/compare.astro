@@ -7,7 +7,7 @@ import '../../styles/compare.css';
 import { countries, byIso, indicators, indicatorsFetchedAt, families, demographics, newMethod } from '../../lib/data';
 import { WORDS, LEFT_OUT, QUESTIONS, START } from '../../lib/comparewords';
 import {
-  answer, givenIncome, incomeText, isLate, linkOf, pairsInHundred, pairsText, pointsAt, seedFor, sideOf, unitOf, viewOf, warnings, withinCountries, withinText, withoutParts, yearList, yearsText,
+  answer, givenIncome, incomeText, isLate, limitsAtZero, limitsText, linkOf, pairsInHundred, pairsText, pointsAt, seedFor, sideOf, unitOf, viewOf, warnings, withinCountries, withinText, withoutParts, yearList, yearsText,
   type Data, type Side, type Yearly,
 } from '../../lib/compare';
 import { axisText, layout, middle, mostPeople, picture, unusual } from '../../lib/comparechart';
@@ -41,9 +41,11 @@ const seed = seedFor(x, y, v.year);
 const parts = withoutParts(v.points, region, seed);
 const given = givenIncome(v.points, v.year, income, seed);
 const within = withinCountries(x, y, v.stops);
-const notes = warnings(v, parts);
+const zero = limitsAtZero(v, seed);
+const limits = limitsText(v);
+const notes = warnings(v, parts, zero);
 const first = v.stops[0];
-const rows = holdRows(v, parts, given, [{ year: first, link: linkOf(pointsAt(x, y, first, pop), seedFor(x, y, first)) }]);
+const rows = holdRows(v, parts, given, [{ year: first, link: linkOf(pointsAt(x, y, first, pop), seedFor(x, y, first)) }], zero);
 const WIDE = { w: 900, h: 400 };
 const SLIM = { w: 360, h: 330 };
 const l = layout(v, WIDE, most);
@@ -58,8 +60,8 @@ const cfg = {
   credit: { source: `WHO, ${indicators[START.x].source.replace(/^WHO /, '')}`, sourceUrl: 'https://www.who.int/data/gho', people: 'World Bank, World Development Indicators (CC BY 4.0)', peopleUrl: demographics.sourceUrl, retrieved: fmtDate(indicatorsFetchedAt) },
 };
 ---
-<Base wide title="Compare two measures: do they move together?" description="Put any two health measures for 54 African countries on one chart, play the years since 2000, and see how strong the link between them is and how sure we can be of it.">
-  <PageHero compact eyebrow={`Watch · ${WORDS.length} measures · 54 countries`} title="Compare two measures" lede="Pick any two, press play, and see whether they move together and how sure the answer is." crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/compare/', label: 'Compare two measures' }]} />
+<Base wide title="Compare two measures" description="Put any two health measures for 54 African countries on one chart, play the years since 2000, and see how strong the link between them is and how sure we can be of it.">
+  <PageHero compact eyebrow={`${WORDS.length} measures · 54 countries`} title="Compare two measures" lede="Pick any two and see whether they move together." />
   <SectionTabs />
 
   <section class="section tight">
@@ -95,13 +97,13 @@ const cfg = {
           </div>
           <div class="tw-fail" data-c="fail" role="alert" hidden><p data-c="fail-says"></p><button type="button" class="btn sm" data-c="retry">Try again</button></div>
 
-          <p class="tw-axis up" data-c="ytitle"><b>{ty.name}</b>, {ty.unit} {ty.better && <small>↓ {ty.better}</small>}</p>
+          <p class="tw-axis up" data-c="ytitle"><b>{ty.name},</b> {ty.unit} {ty.better && <small>↓ {ty.better}</small>}</p>
           <div class="tw-plot" data-c="plot">
             <Fragment set:html={picture(v, WIDE, most, region, names, aria).replace('<svg ', '<svg class="wide" ')} />
             <Fragment set:html={picture(v, SLIM, most, region, names, aria).replace('<svg ', '<svg class="slim" ')} />
           </div>
           <p class="tw-wait" data-c="wait" hidden></p>
-          <p class="tw-axis along" data-c="xtitle"><b>{tx.name}</b>, {tx.unit} {tx.better && <small>{tx.better} →</small>}</p>
+          <p class="tw-axis along" data-c="xtitle"><b>{tx.name},</b> {tx.unit} {tx.better && <small>{tx.better} →</small>}</p>
           <div class="tw-regions" data-c="regions" role="group" aria-label="Bring one region forward" set:html={regionsHtml()} />
 
           <div class="tw-time" data-c="time">
@@ -110,6 +112,8 @@ const cfg = {
             <output data-c="year-out">{v.year}</output>
           </div>
           <p class="tw-years"><span data-c="years">{yearsText(v)}</span> <span class="tw-late" data-c="late" hidden={!v.points.some((p) => isLate(p, v.year))}><i></i>older figure</span> <button type="button" class="linkish" data-c="raw" hidden>Show plain numbers</button></p>
+
+          <p class="tw-limits" data-c="limits" hidden={!limits}><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 13L1.5 6h9zM6 0v5" /></svg><span data-c="limits-say">{limits}</span></p>
 
           <div class="tw-card" data-c="card" set:html={standoutsHtml(odd, v.link.word !== 'none')} />
           <p class="sr" aria-live="polite" data-c="live"></p>
@@ -122,7 +126,7 @@ const cfg = {
           <Assumptions id="together" />
           <p class="stamp">
             <span><b>Source</b> <a href="https://www.who.int/data/gho" rel="noopener">{indicators[START.x].source}</a>: <span data-c="sources">{y.d.label} ({y.d.code}); {x.d.label} ({x.d.code})</span></span>
-            <span><b>Population</b> <a href={demographics.sourceUrl} rel="noopener">World Bank</a></span>
+            <span><b>Population and income</b> <a href={demographics.sourceUrl} rel="noopener">World Bank</a></span>
             <span><b>Retrieved</b> {fmtDate(indicatorsFetchedAt)}</span>
             <span><button type="button" class="linkish" data-c="csv">Download these numbers (CSV)</button></span>
             <span><button type="button" class="linkish" data-c="share">Copy link to this view</button></span>
@@ -146,13 +150,14 @@ const cfg = {
         </div>
         <div class="figure">
           <h2 class="h3">What does the number mean?</h2>
-          <div data-c="pairs" set:html={hundredHtml(pairsInHundred(v.points, v.link.rho < 0))} />
+          <div data-c="pairs" set:html={hundredHtml(pairsInHundred(v, v.link.rho < 0))} />
           <p data-c="pairs-says">{pairsText(v)}</p>
           <h3 class="h4">Is it a matter of income?</h3>
           <p data-c="income-says">{incomeText(v.link, given)}</p>
           <h3 class="h4">Does it hold inside countries, over the years?</h3>
           <div data-c="within" set:html={withinHtml(within, v.link)} />
           <p data-c="within-says">{withinText(v, within)}</p>
+          <p class="sub">This is weak proof. Two things that both change steadily over the years nearly always seem to move together.</p>
         </div>
       </div>
 

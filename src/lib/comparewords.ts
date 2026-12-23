@@ -168,8 +168,8 @@ export interface Question {
   x: string;
   ask: string;
   /**
-   * What a careless reader would get wrong. 'income' adds the link among countries with similar incomes;
-   * 'within' adds how often the two moved that way inside one country over the years.
+   * What a careless reader would get wrong. 'income' adds the link among countries with similar incomes; 'within' adds
+   * in how many countries the years point the other way. Left unsaid when the figures no longer show it.
    */
   trap?: { says: string; proof: 'income' | 'within' };
 }
@@ -181,8 +181,8 @@ export const QUESTIONS: Question[] = [
   { id: 'nurses', y: 'maternal_mortality', x: 'nurses', ask: 'Do more nurses go with fewer mothers dying?' },
   { id: 'sugar', y: 'diabetes', x: 'obesity', ask: 'Where obesity is common, is diabetes common too?' },
   { id: 'malaria', y: 'under5_mortality', x: 'malaria_incidence', ask: 'Do more young children die where malaria is common?' },
-  { id: 'treatment', y: 'hiv_deaths', x: 'art_coverage', ask: 'Do fewer people die of HIV where more are on treatment?', trap: { says: 'This does not show that treatment fails. Where HIV is common, treatment also tends to reach more people.', proof: 'within' } },
-  { id: 'wealth', y: 'obesity', x: 'water_basic', ask: 'Does better access to water go with more obesity?', trap: { says: 'A strong link can still be a poor explanation. Water does not make people obese: both tend to be higher in richer countries.', proof: 'income' } },
+  { id: 'treatment', y: 'hiv_deaths', x: 'art_coverage', ask: 'Do fewer people die of HIV where more are on treatment?', trap: { says: 'This does not show that treatment fails.', proof: 'within' } },
+  { id: 'wealth', y: 'obesity', x: 'water_basic', ask: 'Does better access to water go with more obesity?', trap: { says: 'Water does not make people obese. Both tend to be higher in richer countries.', proof: 'income' } },
   { id: 'hivtb', y: 'tb_incidence', x: 'hiv_prevalence', ask: 'Where HIV is common, is TB common too?' },
 ];
 export const START = QUESTIONS[0];

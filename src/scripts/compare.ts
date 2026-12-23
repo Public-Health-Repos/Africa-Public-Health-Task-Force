@@ -3,12 +3,13 @@
  * telling the same story. What is worked out and said comes from src/lib/compare.ts, the chart from comparebubbles.ts.
  */
 import { mountBubbles } from './comparebubbles';
-import { answer, cardOf, csvOf, givenIncome, incomeText, isLate, linkOf, missingText, pairsInHundred, pairsText, pointsAt, seedFor, sideOf, stopsOf, trapText, viewOf, warnings, withinCountries, withinText, withoutParts, yearList, yearsText, sortPoints, type Credit, type Data, type Link, type Place, type Point, type Side, type SortKey, type View, type Yearly } from '../lib/compare';
+import { answer, cardOf, csvOf, givenIncome, incomeText, isLate, limitsAtZero, limitsText, linkOf, missingText, pairsInHundred, pairsText, pointsAt, seedFor, sideOf, stopsOf, trapText, viewOf, warnings, withinCountries, withinText, withoutParts, yearList, yearsText, sortPoints, type Credit, type Data, type Link, type Place, type Point, type Side, type SortKey, type View, type Yearly } from '../lib/compare';
 import { axisText, mostPeople } from '../lib/comparechart';
 import { cardHtml, holdHtml, holdRows, hundredHtml, notesHtml, sizeHtml, standoutsHtml, tableHtml, withinHtml } from '../lib/comparehtml';
 import { QUESTIONS, START, inText, wordsOf } from '../lib/comparewords';
 import { esc } from '../lib/linechart';
 import { fits } from '../lib/match';
+import { mine as remembered } from './mine';
 
 interface Cfg { places: [iso: string, name: string, region: string, slug: string, text: string][]; pop: Yearly; income: Yearly; data: string; base: string; credit: Omit<Credit, 'page'> }
 /** What the reader has chosen. `year` null means the newest; `raw` shows plain numbers in place of rates. */
@@ -26,10 +27,12 @@ function init(root: HTMLElement) {
   const region = new Map(places.map((p) => [p.iso, p.region]));
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const most = mostPeople(cfg.pop);
+  /** The country this reader looked at elsewhere on the site. It gets a ring and a name, and the rest stays as it is. */
+  const home = place.has(remembered().toUpperCase()) ? remembered().toUpperCase() : null;
   const els = {
     y: $<HTMLSelectElement>('y'), x: $<HTMLSelectElement>('x'), says: $('says'), strength: $('strength'), notes: $('notes'), answer: $('answer'),
     fail: $('fail'), failSays: $('fail-says'), wait: $('wait'), plot: $('plot'), ytitle: $('ytitle'), xtitle: $('xtitle'), regions: $('regions'), size: $('size'),
-    time: $('time'), play: $<HTMLButtonElement>('play'), year: $<HTMLInputElement>('year'), yearOut: $('year-out'), years: $('years'), late: $('late'), raw: $<HTMLButtonElement>('raw'),
+    time: $('time'), play: $<HTMLButtonElement>('play'), year: $<HTMLInputElement>('year'), yearOut: $('year-out'), years: $('years'), late: $('late'), limits: $('limits'), limitsSay: $('limits-say'), raw: $<HTMLButtonElement>('raw'),
     country: $<HTMLInputElement>('country'), found: $('found'), card: $('card'), live: $('live'), hold: $('hold'), table: $('table'), sources: $('sources'),
   };
 
@@ -61,7 +64,8 @@ function init(root: HTMLElement) {
   const load = (key: string): Promise<Data> => {
     let f = files.get(key);
     if (!f) {
-      f = fetch(`${cfg.data}${key}.json`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Data>; });
+      // A phone that has lost its connection can wait for minutes. After half a minute the reader is told.
+      f = fetch(`${cfg.data}${key}.json`, { signal: AbortSignal.timeout?.(30_000) }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Data>; });
       f.catch(() => files.delete(key));
       files.set(key, f);
     }
@@ -156,7 +160,7 @@ function init(root: HTMLElement) {
 
   // ---- Painting
   const set = (e: HTMLElement, text: string) => { if (e.textContent !== text) e.textContent = text; };
-  const axisHtml = (t: ReturnType<typeof axisText>, up: boolean) => `<b>${esc(t.name)}</b>, ${esc(t.unit)}${t.better ? ` <small>${up ? (t.better.startsWith('lower') ? '↓' : '↑') : ''} ${t.better}${up ? '' : ` ${t.better.startsWith('lower') ? '←' : '→'}`}</small>` : ''}${t.log ? ` <small class="tw-log">${t.log}</small>` : ''}`;
+  const axisHtml = (t: ReturnType<typeof axisText>, up: boolean) => `<b>${esc(t.name)},</b> ${esc(t.unit)}${t.better ? ` <small>${up ? (t.better.startsWith('lower') ? '↓' : '↑') : ''} ${t.better}${up ? '' : ` ${t.better.startsWith('lower') ? '←' : '→'}`}</small>` : ''}${t.log ? ` <small class="tw-log">${t.log}</small>` : ''}`;
 
   /** Everything that changes from one year to the next. */
   function paintYear(view: View, ms: number): Promise<boolean> {
@@ -169,7 +173,10 @@ function init(root: HTMLElement) {
     set(els.yearOut, String(view.year));
     set(els.years, yearsText(view));
     els.late.hidden = !view.points.some((p) => isLate(p, view.year));
-    const moving = chart!.draw(view, { chosen: st.c, region: st.r, years: steady ? pair!.years : null, playing }, ms);
+    const limits = limitsText(view);
+    set(els.limitsSay, limits);
+    els.limits.hidden = !limits || playing;
+    const moving = chart!.draw(view, { chosen: st.c, home, region: st.r, years: steady ? pair!.years : null, playing }, ms);
     const d = chart!.drawn();
     const [ty, tx] = [axisHtml(axisText(view.y, d.ay), true), axisHtml(axisText(view.x, d.ax), false)];
     if (els.ytitle.innerHTML !== ty) els.ytitle.innerHTML = ty;
@@ -198,13 +205,14 @@ function init(root: HTMLElement) {
 
     const seed = seedFor(view.x, view.y, view.year);
     const parts = withoutParts(view.points, region, seed);
+    const zero = limitsAtZero(view, seed);
     const moving = paintYear(view, ms);
     // The one note that a chosen question brings with it comes first.
     const q = QUESTIONS.find((o) => o.trap && o.y === st.y && o.x === st.x);
     const given = q?.trap?.proof === 'income' ? givenIncome(view.points, view.year, cfg.income, seed) : null;
     const within = q?.trap?.proof === 'within' ? withinCountries(view.x, view.y, view.stops) : null;
-    const trap = q && !st.raw && st.year == null ? [{ id: 'tie' as const, says: trapText(view, q, given, within) }] : [];
-    const notes = [...trap, ...warnings(view, parts)];
+    const trap = q && !st.raw && st.year == null ? [{ id: 'tie' as const, says: trapText(view, q, given, within) }].filter((t) => t.says) : [];
+    const notes = [...trap, ...warnings(view, parts, zero)];
     const html = notesHtml(notes);
     if (els.notes.innerHTML !== html) els.notes.innerHTML = html;
     els.notes.hidden = !notes.length;
@@ -217,13 +225,13 @@ function init(root: HTMLElement) {
     void moving.then((there) => {
       if (!there || view !== v) return;
       if (tell) say(view);
-      later = window.setTimeout(() => { if (view === v) deeper(view, p, parts, seed); }, 60);
+      later = window.setTimeout(() => { if (view === v) deeper(view, p, parts, zero, seed); }, 60);
     });
   }
   const tail = document.title.slice(document.title.lastIndexOf(' · '));
 
   function paintCard(view: View) {
-    const html = st.c ? cardHtml(view, place.get(st.c)!, cfg.base) : standoutsHtml(chart!.drawn().odd.slice(0, 4).map((i) => place.get(i)!), view.link.word !== 'none');
+    const html = st.c ? cardHtml(view, place.get(st.c)!, cfg.base) : standoutsHtml(chart!.drawn().odd.slice(0, 4).map((i) => place.get(i)!), view.link.word !== 'none', home ? place.get(home)! : null);
     if (els.card.innerHTML === html) return;
     const had = els.card.contains(document.activeElement);
     els.card.innerHTML = html;
@@ -236,13 +244,13 @@ function init(root: HTMLElement) {
   }
 
   /** The slower part, once the bubbles have arrived: does the link hold up, the table, and the sources. */
-  function deeper(view: View, p: Pair, parts: ReturnType<typeof withoutParts>, seed: string) {
+  function deeper(view: View, p: Pair, parts: ReturnType<typeof withoutParts>, zero: Link | null, seed: string) {
     const given = givenIncome(view.points, view.year, cfg.income, seed);
     const within = withinCountries(view.x, view.y, view.stops);
     const others = [p.stops[0], p.stops.at(-1)!].filter((y, i, all) => y !== view.year && all.indexOf(y) === i).map((year) => ({ year, link: viewAt(p, year)!.link }));
-    els.hold.innerHTML = holdHtml(holdRows(view, parts, given, others));
+    els.hold.innerHTML = holdHtml(holdRows(view, parts, given, others, zero));
     const fine = Number.isFinite(view.link.rho);
-    $('pairs').innerHTML = fine ? hundredHtml(pairsInHundred(view.points, view.link.rho < 0)) : '';
+    $('pairs').innerHTML = fine ? hundredHtml(pairsInHundred(view, view.link.rho < 0)) : '';
     set($('pairs-says'), pairsText(view));
     set($('income-says'), incomeText(view.link, given) || 'Too few countries have an income figure to check this.');
     $('within').innerHTML = withinHtml(within, view.link);

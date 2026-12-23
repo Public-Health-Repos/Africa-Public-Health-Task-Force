@@ -3,12 +3,14 @@
  * and lets a reader reach every country with a mouse, a finger or the arrow keys. Where things go is worked out
  * in src/lib/comparechart.ts; which view to draw is decided in compare.ts.
  */
-import { axesSvg, arrowSvg, crossSvg, labelsFor, labelSvg, layout, middle, middleSvg, nameOrder, offText, pathOf, pathSvg, unusual, yearSpot, yearSvg, type Axis, type Bubble, type Layout, type Plot } from '../lib/comparechart';
-import { cardOf, isLate, sameMethod, spoken, type Place, type Point, type View } from '../lib/compare';
+import { axesSvg, arrowSvg, crossSvg, edge, figuresOf, labelsFor, labelSvg, layout, middle, middleSvg, nameOrder, pathOf, pathSvg, unusual, yearSpot, yearSvg, type Axis, type Bubble, type Layout, type Plot } from '../lib/comparechart';
+import { cardOf, isLate, isOpen, sameMethod, spoken, type Place, type Point, type View } from '../lib/compare';
 import { esc } from '../lib/linechart';
 
 export interface Look {
   chosen: string | null;
+  /** The country this reader looked at elsewhere on the site. It keeps its name and a ring while no country is chosen. */
+  home: string | null;
   region: string | null;
   /** The points of every year, when the axes have to stay still over time. Null fits them to the year shown. */
   years: Point[][] | null;
@@ -24,6 +26,7 @@ const REACH = { mouse: 8, touch: 26 };
 
 export function mountBubbles(box: HTMLElement, o: Options) {
   const place = new Map(o.places.map((p) => [p.iso, p]));
+  const called = new Map(o.places.map((p) => [p.iso, p.name]));
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('role', 'group');
   const g = Object.fromEntries(LAYERS.map((n) => { const e = document.createElementNS(NS, 'g'); e.setAttribute('class', n); svg.append(e); return [n, e]; })) as Record<(typeof LAYERS)[number], SVGGElement>;
@@ -43,7 +46,7 @@ export function mountBubbles(box: HTMLElement, o: Options) {
   }));
 
   let v: View | null = null;
-  let look: Look = { chosen: null, region: null, years: null, playing: false };
+  let look: Look = { chosen: null, home: null, region: null, years: null, playing: false };
   let l: Layout;
   /** Where each bubble is at this moment, also halfway through a move. */
   const at = new Map<string, { x: number; y: number; r: number }>();
@@ -79,7 +82,7 @@ export function mountBubbles(box: HTMLElement, o: Options) {
     const p = iso && v?.points.find((q) => q.iso === iso);
     if (!v || !iso || !p) { g.over.innerHTML = ''; twin = null; return; }
     const late = isLate(p, v.year) ? ' late' : '';
-    g.over.innerHTML = `<g class="b me r-${place.get(iso)!.region}${late}"><circle/></g>${settled ? `<g class="cross">${crossSvg(p, l)}</g>` : ''}`;
+    g.over.innerHTML = `<g class="b me r-${place.get(iso)!.region}${late}"><circle/></g>${settled ? `<g class="cross">${crossSvg(v, p, l)}</g>` : ''}`;
     twin = g.over.firstChild as SVGGElement;
     follow();
   }
@@ -97,8 +100,6 @@ export function mountBubbles(box: HTMLElement, o: Options) {
   // ---- Names
   function drawNames(taken: Plot[], settled: boolean) {
     if (!v) return;
-    const off = new Map(l.bubbles.filter((b) => b.offX || b.offY).map((b) => [b.iso, offText(v!, v!.points.find((p) => p.iso === b.iso)!, b)]));
-    const text = new Map(o.places.map((p) => [p.iso, off.has(p.iso) ? `${p.name} ${off.get(p.iso)}` : p.name]));
     const wide = l.size.w > 560;
     const m = v.link.word === 'none' ? null : middle(l.bubbles);
     let order = nameOrder(l, m, wide);
@@ -106,8 +107,9 @@ export function mountBubbles(box: HTMLElement, o: Options) {
     if (look.playing) order = [...names.keys(), ...l.bubbles.slice(0, wide ? 5 : 3).map((b) => b.iso)];
     if (look.region) order = l.bubbles.filter((b) => place.get(b.iso)!.region === look.region).map((b) => b.iso);
     if (look.chosen) order = look.playing ? [] : order.slice(0, wide ? 8 : 4);
-    const must = [...(look.chosen ? [look.chosen] : []), ...off.keys()];
-    const found = labelsFor(l.bubbles, order, text, l.plot, must, taken, new Map([...names].map(([k, n]) => [k, n.side])));
+    const first = look.chosen ?? look.home;
+    const must = [...(first ? [first] : []), ...edge(l.bubbles)];
+    const found = labelsFor(l.bubbles, order, called, l.plot, must, taken, new Map([...names].map(([k, n]) => [k, n.side])), figuresOf(v, l.bubbles));
     const keep = new Set(found.map((f) => f.iso));
     for (const [iso, n] of names) if (!keep.has(iso)) { n.e.remove(); names.delete(iso); }
     const by = new Map(l.bubbles.map((b) => [b.iso, b]));
@@ -123,7 +125,7 @@ export function mountBubbles(box: HTMLElement, o: Options) {
       names.set(f.iso, { e, side: f.side, text: body });
     }
     for (const [iso, n] of names) {
-      n.e.classList.toggle('me', iso === look.chosen);
+      n.e.classList.toggle('me', iso === (look.chosen ?? look.home));
       n.e.classList.toggle('dim', isDim(iso));
       if (at.has(iso)) put(iso);
     }
@@ -140,7 +142,9 @@ export function mountBubbles(box: HTMLElement, o: Options) {
     // A country without a figure for this year shrinks away where it stood.
     for (const [iso, p] of at) if (!goal.has(iso)) { goal.set(iso, { ...p, r: 0 }); from.set(iso, p); }
     for (const iso of goal.keys()) dot.get(iso)!.e.style.display = '';
-    const lastStop = look.chosen ? from.get(look.chosen) : undefined;
+    // A rate worked out from a limit has no path, so its movement leaves no line either.
+    const sure = look.chosen && v!.points.some((p) => p.iso === look.chosen && !isOpen(v!.x, p.x) && !isOpen(v!.y, p.y));
+    const lastStop = sure ? from.get(look.chosen!) : undefined;
     const set = (f: number) => {
       for (const [iso, b] of goal) { const a = from.get(iso)!; at.set(iso, { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, r: a.r + (b.r - a.r) * f }); put(iso); }
       follow(steady ? lastStop : undefined);
@@ -190,7 +194,7 @@ export function mountBubbles(box: HTMLElement, o: Options) {
     if (m) again(g.middle, 'in');
     const late = new Set(v.points.filter((p) => isLate(p, v!.year)).map((p) => p.iso));
     for (const [iso, d] of dot) {
-      d.e.setAttribute('class', `b r-${place.get(iso)!.region}${late.has(iso) ? ' late' : ''}${isDim(iso) ? ' dim' : ''}`);
+      d.e.setAttribute('class', `b r-${place.get(iso)!.region}${late.has(iso) ? ' late' : ''}${isDim(iso) ? ' dim' : ''}${iso === look.home && !look.chosen ? ' home' : ''}`);
       d.e.setAttribute('aria-pressed', String(iso === look.chosen));
       d.arrow.innerHTML = '';
     }

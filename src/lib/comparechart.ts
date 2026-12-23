@@ -4,7 +4,8 @@
  * the site is built and the one in the browser come from the same code.
  */
 import type { Figure, Point, Side, View, Yearly } from './compare.ts';
-import { MIN_COUNTRIES, fmt, unitOf } from './compare.ts';
+import { MIN_COUNTRIES, isOpen, limitAt, say, unitOf } from './compare.ts';
+import { limitOf, type Limit } from './atmost.ts';
 import { quantileSorted, sorted } from './stats.ts';
 import { esc } from './linechart.ts';
 
@@ -109,7 +110,14 @@ const tickText = (s: Side, t: number): string => {
 
 // ------------------------------------------------------------------ Layout
 
-export interface Bubble { iso: string; x: number; y: number; r: number; offX: Spot['off']; offY: Spot['off'] }
+type Way = Spot['off'];
+/**
+ * `offX` and `offY` mark a bubble held at the edge because its figure lies past it. `limX` and `limY` mark a figure of which
+ * only a limit is known: which way the true one lies. `open` is set when such a limit was divided by a population, so
+ * that not even its place in the order is known.
+ */
+export interface Bubble { iso: string; x: number; y: number; r: number; offX: Way; offY: Way; limX?: Way; limY?: Way; open?: boolean }
+const wayOf = (is: Limit | undefined): Way => (!is ? 0 : is === 'over' ? 1 : -1);
 export interface Layout {
   size: Size;
   plot: Plot;
@@ -151,18 +159,18 @@ export function layout(v: View, size: Size, most: number, years: Point[][] | nul
   const ax = axisFor(v.x, reach(v, years, (p) => p.x), Math.min(8, Math.max(3, (plot.r - plot.l) / 92)));
   const rmax = Math.max(20, Math.min(36, Math.min(w, h * 1.6) * 0.055));
   // First without extra room, to see how far the bubbles at each edge would stick out.
-  const all = (years ?? [v.points]).flatMap((ps) => bubblesOf(ps, { sx: scale(ax, plot.l, plot.r), sy: scale(ay, plot.b, plot.t), rmax }, most));
+  const all = (years ?? [v.points]).flatMap((ps) => bubblesOf(v, ps, { sx: scale(ax, plot.l, plot.r), sy: scale(ay, plot.b, plot.t), rmax }, most));
   const out = (over: (b: Bubble) => number) => Math.min(rmax, all.reduce((m, b) => Math.max(m, over(b)), 0));
   const sx = scale(ax, plot.l, plot.r, out((b) => plot.l + b.r + 1 - b.x), out((b) => b.x + b.r + 1 - plot.r));
   const sy = scale(ay, plot.b, plot.t, out((b) => b.y + b.r + 1 - plot.b), out((b) => plot.t + b.r + 1 - b.y));
-  return { size, plot, ax, ay, sx, sy, rmax, bubbles: bubblesOf(v.points, { sx, sy, rmax }, most) };
+  return { size, plot, ax, ay, sx, sy, rmax, bubbles: bubblesOf(v, v.points, { sx, sy, rmax }, most) };
 }
 /** Largest first, so that small countries lie on top and can be reached. */
-export function bubblesOf(points: Point[], l: Pick<Layout, 'sx' | 'sy' | 'rmax'>, most: number): Bubble[] {
+export function bubblesOf(v: Pick<View, 'x' | 'y'>, points: Point[], l: Pick<Layout, 'sx' | 'sy' | 'rmax'>, most: number): Bubble[] {
   return points.map((p) => {
     const x = l.sx(p.x.value);
     const y = l.sy(p.y.value);
-    return { iso: p.iso, x: x.p, y: y.p, r: radius(p.pop, most, l.rmax), offX: x.off, offY: y.off };
+    return { iso: p.iso, x: x.p, y: y.p, r: radius(p.pop, most, l.rmax), offX: x.off, offY: y.off, limX: wayOf(limitAt(v.x, p.x)), limY: wayOf(limitAt(v.y, p.y)), open: isOpen(v.x, p.x) || isOpen(v.y, p.y) };
   }).sort((a, b) => b.r - a.r || (a.iso < b.iso ? -1 : 1));
 }
 
@@ -196,12 +204,12 @@ function heightAt(line: [number, number][], x: number): number {
   for (let i = 1; i < line.length; i++) if (x <= line[i][0]) { const [a, b] = [line[i - 1], line[i]]; return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0] || 1); }
   return line.at(-1)![1];
 }
-/** Countries by how far they lie from the middle line, or from the centre of the chart when there is no pattern. */
+/** Countries by how far they lie from the middle line, or from the centre of the chart when there is no pattern. Those whose place is not known are left out. */
 export function unusual(bubbles: Bubble[], m: Middle | null): string[] {
   const at = (k: 'x' | 'y') => quantileSorted(sorted(bubbles.map((b) => b[k])), 0.5);
   const [cx, cy] = [at('x'), at('y')];
   const far = (b: Bubble) => (m ? Math.abs(b.y - heightAt(m.line, b.x)) : Math.hypot(b.x - cx, b.y - cy));
-  return bubbles.slice().sort((a, b) => far(b) - far(a)).map((b) => b.iso);
+  return bubbles.filter((b) => !b.open).sort((a, b) => far(b) - far(a)).map((b) => b.iso);
 }
 
 // ------------------------------------------------------------------ Names
@@ -218,7 +226,8 @@ export function twoLines(name: string): string[] {
   return words.length > 1 ? [words.slice(0, best).join(' '), words.slice(best).join(' ')] : [name];
 }
 
-export interface Label { iso: string; lines: string[]; x: number; y: number; anchor: 'start' | 'middle' | 'end'; box: Plot; side: number }
+/** `figures` counts the lines at the end that hold a figure, not a name. */
+export interface Label { iso: string; lines: string[]; figures: number; x: number; y: number; anchor: 'start' | 'middle' | 'end'; box: Plot; side: number }
 export const LABEL = 12;
 const LEAD = 13;
 const meets = (a: Plot, b: Plot, gap = 0): boolean => a.l < b.r + gap && b.l < a.r + gap && a.t < b.b + gap && b.t < a.b + gap;
@@ -227,15 +236,16 @@ const meets = (a: Plot, b: Plot, gap = 0): boolean => a.l < b.r + gap && b.l < a
  * Names beside their bubbles. They are placed one after the other, the most important first. Each takes the side
  * where it hides the least, and is left out when every side would cover another name or the middle of a bubble.
  * Names in `must` are always placed. `was` holds the side each name had before: it stays there when it can, so
- * that names do not hop about while the years play.
+ * that names do not hop about while the years play. `figures` holds what is written under a name.
  */
-export function labelsFor(bubbles: Bubble[], order: string[], names: Map<string, string>, plot: Plot, must: string[] = [], taken: Plot[] = [], was?: Map<string, number>): Label[] {
+export function labelsFor(bubbles: Bubble[], order: string[], names: Map<string, string>, plot: Plot, must: string[] = [], taken: Plot[] = [], was?: Map<string, number>, figures?: Map<string, string[]>): Label[] {
   const by = new Map(bubbles.map((b) => [b.iso, b]));
   const placed: Label[] = [];
   for (const iso of [...new Set([...must, ...order])]) {
     const b = by.get(iso);
     if (!b) continue;
-    const lines = twoLines(names.get(iso) ?? iso);
+    const under = figures?.get(iso) ?? [];
+    const lines = [...twoLines(names.get(iso) ?? iso), ...under];
     const w = Math.max(...lines.map((t) => textWidth(t, LABEL)));
     const h = lines.length * LEAD;
     const gap = b.r + 4;
@@ -259,7 +269,7 @@ export function labelsFor(bubbles: Bubble[], order: string[], names: Map<string,
         if (dx === 0 && dy === 0) cost += o.r > 14 ? 1.5 : 4;
         else if (Math.hypot(dx, dy) < o.r - 1) cost += 0.6;
       }
-      if (!best || cost < best.cost) best = { cost, l: { iso, lines, x, y: top, anchor, box, side } };
+      if (!best || cost < best.cost) best = { cost, l: { iso, lines, figures: under.length, x, y: top, anchor, box, side } };
     }
     if (best && (best.cost < 3.5 || must.includes(iso))) placed.push(best.l);
   }
@@ -316,18 +326,20 @@ export function yearSpot(l: Layout, clouds: Bubble[][]): { x: number; y: number;
 }
 export const yearSvg = (s: ReturnType<typeof yearSpot>, year: number | string): string => `<text class="year" x="${n1(s.x)}" y="${n1(s.y)}" font-size="${s.size}" text-anchor="${s.anchor}">${year}</text>`;
 
-/** A bubble held at the edge gets a small arrow that points to where it really is. */
+/** A small arrow points to where a figure really is: past the edge of the plot, or on the far side of a limit. */
 export function arrowSvg(b: Bubble): string {
-  if (!b.offX && !b.offY) return '';
-  const [dx, dy] = b.offY ? [0, -b.offY] : [b.offX, 0];
-  const [x, y] = [dx * (b.r + 3), dy * (b.r + 3)];
-  return `<path class="arrow" d="M${n1(x + dx * 5)},${n1(y + dy * 5)}L${n1(x + dy * 4 - dx)},${n1(y + dx * 4 - dy)}L${n1(x - dy * 4 - dx)},${n1(y - dx * 4 - dy)}Z"/>`;
+  const one = (dx: number, dy: number) => {
+    const [x, y] = [dx * (b.r + 3), dy * (b.r + 3)];
+    return `<path class="arrow" d="M${n1(x + dx * 5)},${n1(y + dy * 5)}L${n1(x + dy * 4 - dx)},${n1(y + dx * 4 - dy)}L${n1(x - dy * 4 - dx)},${n1(y - dx * 4 - dy)}Z"/>`;
+  };
+  const [x, y] = [b.offX || b.limX || 0, b.offY || b.limY || 0];
+  return `${y ? one(0, -y) : ''}${x ? one(x, 0) : ''}`;
 }
 
-export const labelSvg = (l: Label, cls = ''): string => `<text class="name${cls}" text-anchor="${l.anchor}">${l.lines.map((t, i) => `<tspan x="${n1(l.x)}" y="${n1(l.y + 10 + i * LEAD)}">${esc(t)}</tspan>`).join('')}</text>`;
+export const labelSvg = (l: Label): string => `<text class="name" text-anchor="${l.anchor}">${l.lines.map((t, i) => `<tspan${i >= l.lines.length - l.figures ? ' class="fig"' : ''} x="${n1(l.x)}" y="${n1(l.y + 10 + i * LEAD)}">${esc(t)}</tspan>`).join('')}</text>`;
 
-/** WHO’s ranges for one country, as two thin lines that cross at its bubble. A range that runs past the plot ends in an arrow. */
-export function crossSvg(p: Point, l: Layout): string {
+/** WHO’s ranges for one country, as two thin lines that cross at its bubble. A range that runs past the plot, or ends in a limit, ends in an arrow. */
+export function crossSvg(v: Pick<View, 'x' | 'y'>, p: Point, l: Layout): string {
   const x = l.sx(p.x.value).p;
   const y = l.sy(p.y.value).p;
   let out = '';
@@ -336,17 +348,18 @@ export function crossSvg(p: Point, l: Layout): string {
     if (off) { const d = across ? off : -off; return across ? `<path class="tip" d="M${n1(q - d * 5)},${n1(y - 4)}L${n1(q)},${n1(y)}L${n1(q - d * 5)},${n1(y + 4)}"/>` : `<path class="tip" d="M${n1(x - 4)},${n1(q - d * 5)}L${n1(x)},${n1(q)}L${n1(x + 4)},${n1(q - d * 5)}"/>`; }
     return across ? `<line x1="${n1(q)}" x2="${n1(q)}" y1="${n1(y - 4)}" y2="${n1(y + 4)}"/>` : `<line x1="${n1(x - 4)}" x2="${n1(x + 4)}" y1="${n1(q)}" y2="${n1(q)}"/>`;
   };
-  if (p.x.lo != null && p.x.hi != null) { const a = l.sx(p.x.lo); const b = l.sx(p.x.hi); out += `<line x1="${n1(a.p)}" x2="${n1(b.p)}" y1="${n1(y)}" y2="${n1(y)}"/>${end(a, true)}${end(b, true)}`; }
-  if (p.y.lo != null && p.y.hi != null) { const a = l.sy(p.y.lo); const b = l.sy(p.y.hi); out += `<line x1="${n1(x)}" x2="${n1(x)}" y1="${n1(a.p)}" y2="${n1(b.p)}"/>${end(a, false)}${end(b, false)}`; }
+  const spot = (s: Side, f: Figure, to: (v: number) => Spot, part: 1 | 2): Spot => { const at = to((part === 1 ? f.lo : f.hi)!); return { p: at.p, off: at.off || wayOf(limitOf(s.d.key, f.who[part]!)) }; };
+  if (p.x.lo != null && p.x.hi != null) { const a = spot(v.x, p.x, l.sx, 1); const b = spot(v.x, p.x, l.sx, 2); out += `<line x1="${n1(a.p)}" x2="${n1(b.p)}" y1="${n1(y)}" y2="${n1(y)}"/>${end(a, true)}${end(b, true)}`; }
+  if (p.y.lo != null && p.y.hi != null) { const a = spot(v.y, p.y, l.sy, 1); const b = spot(v.y, p.y, l.sy, 2); out += `<line x1="${n1(x)}" x2="${n1(x)}" y1="${n1(a.p)}" y2="${n1(b.p)}"/>${end(a, false)}${end(b, false)}`; }
   return out;
 }
 
 export interface Step { year: number; x: Figure; y: Figure }
-/** One country’s own figures for the years on the slider. Older figures are never carried into its path. */
+/** One country’s own figures for the years on the slider. Older figures, and rates worked out from a limit, are never put in its path. */
 export function pathOf(v: View, iso: string): Step[] {
   const a = v.x.at.get(iso);
   const b = v.y.at.get(iso);
-  return v.stops.flatMap((year) => { const x = a?.get(year); const y = b?.get(year); return x && y ? [{ year, x, y }] : []; });
+  return v.stops.flatMap((year) => { const x = a?.get(year); const y = b?.get(year); return x && y && !isOpen(v.x, x) && !isOpen(v.y, y) ? [{ year, x, y }] : []; });
 }
 /** The path over the years: faint for the years still to come, with a dot for each year and a few years written beside it. */
 export function pathSvg(v: View, l: Layout, iso: string, taken: Plot[] = []): { svg: string; boxes: Plot[] } {
@@ -385,13 +398,25 @@ export function nameOrder(l: Layout, m: Middle | null, wide: boolean): string[] 
   return out;
 }
 
+/** Countries held at the edge of the plot always get their name. */
+export const edge = (bubbles: Bubble[]): string[] => bubbles.filter((b) => b.offX || b.offY).map((b) => b.iso);
+/** What is written under a name: a figure that is only a limit, or one that lies past the edge of the plot. */
+export function figuresOf(v: View, bubbles: Bubble[]): Map<string, string[]> {
+  const by = new Map(v.points.map((p) => [p.iso, p]));
+  return new Map(bubbles.filter((b) => b.offX || b.offY || b.limX || b.limY).map((b) => {
+    const p = by.get(b.iso)!;
+    return [b.iso, [...(b.offY || b.limY ? [say(v.y, p.y)] : []), ...(b.offX || b.limX ? [say(v.x, p.x)] : [])]];
+  }));
+}
+
 /** The whole picture as text, for the page as it is built. The browser draws its own from the same parts. */
 export function picture(v: View, size: Size, most: number, region: Map<string, string>, names: Map<string, string>, says: string): string {
   const l = layout(v, size, most);
   const m = v.link.word === 'none' ? null : middle(l.bubbles);
-  const labels = labelsFor(l.bubbles, nameOrder(l, m, size.w > 500), names, l.plot);
+  const figures = figuresOf(v, l.bubbles);
+  const labels = labelsFor(l.bubbles, nameOrder(l, m, size.w > 500), names, l.plot, edge(l.bubbles), [], undefined, figures);
   const late = new Set(v.points.filter((p) => p.x.year !== v.year || p.y.year !== v.year).map((p) => p.iso));
-  return `<svg viewBox="0 0 ${size.w} ${size.h}" role="img" aria-label="${esc(says)}"><g class="axes">${axesSvg(v, l)}</g>${yearSvg(yearSpot(l, [l.bubbles]), v.year)}<g class="middle">${middleSvg(m)}</g><g>${l.bubbles.map((b) => `<g class="b r-${region.get(b.iso)}${late.has(b.iso) ? ' late' : ''}" transform="translate(${n1(b.x)},${n1(b.y)})"><circle r="${n1(b.r)}"/></g>`).join('')}</g><g class="names">${labels.map((t) => labelSvg(t)).join('')}</g></svg>`;
+  return `<svg viewBox="0 0 ${size.w} ${size.h}" role="img" aria-label="${esc(says)}"><g class="axes">${axesSvg(v, l)}</g>${yearSvg(yearSpot(l, [l.bubbles]), v.year)}<g class="middle">${middleSvg(m)}</g><g>${l.bubbles.map((b) => `<g class="b r-${region.get(b.iso)}${late.has(b.iso) ? ' late' : ''}" transform="translate(${n1(b.x)},${n1(b.y)})"><circle r="${n1(b.r)}"/>${arrowSvg(b)}</g>`).join('')}</g><g class="names">${labels.map((t) => labelSvg(t)).join('')}</g></svg>`;
 }
 
 // ------------------------------------------------------------------ Beside the chart
@@ -410,5 +435,3 @@ export function axisText(s: Side, a: Axis): AxisText {
 export const sizeKey = (most: number, rmax: number): { people: number; r: number }[] => [1e7, 1e8].map((people) => ({ people, r: radius(people, most, rmax) }));
 /** Below this many people every country gets the smallest bubble. */
 export const smallestPeople = (most: number, rmax: number): number => most * (SMALLEST / rmax) ** 2;
-/** A figure held at the edge of the plot has to say what it is. */
-export const offText = (v: View, p: Point, b: Bubble): string => [b.offY ? fmt(v.y, p.y.value) : '', b.offX ? fmt(v.x, p.x.value) : ''].filter(Boolean).join(' · ');

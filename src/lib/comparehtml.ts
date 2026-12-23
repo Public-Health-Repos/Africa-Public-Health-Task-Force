@@ -5,7 +5,7 @@
  */
 import { esc } from './linechart.ts';
 import {
-  REGIONS, cardOf, changeOf, fmt, isLate, missingText, people, rangeText, regionName, rhoText, short, sortPoints, unitOf,
+  REGIONS, cardOf, changeOf, isLate, isOpen, missingText, people, rangeText, regionName, rhoText, say, sayRange, sortPoints, unitOf,
   type Change, type Given, type Link, type Part, type Place, type Point, type Side, type SortKey, type View, type Warning, type Within,
 } from './compare.ts';
 import { pathOf, sizeKey, smallestPeople } from './comparechart.ts';
@@ -55,23 +55,28 @@ export function cardHtml(v: View, place: Place & { slug?: string }, base: string
   if (!c) return `<div class="tw-who"><b>${esc(place.name)}</b><span>${esc(regionName(place.region))}</span><span>${profile(base, place)}${clear}</span></div><p>${esc(missingText(v, place))}</p>`;
   const past = since(v, place.iso);
   const p = v.points.find((q) => q.iso === place.iso)!;
-  const row = (s: Side, k: 'x' | 'y', r: (typeof c.rows)[number]) => `<tr><th scope="row">${esc(r.name)}<small>${esc(unitOf(s))}</small></th>${past ? `<td>${short(s, past[k].value)}</td>` : ''}<td><b>${r.value}</b>${r.late ? `<small>${p[k].year}</small>` : ''}</td><td>${r.range || '<span class="tw-none">none given</span>'}</td></tr>`;
+  const row = (s: Side, k: 'x' | 'y', r: (typeof c.rows)[number]) => `<tr><th scope="row">${esc(r.name)}<small>${esc(unitOf(s))}</small></th>${past ? `<td>${say(s, past[k])}</td>` : ''}<td><b>${r.value}</b>${r.late ? `<small>${p[k].year}</small>` : ''}</td><td>${r.range || '<span class="tw-none">none given</span>'}</td></tr>`;
+  const open = pathOf(v, place.iso).length < 2 && [v.y, v.x].some((s) => [...(s.at.get(place.iso)?.values() ?? [])].some((f) => isOpen(s, f)));
+  const words = [c.near, open ? 'It has no path over the years, because WHO gives only limits for it.' : ''].filter(Boolean).join(' ');
   return `<div class="tw-who"><b>${esc(c.name)}</b><span>${esc(c.region)}, ${esc(c.people)}</span><span>${profile(base, place)}${clear}</span></div>
 <table><caption class="sr">${esc(c.name)}: both measures</caption><thead><tr><td></td>${past ? `<th scope="col">${past.year}</th>` : ''}<th scope="col">${v.year}</th><th scope="col">WHO’s range</th></tr></thead><tbody>${row(v.y, 'y', c.rows[0])}${row(v.x, 'x', c.rows[1])}</tbody></table>
-${c.near ? `<p>${esc(c.near)}</p>` : ''}`;
+${words ? `<p>${esc(words)}</p>` : ''}`;
 }
-/** Countries worth a tap when none is chosen. */
-export const standoutsHtml = (list: Place[], patterned: boolean): string =>
-  `<p class="tw-odd"><span>${patterned ? 'Far from the pattern' : 'Far from the rest'}</span> ${list.map((p) => `<button type="button" data-iso="${p.iso}">${esc(p.name)}</button>`).join(' ')} <small>Tap one, or any bubble, for its figures, WHO’s ranges and its path over the years.</small></p>`;
+/** Countries worth a tap when none is chosen. `home` is the one this reader looked at elsewhere on the site. */
+export function standoutsHtml(list: Place[], patterned: boolean, home: Place | null = null): string {
+  const tap = (p: Place) => `<button type="button" data-iso="${p.iso}">${esc(p.name)}</button>`;
+  return `<p class="tw-odd">${home ? `<span>Your country</span> ${tap(home)} ` : ''}<span>${patterned ? 'Far from the pattern' : 'Far from the rest'}</span> ${list.filter((p) => p.iso !== home?.iso).map(tap).join(' ')} <small>Tap one, or any bubble, for its figures, WHO’s ranges and its path over the years.</small></p>`;
+}
 
 // ------------------------------------------------------------------ Does the link hold up?
 
 export interface HoldRow { id: string; name: string; link: Link; change?: Change | null }
-export function holdRows(v: View, parts: Part[], given: Given | null, others: { year: number; link: Link }[]): HoldRow[] {
+export function holdRows(v: View, parts: Part[], given: Given | null, others: { year: number; link: Link }[], zero: Link | null = null): HoldRow[] {
   return [
     { id: 'all', name: `All ${v.link.n} countries, ${v.year}`, link: v.link },
     ...(given && Number.isFinite(given.rho) ? [{ id: 'income', name: 'Allowing for income', link: given, change: changeOf(v.link, given) }] : []),
     ...parts.filter((p) => p.n < v.link.n && Number.isFinite(p.rho)).map((p) => ({ id: p.id, name: `Without ${p.name}`, link: p, change: changeOf(v.link, p) })),
+    ...(zero && Number.isFinite(zero.rho) ? [{ id: 'zero', name: 'With zero where WHO gives a limit', link: zero, change: changeOf(v.link, zero) }] : []),
     ...others.filter((o) => Number.isFinite(o.link.rho)).map((o) => ({ id: `y${o.year}`, name: `In ${o.year}`, link: o.link, change: changeOf(v.link, o.link) })),
   ];
 }
@@ -103,7 +108,7 @@ const HEAD: { key: SortKey; of: (v: View) => string; num?: boolean }[] = [
   { key: 'pop', of: () => 'Population', num: true },
 ];
 export function tableHtml(v: View, places: Map<string, Place>, key: SortKey, down: boolean, chosen: string | null = null): string {
-  const cell = (s: Side, f: Point['x'], year: number) => `<td class="num">${short(s, f.value)}${f.lo != null && f.hi != null ? `<small>${fmt(s, f.lo)} to ${fmt(s, f.hi)}</small>` : ''}${f.year !== year ? `<small>${f.year}</small>` : ''}</td>`;
+  const cell = (s: Side, f: Point['x'], year: number) => { const range = sayRange(s, f); return `<td class="num">${say(s, f)}${range ? `<small>${range}</small>` : ''}${f.year !== year ? `<small>${f.year}</small>` : ''}</td>`; };
   const rows = sortPoints(v.points, places, key, down);
   const anyLate = v.points.some((p) => isLate(p, v.year));
   return `<table class="tw-table"><caption>${esc(v.y.w.name)} and ${esc(v.x.w.name)}, ${v.year}. ${[v.x, v.y].some((s) => s.d.range && Object.keys(s.d.range).length) ? 'WHO’s range is under each figure. ' : ''}${anyLate ? 'A year is given where the figure is older.' : ''}</caption><thead><tr>${HEAD.map((h) => `<th scope="col"${h.num ? ' class="num"' : ''}${h.key === key ? ` aria-sort="${down ? 'descending' : 'ascending'}"` : ''}><button type="button" data-sort-by="${h.key}">${h.of(v)}</button></th>`).join('')}</tr></thead><tbody>${rows.map((p) => {
