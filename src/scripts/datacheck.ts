@@ -1,15 +1,15 @@
 /** The page "Today's data check": what only the reader's browser can add. The page is complete without it. */
-import { LATE_AFTER_DAYS, daysSince, longDate } from '../lib/ages';
+import { LATE_AFTER_DAYS, daysBetween, daysSince, longDate } from '../lib/ages';
 import { lateSays } from '../lib/datacheck';
 
 // 1. The page is made when the data are read. When that stops, only the reader's clock can tell.
 const fresh = document.querySelector<HTMLElement>('[data-answer="fresh"]');
 if (fresh) {
-  const days = daysSince(fresh.dataset.read!);
-  if (days >= LATE_AFTER_DAYS) {
+  const read = fresh.dataset.read!;
+  if (daysSince(read) >= LATE_AFTER_DAYS) {
     fresh.dataset.state = 'bad';
     fresh.querySelector('b')!.textContent = 'No.';
-    fresh.querySelector('[data-says]')!.textContent = lateSays(fresh.dataset.read!, days);
+    fresh.querySelector('[data-says]')!.textContent = lateSays(read, daysBetween(read, new Date().toISOString()));
   }
 }
 

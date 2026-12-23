@@ -32,6 +32,8 @@ export interface Kept {
   since?: string;
   tried?: string;
   kind: 'held' | 'refused' | 'no-answer';
+  /** The whole source, and not only a part of it. */
+  whole: boolean;
   /** Waits until a person has looked. */
   person: boolean;
   /** Why it is not the newest, in one sentence. */
@@ -53,7 +55,7 @@ export function keptBack(status: Record<string, Status>, label: (source: string,
     const says = h?.refused
       ? `A person has looked at what ${inPlace(who(source))} sent and we do not use it. ${h.refused}${c.since ? ` This is the copy from ${longDate(c.since)}.` : ''}`
       : whyOlder({ ...c, kind }, who(source)) ?? (kind === 'no-answer' ? 'It could not be read the last time we asked.' : 'The newest version did not pass our checks.');
-    out.push({ source, label: label(source, part), since: c.since, tried: c.tried, kind, person: Boolean(h?.person && !h.refused), says, raw: c.why });
+    out.push({ source, label: label(source, part), since: c.since, tried: c.tried, kind, whole: part === 'all', person: Boolean(h?.person && !h.refused), says, raw: c.why });
   };
   for (const [source, s] of Object.entries(status)) {
     // A source that is out as a whole is said once, and not again for each of its parts.
@@ -64,6 +66,15 @@ export function keptBack(status: Record<string, Status>, label: (source: string,
   return out.sort((a, b) => (a.since ?? '').localeCompare(b.since ?? '') || a.label.localeCompare(b.label));
 }
 const inPlace = (who: string) => who.replace(/^The /, 'the ');
+
+/** How much of the site is older than it should be: a heading, and a sentence for the reader who quotes a figure. */
+export function olderWords(kept: Kept[], sources: number): { title: string; says: string } {
+  const n = kept.length;
+  if (!n) return { title: '', says: 'Every figure on this site is the newest one its publisher has sent us. The line under each chart gives the day that figure was read.' };
+  if (kept.filter((k) => k.whole).length >= sources) return { title: 'Everything here is an older copy', says: 'No figure on this site is from the last time we asked. The line under each chart gives the day it was read, and why there is no newer one.' };
+  const parts = n === 1 ? 'One part' : `${n} parts`;
+  return { title: `${parts} ${is(n, 'is', 'are')} older than the rest`, says: `${parts} of our data ${is(n, 'is', 'are')} older than the rest. The line under each chart says so, with the reason. Everything else is the newest its publisher has sent us.` };
+}
 
 // ------------------------------------------------------------------ The four answers
 
@@ -117,7 +128,7 @@ export function answers({ states, kept, doubtfulList, totals, checkedAt, drill }
 // ------------------------------------------------------------------ The record, day by day
 
 export const CELLS = {
-  ok: 'Read', part: 'Partly read, the rest is from before', held: 'New version kept back', fail: 'No answer', none: 'No refresh ran', idle: 'Not asked that day',
+  ok: 'Read', part: 'Partly read, the rest is from before', held: 'New version kept back', fail: 'No answer', none: 'No refresh', idle: 'Not asked that day',
 } as const;
 export type Cell = keyof typeof CELLS;
 export interface Day { day: string; runs: number; cells: Record<string, Cell> }
@@ -130,10 +141,14 @@ export function gapDays({ from, to }: Gap): string {
   return from === to ? longDate(to) : `${a[2] !== b[2] ? a.join(' ') : a[1] !== b[1] ? `${a[0]} ${a[1]}` : a[0]} to ${b.join(' ')}`;
 }
 
-/** The last days of the record, oldest first. The best answer of a day counts: a source that failed at noon and answered at night was read that day. */
-export function calendar(runs: Run[], keys: string[], days = 30): Day[] {
+/**
+ * The last days of the record, oldest first. The best answer of a day counts: a source that failed at noon
+ * and answered at night was read that day. A refresh that gets nothing at all leaves no record, so the days
+ * after the last run are shown up to `now` as days without one. Today is left out until it has a run.
+ */
+export function calendar(runs: Run[], keys: string[], now = runs[0]?.at, days = 30): Day[] {
   if (!runs.length) return [];
-  const last = Date.parse(day(runs[0].at)), first = Math.max(last - (days - 1) * DAY, Date.parse(day(runs.at(-1)!.at)));
+  const last = Math.max(Date.parse(day(runs[0].at)), Date.parse(day(now)) - DAY), first = Math.max(last - (days - 1) * DAY, Date.parse(day(runs.at(-1)!.at)));
   return Array.from({ length: Math.round((last - first) / DAY) + 1 }, (_, i) => {
     const date = new Date(first + i * DAY).toISOString().slice(0, 10);
     const that = runs.filter((r) => day(r.at) === date);
@@ -150,7 +165,7 @@ export function calendar(runs: Run[], keys: string[], days = 30): Day[] {
 export function dayWords(d: Day, names: Record<string, string>, gaps: Gap[] = []): string {
   const keys = Object.keys(d.cells), of = (c: Cell) => keys.filter((k) => d.cells[k] === c).map((k) => names[k] ?? k);
   const gap = gaps.find((g) => g.kind === 'none' && g.from <= d.day && d.day <= g.to);
-  if (!d.runs) return `${longDate(d.day)}: no refresh ran.${gap ? ` ${gap.why}` : ''}`;
+  if (!d.runs) return `${longDate(d.day)}: no refresh.${gap ? ` ${gap.why}` : ''}`;
   const read = of('ok').length;
   const rest = ([['part', 'Partly read'], ['held', 'New version kept back'], ['fail', 'No answer'], ['idle', 'Not asked']] as const).map(([c, says]) => (of(c).length ? `${says}: ${listed(of(c))}.` : '')).filter(Boolean);
   return `${longDate(d.day)}: ${read === keys.length ? `all ${keys.length}` : `${read} of ${keys.length}`} sources were read.${rest.length ? ` ${rest.join(' ')}` : ''}`;
@@ -163,7 +178,7 @@ export function recordWords(days: Day[]): string[] {
   const quiet = days.filter((d) => !d.runs).length, some = days.length - good - quiet;
   const out = [`On ${good} of the last ${days.length} days, every source we asked answered.`];
   if (some) out.push(`On ${some} ${is(some, 'day', 'days')} something was missing or kept back.`);
-  if (quiet) out.push(`On ${quiet} ${is(quiet, 'day', 'days')} no refresh ran.`);
+  if (quiet) out.push(`On ${quiet} ${is(quiet, 'day', 'days')} there was no refresh.`);
   return out;
 }
 

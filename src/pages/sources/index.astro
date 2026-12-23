@@ -15,7 +15,7 @@ import { LIMITS } from '../../lib/limits';
 import { capital, fmtDate, inSentence, inWords, listed } from '../../lib/format';
 import { longDate } from '../../lib/ages';
 import { limitOf } from '../../lib/atmost';
-import { CELLS, answers, calendar, changesByDay, dayWords, gapDays, keptBack, recordWords, type Gap, type Run, type Status } from '../../lib/datacheck';
+import { CELLS, answers, calendar, changesByDay, dayWords, gapDays, keptBack, olderWords, recordWords, type Gap, type Run, type Status } from '../../lib/datacheck';
 import { indicators, refreshedAt } from '../../lib/data';
 import { u } from '../../lib/paths';
 import { corrections } from '../../data/corrections';
@@ -46,7 +46,7 @@ const NAMES: Record<string, string> = { signals: 'Outbreak notices', indicators:
 const small = Object.fromEntries(Object.entries(NAMES).map(([k, n]) => [k, inSentence(n)]));
 const states = sourceStates(status, Date.now());
 const STATE: Record<string, [string, string]> = { read: ['ok', 'Read'], late: ['bad', 'Late'], 'no-answer': ['bad', 'No answer'], held: ['wait', 'Kept back'], refused: ['wait', 'Not used'] };
-const days = calendar(history.runs, Object.keys(NAMES));
+const days = calendar(history.runs, Object.keys(NAMES), new Date().toISOString());
 const rows = Object.keys(NAMES).map((k) => {
   const s = states.find((x) => x.key === k)!;
   const [cls, word] = STATE[s.kind ?? (s.behind ? 'late' : 'read')];
@@ -85,16 +85,14 @@ const total = (c: Check) => c.items.length + (c.more ?? 0);
 
 const four = answers({ states, kept, doubtfulList: Boolean(status.signals?.held?.all), totals: review.totals, checkedAt: review.checkedAt, drill: { faults: result.faults.length, caught: result.caught } });
 const changes = changesByDay(history.runs);
-const old = kept.length;
+const older = olderWords(kept, states.length);
 const says = [
-  old
-    ? `Most figures on this site are from the day of the last refresh. ${old === 1 ? 'One part is' : `${old} parts are`} older, and the line under each chart says so, with the reason.`
-    : 'Every figure on this site is the newest one its publisher has sent us. The line under each chart gives the day that figure was read.',
+  older.says,
   `${notes.length} known ${notes.length === 1 ? 'gap is' : 'gaps are'} listed below. They are not mistakes in our copy. Look there before you quote a figure.`,
 ];
 const onPage = [
   { id: 'freshness', label: 'Source by source' },
-  ...(old ? [{ id: 'older', label: 'Older than the rest' }] : []),
+  ...(kept.length ? [{ id: 'older', label: 'Older than the rest' }] : []),
   { id: 'found', label: 'What the check found' },
   { id: 'drill', label: 'We break it on purpose' },
   { id: 'pages', label: 'The finished pages' },
@@ -154,10 +152,10 @@ const onPage = [
     </div>
   </section>
 
-  {old > 0 && (
+  {kept.length > 0 && (
     <section class="section tight" id="older">
       <div class="wrap">
-        <div class="section-head"><div><h2>{old === 1 ? 'One part is' : `${old} parts are`} older than the rest</h2><p>The last good copy stays on the site until a newer one passes. Nothing is filled in or guessed.</p></div></div>
+        <div class="section-head"><div><h2>{older.title}</h2><p>The last good copy stays on the site until a newer one passes. Nothing is filled in or guessed.</p></div></div>
         <ul class="dc-list">{kept.map((k) => <li><b>{k.label}</b><p>{k.says}{k.person && ' It will be used only after a person has looked at it.'}</p></li>)}</ul>
         <details class="dc-more"><summary>What the program wrote down</summary><ul class="dc-raw">{kept.map((k) => <li>{k.label}: {k.raw ?? 'nothing'}</li>)}</ul></details>
       </div>

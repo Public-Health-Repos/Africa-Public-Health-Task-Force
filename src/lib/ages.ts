@@ -10,6 +10,8 @@ export const daysSince = (iso: string, now = Date.now()): number => Math.floor((
 /** "3 December 2026". Dates in the data are UTC, and are printed as such. */
 export const longDate = (iso: string): string => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const day = (iso: string) => iso.slice(0, 10);
+/** Days between two dates as a reader counts them: 17 December is six days before 23 December, whatever the hour. */
+export const daysBetween = (from: string, to: string): number => Math.round((Date.parse(day(to)) - Date.parse(day(from))) / DAY);
 
 /**
  * A copy that is older than the rest: what happened, and from when it is.
@@ -36,7 +38,7 @@ export function whyOlder({ since, tried, kind }: Older, who = 'WHO'): string | n
  *   'over'  its last day has passed: it says nothing about the days to come
  */
 export function forecastAge(from: string, today: string, days = 7): 'new' | 'made' | 'over' {
-  const old = Math.round((Date.parse(day(today)) - Date.parse(day(from))) / DAY);
+  const old = daysBetween(from, today);
   return old >= days ? 'over' : old >= 2 ? 'made' : 'new';
 }
 /** The days a forecast is for: "23 to 29 December 2026", "30 December 2026 to 5 January 2027". On paper "the next 7 days" means nothing. */

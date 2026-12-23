@@ -3,14 +3,14 @@
  * stops, the page cannot know. The reader's browser can: it compares the date of
  * the last refresh with today, and says so when the data are older than usual.
  */
-import { LATE_AFTER_DAYS, daysSince, forecastAge, forecastLine } from '../lib/ages';
+import { LATE_AFTER_DAYS, daysBetween, daysSince, forecastAge, forecastLine } from '../lib/ages';
 
 const bar = document.querySelector<HTMLElement>('[data-refreshed]');
 if (bar) {
-  const days = daysSince(bar.dataset.refreshed!);
-  if (days >= LATE_AFTER_DAYS) {
+  const read = bar.dataset.refreshed!;
+  if (daysSince(read) >= LATE_AFTER_DAYS) {
     bar.classList.add('late');
-    bar.querySelector('[data-fresh-text]')!.textContent = `Data last refreshed ${days} days ago, later than usual. Recent changes may be missing.`;
+    bar.querySelector('[data-fresh-text]')!.textContent = `Data last refreshed ${daysBetween(read, new Date().toISOString())} days ago, later than usual. Recent changes may be missing.`;
   }
 }
 
