@@ -55,7 +55,7 @@ const notes = Object.entries(BOUNDARY_NOTES).map(([iso, note]) => ({ c: byIso.ge
         <details class="fix lim" id="boundaries">
           <summary><span><h2>Map lines, country by country</h2><span class="fix-meta">For {notes.length} countries there is something to know about the lines on our maps.</span></span></summary>
           <div class="fix-body">
-            <p>Province and county lines come from Natural Earth and, for {newer.length} countries where that source is behind, from geoBoundaries. For each country below we say what the map shows, and what it leaves out if we know of anything. Lines are simplified for the screen and do not imply any position on borders or status.</p>
+            <p>Province and county lines come from Natural Earth and, for {newer.length} countries where that source is behind, from geoBoundaries. This is what we know about them, gaps included. Lines are simplified for the screen and do not imply any position on borders or status.</p>
             <ul class="lim-map">
               {notes.map(({ c, note }) => (
                 <li><a href={u(`/watch/countries/?c=${c.slug}`)}><b>{c.name}</b></a><span class="small muted">{areas[c.iso3]?.areas.length ?? 0} areas drawn · {(areas[c.iso3] as any)?.credit ?? 'Natural Earth (public domain)'}</span><span>{note}</span></li>
