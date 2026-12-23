@@ -109,7 +109,7 @@ test('without the population file, counts stay numbers', () => {
 test('a number larger than the population is marked and explained', () => {
   const v = look('ntd_interventions', { year: 2024 });
   assert.deepEqual(v.rows.filter((r) => r.over).map((r) => r.iso), ['CAF']);
-  assert.match(X.overText(v), /^The number given for the Central African Republic \(6\.7 million\) is larger than its whole population \(5\.3 million\)\./);
+  assert.match(X.overText(v), /^The number given for the Central African Republic \(6\.7 million\) is larger than its whole population \(5\.3 million\), so it is marked with †\./);
   assert.ok(X.answer(v).notes.includes(X.overText(v)));
   assert.match(X.overText(look('ntd_interventions', { year: 2010 })), /^For \w+ countries the number given is larger/);
   assert.equal(X.overText(look('ntd_interventions', { year: 2024, unit: 'number' })), '');
@@ -335,4 +335,12 @@ test('the CSV of rates has a line for every figure', () => {
   assert.equal(lines.length - 1, Object.values(indicators.malaria_deaths.series).reduce((n, s) => n + s.length, 0));
   assert.ok(lines[0].startsWith('\ufeffiso3,country'));
   assert.ok(lines.some((l) => l.includes("Côte d'Ivoire")));
+});
+
+test('the line under the title names the same people as the sentence', () => {
+  assert.match(X.underTitle(look('obesity', { sex: 'F' })), /, women$/);
+  assert.match(X.underTitle(look('ncd_premature', { sex: 'M' })), /, men$/);
+  assert.match(X.underTitle(look('stunting', { sex: 'F' })), /, girls$/);
+  assert.match(X.underTitle(look('life_expectancy', { sex: 'F' })), /, women and girls$/);
+  for (const m of all.filter((x) => x.sex)) assert.doesNotMatch(X.underTitle(look(m.key)), /women|girls/, m.key);
 });

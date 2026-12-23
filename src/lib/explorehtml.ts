@@ -52,8 +52,8 @@ export function listHtml(v: View, sort: Sort, chosen: (string | null)[], places:
   const line = (r: Row) => {
     const tip = tipOf(v, places.get(r.iso)!, from, sure?.get(r.iso));
     const range = sure?.get(r.iso);
-    // Nobody knows how long the bar of a limit would be.
-    const bar = r.high && !r.edge ? `<i style="width:${Math.max(0.6, (r.v / top) * 100).toFixed(1)}%"></i>` : '';
+    // Nobody knows how long the bar of a limit would be, and zero has none.
+    const bar = r.high && !r.edge && r.v > 0 ? `<i style="width:${Math.max(0.6, (r.v / top) * 100).toFixed(1)}%"></i>` : '';
     return `<li class="ex-li${slot(chosen, r.iso)}"><button type="button" class="ex-row" data-iso="${r.iso}" aria-pressed="${chosen.includes(r.iso)}" aria-label="${esc(tip.replaceAll('|', ', '))}"${tips ? ` data-tip="${esc(tip)}"` : ''}>`
       + `<span class="p">${r[from] || ''}</span><span class="n">${esc(r.name)}${r.over ? ' †' : ''}</span><span class="bar">${bar}</span><span class="v">${esc(brief(v, r))}</span><span class="r">${range ? (range[0] === range[1] ? range[0] : `${range[0]} to ${range[1]}`) : ''}</span></button></li>`;
   };

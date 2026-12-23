@@ -1,0 +1,151 @@
+// The data explorer: the list, the chosen countries and the table, as the page and the browser both print them.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as X from '../src/lib/explore.ts';
+import * as H from '../src/lib/explorehtml.ts';
+
+const read = (f) => JSON.parse(fs.readFileSync(new URL(f, import.meta.url)));
+const { indicators } = read('../src/data/generated/indicators.json');
+const population = read('../src/data/generated/demographics.json').measures.population.series;
+const places = read('../src/data/countries.json').map((c) => ({ iso: c.iso3, name: c.name, slug: c.slug, region: c.region })).sort((a, b) => a.name.localeCompare(b.name));
+const byIso = new Map(places.map((p) => [p.iso, p]));
+const look = (key, c = {}) => X.look(indicators[key], population, places, { sex: 'B', region: '', year: 0, unit: 'rate', ...c });
+const surely = (v, from) => { const q = X.placesQuestion(v, from); return q ? X.placesFrom(q, X.simulate(q)) : null; };
+const count = (s, what) => s.split(what).length - 1;
+/** One row of the list, taken apart. */
+const row = (li) => ({
+  iso: /data-iso="(\w+)"/.exec(li)[1], place: /class="p">([^<]*)</.exec(li)[1], figure: /class="v">([^<]*)</.exec(li)[1],
+  range: /class="r">([^<]*)</.exec(li)[1], bar: Number(/width:([\d.]+)%/.exec(li)?.[1] ?? 0), label: /aria-label="([^"]*)"/.exec(li)[1],
+});
+const rowsOf = (html) => html.split('<li ').slice(1).map(row);
+
+test('every part is whole on every measure, in every order, for all of Africa and for a region', () => {
+  for (const m of Object.values(indicators))
+    for (const unit of X.isCount(m.unit) ? ['rate', 'number'] : ['rate'])
+      for (const region of ['', 'North'])
+        for (const sort of ['high', 'low', 'az']) {
+          const v = look(m.key, { unit, region });
+          const from = H.fromOf(sort);
+          const sure = sort === 'high' ? surely(v, from) : null;
+          const list = H.listHtml(v, sort, ['ZMB', null, 'KEN', null], byIso, sure);
+          const parts = {
+            list, picked: H.pickedHtml(v, ['ZMB', null, 'KEN', null], byIso, from, sure, '/c/'), one: H.pickedHtml(v, [null, 'EGY', null, null], byIso, from, sure, '/c/'),
+            table: H.numbersHtml(v, { by: 'name', down: false }, from, sure, '/c/'), key: H.legendHtml(v), tone: H.toneHtml(v),
+            titles: [H.listTitle(v, sort), H.listNote(v, sure), H.missingText(v), H.numbersTitle(v)].join(' | '),
+          };
+          for (const [name, html] of Object.entries(parts)) {
+            const where = `${m.key} ${unit} ${region} ${sort} ${name}`;
+            assert.doesNotMatch(html, /undefined|NaN|\bnull\b|Infinity|\[object|\*\*|[{}]/, where);
+            for (const tag of ['li', 'button', 'span', 'p', 'b', 'table', 'tr', 'td', 'th', 'a', 'i']) assert.equal(html.match(new RegExp(`<${tag}[ >]`, 'g'))?.length ?? 0, count(html, `</${tag}>`), `${where} <${tag}>`);
+          }
+          const isos = rowsOf(list).map((r) => r.iso);
+          assert.deepEqual([...isos].sort(), v.rows.map((r) => r.iso).sort(), `${m.key} ${sort}: every country once`);
+          assert.equal(count(list, 'aria-pressed="true"'), ['ZMB', 'KEN'].filter((iso) => isos.includes(iso)).length);
+        }
+});
+
+test('countries with the same figure share a place in the list, from either end', () => {
+  for (const [key, sort] of [['dtp3', 'high'], ['dtp3', 'low'], ['measles_cases', 'high']]) {
+    const v = look(key);
+    const value = new Map(v.rows.map((r) => [r.iso, r.v]));
+    const rows = rowsOf(H.listHtml(v, sort, [], byIso, null));
+    let ties = 0;
+    rows.forEach((r, k) => {
+      const same = k > 0 && value.get(r.iso) === value.get(rows[k - 1].iso);
+      if (same) { ties++; assert.equal(r.place, rows[k - 1].place, `${key} ${r.iso}`); } else assert.equal(r.place, String(k + 1), `${key} ${r.iso}`);
+    });
+    assert.ok(ties > 2, `${key} has ties to test`);
+  }
+});
+
+test('a figure that is only a limit has no place, no bar and no range, and says that it is a limit', () => {
+  const v = look('hiv_deaths');
+  const limits = new Set(v.rows.filter((r) => r.edge).map((r) => r.iso));
+  assert.ok(limits.size > 3);
+  for (const sort of ['high', 'low']) {
+    const rows = rowsOf(H.listHtml(v, sort, [], byIso, surely(v, H.fromOf(sort))));
+    for (const r of rows) {
+      assert.equal(limits.has(r.iso), r.place === '', r.iso);
+      if (limits.has(r.iso)) { assert.equal(r.bar, 0); assert.equal(r.range, ''); assert.match(r.figure, /under|or less|or fewer/); assert.match(r.label, /under|or less|or fewer/); }
+    }
+    assert.ok(rows.slice(-limits.size).every((r) => limits.has(r.iso)), 'limits stand last, whichever end the list begins with');
+  }
+});
+
+test('zero has no bar, and the longest bar belongs to the highest figure', () => {
+  const v = look('malaria_incidence');
+  const rows = rowsOf(H.listHtml(v, 'high', [], byIso, null));
+  assert.equal(rows[0].bar, 100);
+  for (const r of rows) assert.equal(r.bar === 0, v.rows.find((x) => x.iso === r.iso).v === 0, r.iso);
+});
+
+test('the range of places in the list holds the place beside it', () => {
+  const v = look('malaria_incidence');
+  const sure = surely(v, 'high');
+  let n = 0;
+  for (const r of rowsOf(H.listHtml(v, 'high', [], byIso, sure))) {
+    // WHO gives no range for some countries, so their places stand alone.
+    if (!r.range) { assert.ok(!sure.has(r.iso), r.iso); continue; }
+    const [lo, hi = lo] = r.range.split(' to ').map(Number);
+    assert.ok(lo <= Number(r.place) && Number(r.place) <= hi, `${r.iso}: ${r.place} in ${r.range}`);
+    n++;
+  }
+  assert.equal(n, sure.size);
+  assert.ok(n > 30);
+});
+
+test('one chosen country has its sentences, two have their figures side by side', () => {
+  const v = look('malaria_deaths');
+  const one = H.pickedHtml(v, [null, 'ZMB', null, null], byIso, 'high', null, '/countries/');
+  assert.match(one, /class="ex-one s2"/);
+  assert.match(one, /malaria killed an estimated/i);
+  assert.match(one, /href="\/countries\/zmb\/">Every figure for Zambia</);
+  const two = H.pickedHtml(v, ['ZMB', null, 'CAF', null], byIso, 'high', null, '/countries/');
+  assert.equal(count(two, '<li '), 2);
+  assert.match(two, /class="ex-one s1"[\s\S]*class="ex-one s3"/);
+  assert.match(two, /Profile<span class="sr"> of the Central African Republic</);
+});
+
+test('a chosen country without a figure for the year is offered its newest one', () => {
+  let tried = 0;
+  for (const m of Object.values(indicators)) {
+    const v = look(m.key);
+    for (const p of v.missing) {
+      const html = H.pickedHtml(v, [p.iso, null, null, null], byIso, 'high', null, '/c/');
+      const newest = Math.max(0, ...[...(v.at.get(p.iso)?.keys() ?? [])].filter((y) => v.years.includes(y)));
+      assert.equal(/data-year="(\d+)"/.exec(html)?.[1] ?? '0', String(newest), `${m.key} ${p.iso}`);
+      tried++;
+    }
+  }
+  assert.ok(tried > 20);
+});
+
+test('the table is a real table: a caption, headings for columns and rows, and buttons that say how it is sorted', () => {
+  for (const [key, unit] of [['malaria_deaths', 'rate'], ['malaria_deaths', 'number'], ['malaria_incidence', 'rate'], ['dtp3', 'rate'], ['hiv_deaths', 'rate']]) {
+    const v = look(key, { unit });
+    const sure = surely(v, 'high');
+    const columns = [...H.numbersHtml(v, { by: 'name', down: false }, 'high', sure, '/c/').matchAll(/data-by="(\w+)"/g)].map((x) => x[1]);
+    for (const by of columns) for (const down of [true, false]) {
+      const html = H.numbersHtml(v, { by, down }, 'high', sure, '/c/');
+      const [, caption] = /<caption>([^<]+)<\/caption>/.exec(html);
+      assert.ok(caption.endsWith(`, ${v.year}`), caption);
+      const heads = count(html, 'scope="col"');
+      const body = html.split('<tbody>')[1].split('<tr>').slice(1);
+      assert.equal(body.length, v.rows.length);
+      for (const tr of body) assert.equal(count(tr, '<td') + count(tr, 'scope="row"'), heads, `${key}: ${tr}`);
+      assert.equal(count(html, 'aria-sort='), 1);
+      assert.match(html, new RegExp(`aria-sort="${down ? 'descending' : 'ascending'}"><button type="button" data-by="${by}"`));
+      if (by === 'v') {
+        const order = body.map((tr) => v.rows.find((r) => tr.includes(`>${r.name.replaceAll("'", '&#39;')}</a>`) || tr.includes(`>${r.name}</a>`)).v);
+        assert.deepEqual(order, [...order].sort((a, b) => (down ? b - a : a - b)), key);
+      }
+    }
+  }
+});
+
+test('names with an apostrophe are safe inside the HTML', () => {
+  const v = look('malaria_incidence');
+  const li = H.listHtml(v, 'az', [], byIso, null).split('<li ').find((x) => x.includes('data-iso="CIV"'));
+  assert.ok(li && !/="[^"]*"[^ >/][^=]*"/.test(li.split('>')[1]), li);
+});

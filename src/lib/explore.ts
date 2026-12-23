@@ -300,7 +300,11 @@ export function placesFrom(q: Question, answer: RankRange[]): Places {
 const w = (v: View) => words[v.m.key];
 const count = (v: View) => w(v).count!;
 const who = (v: View) => w(v)?.who?.[v.sex === 'B' ? 0 : v.sex === 'F' ? 1 : 2] ?? '';
-export const sexName = (sex: Sex): string => (sex === 'F' ? 'women and girls' : sex === 'M' ? 'men and boys' : '');
+/** The same people in a line that is not a sentence: "women", "girls", "men and boys". */
+const sexName = (v: View): string => {
+  const x = who(v);
+  return x === 'woman' ? 'women' : x === 'man' ? 'men' : x && !x.startsWith('baby') ? x : v.sex === 'F' ? 'women and girls' : 'men and boys';
+};
 /** A capital at the start, also behind a bold mark. */
 const capital = (text: string) => text.replace(/^\**\p{L}/u, (c) => c.toUpperCase());
 /** "under 500", "0.1 or less", "over 98": the words of sayLimit() in atmost.ts, for a rate and a total as well. */
@@ -347,7 +351,7 @@ function spanText(v: View, x: Cell, whole = false, after = w(v)?.unit ?? ''): st
 export const titleOf = (v: View): string => (v.rate ? `${v.m.label}${v.m.unit === 'people' ? ',' : ''} per 100,000 people` : v.m.label);
 /** The line under the title: where, when, what is counted and for whom. */
 export const underTitle = (v: View): string =>
-  `${regionName(v.region)}, ${v.year} · ${v.counts ? { 'reported cases': 'cases that countries reported', 'estimated deaths': 'estimated deaths', people: 'number of people' }[v.m.unit] : unitInText(v.m.unit)}${v.sex === 'B' ? '' : `, ${sexName(v.sex)}`}`;
+  `${regionName(v.region)}, ${v.year} · ${v.counts ? { 'reported cases': 'cases that countries reported', 'estimated deaths': 'estimated deaths', people: 'number of people' }[v.m.unit] : unitInText(v.m.unit)}${v.sex === 'B' ? '' : `, ${sexName(v)}`}`;
 
 const mid = (region: string) => (region ? `the middle country of ${region} Africa` : 'the middle African country');
 /** One figure in its own sentence, without the place: "there were **192** malaria cases for every 1,000 people at risk in 2025". */
@@ -413,7 +417,7 @@ export function overText(v: View): string {
   const over = v.rows.filter((r) => r.over);
   if (!over.length) return '';
   const both = 'Both figures are shown as their sources published them.';
-  if (over.length === 1) return `The number given for ${theName(over[0].name)} (${amount(over[0].n!, true)}) is larger than its whole population (${amount(over[0].pop!, true)}). ${both}`;
+  if (over.length === 1) return `The number given for ${theName(over[0].name)} (${amount(over[0].n!, true)}) is larger than its whole population (${amount(over[0].pop!, true)}), so it is marked with †. ${both}`;
   return `For ${someOf(over)} the number given is larger than the whole population. They are marked with †. ${both}`;
 }
 /** Some small figures are given only as "under 500". */

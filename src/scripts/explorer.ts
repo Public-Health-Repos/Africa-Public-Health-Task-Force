@@ -97,7 +97,7 @@ function init(root: HTMLElement) {
   function write(how: 'push' | 'replace') {
     const to = addressOf(st);
     if (to === location.pathname + location.search && how === 'push') return;
-    history[how === 'push' ? 'pushState' : 'replaceState']({ c: st.c }, '', to);
+    history[how === 'push' ? 'pushState' : 'replaceState']({ c: st.c }, '', how === 'push' ? to : to + location.hash);
   }
 
   // ---- Files
@@ -113,16 +113,16 @@ function init(root: HTMLElement) {
     return f as Promise<T>;
   };
 
-  // ---- What is on the page now, and what was asked for
-  let st = read();
+  // ---- What is on the page now, and what was asked for. The page arrives with the first measure drawn, so that is where
+  // it starts: every control works while another measure is on its way, and also when it never arrives.
+  let st: State = { i: START, g: '', r: '', sex: 'B', n: false, y: null, sort: 'high', c: Array(MOST).fill(null) };
   let want = st;
   let file = cfg.first;
   let people: SeriesMap | null = null;
-  let v: View;
+  let v: View = look(file, null, all, { sex: 'B', region: '', year: 0, unit: 'rate' });
   let sure: Places | null = null;
   let order: Order = { by: 'name', down: false };
   let ticket = 0;
-  let drawn = false;
   /** Ranges of places that were worked out before. */
   const known = new Map<string, Places>();
 
@@ -157,20 +157,20 @@ function init(root: HTMLElement) {
     paint();
     const after = hold?.()?.getBoundingClientRect().top;
     if (before != null && after != null && Math.abs(after - before) > 1) scrollBy({ top: after - before, behavior: 'instant' });
-    if (how !== 'none') write(how);
+    write(how === 'none' ? 'replace' : how);
     cite();
     if (say) tell(say());
   }
   /** Says what did not arrive and what is still true. The pickers go back to what is on the page. */
   function failed(next: State, how: 'push' | 'replace' | 'none') {
-    const lost = nameInText(measures.get(next.i)!);
-    const here = nameInText(measures.get(st.i)!);
-    els.failSays.textContent = next.i !== file.key ? `Could not load ${lost}. ${drawn ? `You are still looking at ${here}.` : `This page shows ${nameInText(file)} until it arrives.`}`
-      : `Could not load the population figures, so the rates for every 100,000 people cannot be shown. ${drawn ? 'What you see has not changed.' : ''}`.trim();
+    const opening = !root.dataset.ready;
+    els.failSays.textContent = next.i === file.key ? 'Could not load the population figures, so the rates for every 100,000 people cannot be shown. What you see has not changed.'
+      : `Could not load ${nameInText(measures.get(next.i)!)}. ${opening ? 'What you see here is' : 'You are still looking at'} ${nameInText(file)}.`;
     els.fail.hidden = false;
-    els.retry.onclick = () => void go(next, how, () => answer(v).lead.replaceAll('**', ''));
-    want = drawn ? st : { ...st, i: file.key };
-    if (!drawn) st = want;
+    els.retry.onclick = () => void go(next, how, lead);
+    // A page that opens without its measure still shows the countries and the region of the link.
+    if (opening) { st = { ...next, i: START, g: '', n: false, y: null }; paint(); cite(); }
+    want = st;
     controls(want);
     els.fail.scrollIntoView({ block: 'nearest' });
   }
@@ -211,7 +211,6 @@ function init(root: HTMLElement) {
 
   /** `rest`: the reader has stopped here. While a year slider moves, only the parts that show a year are drawn. */
   function paint(rest = true) {
-    drawn = true;
     v = look(file, people, all, { sex: st.sex, region: st.r, year: st.y ?? 0, unit: st.n ? 'number' : 'rate' });
     const from = fromOf(st.sort);
     const question = placesQuestion(v, from);
@@ -320,7 +319,7 @@ function init(root: HTMLElement) {
   els.numbers.addEventListener('toggle', paintTable);
   function cite() {
     const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-    set(els.cite, `Africa Public Health Task Force. Data explorer: ${titleOf(v)}, ${regionName(v.region)}, ${v.year}. Figures: WHO Global Health Observatory, code ${v.m.code}${v.rate ? '; population: World Bank' : ''}. Accessed ${today}. ${location.href}`);
+    set(els.cite, `Africa Public Health Task Force. Data explorer: ${titleOf(v)}, ${regionName(v.region)}, ${v.year}. Figures: WHO Global Health Observatory, code ${v.m.code}${v.rate ? '; population: World Bank' : ''}. Accessed ${today}. ${new URL(addressOf(st), location.href).href}`);
   }
 
   // ---- Choosing countries
@@ -506,10 +505,10 @@ function init(root: HTMLElement) {
   window.addEventListener('popstate', () => void go(read(), 'none', lead));
   // A choice made in the picker before this script was ready counts too.
   const early = !location.search && measures.has(els.measure.value) && els.measure.value !== START ? els.measure.value : '';
-  void go(early ? { ...st, i: early } : st, early ? 'replace' : 'none').then(() => {
+  void go(early ? { ...read(), i: early } : read(), 'none').then(() => {
     root.dataset.ready = '1';
     // A link from another page can name a country. It has to be in view when the page opens.
     const kind = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
-    if (st.c.some(Boolean) && !location.hash && kind !== 'reload' && kind !== 'back_forward' && scrollY < 40) bring(els.picked);
+    if (st.c.some(Boolean) && !location.hash && kind !== 'reload' && kind !== 'back_forward' && scrollY < 40 && els.fail.hidden) bring(els.picked);
   });
 }

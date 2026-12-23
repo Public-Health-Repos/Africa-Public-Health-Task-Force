@@ -115,7 +115,8 @@
 .ex-table td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ex-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin: 0.7rem 0 0; font-size: 0.9rem; }
 
-.ex-limits { margin-top: 1.6rem; max-width: 80ch; }
+.ex-take .cite .btn { justify-self: start; }
+.ex-limits { margin-top: 1.6rem; padding: 0; border: 0; max-width: 80ch; }
 .ex-limits .kicker { margin: 0 0 0.5rem; }
 
 /* A fifth country */
