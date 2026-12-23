@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SOURCES, atWho, classroom, middleRun, outbreaks, schoolYears, studyNow, summary, yearsAverage } from '../src/lib/measles.ts';
+import { SOURCES, atWho, classroom, doses, middleRun, outbreaks, schoolYears, studyNow, summary, unprotected, yearsAverage } from '../src/lib/measles.ts';
 import {
   CAMPAIGN_LINE, FRENCH, SIZES, STATES, about, aboutPct, answerText, at95Text, barsSVG, childText, coverageText, curveNote, curveSpec, curveText, dosesText, facts, fieldSVG, groupCounts, groupName, groups, guestOf, leftOver, markedText,
   openIn, overAt, ownValues, pathsOf, pictureText, planOf, presets, roundText, runName, soFar, sourceOf, stateOf, titleOf, underText,
@@ -275,11 +275,40 @@ test('the three facts, the curve and the marker say what was counted', () => {
   assert.equal(spec.x.length, 101);
   assert.ok(Math.abs(spec.series[0].values[p.d2] / 100 - here.large) < 0.00051, 'the point of the country lies on the curve');
   for (const d of [0, 42, 94, 100]) for (const camp of [0, 50]) sentence(curveNote(d, camp), 'curve note');
-  assert.match(leftOver(), /about 94 in 100 .* So about 11 in 100 can still catch/);
-  assert.match(leftOver({ v1: null, v2: FRENCH }), /about 83 in 100 .* So about 21 in 100 can still catch/);
+  assert.match(leftOver(), /about 94 in 100 .* In the school at 95%, 5 in 100 had none\. So about 11 in 100 can still catch/);
+  assert.match(leftOver(63, { v1: null, v2: FRENCH }), /about 83 in 100 .* So about 21 in 100 can still catch/);
   sentence(markedText(116, 12, 6, p, p, src), 'marked');
   assert.match(markedText(17, 6, 6, { d1: 95, d2: 95 }, p, 'real'), /6 children in both schools\.$/);
   for (const how of ['middle', 'drawn', 'picked', 'given']) assert.match(runName(1234, how), /^Run 1,234 of 2,000/);
+});
+
+test('why outbreaks still grow at 95% follows the first dose of the school, also where it is above 95%', () => {
+  for (const p of places) {
+    const t = leftOver(p.d1);
+    for (const s of t.split(/(?<=\.) /)) sentence(s, p.name);
+    // The school at 95% on the page: how many had one dose or none, and how many can still catch measles with the vaccine of the middle study.
+    const s = atWho(setup(p.d1, p.d2));
+    const { one, none } = doses(s);
+    assert.equal(Number(/(\d+) in 100 had only one dose/.exec(t)?.[1] ?? 0), one, `${p.name}: ${t}`);
+    assert.equal(Number(/(\d+)(?: in 100)? had none/.exec(t)?.[1] ?? 0), none, `${p.name}: ${t}`);
+    assert.ok(t.includes(`So about ${Math.round(100 * unprotected(s))} in 100`), t);
+  }
+  const morocco = places.find((x) => x.iso === 'MAR');
+  assert.equal(morocco.d1, 99);
+  assert.match(leftOver(morocco.d1), /In the school at 95%, 4 in 100 had only one dose and 1 had none\. So about 7 in 100/);
+  assert.match(leftOver(100), /In the school at 95%, 5 in 100 had only one dose\. So about/);
+});
+
+test('a share too small to be one child in 100 is never called none, and none is never called 0', () => {
+  for (const p of places) for (const x of presets(p, years)) for (const camp of [0, 50]) {
+    const says = coverageText(p, x.d1, x.d2, years, camp);
+    assert.doesNotMatch(says.main + says.note, /\b0 (with|had) both/, says.note);
+    if (p.few) assert.doesNotMatch(says.note, /none with both/, says.note);
+  }
+  const few = places.filter((p) => p.few).map((p) => p.name);
+  assert.ok(few.length > 0, 'at least one country is in this position, so the rule is used');
+  assert.equal(dosesText(69, 0, 0, true), 'First dose 69%, both under 1%');
+  assert.equal(dosesText(42, 0), 'First dose 42%, both 0%');
 });
 
 test('with a campaign, the curve has two lines and the sentences say what it changed', () => {

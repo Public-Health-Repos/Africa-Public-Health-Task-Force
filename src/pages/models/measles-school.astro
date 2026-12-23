@@ -49,7 +49,7 @@ const says = coverageText(place, place.d1, place.d2, years);
 const plan = planOf(START.size);
 const top = Math.max(tallest(all.here, START.size), tallest(all.who, START.size));
 const sides = [
-  { id: 'here', name: title, doses: dosesText(place.d1, place.d2), pic: pics.here, setup: here, o: all.here },
+  { id: 'here', name: title, doses: dosesText(place.d1, place.d2, 0, place.few), pic: pics.here, setup: here, o: all.here },
   { id: 'there', name: 'WHO’s 95%', doses: dosesText(95, 95), pic: pics.there, setup: there, o: all.who },
 ] as const;
 const cfg = { places, years, start: START, explorer: u('/watch/explorer/'), outlook: u('/watch/outlook/'), profiles: u('/watch/countries/') };
@@ -187,6 +187,7 @@ const ICON = {
               <p>There, two doses protected about {FRENCH} in 100 children who had the first at 9 to 11 months. This rests on one outbreak, <a href="#france">described below</a>.</p>
             </div>
           </div>
+          <p class="ms-effect" data-s="effect"></p>
           <p class="ms-note"><span data-s="fixed">Each run draws its own value from these published ranges. Move a slider to fix one for every run.</span> <button type="button" class="linkish" data-s="free" hidden>Use the published ranges again</button></p>
         </details>
         <details class="ms-more ms-rounds">
@@ -240,7 +241,7 @@ const ICON = {
           <div data-s="curve"><LineChart spec={curveSpec(all.curve, START.size)} /></div>
           <p class="ms-sub" data-s="curve-note">{curveNote(place.d1)}</p>
           <p class="ms-sub">WHO says “at least 95% coverage with two measles vaccine doses is required to stop transmission and protect communities from outbreaks” (<a href="https://www.who.int/news/item/28-11-2025-measles-deaths-down-88--since-2000--but-cases-surge" rel="noopener">28 November 2025</a>).</p>
-          <p class="ms-sub"><b>Why is the risk not zero at 95%?</b> <span data-s="left">{leftOver()}</span></p>
+          <p class="ms-sub"><b>Why is the risk not zero at 95%?</b> <span data-s="left">{leftOver(place.d1)}</span></p>
           <details class="data">
             <summary>Show the numbers</summary>
             <div class="table-wrap"><table data-s="curve-table">

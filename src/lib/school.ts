@@ -1,4 +1,4 @@
-import { RUNS, SOURCES, WHO_LEVEL, dayOf, largeFrom, reached, unprotected, works, type Child, type Outcomes, type Picture, type Setup } from './measles.ts';
+import { RUNS, SOURCES, WHO_LEVEL, atWho, dayOf, doses, largeFrom, reached, unprotected, works, type Child, type Outcomes, type Picture, type Setup } from './measles.ts';
 import { capital, possessive, theName } from './format.ts';
 import { niceTicks, type ChartSpec } from './linechart.ts';
 
@@ -203,7 +203,9 @@ export function coverageText(p: Place | null, d1: number, d2: number, y: Years, 
   const extra = camp ? `Here a campaign also reached ${camp} in 100.` : '';
   const say = (...parts: string[]) => parts.filter(Boolean).join(' ');
   const ours = 'Our average of WHO and UNICEF estimates';
-  const real = p ? `${ours} for ${placeName(p)}, ${y.from} to ${y.to}: ${p.d1} with a first dose and ${p.d2} with both.` : '';
+  /** The country's own average in half a sentence. A share under 1 in 200 is small, and it is not none. */
+  const average = p ? `${p.d1} with a first dose and ${p.few ? 'fewer than 1' : p.d2 || 'none'} with both` : '';
+  const real = p ? `${ours} for ${placeName(p)}, ${y.from} to ${y.to}: ${average}.` : '';
   if (src === 'real') return {
     main: `In ${placeName(p!)}, about ${d1} in 100 children had ${d2 === 0 && !p!.few ? 'one measles dose from routine services and none had two' : `a first measles dose from routine services and ${p!.few ? 'fewer than 1' : d2} had both`}.`,
     note: say(`${ours} for ${y.from} to ${y.to}.`, extra || 'Campaigns are not counted.'),
@@ -212,7 +214,7 @@ export function coverageText(p: Place | null, d1: number, d2: number, y: Years, 
     main: `If this school were vaccinated like ${placeOwn(p!)} youngest children in ${y.latest}: ${d1} in 100 with a first dose${d2 > 0 ? ` and ${d2} with both` : ' and none with a second'}.`,
     note: p!.l2 > p!.l1
       ? say(`The WHO and UNICEF estimates for ${y.latest} are ${p!.l1} and ${p!.l2}. They count children born in different years, so the second can be higher. In one school it cannot, so both are ${d1} here.`, extra || 'Campaigns are not counted.')
-      : say(`WHO and UNICEF estimates for ${y.latest}.`, extra || 'Campaigns are not counted.', `Our average for ${y.from} to ${y.to} is ${p!.d1} with a first dose and ${p!.d2} with both.`),
+      : say(`WHO and UNICEF estimates for ${y.latest}.`, extra || 'Campaigns are not counted.', `Our average for ${y.from} to ${y.to} is ${average}.`),
   };
   if (src === 'who') return { main: 'WHO’s 95%: in 100 children, 95 had both doses.', note: say(real, extra) };
   if (src === 'none') return { main: camp ? 'Nobody in this school had a dose from routine services.' : 'Nobody in this school has been vaccinated.', note: say(real, extra) };
@@ -225,7 +227,8 @@ export function titleOf(p: Place | null, src: Source, camp = 0): string {
   const name = p && (src === 'real' || src === 'latest') ? shortName(p) : src === 'none' ? 'No vaccine' : src === 'who' && !p ? 'WHO’s 95%' : 'Your coverage';
   return !camp ? name : src === 'none' ? 'Campaign only' : `${name} + campaign`;
 }
-export const dosesText = (d1: number, d2: number, camp = 0): string => `${d1 === d2 ? `Both doses ${d2}%` : `First dose ${d1}%, both ${d2}%`}${camp ? `, campaign ${camp}%` : ''}`;
+/** The doses over a school. `few`: some children had both, but fewer than 1 in 200. */
+export const dosesText = (d1: number, d2: number, camp = 0, few = false): string => `${d1 === d2 ? `Both doses ${d2}%` : `First dose ${d1}%, both ${few && d2 === 0 ? 'under 1' : d2}%`}${camp ? `, campaign ${camp}%` : ''}`;
 
 /** Routine services are at WHO's level already. Without a campaign both schools are then the same school. */
 const atTarget = (d: Level): boolean => d.d2 === Math.round(WHO_LEVEL * 100) && d.d1 >= d.d2;
@@ -384,11 +387,18 @@ export function curveText(o: Outcomes, who: Outcomes, size: number, d: Level, p:
 }
 /** What the curve does with the first dose. */
 export const curveNote = (d1: number, camp = 0): string => (d1 >= 100 ? `Along ${camp ? 'both lines' : 'the line'} every child has the first dose.` : `Along ${camp ? 'both lines' : 'the line'} the first dose stays at ${d1}% until the second reaches it. From there both rise together, so children who had no dose at all now get two.`);
-/** Why some outbreaks still grow at 95%. It follows the vaccine the reader has set. */
-export function leftOver(f: { v1: number | null; v2: number | null } = { v1: null, v2: null }): string {
+/**
+ * Why some outbreaks still grow at 95%. It follows the vaccine the reader has set, and the first dose of the school: where that
+ * is above 95% it stays there, so fewer children have had none.
+ */
+export function leftOver(d1 = 95, f: { v1: number | null; v2: number | null } = { v1: null, v2: null }): string {
   const vaccine = { works1: f.v1 == null ? null : f.v1 / 100, works2: f.v2 == null ? null : f.v2 / 100 };
-  const open = unprotected({ size: 100, dose1: WHO_LEVEL, dose2: WHO_LEVEL, ...vaccine });
-  return `Two doses protect about ${Math.round(works(vaccine).two * 100)} in 100 of the children who get them, and 5 in 100 had none. So about ${Math.round(open * 100)} in 100 can still catch measles, and in this model nobody steps in to stop it.`;
+  const s = atWho({ size: 100, dose1: d1 / 100, dose2: WHO_LEVEL, ...vaccine });
+  const { one, none } = doses(s);
+  const w = works(vaccine);
+  const protects = `Two doses protect about ${Math.round(w.two * 100)} in 100 of the children who get them${one ? `, and one dose about ${Math.round(w.one * 100)}` : ''}.`;
+  const had = `In the school at 95%, ${one ? `${one} in 100 had only one dose${none ? ` and ${none} had none` : ''}` : `${none} in 100 had none`}.`;
+  return `${protects} ${had} So about ${Math.round(unprotected(s) * 100)} in 100 can still catch measles, and in this model nobody steps in to stop it.`;
 }
 
 /** Two doses in the French school, for children who had the first at 9 to 11 months. */
