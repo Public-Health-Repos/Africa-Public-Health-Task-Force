@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as C from '../src/lib/compare.ts';
-import { WORDS, LEFT_OUT, TIES, QUESTIONS, inText, wordsOf, tieOf } from '../src/lib/comparewords.ts';
+import { WORDS, LEFT_OUT, TIES, QUESTIONS, inText, wordsOf, tieOf, WITH_INCOME } from '../src/lib/comparewords.ts';
 import { arrowSvg, axisFor, axisText, crossSvg, figuresOf, isLog, labelsFor, layout, middle, mostPeople, nameOrder, pathOf, pathSvg, picture, scale, unusual } from '../src/lib/comparechart.ts';
 import { holdRows, notesHtml, tableHtml } from '../src/lib/comparehtml.ts';
 import { seedOf, spearman, spearmanRange, rng } from '../src/lib/stats.ts';
@@ -274,6 +274,16 @@ test('The warning that comes with a misleading question is given only while the 
   assert.equal(C.trapText(u, t, null, { up: 30, down: 10, n: 50, from: 2000, to: 2020 }), '');
 });
 
+test('The check on income is called weaker where WHO already uses income to work a measure out', () => {
+  for (const k of WITH_INCOME) assert.ok(wordsOf.has(k), k);
+  const says = (a, b, g) => C.incomeText({ ...view(made(a, [2020], (i) => i), made(b, [2020], (i) => i)), link: { rho: 0.6, lo: 0.5, hi: 0.7, n: 30, word: 'clear' } }, g);
+  const g = { rho: 0.4, lo: 0.2, hi: 0.6, n: 30, word: 'weak', withX: 0.5, withY: 0.5 };
+  assert.match(says('nurses', 'maternal_mortality', g), /weaker: 0\.40, a weak link\. WHO’s model of deaths of mothers already uses income, so this check says less\.$/);
+  assert.match(says('anaemia_women', 'maternal_mortality', g), /WHO’s models of both already use income/);
+  assert.match(says('water_basic', 'obesity', g), /weaker: 0\.40, a weak link\.$/);
+  assert.equal(says('nurses', 'maternal_mortality', null), '');
+});
+
 test('No sentence claims a cause, and every sentence is whole, for all pairs of measures', () => {
   const sides = WORDS.map((w) => side(w.key));
   const income = table(demo.gdp_per_head);
@@ -287,7 +297,7 @@ test('No sentence claims a cause, and every sentence is whole, for all pairs of 
     const { says, strength } = C.answer(v);
     const place = places.get(points[n % points.length].iso);
     const card = C.cardOf(v, place);
-    const lines = [says, strength, C.pairsText(v), C.yearsText(v), C.limitsText(v), C.incomeText(v.link, C.givenIncome(points, v.year, income, 'test', 40)), C.withinText(v, C.withinCountries(x, y, stops)), card.near, C.spoken(v, place), ...C.warnings(v, parts).filter((w) => w.id !== 'tie').map((w) => w.says)];
+    const lines = [says, strength, C.pairsText(v), C.yearsText(v), C.limitsText(v), C.incomeText(v, C.givenIncome(points, v.year, income, 'test', 40)), C.withinText(v, C.withinCountries(x, y, stops)), card.near, C.spoken(v, place), ...C.warnings(v, parts).filter((w) => w.id !== 'tie').map((w) => w.says)];
     for (const s of lines) {
       assert.doesNotMatch(s, /\b(affects?|leads? to|causes?|caused|results? in|drives?|thanks to|due to)\b/i, s);
       assert.doesNotMatch(s, /undefined|NaN|null|Infinity|  |\.\.|[—!]/, s);

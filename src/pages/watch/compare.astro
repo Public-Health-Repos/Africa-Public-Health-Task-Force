@@ -153,7 +153,7 @@ const cfg = {
           <div data-c="pairs" set:html={hundredHtml(pairsInHundred(v, v.link.rho < 0))} />
           <p data-c="pairs-says">{pairsText(v)}</p>
           <h3 class="h4">Is it a matter of income?</h3>
-          <p data-c="income-says">{incomeText(v.link, given)}</p>
+          <p data-c="income-says">{incomeText(v, given)}</p>
           <h3 class="h4">Does it hold inside countries, over the years?</h3>
           <div data-c="within" set:html={withinHtml(within, v.link)} />
           <p data-c="within-says">{withinText(v, within)}</p>

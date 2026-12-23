@@ -134,19 +134,23 @@ export const TIES: Tie[] = [
   { a: LIFE, b: ['tb_deaths', 'malaria_deaths', 'maternal_mortality', 'road_deaths', ...BY_CAUSE], says: `Life expectancy is worked out from death rates, and these deaths are among them. ${BUILT_IN}`, link: `${IMR}2977` },
   { a: ['under5_mortality'], b: ['neonatal_mortality'], says: 'The newborn figure is modelled from deaths under five, and newborn deaths are part of them. The two are bound to move together.', link: `${IMR}67` },
   { a: ['under5_mortality'], b: ['malaria_deaths'], says: `Where malaria is common, WHO works out malaria deaths as a share of all deaths of young children. ${BUILT_IN}`, link: `${IMR}4650` },
-  { a: CHILD, b: ['wash_mortality'], says: `WHO works out these deaths as a share of deaths by cause, and for young children those are split from the same estimates of child deaths. ${BUILT_IN}`, link: CAUSES },
+  { a: CHILD, b: ['wash_mortality', 'air_pollution_deaths'], says: `WHO works out these deaths as a share of deaths by cause, and for young children those are split from the same estimates of child deaths. ${BUILT_IN}`, link: CAUSES },
+  { a: ['malaria_deaths'], b: ['wash_mortality', 'air_pollution_deaths'], says: `For young children, WHO works out both as shares of the same estimates of child deaths. ${BUILT_IN}`, link: CAUSES },
   { a: ['malaria_incidence'], b: ['malaria_deaths'], says: 'WHO works out malaria deaths from malaria cases, or from how common malaria is. The two are bound to move together.', link: `${IMR}4650` },
   { a: ['tb_incidence'], b: ['tb_deaths'], says: 'Where deaths are not well recorded, WHO works out TB deaths from TB cases. The two are bound to move together.', link: `${IMR}17` },
   { a: ['tb_incidence'], b: ['tb_treatment'], says: 'The share treated is the number treated divided by the estimated number of cases, so one figure is part of the other.', link: `${IMR}1422` },
   { a: ['tb_treatment'], b: ['tb_deaths'], says: `Where deaths are not well recorded, WHO works out TB deaths from how many cases are treated and how many are not. ${BUILT_IN}`, link: TB_APPENDIX },
+  { a: ['tb_incidence'], b: ['hiv_incidence', 'hiv_prevalence', 'hiv_deaths'], says: 'In some countries WHO takes HIV into account when it estimates TB cases. A small part of any link could come from that.', link: TB_APPENDIX },
   { a: ['uhc_index'], b: ['tb_incidence', 'tb_deaths'], says: `In some countries WHO uses this index to estimate how many TB cases are missed. ${BUILT_IN}`, link: `${IMR}20` },
   { a: ['uhc_index'], b: ['doctors', 'nurses'], says: `The number of doctors, nurses and midwives is one of the 14 parts of this index. ${BUILT_IN}`, link: COVERAGE },
   { a: ['uhc_index'], b: ['tobacco'], says: `The share of people who do not use tobacco is one of the 14 parts of this index. ${BUILT_IN}`, link: COVERAGE },
   { a: ['uhc_index'], b: ['dtp3', 'tb_treatment', 'art_coverage', 'sanitation_basic'], says: `This measure is one of the 14 parts of the index. ${BUILT_IN}`, link: COVERAGE },
+  { a: ['uhc_index'], b: ['mcv1', 'mcv2', 'hepb3'], says: `Coverage of the DTP3 vaccine is one of the 14 parts of this index, and it is estimated from the same reports as this vaccine. ${BUILT_IN}`, link: COVERAGE },
   { a: ['uhc_index'], b: PRESSURE, says: `Treatment of hypertension is one of the 14 parts of this index, and is estimated from the same surveys. ${BUILT_IN}`, link: COVERAGE },
   { a: HIV, b: HIV, says: `Both come out of the same UNAIDS model of each country’s HIV epidemic. ${BUILT_IN}`, link: `${IMR}334` },
-  { a: ['wash_mortality'], b: ['water_basic', 'sanitation_basic'], says: 'WHO works out these deaths from how many people have safe water and sanitation, using these same figures. The two are bound to be linked.', link: WATER },
+  { a: ['wash_mortality'], b: ['water_basic', 'sanitation_basic'], says: 'WHO works out these deaths from how many people have safe water and sanitation. That comes from the same WHO and UNICEF programme as this measure, so the two are bound to be linked.', link: WATER },
   { a: ['air_pollution_deaths'], b: ['ncd_premature'], says: `WHO works out air pollution deaths as a share of deaths from diseases such as stroke, heart disease and lung disease, which are counted on both sides. ${BUILT_IN}`, link: `${IMR}2259` },
+  { a: ['maternal_mortality'], b: BY_CAUSE, says: 'Both start from WHO’s totals of how many people die in each country. Deaths of mothers are worked out as a share of deaths among women aged 15 to 49. Part of any link could come from that.', link: CAUSES },
   { a: BY_CAUSE, b: BY_CAUSE, says: 'Both start from WHO’s estimates of deaths by cause, which have to add up to one total for each country. Part of any link could come from that.', link: CAUSES },
   { a: ['hepb_under5'], b: ['hepb3'], says: `WHO’s model of hepatitis B in children uses vaccine coverage. ${BUILT_IN}`, link: `${IMR}4985` },
   { a: VACCINES, b: VACCINES, says: `WHO and UNICEF estimate vaccine coverage from the same reports and surveys, and compare one vaccine with another. ${BUILT_IN}`, link: `${IMR}95` },
@@ -157,6 +161,13 @@ export const TIES: Tie[] = [
   { a: ['obesity', 'diabetes'], b: ['obesity', 'diabetes', ...PRESSURE], says: 'One research group estimated both. Where a country has few surveys, its figures lean on other countries, above all in the same region. That could add to a link.', link: 'https://doi.org/10.1038/s41586-026-10383-0' },
   { a: ['ncd_premature', 'suicide'], b: ['obesity', 'diabetes', 'tobacco', 'alcohol', ...PRESSURE], says: 'For nearly every African country WHO lacks usable records of what people died of. It fills the gap with models that use other measures, so part of any link could come from that.', link: CAUSES },
 ];
+
+/**
+ * Measures whose WHO model already has income per person in it, so that taking income out of a link takes out part of
+ * the figure itself. For deaths of mothers WHO's own page names it (`${IMR}26`). The model of anaemia uses an index made
+ * of income, schooling and births to young women. Other models may use income too where WHO does not say so.
+ */
+export const WITH_INCOME = ['maternal_mortality', 'anaemia_women'];
 
 export const tieOf = (x: string, y: string): Tie | undefined => TIES.find((t) => (t.a.includes(x) && t.b.includes(y)) || (t.a.includes(y) && t.b.includes(x)));
 

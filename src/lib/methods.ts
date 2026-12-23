@@ -299,6 +299,7 @@ export const methods: Method[] = [
     limits: [
       'A pattern between countries need not hold between people inside them.',
       'Two things that both change steadily over the years nearly always seem to move together, so what happened inside countries is weak proof.',
+      'WHO’s own models of deaths of mothers and of anaemia already use income. For these two, the check on similar incomes says less.',
     ],
     formula: 'ρ = correlation between the two sets of places (Spearman)\nrange = 2.5th to 97.5th percentile over 1,000 redrawn lists of countries (percentile bootstrap)\nwith similar incomes: (ρxy − ρxz·ρyz) / √((1 − ρxz²)(1 − ρyz²)), where z is income per person (partial rank correlation)',
     checked: [

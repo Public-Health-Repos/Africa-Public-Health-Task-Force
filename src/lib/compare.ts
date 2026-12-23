@@ -6,7 +6,7 @@
  * the drawing from comparechart.ts. What the method assumes is written in src/lib/methods.ts under "together".
  */
 import { spearman, seedOf, quantileSorted, sorted, rng } from './stats.ts';
-import { wordsOf, inText, tieOf, type Words, type Question } from './comparewords.ts';
+import { wordsOf, inText, tieOf, WITH_INCOME, type Words, type Question } from './comparewords.ts';
 import { limitOf, sayLimit, type Limit } from './atmost.ts';
 import { fmtNum, capital, theName, inWords } from './format.ts';
 
@@ -515,8 +515,14 @@ export function warnings(v: View, parts?: Part[], zero?: Link | null): Warning[]
   return out;
 }
 
-/** How the link looks among countries with similar incomes. Empty when there is nothing to explain and nothing hidden. */
-export function incomeText(l: Link, g: Given | null): string {
+/** How the link looks among countries with similar incomes. Empty when there is no link to look at or too few incomes. */
+export function incomeText(v: Pick<View, 'x' | 'y' | 'link'>, g: Given | null): string {
+  const says = incomeSays(v.link, g);
+  const inIt = [v.y, v.x].filter((s) => WITH_INCOME.includes(s.d.key));
+  return says && inIt.length ? `${says} WHO’s ${inIt.length === 2 ? 'models of both already use' : `model of ${inText(inIt[0].w)} already uses`} income, so this check says less.` : says;
+}
+
+function incomeSays(l: Link, g: Given | null): string {
   if (!g || !Number.isFinite(g.rho) || !Number.isFinite(l.rho)) return '';
   const now = `${signed(g.rho)}, ${STRENGTH[g.word]}`;
   const drop = Math.abs(two(l.rho)) - Math.abs(two(g.rho));

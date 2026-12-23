@@ -254,7 +254,7 @@ function init(root: HTMLElement) {
     const fine = Number.isFinite(view.link.rho);
     $('pairs').innerHTML = fine ? hundredHtml(pairsInHundred(view, view.link.rho < 0)) : '';
     set($('pairs-says'), pairsText(view) || 'No number was worked out for this pair and year.');
-    set($('income-says'), incomeText(view.link, given) || (fine ? 'Too few countries have an income figure to check this.' : 'There is no link to check.'));
+    set($('income-says'), incomeText(view, given) || (fine ? 'Too few countries have an income figure to check this.' : 'There is no link to check.'));
     $('within').innerHTML = withinHtml(within, view.link);
     set($('within-says'), withinText(view, within) || 'Too few countries have figures for enough years to check this.');
     set($('gaps'), view.stops.length > 1 ? `Years with both measures in 25 countries or more: ${yearList(view.stops)}.` : `Only ${view.stops[0]} has both measures in 25 countries or more, so there are no years to play.`);
