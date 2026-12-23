@@ -1,5 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
+import Share from '../../../components/Share.astro';
 import { getCollection } from 'astro:content';
 import { countries, byIso, signals, isOver, endedIn, recentEvents, recentCountries, recentNamed, rainSummary, rainfall, indicatorList, indicatorsFetchedAt, refreshedAt, familyOf, ihr } from '../../../lib/data';
 import { targets, scorecard } from '../../../lib/targets';
@@ -35,6 +36,8 @@ const dated = indicatorList.filter((i) => i.sourceUpdated).sort((a, b) => b.sour
 const revised = dated.filter((i) => daysBetween(i.sourceUpdated!, issued) <= 90).length;
 const fresh = dated.filter((i) => i.sourceUpdated! >= (dated[7] ?? dated.at(-1))!.sourceUpdated!);
 const rows = scorecard(countries.map((c) => c.iso3));
+/** What goes along when a reader passes the bulletin on. */
+const passing = `Africa Health Bulletin, week ${wk.week} of ${wk.year}. In the last ${window} days WHO published notices on ${events.length} outbreak ${events.length === 1 ? 'event' : 'events'}, naming ${named.length} African ${named.length === 1 ? 'country' : 'countries'}. In the next 7 days, ${heavy} of ${rain.length} cities may get ${HEAVY} mm of rain or more.`;
 const perTarget = targets.map((t, i) => ({ t, met: rows.filter((r) => r.cells[i].r.status === 'met').length, rated: rows.filter((r) => r.cells[i].r.status !== 'none').length }));
 const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort((a, b) => +b.data.date - +a.data.date).slice(0, 3);
 ---
@@ -49,6 +52,7 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
           <span>Issued <time datetime={issued}>{fmtDate(issued)}</time></span>
           <span>{countries.length} countries</span>
           <button type="button" class="btn ghost sm" data-print>Print or save as PDF</button>
+          <Share pill says={passing} />
         </div>
       </header>
 

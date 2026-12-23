@@ -8,7 +8,7 @@ interface Props { says?: string; from?: string; to?: string; label?: string; pil
 const { says, from, to, label = 'Copy link to this', pill } = Astro.props;
 ---
 {pill
-  ? <button type="button" class="listen no-print" data-share data-from={from} data-to={to} data-phone="Share" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M7 12.6 16.6 7M7 11.4l9.6 5.6" /><circle cx="6" cy="12" r="2.6" /><circle cx="17.6" cy="6.2" r="2.6" /><circle cx="17.6" cy="17.8" r="2.6" /></svg><span>Share</span></button>
+  ? <button type="button" class="listen no-print" data-share={says ?? ''} data-from={from} data-to={to} data-phone="Share" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M7 12.6 16.6 7M7 11.4l9.6 5.6" /><circle cx="6" cy="12" r="2.6" /><circle cx="17.6" cy="6.2" r="2.6" /><circle cx="17.6" cy="17.8" r="2.6" /></svg><span>Share</span></button>
   : <button type="button" class="linkish" data-share={says} data-from={from} data-to={to} data-needs-script>{label}</button>}
 <script>
   import { passOn } from '../lib/passon';
