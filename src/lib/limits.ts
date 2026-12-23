@@ -143,9 +143,9 @@ export const LIMITS: Record<string, FeatureLimits> = {
   models: {
     id: 'models', name: 'Model Lab', href: '/models/',
     limits: [
-      'Every model here is on trial and simplified on purpose. Each one lists what it leaves out.',
-      'Default values are illustrative. They are not fitted to a particular outbreak or place.',
-      'A model run shows what follows from its assumptions. It is not a forecast, and it should not drive a decision without local data and expert review.',
+      'Every model here is on trial and simple on purpose. Each page lists what its model leaves out.',
+      'The settings are examples. They are not fitted to a real outbreak or place.',
+      'A run shows what follows from its settings. It is not a forecast. No decision should rest on it without local data and expert review.',
     ],
   },
   school: {
@@ -162,9 +162,9 @@ export const LIMITS: Record<string, FeatureLimits> = {
   breakthroughs: {
     id: 'breakthroughs', name: 'Breakthroughs', href: '/breakthroughs/',
     limits: [
-      'Every method here is on trial. All results so far come from our own tests on simulated data, which cannot show how a method will do on real reports. The models are for teaching and have not been checked against a real outbreak.',
-      'A result holds for the conditions stated with it. Different reporting habits, diseases or outbreak shapes may give different results.',
-      'A model is confirmed only when a body outside the task force has tested it and says so. None of the confirmations is ours to give.',
+      'Every method here is on trial. All results so far come from our own tests on simulated reports. They cannot show how a method will do on real reports.',
+      'A result holds for the conditions stated with it. Other reporting habits, diseases or outbreaks may give other results.',
+      'A method is confirmed only when a body outside the task force has tested it and says so. We cannot confirm our own work.',
     ],
   },
   review: {

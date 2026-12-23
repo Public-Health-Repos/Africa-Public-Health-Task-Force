@@ -1,0 +1,203 @@
+/*
+ * The Model Lab (/models/…). The result in words, its curve and the sliders that change both stay in one view:
+ * on a phone the curve stands still above the sliders, on a laptop it stands beside them.
+ * src/scripts/lab.ts measures --head (the bars above) and --stage (the part that stays), so nothing ends up under them.
+ */
+.lab { --head: var(--top); --stage: 20rem; --plot: clamp(14rem, calc(100vh - 32rem), 25rem); --plot: clamp(14rem, calc(100svh - 32rem), 25rem); }
+/* The curve stands still beside or above a column that moves: the sliders, then the other figures. It stays inside this frame, so it never covers what comes after. */
+.lab, .lab-work, .lab-side { display: grid; gap: clamp(1rem, 1.8vw, 1.4rem); grid-template-columns: minmax(0, 1fr); align-items: start; }
+.lab-stage { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: clamp(1rem, 1.8vw, 1.4rem); padding-bottom: 0.7rem; }
+.lab-says { font-size: 1.16rem; line-height: 1.42; margin: 0; }
+.lab-says b, .lab-range b, .lg-now b { font-weight: 650; font-variant-numeric: tabular-nums; }
+.lab-range { font-size: 0.95rem; line-height: 1.45; color: var(--ink-2); margin: 0.35rem 0 0; }
+.lab-range b { color: var(--ink); }
+.lab-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.55rem; font: 600 0.86rem/1.35 var(--font-body); letter-spacing: 0; color: var(--ink-2); margin: 0.8rem 0 0.35rem; }
+.lab-sim { font: 500 0.66rem/1 var(--font-mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--accent-ink); border: 1px solid var(--accent); border-radius: 3px; padding: 0.22rem 0.35rem; white-space: nowrap; }
+.lab .lc-plot { height: var(--plot); border-radius: 4px; }
+.lab-key { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.1rem; font-size: 0.82rem; line-height: 1.4; color: var(--ink-2); margin-top: 0.4rem; }
+.lab-letter { display: inline-grid; place-items: center; flex: none; width: 1.2rem; height: 1.2rem; border: 1.5px solid var(--ink-3); border-radius: 50%; background: var(--surface); color: var(--ink); font: 600 0.7rem/1 var(--font-body); }
+.lab-kept { display: inline-flex; align-items: center; gap: 0.4rem; flex: 1 1 100%; min-width: 0; color: var(--ink); }
+.lab-kept > b:not(.lab-letter) { font-weight: 600; white-space: nowrap; }
+.lab-kept small { font-size: 0.78rem; color: var(--ink-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A kept run is a thin grey line with its letter on it. The run on screen keeps the colour. */
+.lab .lab-old { stroke: var(--ink-3); stroke-width: 1.5; opacity: 0.75; }
+.lab-spot circle { fill: var(--surface); stroke: var(--ink-3); stroke-width: 1.5; }
+.lab-spot text { font: 600 11px var(--font-body); fill: var(--ink); }
+
+.lab-tools { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.45rem; }
+.lab-tools .btn { min-height: 40px; white-space: nowrap; }
+.lab-tools .btn[aria-disabled='true'] { color: var(--ink-3); border-style: dashed; cursor: default; }
+.lab-switch { position: relative; display: inline-flex; align-items: center; gap: 0.5rem; margin-left: auto; min-height: 44px; font-size: 0.88rem; font-weight: 500; cursor: pointer; }
+.lab-switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.lab-switch i { position: relative; flex: none; width: 2.4rem; height: 1.35rem; border: 2px solid var(--ink-3); border-radius: 999px; transition: background 0.15s, border-color 0.15s; }
+.lab-switch i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--ink-3); transition: transform 0.15s, background 0.15s; }
+.lab-switch input:checked + i { background: var(--brand); border-color: var(--brand); }
+.lab-switch input:checked + i::after { background: var(--on-brand); transform: translateX(1rem); }
+.lab-switch input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* What the doubt is made of */
+.lab-more > summary { cursor: pointer; width: max-content; max-width: 100%; padding: 0.7rem 0; font: 500 0.8rem/1.4 var(--font-mono); color: var(--ink-2); }
+.lab-more > summary:hover { color: var(--ink); }
+.lab-ranges { font-size: 0.86rem; line-height: 1.5; border-bottom: 1px solid var(--line); }
+.lab-ranges p { margin: 0 0 0.7rem; color: var(--ink-2); max-width: 76ch; }
+.lab-ranges .lab-from { margin: 0.6rem 0 0.8rem; }
+.lab-table :is(th, td) { padding: 0.45rem 0.7rem; }
+.lab-table tbody th { background: none; font: 500 0.86rem/1.35 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--ink); white-space: normal; }
+.lab-table caption { text-align: left; padding: 0.6rem 0.7rem; font-size: 0.82rem; color: var(--ink-2); }
+.lab-table caption.sr { padding: 0; }
+.lab-table td { font-size: 0.86rem; } .lab-table tbody tr:last-child > * { border-bottom: 0; }
+
+.lab-top > .lab-notes { margin-top: 0.7rem; }
+.lab-notes .trial-stamp { font-size: 0.86rem; line-height: 1.45; flex-wrap: nowrap; padding: 0.5rem 0.75rem; }
+.lab-notes .assume { margin-top: 0.4rem; border-top: 0; }
+.lab-notes .assume > summary { min-height: 44px; }
+
+/* ---- The sliders ---- */
+.controls { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: clamp(1rem, 1.8vw, 1.25rem); display: grid; grid-template-columns: minmax(0, 1fr); }
+.ctl-set { min-width: 0; }
+.ctl-set + .ctl-set { border-top: 1px solid var(--line); margin-top: 0.9rem; padding-top: 0.9rem; }
+.ctl-set h3 { font: 600 0.98rem/1.3 var(--font-body); letter-spacing: 0; margin: 0 0 0.5rem; }
+.presets { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.presets button { min-height: 36px; padding: 0.4rem 0.75rem; border-radius: 999px; border: 1px solid var(--field); background: transparent; color: var(--ink); font: 500 0.82rem/1.2 var(--font-body); cursor: pointer; touch-action: manipulation; }
+.presets button:hover { border-color: var(--ink); }
+.presets button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.presets + .ctl, .presets + .ctl-says { margin-top: 0.7rem; }
+.ctl-says { margin: 0; font-size: 0.86rem; line-height: 1.5; color: var(--ink-2); }
+.ctl-more > summary { cursor: pointer; width: max-content; max-width: 100%; padding: 0.5rem 0; font-size: 0.86rem; font-weight: 500; color: var(--brand); }
+.ctl-more[open] > summary { margin-bottom: 0.2rem; }
+.ctl { min-width: 0; }
+.ctl + .ctl { margin-top: 0.75rem; }
+.ctl-top { display: flex; justify-content: space-between; align-items: baseline; gap: 0.8rem; }
+.ctl-top label { display: block; font-size: 0.9rem; line-height: 1.35; }
+.ctl-top output { flex: none; max-width: 55%; font: 600 0.92rem/1.35 var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.ctl-line { display: flex; align-items: center; gap: 0.25rem; }
+.ctl-line input { flex: 1; min-width: 0; margin: 0; height: 30px; touch-action: pan-y; cursor: pointer; }
+.ctl-step { display: none; }
+.ctl small { display: block; font-size: 0.78rem; line-height: 1.4; color: var(--ink-3); }
+.ctl-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; border-top: 1px solid var(--line); margin-top: 0.9rem; padding-top: 0.4rem; font-size: 0.86rem; }
+.ctl-foot button { min-height: 40px; }
+@media (pointer: coarse) {
+  .presets button { min-height: 44px; }
+  .ctl-line input { height: 44px; }
+  .ctl-step { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid var(--field); border-radius: var(--radius); background: transparent; color: var(--ink); font: 500 1.25rem/1 var(--font-body); touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+  .ctl-step:active { background: var(--surface-2); }
+  .ctl-line { gap: 0.6rem; }
+  .ctl-more > summary, .lab-more > summary { padding: 0.8rem 0; }
+  .ctl-foot button, .lab-tools .btn { min-height: 44px; }
+}
+
+/* ---- The read-outs, the kept runs and the numbers ---- */
+.lab .readouts { grid-template-columns: repeat(auto-fit, minmax(9.4rem, 1fr)); gap: 0.6rem; margin: 0; }
+.lab .readout dd { margin: 0; }
+.lab .readout .label { font: 500 0.8rem/1.35 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+.lab .readout .value { margin-top: 0.15rem; }
+.lab .readout .note { font-size: 0.78rem; line-height: 1.4; margin-top: 0.15rem; }
+.lab-compare { margin-top: 0.8rem; }
+.lab-compare :is(th, td) { vertical-align: top; }
+.lab-compare thead th { font: 600 0.86rem/1.3 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--ink); vertical-align: middle; }
+.lab-compare thead th .lab-letter { margin-right: 0.5rem; }
+.lab-compare thead button { min-height: 32px; padding: 0 0.2rem; border: 0; background: none; color: var(--ink-2); font: 400 0.8rem var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.lab-compare td { min-width: 9rem; }
+.lab-compare .lab-set td { font-size: 0.82rem; line-height: 1.4; color: var(--ink-2); }
+.lab-compare .num { text-align: left; font-weight: 600; }
+.lab-print { display: none; }
+/* Two in a row: an odd one at the end takes the whole row. */
+@media (max-width: 31em), (min-width: 980px) { .lab .readout:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+
+@media (min-width: 980px) {
+  .lab-work { grid-template-columns: minmax(0, 1fr) 22.5rem; }
+}
+@media (min-width: 980px) and (min-height: 560px) { .lab-top { position: sticky; top: calc(var(--head) + 0.75rem); } }
+
+/* One column: a phone, or a tablet held upright. */
+@media (max-width: 979px) {
+  .lab { --plot: clamp(8.4rem, 24vh, 16rem); --plot: clamp(8.4rem, 24svh, 16rem); }
+  .lab-work { display: flex; flex-direction: column; align-items: stretch; }
+  .lab-top { display: contents; }
+  /* The words, the curve, the warning, the sliders. Then the rest of the figures. */
+  .lab-stage { margin-inline: calc(-1 * var(--gut)); border-width: 1px 0; border-radius: 0; box-shadow: none; padding: 0.7rem var(--gut) 0.3rem; }
+  .lab-says { font-size: 1rem; line-height: 1.36; }
+  .lab-range { font-size: 0.86rem; line-height: 1.38; margin-top: 0.2rem; }
+  .lab-cap { margin: 0.45rem 0 0.15rem; font-size: 0.8rem; }
+  .lab-key { font-size: 0.76rem; gap: 0.1rem 0.8rem; margin-top: 0.15rem; }
+  .lab-kept { flex: none; } .lab-kept small { display: none; }
+  .lab-letter { width: 1.05rem; height: 1.05rem; font-size: 0.64rem; }
+  .lab-tools { margin-top: 0.1rem; }
+  .lab-switch { white-space: nowrap; }
+  .lab-top > .lab-notes { margin-top: 0; }
+  /* The tabs scroll away on these pages, so that the curve can stand right under the header. */
+  :root:has(.lab) { --top: 64px; } :root:has(.lab) .subnav { position: static; }
+}
+/* The curve stands still while the sliders move under it. Held sideways there is no room for that, and it scrolls. */
+@media (max-width: 979px) and (min-height: 560px) {
+  .lab-stage { position: sticky; top: var(--head); z-index: 20; }
+  .controls :is(input, button, summary), .lab-notes summary { scroll-margin-top: calc(var(--head) + var(--stage) + 1rem); }
+  .lab-results :is(summary, button, .table-wrap) { scroll-margin-top: calc(var(--head) + 1rem); }
+}
+@media (max-width: 560px) { .lab-notes .trial-stamp { display: block; font-size: 0.82rem; line-height: 1.5; padding: 0.55rem 0.75rem; } .lab-notes .trial-mark { float: left; margin: 0.1rem 0.6rem 0.1rem 0; } }
+/* Very large text: the words alone would fill the screen, so everything scrolls. */
+@media (max-width: 19.9em) { .lab-stage { position: static; } .lab-tools, .ctl-top { flex-wrap: wrap; } .lab-switch { margin-left: 0; } .lab-notes .trial-stamp { flex-wrap: wrap; } }
+@media (max-width: 400px) { .lab-tools { gap: 0.4rem; } .lab-tools .btn.sm { padding-inline: 0.6rem; } .lab-switch { font-size: 0.84rem; gap: 0.4rem; } }
+@media (max-width: 345px) { .lab-tools .btn.sm { padding-inline: 0.45rem; font-size: 0.78rem; } .lab-switch { font-size: 0.78rem; gap: 0.3rem; } }
+
+/* ---- When, and how strong? One simulated run in every square ---- */
+.lg h2 .lab-sim { display: inline-block; margin-left: 0.35rem; vertical-align: 0.12em; }
+.lg-body { display: grid; gap: 1rem clamp(1.4rem, 3vw, 2.6rem); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .lg-body { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); } }
+.lg-by { margin-bottom: 0.5rem; }
+.lg-now { margin: 0 0 0.6rem; min-height: 2.9em; font-size: 0.95rem; line-height: 1.45; }
+.lg-axis { margin: 0; font-size: 0.82rem; font-weight: 500; color: var(--ink-2); }
+.lg-ylab { margin-bottom: 0.3rem; } .lg-xlab { margin-top: 0.15rem; text-align: center; padding-left: 2.6rem; }
+/* --nx and --ny are the squares across and up; --hx and --hy are every second one. The dot is placed in squares from the lower left corner. */
+.lg-wrap { --yw: 2.5rem; --cols: var(--nx); --rows: var(--ny); --by: 1; position: relative; }
+.lg-wrap [role='row'] { display: grid; grid-template-columns: var(--yw) repeat(var(--cols), minmax(0, 1fr)); gap: 2px; margin-bottom: 2px; }
+.lg-y { display: grid; place-content: center end; padding-right: 0.4rem; font: 400 0.7rem/1 var(--font-mono); color: var(--ink-3); }
+.lg-c { display: grid; place-content: center; height: clamp(26px, 3.4vw, 34px); border-radius: 3px; font: 500 0.72rem/1 var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; cursor: pointer; background: var(--nodata); touch-action: manipulation; }
+.lg-xs { height: 1.3rem; } .lg-xs > span:not(.lg-y) { display: grid; place-content: center; font: 400 0.7rem/1 var(--font-mono); color: var(--ink-3); }
+:is(.lg-c, .lg-sw).b1 { background: var(--burden-1); } :is(.lg-c, .lg-sw).b2 { background: var(--burden-2); } :is(.lg-c, .lg-sw).b3 { background: var(--burden-3); } :is(.lg-c, .lg-sw).b5 { background: var(--burden-5); }
+/* A little nearer to the darkest step than on the maps, so that the figure inside can be read. */
+:is(.lg-c, .lg-sw).b4 { background: var(--burden-4); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { :is(.lg-c, .lg-sw).b4 { background: color-mix(in srgb, var(--burden-4) 80%, var(--burden-5)); } }
+.lg-c:is(.b1, .b2, .b3) { color: var(--ink); } .lg-c:is(.b4, .b5) { color: var(--surface); }
+.lg-c:hover, .lg-c:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; z-index: 1; position: relative; }
+.lg-dots { position: absolute; inset: 0 -2px calc(1.3rem + 2px) calc(var(--yw) + 2px); pointer-events: none; }
+/* Your settings: a frame around their square, so that the number in it can be read. Between two squares the frame is small. */
+.lg-dots i { --w: 1.15rem; --h: 1.15rem; position: absolute; left: calc((var(--sx) / var(--by) + 0.5) / var(--cols) * 100%); bottom: calc((var(--sy) / var(--by) + 0.5) / var(--rows) * 100%); width: var(--w); height: var(--h); transform: translate(calc(-50% - 1px), calc(50% - 1px)); border: 3px solid var(--ink); border-radius: 5px; box-shadow: 0 0 0 2px var(--surface), inset 0 0 0 1.5px var(--surface); }
+.lg-dots i:is([data-on='whole'], [data-on='phone']) { --w: calc(100% / var(--cols)); --h: calc(100% / var(--rows)); }
+.lg-key { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; margin-top: 0.7rem; font-size: 0.8rem; color: var(--ink-2); }
+.lg-what { flex: 1 1 100%; font-weight: 500; }
+.lg-sw { width: 0.95rem; height: 0.8rem; border-radius: 2px; flex: none; }
+.lg-dotkey { width: 0.85rem; height: 0.85rem; border: 2.5px solid var(--ink); border-radius: 4px; flex: none; }
+.lg[aria-busy] .lg-wrap { opacity: 0.75; }
+.lg-words h3 { font: 600 0.98rem/1.3 var(--font-body); letter-spacing: 0; margin: 0 0 0.5rem; }
+.lg-words ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; font-size: 0.95rem; line-height: 1.5; }
+.lg-words li { border-left: 3px solid var(--accent); padding-left: 0.8rem; }
+/* A finger needs larger squares: every second row and column is left out. The table below still has them all. */
+@media (max-width: 560px) {
+  .lg-wrap { --yw: 2.3rem; --cols: var(--hx); --rows: var(--hy); --by: 2; }
+  .lg-wrap .lg-odd, .lg-wrap [role='row'] > :nth-child(2n + 3) { display: none; }
+  .lg-c { height: 44px; font-size: 0.84rem; } .lg-xlab { padding-left: 2.3rem; }
+  .lg-dots i[data-on='whole'] { --w: 1.15rem; --h: 1.15rem; }
+}
+@media (pointer: coarse) { .lg-by button { min-height: 44px; } }
+
+/* ---- About the model ---- */
+.lab-about .prose > :first-child { margin-top: 0; }
+.lab-about .card h2 { font: 600 1.02rem/1.3 var(--font-body); letter-spacing: 0; margin: 0; }
+.lab-facts { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.35rem 1rem; font-size: 0.92rem; }
+.lab-facts dt { color: var(--ink-3); } .lab-facts dd { margin: 0; }
+/* Very large text: one column, and the badge may wrap. */
+@media (max-width: 20.5em) { .lab-facts { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; } .lab-facts dd { margin-bottom: 0.5rem; } .lab-facts .rv { white-space: normal; line-height: 1.3; } .lg-by button { white-space: normal; line-height: 1.3; } }
+
+@media (forced-colors: active) {
+  .lg-c { forced-color-adjust: none; } .lab-switch i, .lg-dots i, .lab-letter { border-color: CanvasText; }
+  .lab-switch input:checked + i { background: Highlight; border-color: Highlight; }
+}
+@media print {
+  .lab, .lab-work, .lab-side { display: block; } .lab-stage { position: static; border: 0; padding: 0; } .lab .lc-plot { height: auto; }
+  .lab-print { display: block; margin: 0 0 6pt; font-size: 9.5pt; } .lab-switch, .lab-tools, .lg-by, .lab-more:not([open]), .ctl-foot, .lab-compare thead button { display: none; }
+  /* The full list of assumptions is printed further down. */
+  .lab-notes .assume { display: none; } .lab .readouts { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8pt; } .lab-about .eq { break-inside: avoid; white-space: pre-wrap; overflow: visible; }
+  .lab-says, .lab-range { min-height: 0 !important; }
+  .lab-top, .lab-results { position: static; margin-top: 8pt; }
+}

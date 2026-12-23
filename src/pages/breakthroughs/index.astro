@@ -1,75 +1,71 @@
 ---
+/** Breakthroughs: what each new method is for, how it was tested, against what, and where it lost. */
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import Reading from '../../components/Reading.astro';
 import TrialStamp from '../../components/TrialStamp.astro';
+import Tested from '../../components/Tested.astro';
 import ContactForm from '../../components/ContactForm.astro';
+import '../../styles/trials.css';
 import { tryIt } from '../../lib/forms';
 import { getCollection } from 'astro:content';
+import { TRIALS } from '../../lib/trials';
+import { tools } from '../../data/tools';
 import { LIMITS } from '../../lib/limits';
-import { fmtDate } from '../../lib/format';
 import { u } from '../../lib/paths';
 
 const methods = (await getCollection('breakthroughs')).sort((a, b) => a.data.order - b.data.order);
 const models = (await getCollection('models')).sort((a, b) => a.data.order - b.data.order);
-const all = [...methods.map((m) => m.data), ...models.map((m) => m.data)];
-const onTrial = all.filter((m) => m.status === 'On trial').length;
-const confirmed = all.length - onTrial;
+const titles = [...methods.map((m) => m.data.title), tools.school.title, ...models.map((m) => m.data.title), tools.outlook.title];
+const waiting = methods.filter((m) => m.data.status === 'On trial').length;
+const words = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const inWords = (n: number) => words[n] ?? String(n);
+const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const results = methods.flatMap((m) => m.data.sources).find((s) => /trial-results/.test(s.url));
 ---
-<Base wide title="Breakthroughs" description="Models and methods the task force has built or improved, each with the published model it starts from, what we changed and the evidence. Every one is on trial until an outside body confirms it.">
-  <PageHero compact eyebrow="Breakthroughs" title="Better ways to find outbreaks and contain them, tested in the open" lede="Each breakthrough starts from a published model, credited by name. We say exactly what we changed, how we tested it against the model it improves on, and how often it was wrong." crumbs={[{ href: '/breakthroughs/', label: 'Breakthroughs' }]} />
-  <Reading says={[
-    `${methods.length} methods and ${models.length} teaching models are listed here. ${onTrial === all.length ? 'All of them are on trial' : `${onTrial} are on trial and ${confirmed} confirmed`}. Only we have tested the methods, so far on simulated reports.`,
-    'A breakthrough here means a measured improvement over a named, published method, under conditions we state. It becomes confirmed only when a body outside the task force has tested it on real data and says so.',
-  ]} how="Each card names the published model it builds on, what we changed and the headline result. Open one for the full evidence, the protocol and the code." limits={LIMITS.breakthroughs} />
-
-  <section class="section tight">
+<Base wide title="Breakthroughs" description="New ways to find outbreaks early. For each: what it is for, how we tested it, against what, and where it did not win. Every one is on trial until an outside body confirms it.">
+  <PageHero compact eyebrow={`${methods.length} methods of our own`} title="Breakthroughs" lede="Better ways to find outbreaks early. Each starts from a published method. We show how we tested it, and where it did not win." />
+  <section class="section tight" aria-labelledby="bt-methods">
     <div class="wrap">
-      <p class="eyebrow">In our software</p>
-      <h2>Methods we improved</h2>
-      <div class="bt-grid">
+      <h2 id="bt-methods" class="visually-hidden">The methods, and what the trials found</h2>
+      {waiting > 0 && <TrialStamp status="On trial" kind="method" says={`${waiting === methods.length ? `All ${inWords(waiting)}` : `${upper(inWords(waiting))} of the ${inWords(methods.length)}`} are on trial. Only we have tested them, and so far only on simulated reports. Their results are promising, not proven.`} />}
+      <div class="tr-list">
         {methods.map((m) => (
-          <article class="card bt-card">
-            <div class="bt-head">
-              <div><span class="kicker">{m.data.product.name}</span><h3 class="mt0"><a href={u(`/breakthroughs/${m.id}/`)}>{m.data.title}</a></h3></div>
-              <TrialStamp status={m.data.status} confirmedBy={m.data.confirmedBy} compact />
-            </div>
-            <p><strong>{m.data.problem}</strong> {m.data.summary}</p>
-            {m.data.evidence.length > 0 && <div class="bt-figures">{m.data.evidence.slice(0, 3).map((e) => <div><b>{e.figure}</b><span>{e.label}</span></div>)}</div>}
-            <p class="bt-credit">Builds on {m.data.builtOn.map((b) => b.name).join('; ')}.</p>
-            <div class="foot"><span>Updated {fmtDate(m.data.updated)}</span><a href={u(`/breakthroughs/${m.id}/`)}>The evidence →</a></div>
+          <article class="card">
+            {TRIALS[m.id] && (
+              <Tested t={TRIALS[m.id]}>
+                <h3><a href={u(`/breakthroughs/${m.id}/`)}>{m.data.title}</a></h3>
+                <p class="tr-for"><strong>{m.data.problem}</strong></p>
+                <p class="tr-for">{m.data.summary}</p>
+                {m.data.status === 'Confirmed' && <TrialStamp status={m.data.status} confirmedBy={m.data.confirmedBy} kind="method" />}
+                <p class="tr-more" slot="after"><a href={u(`/breakthroughs/${m.id}/`)} aria-label={`The method and every result: ${m.data.title}`}>The method and every result</a></p>
+              </Tested>
+            )}
           </article>
         ))}
+      </div>
+      <p class="tr-note">Each bar shows one figure from a trial. Our texts give no range for it, so do not read much into a small gap. {results && <>See also the <a href={results.url}>full trial results</a>.</>}</p>
+      <div class="card tr-lab">
+        <p><strong>Would you like to run a model yourself?</strong> The Model Lab has models that answer one question each, in your browser.</p>
+        <a class="btn ghost" href={u('/models/')}>Open the Model Lab</a>
       </div>
     </div>
   </section>
 
-  <section class="section tight">
-    <div class="wrap">
-      <p class="eyebrow">In the Model Lab</p>
-      <h2>Models you can run in your browser</h2>
-      <div class="grid g2">
-        {models.map((m) => (
-          <article class="card link">
-            <div class="tags"><TrialStamp status={m.data.status} confirmedBy={m.data.confirmedBy} compact /><span class="tag">{m.data.disease}</span></div>
-            <h3><a href={u(`/models/${m.id}/`)}>{m.data.title}</a></h3>
-            <p><strong>{m.data.question}</strong></p>
-            <p>{m.data.summary}</p>
-          </article>
-        ))}
-      </div>
-    </div>
-  </section>
+  <Reading says={[
+    'A breakthrough here means a measured gain over a named, published method, under conditions we state.',
+    'It becomes confirmed only when a body outside the task force has tested it on real data and says so.',
+  ]} how="The green bar with the bold name is our method, and the grey bars are the others. A longer bar means more outbreaks found, with the same number of false alarms allowed. A bar to the left of the line is a loss." limits={LIMITS.breakthroughs} />
 
   <section class="section band">
     <div class="wrap split">
       <div>
-        <p class="eyebrow">How a model earns the name</p>
+        <p class="eyebrow">How a method earns the name</p>
         <h2>On trial until someone else confirms it</h2>
-        <p class="muted">We would rather publish a promising result with its stamp on than wait years in silence. The stamp tells you exactly how far the evidence has come.</p>
+        <p class="muted">We would rather publish a promising result with its stamp on than wait years in silence. The stamp tells you how far the evidence has come.</p>
       </div>
       <ol class="steps">
-        <li><div><strong>On trial: tested by us</strong><span>The protocol is written before the tests run. Each change is tested against the published model it improves on, many times over, on simulated data. The code is public, so anyone can repeat it.</span></div></li>
+        <li><div><strong>On trial: tested by us</strong><span>We write the protocol before the tests run. Each change is tested against the published method it improves on, many times over, on simulated reports. EpiSphere’s code is public, so anyone can repeat it.</span></div></li>
         <li><div><strong>On trial: tested with partners</strong><span>Districts, ministries and research groups run it on their own reports, under a protocol published in advance. Results are published whether they are good or bad.</span></div></li>
         <li><div><strong>Confirmed</strong><span>A body outside the task force has tested it and confirms the result. The stamp names that body and links to its confirmation.</span></div></li>
       </ol>
@@ -79,18 +75,18 @@ const confirmed = all.length - onTrial;
   <section class="section" id="access">
     <div class="wrap split">
       <div>
-        <p class="eyebrow">Use our models</p>
+        <p class="eyebrow">Use our methods and models</p>
         <h2>Want to use one of these, or help us test it?</h2>
-        <p class="lede">Health agencies, ministries, districts, NGOs and research groups can ask for access to any model here. They can also ask for help to set it up on their own data, or join a partner trial.</p>
+        <p class="lede">Health agencies, ministries, districts and research groups can ask for access to any method or model on this site.</p>
         <ul class="checks">
-          <li>Access to a model or method, and the documents behind it</li>
-          <li>Help setting it up and reading its results on your own reports</li>
-          <li>A place in a partner trial, which is how a model becomes confirmed</li>
+          <li>Access to a method or model, and the documents behind it</li>
+          <li>Help to set it up and read its results on your own reports</li>
+          <li>A place in a partner trial, which is how a method becomes confirmed</li>
         </ul>
-        <p class="small">How a partner trial works, for EpiSphere: <a href="https://public-health-repos.github.io/EpiSphere/evidence/partner-trial/">the protocol</a>. Your reports can stay on your own computer; only totals are shared, with your consent.</p>
+        <p class="small tr-gap">How a partner trial works, for EpiSphere: <a href="https://public-health-repos.github.io/EpiSphere/evidence/partner-trial/">the protocol</a>. Your reports can stay on your own computer. Only totals are shared, with your consent.</p>
         <p class="small muted">Tell us in words. Please do not send data files or any patient details.</p>
       </div>
-      <ContactForm {...tryIt(all.map((m) => m.title))} />
+      <ContactForm {...tryIt(titles)} />
     </div>
   </section>
 </Base>

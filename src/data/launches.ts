@@ -4,6 +4,7 @@
  */
 export interface Launch { date: string; title: string; text: string; href: string }
 export const launches: Launch[] = [
+  { date: '2026-12-23', title: 'Model Lab, rebuilt', text: 'The result in one sentence. Keep up to three runs side by side, show the doubt, and see every start day and strength in one picture.', href: '/models/' },
   { date: '2026-12-23', title: 'Road to 2030', text: 'Will a country reach its health goals? Play 100 possible futures, or change the pace yourself.', href: '/watch/outlook/' },
   { date: '2026-12-23', title: 'Measles in one school', text: 'A simulation: one child with measles walks in. Watch who catches it, with the vaccine coverage of any African country.', href: '/models/measles-school/' },
   { date: '2026-12-23', title: 'Compare two measures', text: 'Do fewer young children die where more people have basic water? Set any two measures side by side.', href: '/watch/compare/' },

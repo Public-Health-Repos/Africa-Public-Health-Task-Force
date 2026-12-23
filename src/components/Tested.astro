@@ -1,0 +1,22 @@
+---
+/** How a method was tested, against what and where it did not win, beside a picture of what the trials found. On a phone the picture comes before the facts. */
+import TrialPicture from './TrialPicture.astro';
+import type { Tested } from '../lib/trials';
+interface Props { t: Tested }
+const { t } = Astro.props;
+---
+<div class="tr-two">
+  <div class="tr-head"><slot /></div>
+  <div class="tr-pics">
+    <p class="tr-tag">Simulated reports</p>
+    {t.pictures.map((p) => <TrialPicture t={p} />)}
+  </div>
+  <div class="tr-rows">
+    <dl class="tr-facts">
+      <div><dt>How we tested it</dt><dd>{t.how}</dd></div>
+      <div><dt>Against what</dt><dd>{t.against}</dd></div>
+      <div class="lost"><dt>Where it did not win</dt><dd>{t.lost}</dd></div>
+    </dl>
+    <slot name="after" />
+  </div>
+</div>
