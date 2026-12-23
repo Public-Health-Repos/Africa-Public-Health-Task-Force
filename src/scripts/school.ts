@@ -2,7 +2,7 @@ import { mountChart } from './charts';
 import { esc, scales } from '../lib/linechart';
 import { RUNS, SOURCES, atWho, classroom, dayOf, study, type Outcomes, type Picture, type Setup, type Study } from '../lib/measles';
 import {
-  ILL_REACH, SIZES, answerText, barsSVG, childText, coverageText, curveSpec, curveText, dosesText, facts, fieldSVG, groupCounts, groupName, groups, guestOf, overAt, pathsOf,
+  ILL_REACH, SIZES, answerText, barsSVG, childText, coverageText, curveNote, curveSpec, curveText, dosesText, facts, fieldSVG, groupCounts, groupName, groups, guestOf, markedText, overAt, pathsOf,
   pictureText, placeName, placeOwn, planOf, presets, roundText, runName, soFar, sourceOf, tallest, titleOf, underText, type Place, type Plan, type Size, type State, type Years,
 } from '../lib/school';
 
@@ -49,7 +49,7 @@ function init(root: HTMLElement) {
     first: $<HTMLButtonElement>('first'), prev: $<HTMLButtonElement>('prev'), play: $<HTMLButtonElement>('play'), next: $<HTMLButtonElement>('next'), last: $<HTMLButtonElement>('last'),
     answer: $('answer'), day: $('day'), story: $('story'), run: $('run'), share: $<HTMLButtonElement>('share'), live: $('live'),
     d1: $<HTMLInputElement>('d1'), d2: $<HTMLInputElement>('d2'), ready: $('ready'), size: $('size'), fixed: $('fixed'), free: $<HTMLButtonElement>('free'),
-    axis: $('axis'), picked: $('picked'), curveSays: $('curve-says'),
+    axis: $('axis'), picked: $('picked'), curveSays: $('curve-says'), curveNote: $('curve-note'),
   };
 
   // ------------------------------------------------------------------ The setting, and the address that holds it
@@ -172,15 +172,20 @@ function init(root: HTMLElement) {
     return pics[id].children.flatMap((c, i) => (c.caught === r ? [link(id, i)] : []));
   }
   const link = (id: Side, i: number): Link => { const by = pics[id].children[i].by; return { from: by < 0 ? plan.hall : plan.seats[by], to: plan.seats[i], bend: i % 2 ? 0.16 : -0.16 }; };
-  /** A curve from one child to the next, as far as it has come (0 to 1). Returns where its tip is. */
+  /** A curve from the edge of one child to the edge of the next, as far as it has come (0 to 1). Returns where its tip is. */
   function curve(ctx: CanvasRenderingContext2D, l: Link, e: number): [number, number] {
     const [[x0, y0], [x1, y1]] = [l.from, l.to];
     const [cx, cy] = [(x0 + x1) / 2 - (y1 - y0) * l.bend, (y0 + y1) / 2 + (x1 - x0) * l.bend];
-    const [ax, ay] = [x0 + (cx - x0) * e, y0 + (cy - y0) * e];
-    const [bx, by] = [cx + (x1 - cx) * e, cy + (y1 - cy) * e];
-    const tip: [number, number] = [ax + (bx - ax) * e, ay + (by - ay) * e];
-    ctx.moveTo(x0, y0);
-    ctx.quadraticCurveTo(ax, ay, tip[0], tip[1]);
+    /** The point that belongs to two places along the curve: its own points when they are equal, else the handle of the piece between them. */
+    const at = (a: number, b: number): [number, number] => {
+      const [p, q, r] = [(1 - a) * (1 - b), (1 - a) * b + a * (1 - b), a * b];
+      return [p * x0 + q * cx + r * x1, p * y0 + q * cy + r * y1];
+    };
+    const gap = Math.min(0.4, 10 / Math.hypot(x1 - x0, y1 - y0));
+    const to = gap + (1 - 2 * gap) * e;
+    const tip = at(to, to);
+    ctx.moveTo(...at(gap, gap));
+    ctx.quadraticCurveTo(...at(gap, to), ...tip);
     return tip;
   }
   const ease = (x: number) => 1 - (1 - x) ** 3;
@@ -205,9 +210,9 @@ function init(root: HTMLElement) {
     if (now.length) {
       ctx.strokeStyle = ink.ill; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.3;
       ctx.beginPath(); now.forEach((l) => curve(ctx, l, 1)); ctx.stroke();
-      // The lines pass behind the children who have just fallen ill.
+      // Lines on their way to other children pass behind those who have just fallen ill.
       ctx.globalAlpha = 1; ctx.fillStyle = ink.floor;
-      ctx.beginPath(); now.forEach(({ to: [x, y] }) => { ctx.moveTo(x + 9, y); ctx.arc(x, y, 9, 0, 7); }); ctx.fill();
+      ctx.beginPath(); now.forEach(({ to: [x, y] }) => { ctx.moveTo(x + 8, y); ctx.arc(x, y, 8, 0, 7); }); ctx.fill();
       ctx.fillStyle = ink.ill;
       ctx.beginPath(); now.forEach(({ to: [x, y] }) => gem(ctx, x, y, ILL_REACH)); ctx.fill('evenodd');
     }
@@ -234,7 +239,11 @@ function init(root: HTMLElement) {
   /** How a round is spread over time: many children fall ill one after another, not all at once. */
   const spreadOf = (n: number) => (n < 2 ? 0 : Math.min(460, 60 + 16 * n));
   function move(r: number) {
-    els.day.textContent = `Day ${dayOf(Math.max(0, r))}`;
+    // The words of a round come with it, so there is time to read them. The answer waits for the end.
+    if (r < last) {
+      els.day.textContent = `Day ${dayOf(r)}`;
+      els.story.textContent = roundText(r, pics.here, pics.there, title());
+    }
     if (r === 0) guestShown(false);
     const now = both((id) => cases(id, r));
     const wait = both((id) => spreadOf(now[id].length));
@@ -328,17 +337,19 @@ function init(root: HTMLElement) {
   /** Brings the schools and the words under them into view, if the reader has scrolled past them. */
   function bring(always = false) {
     const box = (narrow.matches ? els.stage : els.schools).getBoundingClientRect();
-    const bar = document.querySelector('.subnav');
-    const edge = bar && getComputedStyle(bar).position === 'sticky' ? bar.getBoundingClientRect().bottom : 0;
+    const bar = document.querySelector<HTMLElement>('.subnav');
+    const css = bar && getComputedStyle(bar);
+    // Where the tabs will be once they have stuck to the top, not where they are now.
+    const edge = bar && css?.position === 'sticky' ? parseFloat(css.top) + bar.offsetHeight : 0;
     if (!always && box.top >= edge - 2 && els.answer.getBoundingClientRect().bottom <= innerHeight) return;
     if (!always && box.top >= edge - 2 && box.top <= edge + 24) return;
     scrollBy({ top: box.top - edge - 10, behavior: still.matches ? 'auto' : 'smooth' });
   }
   function play() {
+    bring();
     if (still.matches) return settle(round + 1);
     playing = true;
     keys();
-    bring();
     move(round + 1);
   }
   function draw(run: number, how: How, from: number) {
@@ -366,9 +377,10 @@ function init(root: HTMLElement) {
   els.next.addEventListener('click', () => {
     if (halt()) return settle(round + 1);
     if (round >= last) return;
+    bring();
     if (still.matches) settle(round + 1); else move(round + 1);
   });
-  els.last.addEventListener('click', () => { if (round >= last) return; halt(); settle(last); });
+  els.last.addEventListener('click', () => { if (round >= last) return; halt(); bring(); settle(last); });
 
   // ------------------------------------------------------------------ Words and controls
 
@@ -455,7 +467,12 @@ function init(root: HTMLElement) {
     if (p) {
       try { localStorage.setItem('country', iso); } catch { /* a browser that keeps nothing */ }
       change({ iso, d1: p.d1, d2: p.d2, run: usualRun(iso, st.size), how: 'middle' }, -1);
-    } else change({ iso: '' }, -1);
+    } else {
+      change({ iso: '' }, -1);
+      // The sliders are what comes next, so they should be on the screen.
+      const below = els.d2.getBoundingClientRect().bottom + 16 - innerHeight;
+      if (below > 0) scrollBy({ top: below, behavior: still.matches ? 'auto' : 'smooth' });
+    }
     keep(true);
     els.live.textContent = `${els.main.textContent} ${els.note.textContent}`;
   });
@@ -596,8 +613,9 @@ function init(root: HTMLElement) {
     const src = sourceOf(places.get(s.iso) ?? null, s.d1, s.d2, cfg.years);
     shown = { s, o, title: titleOf(places.get(s.iso) ?? null, src) };
     runs();
-    chart.update(curveSpec(o.curve, s.size));
-    els.curveSays.textContent = curveText(o.here, o.who, s.size, shown.title, src);
+    chart.update(specOf(o.curve, s.size));
+    els.curveSays.textContent = curveText(o.here, o.who, s.size, places.get(s.iso) ?? null, src);
+    els.curveNote.textContent = curveNote(s.d1);
     tables();
     if (keysOf(st).here === keysOf(s).here) { if (round >= last) words(); else runLine(); }
   }
@@ -622,7 +640,7 @@ function init(root: HTMLElement) {
     }
     els.axis.textContent = `Children who caught measles, of ${s.size}`;
     if (!seen) els.picked.textContent = 'Play a run above and it is marked here.';
-    else els.picked.innerHTML = `Marked: run ${st.run.toLocaleString('en-GB')}, in which ${pics.here.total} and ${pics.there.total} children caught it. <button type="button" class="linkish">Watch this run</button>`;
+    else els.picked.innerHTML = `${esc(markedText(st.run, pics.here.total, pics.there.total, place(), source()))} <button type="button" class="linkish">Watch this run</button>`;
   }
   els.picked.addEventListener('click', (e) => {
     if (!(e.target as Element).closest('button')) return;
@@ -662,19 +680,26 @@ function init(root: HTMLElement) {
   }
 
   // The curve: this coverage and WHO's 95% are two points on it.
+  const beside = matchMedia('(min-width: 1100px)');
+  const specOf = (curve: number[], size: number) => curveSpec(curve, size, beside.matches ? [330, 330] : undefined);
   const lc = $('curve').querySelector<HTMLElement>('.lc')!;
   lc.dataset.live = '1';
   const chart = mountChart(lc, JSON.parse(lc.dataset.spec!), (svg, width) => {
     if (!shown) return;
     const { s, o } = shown;
-    const { sx, sy, L } = scales(curveSpec(o.curve, s.size), width);
-    const dot = (x: number, share: number, words: string, side: 'start' | 'end', above: boolean) =>
-      `<circle class="lc-dot lc-f2" cx="${sx(x).toFixed(1)}" cy="${sy(share * 100).toFixed(1)}" r="5.5"/><text class="lc-endlabel" x="${(sx(x) + (side === 'start' ? 10 : -10)).toFixed(1)}" y="${Math.max(L.t + 12, Math.min(L.h - L.b - 6, sy(share * 100) + (above ? -9 : 18))).toFixed(1)}" text-anchor="${side}">${esc(words)}</text>`;
+    const { sx, sy } = scales(specOf(o.curve, s.size), width);
     const pct = (v: number) => (v > 0 && v < 0.005 ? 'under 1%' : v < 1 && v > 0.995 ? 'over 99%' : `${Math.round(v * 100)}%`);
+    // More vaccine never means more large outbreaks, so the line only falls: under it to the left, and over it to the right, there is room for words.
+    const dot = (x: number, share: number, words: string, lift = 0) => {
+      const [px, py] = [sx(x), sy(share * 100)];
+      const right = x < 50;
+      const y = lift ? py - lift : right && py > sy(100) + 16 ? py - 9 : py + 19;
+      return `<circle class="lc-dot lc-f1" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5.5"/><text class="lc-endlabel" x="${(px + (right ? 9 : -9)).toFixed(1)}" y="${Math.min(y, sy(0) - 6).toFixed(1)}" text-anchor="${right ? 'start' : 'end'}">${esc(words)}</text>`;
+    };
     const same = s.d2 === 95 && s.d1 >= 95;
-    const mine = same ? '' : dot(s.d2, o.here.large, `${shown.title}: ${pct(o.here.large)}`, s.d2 < 52 ? 'start' : 'end', false);
+    const near = Math.abs(sx(95) - sx(s.d2)) < 150 && Math.abs(sy(o.who.large * 100) - sy(o.here.large * 100)) < 18;
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    g.innerHTML = dot(95, o.who.large, `At 95%: ${pct(o.who.large)}`, 'end', !same && s.d2 > 80 && o.here.large > o.who.large ? false : true) + mine;
+    g.innerHTML = dot(95, o.who.large, `At 95%: ${pct(o.who.large)}`) + (same ? '' : dot(s.d2, o.here.large, `${shown.title}: ${pct(o.here.large)}`, near ? 26 : 0));
     svg.appendChild(g);
   });
 
@@ -718,6 +743,15 @@ function init(root: HTMLElement) {
 
   // ------------------------------------------------------------------ Start
 
+  // On a phone the schools stay under the header while the sliders move below them. Only then do they lie over the buttons.
+  let pin = 0;
+  addEventListener('scroll', () => {
+    pin ||= requestAnimationFrame(() => {
+      pin = 0;
+      const c = getComputedStyle(els.schools);
+      els.schools.classList.toggle('stuck', c.position === 'sticky' && els.schools.getBoundingClientRect().top <= parseFloat(c.top) + 1);
+    });
+  }, { passive: true });
   addEventListener('popstate', (e) => {
     const m = (e.state as { ms?: { how: How; over: boolean } } | null)?.ms;
     const next = read();

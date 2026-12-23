@@ -12,7 +12,7 @@ import LineChart from '../../components/LineChart.astro';
 import '../../styles/school.css';
 import { countries, indicators, indicatorsFetchedAt, latest, seriesOf } from '../../lib/data';
 import { RUNS, SOURCES, atWho, classroom, middleRun, outbreaks, schoolYears, studyNow, unprotected, yearsAverage, type Setup } from '../../lib/measles';
-import { SIZES, STATES, barsSVG, coverageText, curveSpec, curveText, dosesText, facts, fieldSVG, groupCounts, groupName, groups, leftOver, openIn, pictureText, planOf, presets, roundText, runName, sourceOf, swatch, tallest, titleOf, type Place } from '../../lib/school';
+import { SIZES, STATES, barsSVG, coverageText, curveNote, curveSpec, curveText, dosesText, facts, fieldSVG, groupCounts, groupName, groups, leftOver, openIn, pictureText, planOf, presets, roundText, runName, sourceOf, swatch, tallest, titleOf, type Place } from '../../lib/school';
 import { LIMITS } from '../../lib/limits';
 import { fmtDate } from '../../lib/format';
 import { u } from '../../lib/paths';
@@ -101,11 +101,12 @@ const ICON = {
                 <div class="ms-draw" set:html={fieldSVG(s.pic, -1, plan, pictureText(s.pic, -1, s.name, s.setup))} />
                 <canvas aria-hidden="true"></canvas>
               </div>
-              <p class="ms-count"><b data-s={`n-${s.id}`}>0</b> <span>caught measles<br /><small data-s={`of-${s.id}`}>of {openIn(s.pic)} not protected</small></span></p>
+              <p class="ms-count"><b data-s={`n-${s.id}`}>0</b> <span>caught measles</span><small data-s={`of-${s.id}`}>of {openIn(s.pic)} not protected</small></p>
             </div>
           ))}
           <div class="ms-tip" data-s="tip" hidden></div>
         </div>
+        <ul class="ms-key" aria-label="What the shapes mean">{STATES.map((s) => <li><Fragment set:html={swatch(s.id)} />{s.label}</li>)}</ul>
         <div class="ms-drive" role="group" aria-label="Play the outbreak">
           <button type="button" data-s="first" aria-label="Back to the start" title="Back to the start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON.start} /></svg></button>
           <button type="button" data-s="prev" aria-label="One round back" title="One round back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON.back} /></svg></button>
@@ -114,15 +115,12 @@ const ICON = {
           <button type="button" data-s="last" aria-label="To the end" title="To the end"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON.end} /></svg></button>
         </div>
         <div class="ms-answer" data-s="answer">
-          <p class="ms-day" data-s="day">Day 0</p>
+          <div class="ms-top"><p class="ms-day" data-s="day">Day 0</p><button type="button" class="ms-share" data-s="share">Share this run</button></div>
           <p class="ms-story" data-s="story">{roundText(-1, pics.here, pics.there, title)}</p>
-          <p class="ms-run"><span data-s="run">Simulated. {runName(run, 'middle')}.</span> <button type="button" class="linkish" data-s="share">Share this run</button></p>
+          <p class="ms-run" data-s="run">Simulated. {runName(run, 'middle')}.</p>
+          <p class="ms-run">The lines show who passed it on, drawn at random among those ill at the time.</p>
         </div>
         <p class="visually-hidden" aria-live="polite" data-s="live"></p>
-        <div class="ms-key">
-          <ul aria-label="What the shapes mean">{STATES.map((s) => <li><Fragment set:html={swatch(s.id)} />{s.label}</li>)}</ul>
-          <p>A line shows who passed measles on. It is drawn at random among the children who were ill at the time.</p>
-        </div>
 
         <div class="ms-tune">
           <div class="ms-slides">
@@ -165,6 +163,14 @@ const ICON = {
           </div>
           <p class="ms-note"><span data-s="fixed">Each run draws its own value from these published ranges. Move a slider to fix one for every run.</span> <button type="button" class="linkish" data-s="free" hidden>Use the published ranges again</button></p>
         </details>
+        <details class="ms-more ms-rounds">
+          <summary>This run as a table</summary>
+          <div class="table-wrap"><table data-s="rounds-table">
+            <caption class="visually-hidden">Children who fell ill in each round, in both schools</caption>
+            <thead><tr><th scope="col">Day</th><th scope="col" class="num">{title}: new</th><th scope="col" class="num">So far</th><th scope="col" class="num">WHO’s 95%: new</th><th scope="col" class="num">So far</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+        </details>
         </div>
 
         <Assumptions id="classroom" />
@@ -178,7 +184,7 @@ const ICON = {
       <div class="ms-below">
         <div class="figure" id="all-runs">
           <h2 class="ms-title">What happened in {RUNS.toLocaleString('en-GB')} simulated schools</h2>
-          <p class="ms-sub">One run is one story. Each of these schools had its own luck, and both rows had the same. Tap a bar to see a school like it.</p>
+          <p class="ms-sub">One run is one story, so here are {RUNS.toLocaleString('en-GB')}. School by school, both rows have the same children and the same luck. Tap a bar to see a school like it.</p>
           {sides.map((s) => (
             <div class="ms-row" data-row={s.id}>
               <p class="ms-name"><b data-s={`row-${s.id}`}>{s.name}</b><span data-s={`rowdoses-${s.id}`}>{s.doses}</span></p>
@@ -201,8 +207,9 @@ const ICON = {
 
         <div class="figure ms-curve">
           <h2 class="ms-title">How coverage changes the risk</h2>
-          <p class="ms-sub" data-s="curve-says">{curveText(all.here, all.who, START.size, title, src)}</p>
+          <p class="ms-sub" data-s="curve-says">{curveText(all.here, all.who, START.size, place, src)}</p>
           <div data-s="curve"><LineChart spec={curveSpec(all.curve, START.size)} /></div>
+          <p class="ms-sub" data-s="curve-note">{curveNote(place.d1)}</p>
           <p class="ms-sub">WHO says “at least 95% coverage with two measles vaccine doses is required to stop transmission and protect communities from outbreaks” (<a href="https://www.who.int/news/item/28-11-2025-measles-deaths-down-88--since-2000--but-cases-surge" rel="noopener">28 November 2025</a>).</p>
           <p class="ms-sub"><b>Why is the risk not zero at 95%?</b> {leftOver(cfg.gap)}</p>
           <details class="data">
@@ -216,14 +223,6 @@ const ICON = {
         </div>
       </div>
 
-      <details class="data ms-rounds">
-        <summary>The run on screen, round by round, as a table</summary>
-        <div class="table-wrap"><table data-s="rounds-table">
-          <caption class="visually-hidden">Children who fell ill in each round, in both schools</caption>
-          <thead><tr><th scope="col">Day</th><th scope="col" class="num">{title}: new</th><th scope="col" class="num">So far</th><th scope="col" class="num">WHO’s 95%: new</th><th scope="col" class="num">So far</th></tr></thead>
-          <tbody></tbody>
-        </table></div>
-      </details>
       <script type="application/json" id="school-data" set:html={JSON.stringify(cfg)} />
       <noscript><p class="callout info mt2">Playing the outbreak and changing the country need JavaScript. The bars above show what happened in {RUNS.toLocaleString('en-GB')} simulated schools with the coverage of {place.name}.</p></noscript>
     </div>
@@ -235,7 +234,8 @@ const ICON = {
       <div class="ms-real">
         <div class="figure">
           <h3>Uganda, 2025</h3>
-          <p>An outbreak of 106 suspected and confirmed cases grew around one infant school. It began with a pupil who had been to a district where measles was spreading. Of the 58 schoolchildren who fell ill, 30 went to that school. The investigators estimate that 72 in 100 children in the area had had at least one dose.</p>
+          <p>An outbreak of 106 cases, 5 of them confirmed in a laboratory, gathered around one infant school. It began with a pupil who had been to a district where measles was spreading. Of the 58 schoolchildren who fell ill, 30 went to that school.</p>
+          <p>About 72 in 100 children in the area had at least one dose of the vaccine, the investigators estimate.</p>
           <p class="ms-sub">The report does not say how many pupils the school had, so we cannot set the model to it. <a href="https://doi.org/10.1186/s12982-026-02544-3" rel="noopener">Namasambi and others, 2026</a></p>
         </div>
         <div class="figure">
@@ -245,11 +245,11 @@ const ICON = {
           <div class="ms-strip" role="img" aria-label={`Simulated: 9 in 10 runs ended between ${real.low} and ${real.high} students, the middle run with ${real.middle}. The real outbreak reached ${REAL.ill}.`}>
             <i class="ms-strip-range" style={`left:${(real.low / strip) * 100}%;width:${((real.high - real.low) / strip) * 100}%`}></i>
             <i class="ms-strip-mid" style={`left:${(real.middle / strip) * 100}%`}></i>
-            <span class="ms-strip-real" style={`left:${(REAL.ill / strip) * 100}%`}><Fragment set:html={swatch('been')} /><b>{REAL.ill} in the real school</b></span>
+            <span class:list={['ms-strip-real', REAL.ill / strip > 0.5 && 'left']} style={`left:${(REAL.ill / strip) * 100}%`}><Fragment set:html={swatch('been')} /><b>{REAL.ill} in the real school</b></span>
             <span class="ms-strip-a">{real.low}</span><span class="ms-strip-b">{strip} students</span>
           </div>
           <p class="ms-legend"><span><i class="ms-l-range"></i>9 in 10 simulated runs: {real.low} to {real.high}</span><span><i class="ms-l-mid"></i>The middle run: {real.middle}</span></p>
-          <p class="ms-sub">One outbreak cannot prove a model right, and this one was studied because it was unusual. In France control measures began after two rounds of cases. In the model nobody steps in. <a href="https://doi.org/10.2807/1560-7917.ES.2025.30.46.2500130" rel="noopener">Bénet and others, 2025</a></p>
+          <p class="ms-sub">One outbreak cannot prove a model right, and large outbreaks are more likely to be studied than small ones. In France control measures began after two rounds of cases. In the model nobody steps in. <a href="https://doi.org/10.2807/1560-7917.ES.2025.30.46.2500130" rel="noopener">Bénet and others, 2025</a></p>
         </div>
       </div>
     </div>
@@ -259,7 +259,7 @@ const ICON = {
     <div class="wrap narrow">
       <h2 class="h3">What this cannot tell you</h2>
       <ul class="limits-list">{LIMITS.school.limits.map((l) => <li>{l}</li>)}</ul>
-      <p><a href={u('/limitations/#school')}>All limitations, page by page</a> · <a href={u('/methods/#classroom')}>The method, formula and tests</a></p>
+      <p class="mt1"><a href={u('/limitations/#school')}>All limitations, page by page</a> · <a href={u('/methods/#classroom')}>The method, formula and tests</a></p>
       <h2 class="h3 mt2">Measles in the real figures</h2>
       <ul class="ms-links">
         <li><a data-s="to-figures" href={u(`/watch/explorer/?i=mcv1&c=${START.iso}`)}>Measles vaccine coverage in {place.name}, year by year</a></li>

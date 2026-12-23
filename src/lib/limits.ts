@@ -124,9 +124,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
       'Nobody steps in. In real life, catch-up vaccination and staying at home can stop an outbreak early.',
       'The school gets the coverage of its country. A real school can be far above it or far below it, because children without the vaccine often live near each other.',
       'WHO’s figures are estimates, and they count the doses that routine services give. Doses from campaigns and children who have already had measles are left out, so the real risk can be lower than shown.',
-      'It counts the children who catch measles. It does not say how ill they become.',
-      'The outbreak stays inside the school. Families, teachers and neighbours are left out.',
-      'Who infected whom is drawn at random among the children who were ill at the time.',
+      'It counts the children who catch measles. It does not say how ill they become, and it leaves out their families, teachers and neighbours.',
     ],
   },
   breakthroughs: {
