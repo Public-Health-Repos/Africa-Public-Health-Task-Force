@@ -22,9 +22,9 @@ const cov = new Map(posts.map((p) => [p.id, coverageOf(p.data)]));
 const covered = countries.filter((c) => [...cov.values()].some((v) => v.countries.some((x) => x.iso3 === c.iso3)));
 const where = (id: string) => { const v = cov.get(id)!; return v.africa ? 'AFRICA' : v.countries.map((c) => c.iso3).join('|'); };
 ---
-<Base title="Briefings" description="Situation analyses, methods notes, policy briefs and field notes from the Africa Public Health Task Force.">
-  <PageHero eyebrow="Briefings" title="Analysis you can act on" lede={`Situation analyses, methods notes, policy briefs and field notes, each signed by its author. Each one shows whether anyone else has reviewed it.${unread ? ' None has been reviewed yet.' : ''}`}>
-    <div class="tags mt2"><a class="tag brand" href={u('/rss.xml')}>RSS feed</a><a class="tag" href={u('/notes/')}>Member notes</a><a class="tag" href={u('/research/#register')}>Publications register</a></div>
+<Base title="Briefings" description="Short articles about our methods and our work, from the Africa Public Health Task Force. Each is signed by its author.">
+  <PageHero eyebrow="Briefings" title="Short articles about our methods and our work" lede={`Each is signed by its author, and shows whether anyone else has reviewed it.${unread ? ' None has been reviewed yet.' : ''}`}>
+    <div class="tags mt2"><a class="tag brand" href={u('/rss.xml')}>RSS feed</a><a class="tag" href={u('/notes/')}>Member notes</a><a class="tag" href={u('/research/#register')}>Everything we have put out</a></div>
   </PageHero>
   <section class="section tight">
     <div class="wrap" data-filter>

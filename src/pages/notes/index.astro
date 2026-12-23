@@ -11,8 +11,8 @@ const who = (id: string) => people.find((p) => p.id === id)?.data.name ?? id;
 const owners = [...new Set(notes.map((n) => n.data.owner))];
 const tags = [...new Set(notes.flatMap((n) => n.data.tags))].sort();
 ---
-<Base title="Member notes" description="Personal posts by members of the Africa Public Health Task Force: field experience, methods, opinion and work in progress.">
-  <PageHero eyebrow="Member notes" title="In our members' own words" lede="Field experience, methods, opinion and work in progress, published by members under their own names. These are personal views, not task force positions; reviewed analysis lives in Briefings." crumbs={[{ href: '/notes/', label: 'Member notes' }]} />
+<Base title="Member notes" description={notes.length ? 'Personal posts by members of the Africa Public Health Task Force: field experience, methods, opinion and work in progress.' : 'Where members of the Africa Public Health Task Force will write under their own names. Nothing is published yet.'}>
+  <PageHero eyebrow="Member notes" title="In our members' own words" lede={`${notes.length ? 'Members write here under their own names about field experience, methods and work in progress.' : 'Members will write here under their own names about field experience, methods and work in progress. Nothing is published yet.'} These are personal views and not positions of the task force. Articles by the task force are under Briefings.`} crumbs={[{ href: '/notes/', label: 'Member notes' }]} />
   <section class="section tight">
     <div class="wrap" data-filter>
       {notes.length === 0 ? (

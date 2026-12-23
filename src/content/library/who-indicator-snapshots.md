@@ -5,5 +5,5 @@ date: 2026-12-03
 kind: Dataset
 url: https://www.who.int/data/gho
 authors: [moses-chisunka]
-licence: Source data © WHO, CC BY-NC-SA 3.0 IGO
+licence: WHO’s own terms. Free to use for public health purposes, with WHO named as the source
 ---

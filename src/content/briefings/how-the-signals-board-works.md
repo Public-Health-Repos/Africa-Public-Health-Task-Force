@@ -1,7 +1,8 @@
 ---
 title: "How our outbreak signals board works, and what it cannot see"
-summary: "The board on our home page updates itself from WHO Disease Outbreak News. Here is exactly how, and why you should never mistake it for a complete picture."
+summary: "Our page of outbreak notices updates itself from WHO Disease Outbreak News. Here is how it works, and why it is never a complete picture."
 date: 2026-12-03
+updated: 2026-12-23
 type: Methods note
 authors: [moses-chisunka]
 scope: Africa-wide
@@ -31,3 +32,5 @@ The fuller picture needs sources that are not yet open or machine-readable: nati
 ## Check our work
 
 The same steps run every time, and they are written out in plain words under [how we work it out](/methods/#events). If you find a notice we have missed or grouped wrongly, [tell us](/corrections/#report).
+
+*Updated on 23 December 2026. An earlier version said that the board is read once a day. It has been read twice a day since 14 December. It also said that we keep only notices with an African country or the African Region in the headline. Notices about several parts of the world are now listed too, and our [corrections](/corrections/#wider-notices) say what was missing before.*

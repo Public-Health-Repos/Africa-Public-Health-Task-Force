@@ -6,28 +6,27 @@ import { getCollection } from 'astro:content';
 import { site, purpose, groups } from '../../site';
 import { countries, indicatorList, indicatorsFetchedAt } from '../../lib/data';
 import { topics } from '../../lib/topics';
-import { fmtDate } from '../../lib/format';
+import { facts as count, counted, READ_OFTEN } from '../../lib/facts';
+import { fmtDate, inWords } from '../../lib/format';
 import { u } from '../../lib/paths';
 
 const people = await getCollection('people');
 const founder = people.find((p) => p.data.founder);
-const briefings = await getCollection('briefings', (b) => !b.data.draft);
-const models = await getCollection('models');
-const seats = await getCollection('seats', (s) => s.data.open);
+const n = await count();
 
-const short = `The ${site.name} is an independent, practitioner-led group founded in ${site.founded} in the ${site.base.replace(', ', ' Province of ')}. It publishes open data, models and analysis on infectious and chronic disease across all ${countries.length} African countries.`;
-const long = `${short} Its public platform tracks ${indicatorList.length} health indicators from the World Health Organization, reads WHO Disease Outbreak News daily, and measures every country against internationally agreed health targets. The task force is organised into ${groups.length} working groups covering surveillance, modelling, clinical practice, environment and climate, digital health engineering and policy. It is in its founding phase and is recruiting members. It is not a government body and is not affiliated with the World Health Organization or Africa CDC.`;
+const short = `The ${site.name} is an independent, practitioner-led group founded in ${site.founded} in the ${site.base.replace(', ', ' Province of ')}. It publishes open data, models and analysis on infectious and chronic disease in all ${countries.length} African countries.`;
+const long = `${short} Its website shows ${indicatorList.length} health measures from the World Health Organization (WHO) and reads WHO’s outbreak notices ${READ_OFTEN}. It compares every country with internationally agreed health targets. The task force has ${inWords(groups.length)} working groups: surveillance, modelling, clinical practice, environment and climate, digital health engineering, and policy. It is in its founding phase and is recruiting members. It is not a government body, and it is not affiliated with WHO or Africa CDC.`;
 
 const facts = [
   ['Name', site.name],
   ['Founded', `${site.founded}, ${site.base}`],
   ['Status', 'Independent and voluntary, in its founding phase.'],
   ['Founder', founder ? `${founder.data.name}, ${founder.data.role}` : 'To be announced'],
-  ['Members listed', `${people.length}, with ${seats.length} founding seats open`],
-  ['Coverage', `${countries.length} countries, ${indicatorList.length} indicators, ${topics.length} disease topics`],
-  ['Published so far', `${briefings.length} briefings and ${models.length} experimental models`],
+  ['Members listed', `${n.members}, with ${counted(n.seats, 'founding seat')} open`],
+  ['Coverage', `${countries.length} countries, ${indicatorList.length} health measures, ${topics.length} disease pages`],
+  ['Published so far', `${counted(n.briefings, 'briefing')}, ${counted(n.models, 'teaching model')}, ${counted(n.simulations, 'simulation')} and ${counted(n.methods, 'method')} for finding outbreaks. ${n.allOnTrial ? 'The models, simulations and methods are all on trial.' : ''}`],
   ['Funding', 'None declared. Any future funding will be listed publicly.'],
-  ['Licence', 'Text and charts CC BY 4.0, free to reuse with credit. The site\'s code and design are all rights reserved and need written permission to reuse.'],
+  ['Licence', 'Our text and charts are under CC BY 4.0: free to reuse with credit. The site’s code and design are not. To reuse them, ask us for written permission.'],
 ];
 ---
 <Base title="Press" description={`Facts, approved wording, the seal and a contact for journalists and partners writing about the ${site.name}.`}>
@@ -55,7 +54,7 @@ const facts = [
         <div class="card flat">
           <span class="kicker">Facts at a glance</span>
           <dl class="facts mt1">
-            {facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+            {facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}{k === 'Licence' && <> The WHO figures inside them keep <a href="https://www.who.int/about/policies/publishing/data-policy/terms-and-conditions" rel="noopener">WHO’s own terms</a>.</>}</dd></div>)}
           </dl>
           <p class="small muted" style="margin-bottom:0">Counts are generated from the site itself. Data last refreshed {fmtDate(indicatorsFetchedAt)}.</p>
         </div>
@@ -74,7 +73,7 @@ const facts = [
       <div class="card">
         <span class="kicker">Before you quote</span>
         <h3>Know what the number is</h3>
-        <p>Most indicators are modelled estimates that are revised every year, and a low case count can mean little disease or little looking. The <a href={u('/glossary/')}>glossary</a> explains each term in plain language, and <a href={u('/standards/')}>our standards</a> set out the limits.</p>
+        <p>Most figures are estimates from a model, and WHO revises them every year. A low case count can mean little disease or little looking. The <a href={u('/glossary/')}>glossary</a> explains each term in plain language. The page on <a href={u('/limitations/')}>limits</a> says what each figure cannot tell you.</p>
       </div>
       <div class="card">
         <span class="kicker">Interviews and comment</span>

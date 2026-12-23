@@ -17,16 +17,16 @@ The Africa Public Health Task Force exists to fix that one problem. We are bring
 
 A website can publish opinions. A task force has to be useful on a bad day. So we have organised our work around the four things a health system needs when something unusual starts to happen.
 
-1. **Detect.** Our [daily outbreak page](/watch/) reads outbreak notices, disease trends and preparedness scores for every African country and keeps them current automatically. Nobody should have to assemble this picture by hand.
+1. **Detect.** Our page [Today at a glance](/watch/) brings together outbreak notices, rain, disease figures and readiness scores for the whole continent, and keeps itself up to date. Nobody should have to assemble this picture by hand.
 2. **Understand.** Our [Model Lab](/models/) publishes transmission models that anyone can open, question and run. They are labelled "On trial" until a body outside the task force has tested them, and each one says what it cannot tell you.
 3. **Advise.** Our [briefings](/briefings/) turn analysis into something a district health officer or a director of public health can act on, and our [help](/advisory/) is open to ministries and partners who ask.
 4. **Build.** Our [software](/software/) work has one prototype, EpiSphere, which reads a district's weekly counts and has been tested on simulated reports only. Tools for case management and facility records are still ideas on paper.
 
 ## Why African, and why independent
 
-The continent has strong institutions for public health emergencies, and nothing here competes with them. What is missing is a layer underneath: a bench of practitioners. A ministry, a national public health institute or a regional body could call on it for analysis, modelling and software, without a procurement cycle.
+The continent has strong institutions for public health emergencies, and nothing here competes with them. What is missing is a layer underneath: a permanent team of practitioners. A ministry, a national public health institute or a regional body could call on it for analysis, modelling and software, without a procurement cycle.
 
-Independence matters for the same reason. We publish our data sources, our analysis and how each method was tested, including the few methods we keep in-house. When we are wrong, the correction will be public. Trust in public health advice is built that way, and it is very hard to build during a crisis.
+Independence matters for the same reason. We publish our data sources, our analysis and how each method behind our figures was tested. A few forecasting methods we are developing are kept in-house. When we offer one, its test record is published with it. None of them is behind a figure on this site. When we are wrong, the correction will be public. Trust in public health advice is built that way, and it is very hard to build during a crisis.
 
 ## How we will earn the name
 
@@ -38,4 +38,4 @@ If you are a clinician, a field epidemiologist, a laboratory scientist, an envir
 
 So that the next pandemic finds Africa ready.
 
-*Corrected on 23 December 2026. An earlier version said that our software work already produces three tools, and that we publish all our methods. One tool exists, as a prototype, and a few methods are kept in-house, with their test results published.*
+*Corrected on 23 December 2026. An earlier version said that our software work already produces three tools, and that we publish all our methods. One tool exists, as a prototype. A few forecasting methods are kept in-house, and the test record of each is published when we offer it.*

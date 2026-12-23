@@ -96,7 +96,8 @@ export const LIMITS: Record<string, FeatureLimits> = {
   climate: {
     id: 'climate', name: 'Rain watch', href: '/watch/climate/',
     limits: [
-      'Rainfall is for one point in each capital city. It says little about the rest of the country.',
+      'Rainfall is for one point in one city of each country, nearly always the capital. It says little about the rest of the country.',
+      'For Burundi, Côte d’Ivoire and Equatorial Guinea we use the largest city or the former capital: Bujumbura, Abidjan and Malabo.',
       'All values, past days included, come from a weather model, not from rain gauges.',
       'There is no comparison with the normal for the season yet, so a large total is not necessarily unusual.',
       'This is context for an analyst. It is not a flood forecast or an outbreak forecast.',
