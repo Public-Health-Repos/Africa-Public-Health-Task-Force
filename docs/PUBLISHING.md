@@ -136,3 +136,12 @@ When a flag turns out to be a feature of the source rather than an error, add it
 When geoBoundaries publishes a newer file for a country, the review says so. Rebuild the boundaries, check the map, then run `npm run review -- --full --accept-boundaries` to record the new files as the baseline.
 
 Scheduled jobs run only from the repository's default branch.
+
+## The last look at the finished pages
+
+After every build, and before anything goes online, `scripts/check-site.mjs` reads every finished page and every download. The rules and their tests are in `scripts/lib/pagecheck.mjs` and `tests/pagecheck.test.mjs`.
+
+- It **stops the publishing** for things nobody should ever read: a missing number or name printed as text, a private address or key, a download that does not open, a country or menu page that was not made, or so many wrong links that something under all pages must have broken. The last good version stays online, and GitHub sends an email about the failed run.
+- It **lists** smaller faults and publishes anyway: one wrong link, a lost picture, "1 countries". They are in the summary of the run and in `/data/page-check.json`.
+
+Run it yourself after `npm run build` with `npm run check:site`. If it stops a version, put the fault right; do not switch the check off.

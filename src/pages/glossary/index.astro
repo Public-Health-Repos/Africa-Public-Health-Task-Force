@@ -14,9 +14,9 @@ const ld = {
   hasDefinedTerm: terms.map((t) => ({ '@type': 'DefinedTerm', name: t.term, description: t.text })),
 };
 ---
-<Base title="Glossary" description="Plain-language definitions of the epidemiology and public health terms used across the Africa Public Health Task Force site.">
+<Base title="Words explained" description="Plain-language definitions of the epidemiology and public health terms used across the Africa Public Health Task Force site.">
   <script type="application/ld+json" set:html={JSON.stringify(ld)} />
-  <PageHero eyebrow={`Glossary · ${terms.length} terms`} title="The words we use, in plain language" lede="Public health has its own vocabulary, and a number is only as useful as the reader's grasp of what it measures. These are the terms that appear on this site." crumbs={[{ href: '/glossary/', label: 'Glossary' }]} />
+  <PageHero compact title="Words explained" lede={`The ${terms.length} health and statistics words used on this site, in plain language. On any page, a dotted line under a word means you can open its meaning there.`} />
   <section class="section tight">
     <div class="wrap gloss">
       <aside class="gloss-side">
@@ -26,7 +26,7 @@ const ld = {
         <nav class="gloss-az" aria-label="Jump to a letter">
           {letters.map((l) => <a href={`#letter-${l}`}>{l}</a>)}
         </nav>
-        <p class="small muted">A term missing or badly explained? <a href={site.repo + "/issues"}>Tell us</a> and we will fix it.</p>
+        <p class="small muted">A term missing or badly explained? <a href={u('/corrections/#report')}>Tell us</a> and we will fix it.</p>
       </aside>
       <div>
         {byLetter.map((g) => (
@@ -36,7 +36,7 @@ const ld = {
               {g.items.map((t) => (
                 <div class="gloss-term" id={slugify(t.term)} data-t={`${t.term} ${t.also ?? ''}`.toLowerCase()}>
                   <dt>{t.term}{t.also && <span> · {t.also}</span>}</dt>
-                  <dd>{t.text}{t.see && <> <a class="gloss-see" href={u(t.see.href)}>See it used: {t.see.label} →</a></>}</dd>
+                  <dd>{t.text}{t.see && <> <a class="gloss-see" href={u(t.see.href)}>See it used: {t.see.label}&nbsp;→</a></>}</dd>
                 </div>
               ))}
             </dl>

@@ -12,7 +12,7 @@ export interface FeatureLimits { id: string; name: string; href: string; limits:
 
 export const LIMITS: Record<string, FeatureLimits> = {
   atlas: {
-    id: 'atlas', name: 'Country atlas', href: '/watch/countries/',
+    id: 'atlas', name: 'Countries', href: '/watch/countries/',
     limits: [
       'Province and county figures come from household surveys. They are estimates with a margin of error, and the newest survey for a country can be several years old. Surveys from before 2010 are left out.',
       'Survey regions do not always match the areas drawn. Where they do not, the figure is listed without shading rather than drawn on the wrong area.',
@@ -44,7 +44,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
     ],
   },
   scorecard: {
-    id: 'scorecard', name: 'Africa Health Scorecard', href: '/watch/scorecard/',
+    id: 'scorecard', name: 'Health targets', href: '/watch/scorecard/',
     limits: [
       'Each target is read with one stated rule on the latest published figure. A country improving fast can still be shown as off track.',
       'The figures lag by one to three years, so recent gains or setbacks do not show yet.',
@@ -59,13 +59,14 @@ export const LIMITS: Record<string, FeatureLimits> = {
       'It carries the past forward. It does not know about new vaccines, budgets, laws, wars or epidemics that have not happened yet.',
       'It is our own projection. It is not an official forecast by WHO, the United Nations or any government.',
       'The starting figures are WHO estimates. Where a country has little data of its own, WHO’s model fills the gap, and the projection inherits that.',
-      'The ranges were tested on past years. For early death from chronic disease and for tuberculosis treatment they caught only about 6 in 10 outcomes, not the 8 in 10 they aim for.',
+      'The ranges were tested on past years. For early death from chronic disease and for tuberculosis treatment they caught only about 6 in 10 outcomes, and for new HIV infections 7 in 10, not the 8 in 10 they aim for.',
+      'For new HIV infections, WHO gives only a limit, such as “0.1 or less”, for countries where they are very rare. We cannot say how far those countries still have to go.',
       'A small chance is not a reason to stop. The slider shows what would change it, and other countries show that fast change is possible.',
       'It covers whole countries. A country can reach a goal while some of its provinces stay far behind.',
     ],
   },
   diseases: {
-    id: 'diseases', name: 'Disease atlas', href: '/watch/diseases/',
+    id: 'diseases', name: 'Diseases', href: '/watch/diseases/',
     limits: [
       'Estimated figures come from models that fill gaps where countries report little. The less a country reports, the more the model is doing.',
       'Reported cases depend on testing and reporting. A rise can mean better detection, not more disease.',
@@ -74,7 +75,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
     ],
   },
   signals: {
-    id: 'signals', name: 'Outbreak signals', href: '/watch/signals/',
+    id: 'signals', name: 'Outbreak notices', href: '/watch/signals/',
     limits: [
       'This board holds only what WHO publishes in Disease Outbreak News, a small and selective share of outbreaks. Most outbreaks never receive a notice.',
       'A notice describes a moment. It is not a live case count, and an event can continue long after its last notice.',
@@ -84,7 +85,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
     ],
   },
   readiness: {
-    id: 'readiness', name: 'Readiness', href: '/watch/readiness/',
+    id: 'readiness', name: 'Emergency readiness', href: '/watch/readiness/',
     limits: [
       'Scores are each government\'s own assessment, reported to WHO once a year. Nobody checks them independently.',
       'Governments score themselves more or less strictly, so comparing two countries is rough at best.',
@@ -93,7 +94,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
     ],
   },
   climate: {
-    id: 'climate', name: 'Climate watch', href: '/watch/climate/',
+    id: 'climate', name: 'Rain watch', href: '/watch/climate/',
     limits: [
       'Rainfall is for one point in each capital city. It says little about the rest of the country.',
       'All values, past days included, come from a weather model, not from rain gauges.',
@@ -102,10 +103,10 @@ export const LIMITS: Record<string, FeatureLimits> = {
     ],
   },
   desk: {
-    id: 'desk', name: 'Surveillance desk and weekly bulletin', href: '/watch/',
+    id: 'desk', name: 'Today at a glance and the weekly bulletin', href: '/watch/',
     limits: [
-      'The desk and the bulletin are assembled by software from the sources named on each panel, and carry the limits of each source.',
-      'Panels refresh on different clocks: outbreak notices and rainfall daily, health indicators when WHO revises them, surveys every few years.',
+      'Software puts this page and the bulletin together from the sources named on each panel. They carry the limits of those sources.',
+      'The panels change at different speeds: outbreak notices and rain every day, health figures when WHO revises them, surveys every few years.',
       'Nothing here is a real-time count of cases.',
     ],
   },
@@ -126,7 +127,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
     ],
   },
   review: {
-    id: 'review', name: 'Daily source review', href: '/sources/',
+    id: 'review', name: 'Today’s data check', href: '/sources/',
     limits: [
       'The review compares publishers with each other and with the day before. It cannot check a figure against what is true on the ground.',
       'Two publishers often draw on the same surveys and registers, so agreement between them is weaker evidence than it looks.',
@@ -217,7 +218,7 @@ export function countryLimits(iso: string): string[] {
     .flatMap((k) => k.items)
     .filter((i) => i.includes(`, ${c.name}, `))
     .map((i) => i.replace(`, ${c.name}`, ''));
-  if (doubtful.length) out.push(`Our source review doubts ${doubtful.length === 1 ? 'one figure' : `${doubtful.length} figures`} in the published series for ${c.name}: ${doubtful.join('; ')}. We show ${doubtful.length === 1 ? 'it' : 'them'} as published. Treat ${doubtful.length === 1 ? 'it' : 'them'} with care.`);
+  if (doubtful.length) out.push(`Our daily data check doubts ${doubtful.length === 1 ? 'one figure' : `${doubtful.length} figures`} in the published series for ${c.name}: ${doubtful.join('; ')}. We show ${doubtful.length === 1 ? 'it' : 'them'} as published. Treat ${doubtful.length === 1 ? 'it' : 'them'} with care.`);
 
   // How old the national figures are.
   const years = Object.keys(indicators).map((k) => latest(k, iso)?.year).filter((y): y is number => y != null);

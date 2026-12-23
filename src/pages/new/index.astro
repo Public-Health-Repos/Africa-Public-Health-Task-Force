@@ -1,0 +1,66 @@
+---
+/** Everything published, corrected or changed, newest first. The list is put together in src/lib/news.ts. */
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import FilterScript from '../../components/FilterScript.astro';
+import { news, newsKinds } from '../../lib/news';
+import { fmtDate } from '../../lib/format';
+import { u } from '../../lib/paths';
+
+const items = await news();
+const days = [...new Set(items.map((i) => i.date))];
+const of = (k: string) => items.filter((i) => i.kind === k).length;
+---
+<Base title="What is new" description="New tools and writing, every correction, and every change the sources made to their figures, newest first.">
+  <PageHero compact title="What is new" lede="New tools and writing, every mistake we corrected, and every change the World Health Organization and our other sources made to their figures. Newest first.">
+    <p class="small mt1 mb0">Follow it without signing up: <a href={u('/rss.xml')}>copy the RSS address into a feed reader</a>.</p>
+  </PageHero>
+  <section class="section tight">
+    <div class="wrap narrow" data-filter>
+      <div class="filterbar">
+        <div class="fgroup keep grow"><span class="flabel">Show</span>
+          <div class="seg" data-f-key="kind"><button type="button" data-value="" aria-pressed="true">Everything <small>{items.length}</small></button>{newsKinds.filter((k) => of(k.id)).map((k) => <button type="button" data-value={k.id}>{k.label} <small>{of(k.id)}</small></button>)}</div>
+        </div>
+      </div>
+      {days.map((d) => (
+        <section class="day" data-f-section>
+          <h2><time datetime={d}>{fmtDate(d)}</time></h2>
+          <ul>
+            {items.filter((i) => i.date === d).map((i) => (
+              <li data-f-item data-kind={i.kind}>
+                <span class={`k k-${i.kind}`}>{i.label ?? newsKinds.find((k) => k.id === i.kind)!.one}</span>
+                <h3><a href={u(i.href)}>{i.title}</a></h3>
+                {i.text && <p>{i.text}</p>}
+                {i.lines && <ul class="lines">{i.lines.slice(0, 5).map((l) => <li>{l}</li>)}</ul>}
+                {i.lines && i.lines.length > 5 && <details class="data"><summary>{i.lines.length - 5} more</summary><ul class="lines">{i.lines.slice(5).map((l) => <li>{l}</li>)}</ul></details>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <p class="small muted mt2">The site opened on {fmtDate(days.at(-1)!)}. Changes in the data go back as far as our record of refreshes.</p>
+    </div>
+  </section>
+  <FilterScript />
+</Base>
+<style>
+  .day { border-top: 1px solid var(--line-2); padding: 1.3rem 0 0.6rem; }
+  .day h2 { font: 500 0.8rem var(--font-mono); letter-spacing: 0.04em; color: var(--ink-3); margin: 0 0 0.6rem; }
+  .day > ul, .lines { list-style: none; margin: 0; padding: 0; }
+  .day > ul > li { padding: 0.55rem 0 0.9rem; }
+  .k { display: inline-flex; align-items: center; gap: 0.45em; font: 500 0.75rem var(--font-body); color: var(--ink-2); }
+  .k::before { content: ''; width: 0.6em; height: 0.6em; border-radius: 2px; background: var(--brand); }
+  .k-correction::before { background: var(--accent); }
+  .k-data::before { background: var(--s1); }
+  .k-reading::before { background: var(--s4); }
+  h3 { font: 560 1.18rem/1.3 var(--font-display); margin: 0.15rem 0 0.2rem; letter-spacing: -0.01em; }
+  h3 a { color: inherit; text-decoration: none; }
+  h3 a:hover { text-decoration: underline; }
+  li p { margin: 0; color: var(--ink-2); font-size: 0.95rem; }
+  .lines li { color: var(--ink-2); font-size: 0.92rem; padding: 0.12rem 0 0.12rem 1rem; position: relative; }
+  .lines li::before { content: ''; position: absolute; left: 0; top: 0.72em; width: 0.5rem; height: 1px; background: var(--ink-3); }
+  @media (min-width: 760px) {
+    .day { display: grid; grid-template-columns: 8.5rem 1fr; gap: 0 1.5rem; }
+    .day h2 { padding-top: 0.75rem; }
+  }
+</style>

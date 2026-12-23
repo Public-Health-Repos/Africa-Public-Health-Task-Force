@@ -32,8 +32,8 @@ export const purpose = {
   /** Why we exist, told as a short story. Used on /task-force/ and /partners/. Facts here are sourced on /climate/ and /software/. */
   story: [
     { lead: 'At the start of each week, a district surveillance officer opens the reports.', text: 'Dozens of health units, each with counts of malaria, diarrhoea, measles and more. Somewhere in those numbers there may be the start of an outbreak: a few more cases than usual, or a clinic that has gone quiet.' },
-    { lead: 'The data are not missing. The time to read them is.', text: 'Fixed thresholds raise so many alarms that they are ignored. A slow rise looks normal until it is not. A unit that sends no report looks like a unit with no cases. In one study of 41 outbreak events in five countries, nearly half were not detected within seven days.' },
-    { lead: 'And the pressure is growing.', text: 'Floods bring cholera. Heat strains hearts and kidneys. Drought moves people away from their clinics. Climate change, infectious disease and chronic disease now arrive together, while most programmes still fund them one at a time.' },
+    { lead: 'The data are not missing. The time to read them is.', text: 'Fixed thresholds raise so many alarms that they are ignored. A slow rise looks normal until it is not. A unit that sends no report looks like a unit with no cases. In one study of 41 public health events in five countries, nearly half were not detected within seven days.' },
+    { lead: 'And the pressure is growing.', text: 'Floods can bring cholera. Heat strains hearts and kidneys. Drought moves people away from their clinics. Climate change, infectious disease and chronic disease now arrive together, while most programmes still fund them one at a time.' },
     { lead: 'We started the task force to close that gap.', text: 'It is new, it is based in the Copperbelt of Zambia, and its founding team is still being recruited. We are building free, open tools that read the data a district already has, models that test a response before it is needed, and courses that leave the skills behind.' },
     { lead: 'We do not ask anyone to take our word for it.', text: 'Every method is tested in trials whose rules are written down before the results are seen, and every result is published, including the ones that went against us. The next step is the hardest: testing on real district reports, with partners.' },
   ],
@@ -48,23 +48,6 @@ export const purpose = {
     { name: 'Equity', text: 'Every country and every district counts. We pay most attention where the burden is heaviest and the data are thinnest.' },
   ],
 };
-
-/** Main navigation. Items marked `more` sit under "More" on wide screens; the phone menu lists them all. */
-export const nav: { href: string; label: string; hint: string; more?: boolean }[] = [
-  { href: '/watch/', label: 'Watch', hint: 'Signals, diseases and readiness' },
-  { href: '/climate/', label: 'Climate', hint: 'Climate, infection and chronic disease' },
-  { href: '/breakthroughs/', label: 'Breakthroughs', hint: 'Our models and methods, on trial' },
-  { href: '/research/', label: 'Research', hint: 'Programmes and publications' },
-  { href: '/videos/', label: 'Videos', hint: 'Watch and share' },
-  { href: '/courses/', label: 'Courses', hint: 'Learn with us on iLearnZed' },
-  { href: '/task-force/', label: 'Task Force', hint: 'People and working groups' },
-  { href: '/partners/', label: 'Partner', hint: 'For NGOs, funders and donors' },
-  { href: '/models/', label: 'Model Lab', hint: 'Disease models to run, on trial', more: true },
-  { href: '/briefings/', label: 'Briefings', hint: 'Analysis and field notes', more: true },
-  { href: '/software/', label: 'Software', hint: 'Tools we build', more: true },
-  { href: '/advisory/', label: 'Advisory', hint: 'For ministries and health institutes', more: true },
-  { href: '/library/', label: 'Library', hint: 'Files, data and media', more: true },
-];
 
 /**
  * Every page of the site, in five groups. The one place where a page gets its name: the menu, the tabs
@@ -141,6 +124,12 @@ export const sections: Section[] = [
     ],
   },
 ];
+/** The page of the menu an address belongs to. Addresses nest (/watch/explorer/ is below /watch/), so the longest match wins. */
+export function pageAt(path: string): { section: Section; page: PageLink } | undefined {
+  return sections.flatMap((section) => section.pages.map((page) => ({ section, page })))
+    .filter(({ page }) => path.startsWith(page.href))
+    .sort((a, b) => b.page.href.length - a.page.href.length)[0];
+}
 /** The pages behind "Can I trust these numbers?", which share one row of tabs. */
 export const trustPages: PageLink[] = [
   { href: '/standards/', label: 'Our rules', hint: 'How we work, and what we will not do' },

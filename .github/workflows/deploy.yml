@@ -177,6 +177,15 @@ jobs:
           SITE_URL: ${{ steps.pages.outputs.origin }}
           SITE_BASE: ${{ steps.pages.outputs.base_path }}
 
+      # The last look. Every finished page and download is read. A missing number, a
+      # private address or a file that does not open stops the publishing, and the last
+      # good version stays online. Smaller faults are listed in the run summary and on
+      # the page "Today's data check". The rules are in scripts/lib/pagecheck.mjs.
+      - name: Read every finished page
+        run: node scripts/check-site.mjs dist
+        env:
+          SITE_BASE: ${{ steps.pages.outputs.base_path }}
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

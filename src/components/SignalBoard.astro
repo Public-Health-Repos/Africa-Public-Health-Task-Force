@@ -11,7 +11,7 @@ const where = (e: (typeof events)[number]) =>
   e.countries.length ? e.countries.map((c) => byIso.get(c)?.name).join(', ') : e.latest.named?.length ? `WHO African Region, naming ${e.latest.named.length} countries` : 'WHO African Region';
 ---
 <div class="board">
-  <div class="board-head"><span>Outbreak signals · Africa</span><span>WHO DON</span></div>
+  <div class="board-head"><span>Latest outbreak notices</span><span>From WHO</span></div>
   {events.map((e) => (
     <a class="board-row" href={e.latest.url} rel="noopener">
       <time datetime={e.latest.date}>{fmtDate(e.latest.date)}</time>
@@ -21,5 +21,5 @@ const where = (e: (typeof events)[number]) =>
       </div>
     </a>
   ))}
-  <div class="board-foot">Read automatically from WHO Disease Outbreak News, retrieved {fmtDate(signals.fetchedAt)}. <a href={u('/watch/signals/')}>All signals →</a></div>
+  <div class="board-foot">Read automatically from WHO Disease Outbreak News, {fmtDate(signals.fetchedAt)}. <a href={u('/watch/signals/')}>All notices →</a></div>
 </div>

@@ -1,5 +1,5 @@
 /*
- * Shows the briefings feed as a readable page when someone opens rss.xml in a browser.
+ * Shows the feed as a readable page when someone opens rss.xml in a browser.
  * Feed readers ignore it. Plain CSS on XML works in every current browser (XSLT does not).
  */
 @namespace dc url("http://purl.org/dc/elements/1.1/");
@@ -12,7 +12,7 @@ rss::before { content: "Africa Public Health Task Force"; display: block; paddin
 channel { display: block; }
 channel > title { display: block; margin: 2.5rem 0 0.6rem; font: 560 clamp(1.8rem, 5vw, 2.4rem)/1.12 Georgia, "Iowan Old Style", serif; letter-spacing: -0.015em; }
 channel > description { display: block; color: #3f4b45; margin-bottom: 1.2rem; }
-channel > description::after { content: "This is an RSS feed. Copy this page's address into a feed reader, such as Feedly, Inoreader or the reader in your email app, and new briefings will reach you as they are published. No sign-up, and we never see who subscribes."; display: block; margin-top: 1.2rem; padding: 1rem 1.1rem; background: #fffdf8; border: 1px solid #ddd7ca; border-left: 3px solid #0e5a48; border-radius: 6px; font-size: 0.95rem; }
+channel > description::after { content: "This is an RSS feed. Copy this page's address into a feed reader, such as Feedly, Inoreader or the reader in your email app, and new work will reach you as it is published. No sign-up, and we never see who subscribes."; display: block; margin-top: 1.2rem; padding: 1rem 1.1rem; background: #fffdf8; border: 1px solid #ddd7ca; border-left: 3px solid #0e5a48; border-radius: 6px; font-size: 0.95rem; }
 channel > link, channel > language, channel > lastBuildDate, channel > generator { display: none; }
 item { display: flex; flex-wrap: wrap; align-items: baseline; padding: 1.3rem 0; border-bottom: 1px solid #ddd7ca; }
 item:first-of-type { margin-top: 1.5rem; border-top: 2px solid #14211c; }

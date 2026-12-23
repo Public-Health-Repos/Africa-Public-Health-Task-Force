@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import ContactForm from '../../components/ContactForm.astro';
+import { help } from '../../lib/forms';
 import { getCollection } from 'astro:content';
 import { u } from '../../lib/paths';
 import { membersInWords } from '../../lib/format';
@@ -15,8 +16,8 @@ const services = [
   { k: 'Training', t: 'Skills that stay after we leave', d: 'Short courses for health staff in outbreak analysis, data quality, R and Python for surveillance, and reading models critically.' },
 ];
 ---
-<Base title="Advisory" description="Independent public health advisory for ministries of health, public health institutes and partners: outbreak analytics, modelling, surveillance review, preparedness and digital health.">
-  <PageHero eyebrow="Advisory · For ministries, institutes and partners" title="Independent help before, during and after an emergency" lede="When a ministry of health, a national public health institute, a district office or a partner needs analysis, modelling or software, you can ask us. We tell you first whether we can do it, who would do it, and by when." crumbs={[{ href: '/advisory/', label: 'Advisory' }]}>
+<Base title="Ask for help" description="Independent public health advisory for ministries of health, public health institutes and partners: outbreak analytics, modelling, surveillance review, preparedness and digital health.">
+  <PageHero eyebrow="Ask for help · For ministries, institutes and partners" title="Independent help before, during and after an emergency" lede="When a ministry of health, a national public health institute, a district office or a partner needs analysis, modelling or software, you can ask us. We tell you first whether we can do it, who would do it, and by when.">
     <p class="callout mt2" style="max-width:68ch"><strong>Where we are today.</strong> The task force is newly founded and building its bench. We are open to first engagements now, sized honestly to the team we have, and we will say so plainly when a request is beyond us.</p>
   </PageHero>
 
@@ -62,19 +63,7 @@ const services = [
       <div class="card" id="request">
         <h2 class="mb0">Request a consultation</h2>
         <p>Tell us what you are facing. We reply to every request.</p>
-        <ContactForm
-          subject="Consultation request: Africa Public Health Task Force"
-          submit="Send request"
-          fields={[
-            { name: 'name', label: 'Your name', required: true, half: true },
-            { name: 'email', label: 'Email', type: 'email', required: true, half: true },
-            { name: 'organisation', label: 'Organisation', required: true, half: true },
-            { name: 'country', label: 'Country', required: true, half: true },
-            { name: 'area', label: 'Area', type: 'select', options: services.map((s) => s.k).concat('Something else') },
-            { name: 'urgency', label: 'How soon do you need help?', type: 'select', options: ['This week (active outbreak)', 'This month', 'This quarter', 'Exploring'] },
-            { name: 'question', label: 'The question or problem', type: 'textarea', required: true },
-          ]}
-        />
+        <ContactForm {...help} />
       </div>
     </div>
   </section>
