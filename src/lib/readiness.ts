@@ -4,6 +4,8 @@
  * cannot say is in methods.ts, under `readiness`.
  */
 
+import { median } from './stats.ts';
+
 /** Each area by a name that fits inside a sentence. WHO's own names are in the data. */
 export const areaName: Record<string, string> = {
   C01: 'policy and law',
@@ -41,3 +43,25 @@ export const pointsInWords = (from: number, to: number): string => {
   const d = Math.round(to) - Math.round(from);
   return d === 0 ? 'the same' : `${Math.abs(d)} ${Math.abs(d) === 1 ? 'point' : 'points'} ${d > 0 ? 'more' : 'less'}`;
 };
+
+/** How an area is written in an address: "human-resources". */
+export const areaSlug = (id: string): string => areaName[id].replace(/ /g, '-');
+
+/** Five steps for the map. Answers are given in steps of 20, so each step ends on one: 40 belongs to "21 to 40". */
+export const bands = ['0 to 20', '21 to 40', '41 to 60', '61 to 80', '81 to 100'];
+export const bandOf = (score: number): number => Math.min(5, Math.max(1, Math.ceil(score / 20)));
+
+export interface Scored { name: string; value: number }
+/** Where the lowest or the highest score is found: up to two countries by name, or how many. */
+const whereAt = (rows: Scored[], value: number): string => { const at = rows.filter((r) => r.value === value).map((r) => r.name); return at.length > 2 ? `${at.length} countries` : at.join(' and '); };
+
+/**
+ * The sentence above the table. `area` is the area's name, or nothing for the average of all areas.
+ * `where` is "Central Africa" when only a region is shown.
+ */
+export function sayScores(rows: Scored[], area = '', where = ''): string {
+  const vs = rows.map((r) => r.value), lo = Math.min(...vs), hi = Math.max(...vs), of = `out of 100${area && ` for ${area}`}`;
+  if (rows.length === 1) return `${rows[0].name} gives itself ${rows[0].value} ${of}.`;
+  const who = where ? `${where}: the middle of ${rows.length} countries` : 'The middle African country';
+  return `${who} gives itself ${Math.round(median(vs))} ${of}. ${lo === hi ? 'All have the same score.' : `Scores run from ${lo} in ${whereAt(rows, lo)} to ${hi} in ${whereAt(rows, hi)}.`}`;
+}

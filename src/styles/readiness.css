@@ -1,0 +1,69 @@
+/* Emergency readiness: the map, the regions and the table of one area. The list, the head and the rows are in scorecard.css. */
+.rd-track { position: relative; display: block; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.rd-track i { display: block; height: 100%; border-radius: 4px; background: var(--s1); }
+.rd-list a > span.rd-track { grid-column: 1 / -1; }
+.rd-list a > span:not(.rd-track) { font: 600 0.9rem var(--font-body); font-variant-numeric: tabular-nums; color: var(--ink); }
+
+.rd-two { display: grid; gap: 1.4rem 2rem; align-items: start; border-top: 1px solid var(--line-2); }
+.rd-two > * { min-width: 0; }
+.rd-map { padding-top: 1rem; }
+.rd-map .map { max-width: 25rem; margin-inline: auto; }
+.rd-key { gap: 0.35rem 0.9rem; } .rd-key small { color: var(--ink-3); margin-left: 0.1rem; }
+.rd-small { font-size: 0.78rem; color: var(--ink-3); margin: 0.3rem 0 0; }
+.rd-map h4 { font: 600 0.9rem/1.3 var(--font-body); letter-spacing: 0; margin: 1.2rem 0 0.4rem; }
+.rd-reg, .rd-all { list-style: none; margin: 0; padding: 0; }
+.rd-reg li, .rd-all li { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 2rem; gap: 0 0.7rem; align-items: center; padding: 0.22rem 0; font-size: 0.88rem; line-height: 1.3; }
+.rd-reg b, .rd-all b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* The table. The dashed line through all rows is the African median. */
+.rd-grid { border-top: 0; }
+.rd-grid tr { grid-template-columns: minmax(0, 10.5rem) minmax(0, 1fr) 3.9rem 1.8rem; column-gap: 0.5rem; }
+.rd-grid > tbody .rd-v { display: grid; grid-template-columns: minmax(0, 1fr) 1.9rem; column-gap: 0.6rem; position: relative; }
+.rd-grid .rd-v b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rd-grid > tbody .rd-track { background: none; overflow: visible; align-self: stretch; height: auto; border-radius: 0; }
+.rd-grid > tbody .rd-track i { position: absolute; left: 0; top: 50%; height: 9px; margin-top: -4.5px; }
+.rd-grid > tbody .rd-track::after { content: ''; position: absolute; left: var(--mid); top: 0; bottom: -1px; border-left: 1.5px dashed var(--ink); opacity: 0.55; }
+.rd-grid .rd-d { justify-content: flex-end; font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 0.88rem; }
+.rd-grid > thead .rd-v { position: relative; justify-content: flex-end; height: 3.4rem; }
+.rd-grid > thead th { white-space: nowrap; }
+.rd-h, .rd-grid > thead button { padding: 0.4rem 0; }
+.rd-axis { position: absolute; left: 0; right: 2.5rem; top: 0; bottom: 0; pointer-events: none; }
+.rd-axis .goal { position: absolute; left: var(--mid); top: 0.5rem; font: 600 0.76rem/1.2 var(--font-body); color: var(--ink); white-space: nowrap; padding-left: 0.45rem; }
+.rd-axis .goal::after { content: ''; position: absolute; left: 0; top: 0; height: 3rem; border-left: 1.5px dashed var(--ink); opacity: 0.55; }
+.rd-axis .goal.end { transform: translateX(-100%); padding: 0 0.45rem 0 0; } .rd-axis .goal.end::after { left: auto; right: -1.5px; }
+.rd-grid .hm { justify-content: flex-end; }
+.rd-grid > tbody .hm button { padding: 0.4rem 0.5rem; min-width: 1.8rem; justify-content: center; }
+.rd-grid:not([data-live]) .hm { visibility: hidden; }
+.rd-all { columns: 15rem; column-gap: 2rem; } .rd-all li { break-inside: avoid; grid-template-columns: 9.6rem minmax(0, 1fr) 2rem; }
+.ht-open .rd-track { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.ht-open .rd-all + p { margin-top: 0.7rem; }
+
+.rd-areas td:first-child { white-space: nowrap; }
+.rd-areas tr:target { background: var(--brand-soft, var(--surface-2)); box-shadow: inset 3px 0 0 var(--brand); }
+.rd-before, .rd-help { display: grid; gap: 1.4rem 2.2rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+.rd-help { grid-template-columns: repeat(auto-fit, minmax(17rem, 30rem)); }
+.rd-before > div, .rd-help > div { border-top: 2px solid var(--ink); padding-top: 0.7rem; }
+.rd-before h3, .rd-help h3 { font: 600 1rem/1.3 var(--font-body); letter-spacing: 0; margin: 0 0 0.35rem; }
+.rd-before p, .rd-help p { font-size: 0.93rem; line-height: 1.5; color: var(--ink-2); margin: 0 0 0.4rem; }
+.rd-help a { font-weight: 500; }
+
+@media (min-width: 1240px) {
+  .rd-two { grid-template-columns: minmax(0, 0.88fr) minmax(0, 1fr); }
+  .rd-map { position: sticky; top: 122px; }
+}
+@media (min-width: 700px) and (max-width: 1239px) { .rd-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: center; } }
+@media (max-width: 699px) {
+  .rd-map .map { max-width: 19rem; }
+  .rd-grid tr { grid-template-columns: 7.2rem minmax(0, 1fr) 2.9rem 1.6rem; column-gap: 0.4rem; }
+  .rd-grid > tbody tr { min-height: 46px; grid-template-rows: 1fr; }
+  .rd-grid > tbody .hn { align-items: center; } .rd-grid > tbody .hn a { padding-block: 0.4rem; }
+  .rd-grid > tbody .hm { grid-area: auto; } .rd-grid > thead .hm { display: flex; }
+  .rd-grid > tbody .hm button { min-height: 44px; }
+  .rd-grid .rd-d { font-size: 0.82rem; }
+  .rd-areas :is(th, td):nth-child(2), .rd-areas :is(th, td):nth-child(3), .rd-areas :is(th, td):nth-child(5) { display: none; }
+  .rd-areas td:first-child { white-space: normal; }
+}
+@media print {
+  .rd-map { position: static; } .rd-map .map { max-width: 9cm; }
+  .rd-track, .rd-track i, .rd-key i, .rd-map path, .rd-map circle { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
