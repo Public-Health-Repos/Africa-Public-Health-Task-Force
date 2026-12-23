@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rng } from '../src/lib/stats.ts';
-import { RUNS, SOURCES, atWho, classroom, doses, exactFinalSize, exactSchool, largeFrom, middleRun, outbreaks, schoolYears, study, studyNow, summary, upTo, yearsAverage } from '../src/lib/measles.ts';
+import { RUNS, SOURCES, atWho, classroom, doses, exactFinalSize, exactSchool, largeFrom, middleRun, outbreaks, reached, schoolYears, study, studyNow, summary, unprotected, upTo, yearsAverage } from '../src/lib/measles.ts';
 
 const near = (a, b, tol, what = '') => assert.ok(Math.abs(a - b) <= tol, `${what} got ${a}, wanted ${b}`);
 const meanOf = (p) => p.reduce((a, q, k) => a + q * k, 0);
@@ -11,6 +11,8 @@ const sdOf = (p) => Math.sqrt(around(p, 2));
 const shares = (o) => o.counts.map((c) => c / o.runs);
 const ZAMBIA = { size: 100, dose1: 0.94, dose2: 0.66 };
 const CHAD = { size: 100, dose1: 0.42, dose2: 0 };
+const ETHIOPIA = { size: 100, dose1: 0.63, dose2: 0.25 };
+const CAMPAIGNS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
 
 test('exact chances: two children can be worked out by hand', () => {
   const p = 0.3;
@@ -86,8 +88,72 @@ test('one run at two levels of coverage: the same children, the same luck, never
   }
 });
 
+test('a campaign that reaches nobody changes nothing, and the school at 95% never has one', () => {
+  for (const s of [ZAMBIA, CHAD, { size: 40, dose1: 0.63, dose2: 0.25 }]) {
+    const all = { who: true, curve: true };
+    const [without, zero, half] = [studyNow(s, all), studyNow({ ...s, camp: 0 }, { ...all, plain: true }), studyNow({ ...s, camp: 0.5 }, { ...all, plain: true })];
+    assert.deepEqual({ ...zero, plain: [] }, without);
+    assert.deepEqual(zero.plain, zero.curve);
+    assert.deepEqual([half.who, half.plain], [without.who, without.curve]);
+    for (let run = 1; run <= 100; run++) assert.deepEqual(classroom({ ...s, camp: 0 }, run), classroom(s, run));
+  }
+  // What the page has shown since its first day.
+  assert.equal(outbreaks(ETHIOPIA).middle, 44);
+  assert.equal(outbreaks({ size: 100, dose1: 0.54, dose2: 0.08 }).middle, 54);
+  assert.equal(outbreaks(atWho({ ...ETHIOPIA, camp: 0.9 })).middle, 6);
+});
+
+test('a larger campaign never makes anyone ill who was well before, and gives each child one more dose at most', () => {
+  for (const size of [40, 100, 400]) for (const [dose1, dose2] of [[0.63, 0.25], [0.94, 0.66], [0, 0], [0.99, 0.97]]) for (let run = 1; run <= (size === 400 ? 25 : 120); run++) {
+    const seen = CAMPAIGNS.map((camp) => classroom({ size, dose1, dose2, camp }, run));
+    seen.forEach((now, k) => {
+      const [first, less] = [seen[0], seen[Math.max(0, k - 1)]];
+      assert.deepEqual([now.works1, now.works2, now.spread], [first.works1, first.works2, first.spread]);
+      assert.ok(now.total <= less.total, `run ${run}, ${CAMPAIGNS[k]}: ${now.total} after ${less.total}`);
+      now.children.forEach((c, seat) => {
+        const [was, before] = [first.children[seat], less.children[seat]];
+        assert.equal(c.doses, was.doses + (c.camp ? 1 : 0));
+        assert.ok(c.camp || !before.camp, `run ${run}: a larger campaign missed seat ${seat}`);
+        assert.ok(!c.open || before.open, `run ${run}: seat ${seat} lost protection`);
+        assert.ok(c.caught < 0 || before.caught >= 0, `run ${run}: seat ${seat} fell ill only with a larger campaign`);
+      });
+      // Where nobody had a dose, everybody it reached shows.
+      if (!dose1) assert.equal(now.children.filter((c) => c.camp).length, reached({ size, dose1, dose2, camp: CAMPAIGNS[k] }));
+    });
+  }
+  assert.deepEqual([0, 0.1, 0.5, 0.9].map((camp) => reached({ size: 40, dose1: 0, dose2: 0, camp })), [0, 4, 20, 36]);
+});
+
+test('a campaign reaches children by chance: the simulation has the exact mean, spread and shares', () => {
+  const c = (n, k) => { let v = 1; for (let i = 0; i < k; i++) v = (v * (n - i)) / (i + 1); return v; };
+  const [size, runs] = [12, 40000];
+  const fixed = { spread: 5, works1: 0.7, works2: 0.9 };
+  for (const camp of [0.25, 0.5]) {
+    const s = { size, dose1: 0.5, dose2: 0.25, camp, ...fixed };
+    const [has, more] = [doses(s), reached(s)];
+    // Every way in which a campaign can fall on children with no dose, one and two.
+    const exact = new Array(size + 1).fill(0);
+    for (let a = 0; a <= Math.min(has.none, more); a++) for (let b = 0; b <= Math.min(has.one, more - a); b++) {
+      if (more - a - b > has.both) continue;
+      const chance = (c(has.none, a) * c(has.one, b) * c(has.both, more - a - b)) / c(size, more);
+      exactSchool({ size, dose1: (size - has.none + a) / size, dose2: (has.both + b) / size, ...fixed }).forEach((q, k) => { exact[k] += chance * q; });
+    }
+    near(exact.reduce((a, b) => a + b, 0), 1, 1e-8, 'sum');
+    const o = outbreaks(s, runs);
+    const sd = sdOf(exact);
+    near(o.mean, meanOf(exact), 4 * sd / Math.sqrt(runs), 'mean');
+    near(sdOf(shares(o)), sd, 4 * Math.sqrt((around(exact, 4) - sd ** 4) / runs) / (2 * sd), 'spread');
+    shares(o).forEach((q, k) => near(q, exact[k], 4.5 * Math.sqrt(exact[k] * (1 - exact[k]) / runs) + 1e-4, `${k} children`));
+  }
+  // The share left without protection, as the page works it out, is the average of the schools it draws.
+  const s = { ...ETHIOPIA, camp: 0.5, works1: 0.84, works2: 0.941 };
+  let open = 0;
+  for (let run = 1; run <= 4000; run++) open += classroom(s, run).children.filter((x) => x.open).length / 4000;
+  near(open / 100, unprotected(s), 0.003, 'open');
+});
+
 test('the picture and the count agree, run by run', () => {
-  for (const [setup, runs] of [[ZAMBIA, 500], [CHAD, 200], [{ size: 400, dose1: 0.54, dose2: 0.08 }, 60], [{ size: 40, dose1: 0.9, dose2: 0.9, spread: 30, works1: 0.8, works2: 0.99 }, 200]]) {
+  for (const [setup, runs] of [[ZAMBIA, 500], [CHAD, 200], [{ ...ETHIOPIA, camp: 0.5 }, 300], [{ size: 400, dose1: 0.94, dose2: 0.66, camp: 0.3 }, 60], [{ size: 400, dose1: 0.54, dose2: 0.08 }, 60], [{ size: 40, dose1: 0.9, dose2: 0.9, spread: 30, works1: 0.8, works2: 0.99 }, 200]]) {
     const o = outbreaks(setup, runs);
     o.totals.forEach((t, i) => {
       const pic = classroom(setup, i + 1);
@@ -136,9 +202,10 @@ test('seats are dealt at random, so no corner of the picture is safer than anoth
 });
 
 test('the chance of a large outbreak falls with coverage and agrees with a direct count', () => {
-  for (const setup of [ZAMBIA, CHAD, { size: 400, dose1: 0.94, dose2: 0.66 }]) {
-    const { curve, here, who } = studyNow(setup, { who: true, curve: true });
+  for (const setup of [ZAMBIA, CHAD, { size: 400, dose1: 0.94, dose2: 0.66 }, { ...ETHIOPIA, camp: 0.5 }]) {
+    const { curve, here, who, plain } = studyNow(setup, { who: true, curve: true, plain: true });
     assert.equal(curve.length, 101);
+    curve.forEach((v, x) => assert.ok(v <= plain[x], `${x}%: more large outbreaks with a campaign`));
     for (let x = 1; x <= 100; x++) assert.ok(curve[x] <= curve[x - 1]);
     for (const x of [0, 30, 66, 95, 100]) near(curve[x], outbreaks({ ...setup, dose1: Math.max(setup.dose1, x / 100), dose2: x / 100 }).large, 1e-12, `${x}%`);
     assert.equal(curve[Math.round(setup.dose2 * 100)], here.large);
@@ -190,8 +257,24 @@ test('a school of children aged 6 to 11 takes the coverage of the years in which
 test('a real outbreak, France 2023, falls inside what the model expects', () => {
   // 643 students: 601 with two doses, 7 with one, 14 with none, and 21 with no record. None of those 21 fell ill, so they are
   // counted with the vaccinated. 49 students caught measles (Benet and others, 2025, doi 10.2807/1560-7917.ES.2025.30.46.2500130).
-  const o = outbreaks({ size: 643, dose1: 629 / 643, dose2: 622 / 643 });
+  const school = { size: 643, dose1: 629 / 643, dose2: 622 / 643 };
+  const o = outbreaks(school);
   assert.ok(o.low <= 49 && o.high >= 49, `9 in 10 runs: ${o.low} to ${o.high}`);
+  // The page and the method say how often a run gets that far: about 1 in 5, and about half with the spread of the German school.
+  const share = (x, runs = 10000) => outbreaks(x, runs).totals.filter((t) => t >= 49).length / runs;
+  near(share(school), 0.2, 0.025, 'runs that reach 49');
+  near(share({ ...school, spread: SOURCES.inSchool.middle }), 0.5, 0.05, 'with the spread of the German school');
+  // Had the 21 had no dose, it would be a little under half.
+  near(share({ ...school, dose1: 608 / 643, dose2: 601 / 643 }), 0.45, 0.025, 'with the 21 without a dose');
+});
+
+test('at 95%, a vaccine that protects as in one French school makes a large outbreak the rule', () => {
+  const at95 = { size: 100, dose1: 0.95, dose2: 0.95 };
+  const [usual, french, faster] = [outbreaks(at95), outbreaks({ ...at95, works2: SOURCES.french.early.middle }), outbreaks({ ...at95, spread: SOURCES.inSchool.middle })];
+  near(usual.large, 0.35, 0.025, 'published ranges');
+  near(french.large, 0.95, 0.025, 'French school');
+  assert.deepEqual([usual.middle, french.middle], [6, 20]);
+  assert.ok(faster.large > usual.large, 'and so does faster spread');
 });
 
 test('the page opens with a run that ended in the middle', () => {

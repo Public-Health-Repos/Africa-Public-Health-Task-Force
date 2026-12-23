@@ -2,10 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { atWho, classroom, middleRun, schoolYears, studyNow, summary, yearsAverage } from '../src/lib/measles.ts';
+import { SOURCES, atWho, classroom, doses, middleRun, outbreaks, schoolYears, studyNow, summary, unprotected, yearsAverage } from '../src/lib/measles.ts';
 import {
-  SIZES, STATES, answerText, barsSVG, childText, coverageText, curveNote, curveSpec, curveText, dosesText, facts, fieldSVG, groupCounts, groupName, groups, guestOf, inHundred, leftOver, markedText,
-  openIn, overAt, pathsOf, pictureText, planOf, presets, roundText, runName, soFar, sourceOf, stateOf, titleOf, underText,
+  CAMPAIGN_LINE, FRENCH, SIZES, STATES, about, aboutPct, answerText, at95Text, barsSVG, childText, coverageText, curveNote, curveSpec, curveText, dosesText, facts, fieldSVG, groupCounts, groupName, groups, guestOf, leftOver, markedText, narrowNames, placeWords,
+  openIn, overAt, ownValues, pathsOf, pictureText, planOf, presets, roundText, runName, soFar, sourceOf, stateOf, titleOf, underText,
 } from '../src/lib/school.ts';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../src/data/${f}`, import.meta.url)));
@@ -20,7 +20,7 @@ const places = countries.flatMap(({ iso3: iso, name }) => {
   const few = d2 === 0 && b.some(([y, v]) => y >= years.from && y <= years.to && v > 0);
   return [{ iso, name, d1, d2: Math.min(d1, d2), l1: Math.round(a.at(-1)[1]), l2: Math.round(b.at(-1)[1]), ...(few ? { few } : {}), runs: [1, 1, 1] }];
 });
-const setup = (d1, d2, size = 100) => ({ size, dose1: d1 / 100, dose2: d2 / 100 });
+const setup = (d1, d2, size = 100, camp = 0) => ({ size, dose1: d1 / 100, dose2: d2 / 100, camp: camp / 100 });
 /** A sentence a reader can be shown: no hole in it, one full stop at its end, no figure without its noun. */
 const whole = (text, what) => {
   assert.ok(text.length > 0, `${what}: empty`);
@@ -39,14 +39,27 @@ test('every sentence is whole, for every country, at its average and its latest 
     for (const x of presets(p, years)) {
       const src = sourceOf(p, x.d1, x.d2, years);
       assert.ok(x.d2 <= x.d1, `${p.name} ${x.id}`);
-      const says = coverageText(p, x.d1, x.d2, years);
-      sentence(says.main, `${p.name} ${x.id}`);
-      sentence(says.note, `${p.name} ${x.id} note`);
-      whole(titleOf(p, src), p.name);
-      whole(dosesText(x.d1, x.d2), p.name);
-      // The coverage in use is always in the sentence, as a number or in words.
-      if (src === 'real' || src === 'latest') assert.ok(says.main.includes(String(x.d1)), says.main);
-      if (src === 'real') assert.ok(says.note.includes(`${years.from} to ${years.to}`), says.note);
+      for (const camp of [0, 50]) {
+        const says = coverageText(p, x.d1, x.d2, years, camp);
+        sentence(says.main, `${p.name} ${x.id}`);
+        sentence(says.note, `${p.name} ${x.id} note`);
+        whole(titleOf(p, src, camp), p.name);
+        whole(dosesText(x.d1, x.d2, camp), p.name);
+        // The coverage in use is always in the sentence, as a number or in words.
+        if (src === 'real' || src === 'latest') assert.ok(says.main.includes(String(x.d1)), says.main);
+        if (src === 'real') assert.ok(says.note.includes(`${years.from} to ${years.to}`), says.note);
+        // The average of six years is ours. The yearly estimates are made by WHO and UNICEF.
+        assert.doesNotMatch(says.main + says.note, /WHO’s (average|figures?)/);
+        assert.equal(says.note.includes('Added: a campaign for 50%.'), camp === 50, says.note);
+        assert.equal(/ \+ campaign$|^Campaign only$/.test(titleOf(p, src, camp)), camp === 50);
+        // Over a narrow school there is room for the campaign or for the doses. The name is never longer than without a campaign.
+        const slim = narrowNames(p, src, { d1: x.d1, d2: x.d2, camp });
+        whole(slim.title, p.name);
+        assert.ok(slim.doses.includes(camp ? '50%' : `${x.d1}%`), slim.doses);
+        assert.ok(slim.title.length <= Math.max(13, titleOf(p, src).length) && slim.doses.length <= 24, `${slim.title} / ${slim.doses}`);
+        // Nor does the note above the schools grow, so nothing under it moves while the reader adds a campaign.
+        assert.equal(says.note.length, coverageText(p, x.d1, x.d2, years).note.length);
+      }
     }
   }
 });
@@ -54,19 +67,45 @@ test('every sentence is whole, for every country, at its average and its latest 
 test('a country without a second dose is said to have none, and one with a few is not', () => {
   const of = (iso) => { const p = places.find((x) => x.iso === iso); return coverageText(p, p.d1, p.d2, years).main; };
   const none = { iso: 'X', name: 'X', d1: 42, d2: 0, l1: 68, l2: 52, runs: [] };
-  assert.equal(coverageText(none, 42, 0, years).main, 'In X, about 42 in 100 children had one routine measles dose and none had two.');
-  assert.equal(coverageText({ ...none, few: true }, 42, 0, years).main, 'In X, about 42 in 100 children had a first measles dose and fewer than 1 had both.');
-  for (const p of places) if (p.d2 === 0) assert.match(of(p.iso), p.few ? /fewer than 1 had both/ : /had one routine measles dose and none had two\.$/);
+  assert.equal(coverageText(none, 42, 0, years).main, 'In X, about 42 in 100 children had one measles dose from routine services and none had two.');
+  assert.equal(coverageText({ ...none, few: true }, 42, 0, years).main, 'In X, about 42 in 100 children had a first measles dose from routine services and fewer than 1 had both.');
+  for (const p of places) if (p.d2 === 0) assert.match(of(p.iso), p.few ? /fewer than 1 had both/ : /had one measles dose from routine services and none had two\.$/);
 });
 
 test('campaign doses are said to be left out on the first screen, and their size and source are given', async () => {
-  for (const p of places) assert.match(coverageText(p, p.d1, p.d2, years).note, /\. Doses from campaigns are not counted\.$/, p.name);
+  for (const p of places) {
+    const says = coverageText(p, p.d1, p.d2, years);
+    assert.match(says.main, / from routine services /, p.name);
+    assert.match(says.note, /\. Campaigns are not counted\.$/, p.name);
+  }
   const { methods } = await import('../src/lib/methods.ts');
   const m = methods.find((x) => x.id === 'classroom');
   const size = 'Campaigns reached about 341 million people in WHO’s African Region from 2017 to 2021';
   assert.ok(m.assumes.some((x) => x.includes(size)), 'in the assumptions');
-  assert.ok(readFileSync(new URL('../src/lib/limits.ts', import.meta.url), 'utf8').includes(size), 'in the limits');
+  assert.match(readFileSync(new URL('../src/lib/limits.ts', import.meta.url), 'utf8'), /Campaign doses count only if you add them/, 'in the limits');
   assert.ok(m.refs.some((r) => r.url === 'https://doi.org/10.15585/mmwr.mm7236a3'), 'with the report it comes from');
+  // The visible line names the campaign first, and changes once the reader has added one.
+  assert.match(m.line, /^Assumes no child had a campaign dose or measles before/);
+  assert.match(CAMPAIGN_LINE, /^Assumes that a campaign reached children by chance/);
+});
+
+test('the words on the curve stand clear of the lines, of the points and of each other', () => {
+  // Two falling lines, as the simulation draws them: without a campaign and, lower, with one.
+  const plain = Array.from({ length: 101 }, (_, x) => (x < 90 ? 0.9 - 0.004 * x : 0.54 - 0.045 * (x - 90)));
+  const camp = plain.map((v) => v * 0.6);
+  const [sx, sy] = [(v) => 40 + v * 4, (v) => 230 - v * 2];
+  for (const lines of [[plain], [camp, plain]]) for (let d2 = 0; d2 <= 90; d2 += 5) {
+    const points = [{ x: 95, share: plain[95], words: 'At 95%: about 30%' }, { x: d2, share: lines[0][d2], words: 'With the campaign: about 45%' }];
+    const spots = placeWords(points, lines, sx, sy);
+    const boxes = spots.map((s) => [s.x, s.x + s.w, s.y - 11, s.y + 3]);
+    const meet = ([l, r, t, b], [l2, r2, t2, b2]) => l < r2 && r > l2 && t < b2 && b > t2;
+    assert.ok(!meet(boxes[0], boxes[1]), `words on words at ${d2}`);
+    for (const box of boxes) {
+      assert.ok(box[0] >= sx(0) && box[1] <= sx(100) + 0.01 && box[2] >= sy(100) && box[3] <= sy(0), `outside at ${d2}`);
+      for (const line of lines) for (let i = 0; i < 100; i++) assert.ok(!meet(box, [sx(i), sx(i + 1), sy(line[i] * 100), sy(line[i + 1] * 100)]), `words on a line at ${d2}, ${i}`);
+      for (const p of points) assert.ok(!meet(box, [sx(p.x) - 5, sx(p.x) + 5, sy(p.share * 100) - 5, sy(p.share * 100) + 5]), `words on a point at ${d2}`);
+    }
+  }
 });
 
 test('a latest second dose above the first is explained, because in one school it cannot be', () => {
@@ -94,7 +133,7 @@ test('each ready-made coverage is recognised as itself, and anything else is the
 test('the answer reads well for nobody, one, many and the same number', () => {
   const p = places.find((x) => x.iso === 'ZMB');
   const o = summary([0, 1, 1, 5, 9], 100);
-  const say = (here, there, out = o, d = { d1: 94, d2: 66 }, src = 'real', who = p) => { const a = answerText(here, there, out, 100, d, who, src); return [a.run, a.half, a.other].filter(Boolean).join(' '); };
+  const say = (here, there, out = o, d = { d1: 94, d2: 66 }, src = 'real', who = p, bare = null) => { const a = answerText(here, there, out, 100, d, who, src, bare); return [a.run, a.half, a.other].filter(Boolean).join(' '); };
   assert.equal(say(12, 6), 'In this run, 12 of 100 children caught measles. In half of all runs, 1 or fewer did. With both doses for 95 in 100 and the same luck, 6 would have.');
   assert.match(say(0, 0), /^In this run, nobody else caught measles\..*just as many would have\.$/);
   assert.match(say(1, 0), /^In this run, 1 of 100 children caught measles\..*nobody else would have\.$/);
@@ -102,16 +141,25 @@ test('the answer reads well for nobody, one, many and the same number', () => {
   assert.match(say(6, 6, o, { d1: 95, d2: 95 }), /Zambia is at WHO’s 95%, so the two schools are the same\.$/);
   assert.match(say(6, 6, o, { d1: 95, d2: 95 }, 'who'), /This school is at WHO’s 95%, so the two schools are the same\.$/);
   assert.match(say(0, 0, summary([0, 0, 0, 4], 100)), /In at least half of all runs, nobody else did\./);
+  // With a campaign, the same run without it comes first.
+  const with50 = (d1, d2, bare, there = 6, src = 'real') => say(5, there, o, { d1, d2, camp: 50 }, src, p, bare);
+  assert.match(with50(94, 66, 12), /did\. The same run without the campaign: 12\. At WHO’s 95%: 6\.$/);
+  assert.match(with50(99, 99, 12, 0), /At WHO’s 99%: 0\.$|At WHO’s 95%: 0\.$/);
+  assert.match(with50(95, 95, 6, 6, 'who'), /did\. The same run without the campaign: 6\.$/);
   // Before the 2,000 schools have been counted, nothing is said about them.
   assert.doesNotMatch(say(12, 6, null), /half/);
 });
 
-test('a chance is never called none or certain unless it is', () => {
-  assert.equal(inHundred(0), 'none');
-  assert.equal(inHundred(0.0004), 'fewer than 1 in 100');
-  assert.equal(inHundred(0.124), '12 in 100');
-  assert.equal(inHundred(0.9996), 'more than 99 in 100');
-  assert.equal(inHundred(1), 'all');
+test('a chance is given to the nearest 5 in 100, and never called none or certain unless it is', () => {
+  assert.equal(about(0), 'none of them');
+  assert.equal(about(0.0004), 'fewer than 5 in 100');
+  assert.equal(about(0.0249), 'fewer than 5 in 100');
+  assert.equal(about(0.026), 'about 5 in 100');
+  assert.equal(about(0.341), 'about 35 in 100');
+  assert.equal(about(0.974), 'about 95 in 100');
+  assert.equal(about(0.9996), 'more than 95 in 100');
+  assert.equal(about(1), 'all of them');
+  assert.deepEqual([0, 0.01, 0.341, 0.99, 1].map(aboutPct), ['0%', 'under 5%', 'about 35%', 'over 95%', '100%']);
 });
 
 test('every child has a seat of its own, inside the walls, clear of the door and the hall', () => {
@@ -189,6 +237,16 @@ test('the text for a screen reader counts every child', () => {
     const ill = Number(/(\d+) (?:is|are) ill now/.exec(t)?.[1] ?? 0) + Number(/(\d+) (?:has|have) been ill/.exec(t)?.[1] ?? 0);
     assert.equal(safe + open + ill, 100, t);
   }
+  // With a campaign, the doses are those the children have after it, and it says how many it reached.
+  const more = setup(94, 66, 100, 50);
+  const q = classroom(more, 116);
+  const t = pictureText(q, -1, 'Zambia + campaign', more);
+  whole(t, 'picture with a campaign');
+  assert.match(t, /children, one dot each\. A campaign reached 50 of them, and then \d+ had both doses/);
+  const after = /then (\d+) had both doses, (\d+) had one and (\d+) had none/.exec(t).slice(1).map(Number);
+  assert.deepEqual(after, [2, 1, 0].map((n) => q.children.filter((c) => c.doses === n).length));
+  assert.equal(after.reduce((a, b) => a + b, 0), 100);
+  for (const [i, c] of q.children.entries()) assert.equal(/the campaign/.test(childText(q, i, 0)), c.camp, childText(q, i, 0));
 });
 
 test('the groups cover every result once, and the bars add up to all the runs', () => {
@@ -229,20 +287,89 @@ test('the three facts, the curve and the marker say what was counted', () => {
   const p = places.find((x) => x.iso === 'ZMB');
   const { here, who, curve } = studyNow(setup(p.d1, p.d2), { who: true, curve: true });
   const src = sourceOf(p, p.d1, p.d2, years);
-  assert.deepEqual(facts(here).map((f) => f.value), [`${Math.round(here.none * 100)} in 100 runs`, `${here.middle} children`, `${here.low} to ${here.high}`]);
+  assert.deepEqual(facts(here).map((f) => f.value), [`${about(here.none)} runs`, `${here.middle} children`, `${here.low} to ${here.high}`]);
   const t = curveText(here, who, 100, p, p, src);
   sentence(t, 'curve');
-  assert.ok(t.includes(`10 children or more caught measles in ${Math.round(here.large * 100)} in every 100 schools`), t);
-  assert.ok(t.includes(`that happened in ${Math.round(who.large * 100)} in every 100 schools`), t);
-  assert.equal(curveText(who, who, 100, { d1: 95, d2: 95 }, p, 'who').match(/schools/g).length, 1, 'at 95% it is not compared with itself');
+  assert.ok(t.includes(`10 children or more caught measles in ${about(here.large)} simulated schools`), t);
+  assert.ok(t.includes(`that happened in ${about(who.large)}.`), t);
+  assert.equal(curveText(who, who, 100, { d1: 95, d2: 95 }, p, 'who').match(/ in 100/g).length, 1, 'at 95% it is not compared with itself');
+  // A share of all or none of the runs is a statement about simulated schools too.
+  assert.match(curveText({ ...here, large: 1 }, who, 100, p, p, src), /in every simulated school\. /);
+  assert.match(curveText({ ...here, large: 0 }, who, 100, p, p, src), /in none of the simulated schools\. /);
   const spec = curveSpec(curve, 100);
   assert.equal(spec.x.length, 101);
   assert.ok(Math.abs(spec.series[0].values[p.d2] / 100 - here.large) < 0.00051, 'the point of the country lies on the curve');
-  for (const d of [0, 42, 94, 100]) sentence(curveNote(d), 'curve note');
-  sentence(leftOver(0.106), 'left over');
+  for (const d of [0, 42, 94, 100]) for (const camp of [0, 50]) sentence(curveNote(d, camp), 'curve note');
+  assert.match(leftOver(), /about 94 in 100 .* In the school at 95%, 5 in 100 had none\. So about 11 in 100 can still catch/);
+  assert.match(leftOver(63, { v1: null, v2: FRENCH }), /about 83 in 100 .* So about 21 in 100 can still catch/);
   sentence(markedText(116, 12, 6, p, p, src), 'marked');
   assert.match(markedText(17, 6, 6, { d1: 95, d2: 95 }, p, 'real'), /6 children in both schools\.$/);
   for (const how of ['middle', 'drawn', 'picked', 'given']) assert.match(runName(1234, how), /^Run 1,234 of 2,000/);
+});
+
+test('why outbreaks still grow at 95% follows the first dose of the school, also where it is above 95%', () => {
+  for (const p of places) {
+    const t = leftOver(p.d1);
+    for (const s of t.split(/(?<=\.) /)) sentence(s, p.name);
+    // The school at 95% on the page: how many had one dose or none, and how many can still catch measles with the vaccine of the middle study.
+    const s = atWho(setup(p.d1, p.d2));
+    const { one, none } = doses(s);
+    assert.equal(Number(/(\d+) in 100 had only one dose/.exec(t)?.[1] ?? 0), one, `${p.name}: ${t}`);
+    assert.equal(Number(/(\d+)(?: in 100)? had none/.exec(t)?.[1] ?? 0), none, `${p.name}: ${t}`);
+    assert.ok(t.includes(`So about ${Math.round(100 * unprotected(s))} in 100`), t);
+  }
+  const morocco = places.find((x) => x.iso === 'MAR');
+  assert.equal(morocco.d1, 99);
+  assert.match(leftOver(morocco.d1), /In the school at 95%, 4 in 100 had only one dose and 1 had none\. So about 7 in 100/);
+  assert.match(leftOver(100), /In the school at 95%, 5 in 100 had only one dose\. So about/);
+});
+
+test('a share too small to be one child in 100 is never called none, and none is never called 0', () => {
+  for (const p of places) for (const x of presets(p, years)) for (const camp of [0, 50]) {
+    const says = coverageText(p, x.d1, x.d2, years, camp);
+    assert.doesNotMatch(says.main + says.note, /\b0 (with|had) both/, says.note);
+    if (p.few) assert.doesNotMatch(says.note, /none with both/, says.note);
+  }
+  const few = places.filter((p) => p.few).map((p) => p.name);
+  assert.ok(few.length > 0, 'at least one country is in this position, so the rule is used');
+  assert.equal(dosesText(69, 0, 0, 'under 1'), 'First dose 69%, both under 1%');
+  assert.equal(dosesText(42, 0), 'First dose 42%, both 0%');
+});
+
+test('with a campaign, the curve has two lines and the sentences say what it changed', () => {
+  const p = places.find((x) => x.iso === 'ETH');
+  const d = { d1: p.d1, d2: p.d2, camp: 80 };
+  const { here, who, curve, plain } = studyNow(setup(d.d1, d.d2, 100, d.camp), { who: true, curve: true, plain: true });
+  const spec = curveSpec(curve, 100, undefined, plain);
+  assert.deepEqual(spec.series.map((x) => [x.name, !!x.dashed]), [['Without a campaign (%)', false], ['With the campaign (%)', true]]);
+  assert.ok(Math.abs(spec.series[1].values[p.d2] / 100 - here.large) < 0.00051);
+  const t = curveText(here, who, 100, d, p, 'real', plain[p.d2]);
+  sentence(t, 'curve');
+  assert.equal(t, `With Ethiopia’s coverage and the campaign, 10 children or more caught measles in ${about(here.large)} simulated schools. Without the campaign it was ${about(plain[p.d2])}, and with both doses for 95 in 100 it was ${about(who.large)}.`);
+  sentence(curveText(here, who, 100, { d1: 95, d2: 95, camp: 80 }, p, 'who', 0.341), 'at 95% with a campaign');
+  sentence(markedText(3, 5, 5, { d1: 95, d2: 95, camp: 80 }, p, 'who'), 'marked, at 95% with a campaign');
+  assert.match(markedText(3, 5, 6, { d1: 0, d2: 0, camp: 80 }, p, 'none'), /5 children with only the campaign, 6 with 95%\.$/);
+});
+
+test('values fixed by the reader are named beside the run, and compared with the published ranges at 95%', () => {
+  const none = { r0: null, v1: null, v2: null };
+  assert.equal(ownValues(none), '');
+  assert.equal(ownValues({ ...none, v2: FRENCH }), 'With the vaccine of one French school.');
+  assert.equal(ownValues({ ...none, v2: 90, r0: 30 }), 'With your own values for the vaccine and your own value for the spread.');
+  assert.equal(FRENCH, 83);
+  const at95 = setup(95, 95);
+  const [usual, french] = [outbreaks(at95), outbreaks({ ...at95, works2: FRENCH / 100 })];
+  assert.equal(at95Text(french, usual, 100), 'At 95%, the middle run now ends with 20 children ill instead of 6. Outbreaks of 10 or more come in about 95 in 100 simulated schools instead of about 35 in 100.');
+  sentence(at95Text(usual, usual, 100), 'no change');
+  for (const works2 of [0.5, 0.96, 1]) sentence(at95Text(outbreaks({ ...at95, works2 }), usual, 100), `two doses ${works2}`);
+});
+
+test('the page gives the French and the Ugandan outbreak as their reports do', () => {
+  const page = readFileSync(new URL('../src/pages/models/measles-school.astro', import.meta.url), 'utf8');
+  const { size, two, one, none, unknown, ill } = Function(`return ${/const REAL = (\{[^}]*\})/.exec(page)[1]}`)();
+  assert.equal(two + one + none + unknown, size);
+  assert.deepEqual([size, two, one, none, unknown, ill], [643, 601, 7, 14, 21, 49]);
+  assert.deepEqual(SOURCES.french.early, { middle: 0.83, low: 0.74, high: 0.89 });
 });
 
 test('the middle run the page opens with is a middle one in both schools', () => {

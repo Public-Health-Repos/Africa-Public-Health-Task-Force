@@ -1,4 +1,4 @@
-import { AGES, RUNS, SOURCES, WHO_LEVEL, dayOf, doses, largeFrom, type Child, type Outcomes, type Picture, type Setup } from './measles.ts';
+import { RUNS, SOURCES, WHO_LEVEL, atWho, dayOf, doses, largeFrom, reached, unprotected, works, type Child, type Outcomes, type Picture, type Setup } from './measles.ts';
 import { capital, possessive, theName } from './format.ts';
 import { niceTicks, type ChartSpec } from './linechart.ts';
 
@@ -28,6 +28,10 @@ export interface Place {
   runs: number[];
 }
 export interface Years { in: number; from: number; to: number; latest: number }
+/** The doses of a school as the reader has set them: from routine services in percent, and how many in 100 a campaign reached. */
+export interface Level { d1: number; d2: number; camp?: number }
+/** What the reader has fixed for every run. Null leaves each run its own value from the published range. */
+export interface Fixed { r0: number | null; v1: number | null; v2: number | null }
 
 // ------------------------------------------------------------------ The floor plan
 
@@ -155,13 +159,19 @@ export const openIn = (p: Picture): number => p.children.filter((c) => c.open).l
 
 const num = (v: number) => v.toLocaleString('en-GB');
 export const children = (n: number): string => (n === 1 ? '1 child' : `${num(n)} children`);
-/** A share as "12 in 100", without calling a small chance none or a large one certain. */
-export function inHundred(share: number): string {
-  const p = Math.round(share * 100);
-  if (share <= 0) return 'none';
-  if (share >= 1) return 'all';
-  return p < 1 ? 'fewer than 1 in 100' : p > 99 ? 'more than 99 in 100' : `${p} in 100`;
+/** The nearest 5 in 100: a simulation knows a chance no better than that. Fewer than 5 is 0 here, and more than 95 is 100. */
+const near5 = (share: number) => Math.round(share * 20) * 5;
+/** A share of simulated schools as "about 35 in 100", without calling a small chance none or a large one certain. */
+export function about(share: number): string {
+  const p = near5(share);
+  if (share <= 0) return 'none of them';
+  if (share >= 1) return 'all of them';
+  return p < 5 ? 'fewer than 5 in 100' : p > 95 ? 'more than 95 in 100' : `about ${p} in 100`;
 }
+/** The same share with its noun, for a sentence that names it for the first time. */
+const inSchools = (share: number): string => (share <= 0 ? 'none of the simulated schools' : share >= 1 ? 'every simulated school' : `${about(share)} simulated schools`);
+/** The same beside a point of the chart. */
+export const aboutPct = (share: number): string => (share <= 0 ? '0%' : share >= 1 ? '100%' : near5(share) < 5 ? 'under 5%' : near5(share) > 95 ? 'over 95%' : `about ${near5(share)}%`);
 /** "In Zambia", "in the Gambia's school". */
 export const placeName = (p: Place): string => theName(p.name);
 export const placeOwn = (p: Place): string => possessive(theName(p.name));
@@ -184,43 +194,65 @@ export function presets(p: Place | null, y: Years): { id: Source; label: string;
 }
 export const sourceOf = (p: Place | null, d1: number, d2: number, y: Years): Source => presets(p, y).find((x) => x.d1 === d1 && x.d2 === d2)?.id ?? 'own';
 
-/** The coverage in one sentence, and where it comes from in a second. */
-export function coverageText(p: Place | null, d1: number, d2: number, y: Years): { main: string; note: string } {
+/**
+ * The coverage in one sentence, and where it comes from in a second. The estimates count the doses of routine services only.
+ * So the page says that campaigns are missing, or, when the reader has added one, that this school had it.
+ */
+export function coverageText(p: Place | null, d1: number, d2: number, y: Years, camp = 0): { main: string; note: string } {
   const src = sourceOf(p, d1, d2, y);
-  const both = d2 > 0 ? ` and ${d2} had both` : '';
-  const real = p ? `WHO’s average for ${placeName(p)} in ${y.from} to ${y.to} is ${p.d1} with a first dose and ${p.d2} with both.` : '';
+  // Both are 26 letters long, so adding a campaign does not move what stands under this note.
+  const extra = camp ? `Added: a campaign for ${camp}%.` : 'Campaigns are not counted.';
+  const say = (...parts: string[]) => parts.filter(Boolean).join(' ');
+  const ours = 'Our average of WHO and UNICEF estimates';
+  /** The country's own average in half a sentence. A share under 1 in 200 is small, and it is not none. */
+  const average = p ? `${p.d1} with a first dose and ${p.few ? 'fewer than 1' : p.d2 || 'none'} with both` : '';
+  const real = p ? `${ours} for ${p.iso === 'COD' ? shortName(p) : placeName(p)}, ${y.from} to ${y.to}: ${average}.` : '';
   if (src === 'real') return {
-    // WHO’s figures count routine services only. Campaigns gave a dose to children who are missing here, so the page never says that they had none at all.
-    main: `In ${placeName(p!)}, about ${d1} in 100 children had ${d2 === 0 && !p!.few ? 'one routine measles dose and none had two' : `a first measles dose${p!.few ? ' and fewer than 1 had both' : both}`}.`,
-    note: `WHO’s average for ${y.from} to ${y.to}, when children aged ${AGES.from} to ${AGES.to} in ${y.in} were one year old. Doses from campaigns are not counted.`,
+    main: `In ${placeName(p!)}, about ${d1} in 100 children had ${d2 === 0 && !p!.few ? 'one measles dose from routine services and none had two' : `a first measles dose from routine services and ${p!.few ? 'fewer than 1' : d2} had both`}.`,
+    note: say(`${ours} for ${y.from} to ${y.to}.`, extra),
   };
   if (src === 'latest') return {
-    main: `If this school were vaccinated like ${placeOwn(p!)} youngest children in ${y.latest}: ${d1} in 100 with a first dose${d2 > 0 ? ` and ${d2} with both` : ' and none with a second'}.`,
+    main: `Vaccinated like ${placeOwn(p!)} youngest children in ${y.latest}: ${d1} in 100 with a first dose${d2 > 0 ? ` and ${d2} with both` : ' and none with a second'}.`,
     note: p!.l2 > p!.l1
-      ? `WHO’s figures for ${y.latest} are ${p!.l1} and ${p!.l2}. They count children born in different years, so the second can be higher. In one school it cannot, so both are ${d1} here.`
-      : `WHO’s figures for ${y.latest}. ${real}`,
+      ? say(`The WHO and UNICEF estimates for ${y.latest} are ${p!.l1} and ${p!.l2}. They count children born in different years, so the second can be higher. In one school it cannot, so both are ${d1} here.`, extra)
+      : say(`WHO and UNICEF estimates for ${y.latest}.`, extra, `Our average for ${y.from} to ${y.to} is ${average}.`),
   };
-  if (src === 'who') return { main: 'WHO’s 95%: in 100 children, 95 had both doses.', note: real };
-  if (src === 'none') return { main: 'Nobody in this school has been vaccinated.', note: real };
-  return { main: `Your own coverage: ${d1} in 100 children had a first measles dose${both || ' and none had a second'}.`, note: real || 'Move the two sliders to change it.' };
+  if (src === 'who') return { main: 'WHO’s 95%: in 100 children, 95 had both doses.', note: say(real, extra) };
+  if (src === 'none') return { main: camp ? 'Nobody in this school had a dose from routine services.' : 'Nobody in this school has been vaccinated.', note: say(real, extra) };
+  return { main: `Your own coverage: ${d1} in 100 children had a first measles dose and ${d2 > 0 ? `${d2} had both` : 'none had a second'}.`, note: p || camp ? say(real, extra) : 'Move the two sliders to change it.' };
 }
+/** The line of assumptions once the reader has added a campaign. Without one, the page shows the method's own line. */
+export const CAMPAIGN_LINE = 'Assumes that a campaign reached children by chance, that no child had measles before, that children mix evenly and that nobody steps in.';
 /** The name over the first school, short enough for a phone. */
-export const titleOf = (p: Place | null, src: Source): string => (p && (src === 'real' || src === 'latest') ? shortName(p) : src === 'none' ? 'No vaccine' : src === 'who' && !p ? 'WHO’s 95%' : 'Your coverage');
-export const dosesText = (d1: number, d2: number): string => (d1 === d2 ? `Both doses ${d2}%` : `First dose ${d1}%, both ${d2}%`);
+export function titleOf(p: Place | null, src: Source, camp = 0): string {
+  const name = p && (src === 'real' || src === 'latest') ? shortName(p) : src === 'none' ? 'No vaccine' : src === 'who' && (!p || camp) ? 'WHO’s 95%' : 'Your coverage';
+  return !camp ? name : src === 'none' ? 'Campaign only' : `${name} + campaign`;
+}
+/** The doses over a school. `few`: what to write for both doses where some children had them, but fewer than 1 in 200. */
+export const dosesText = (d1: number, d2: number, camp = 0, few: string | null = null): string => `${d1 === d2 ? `Both doses ${d2}%` : `First dose ${d1}%, both ${few && d2 === 0 ? few : d2}%`}${camp ? `, campaign ${camp}%` : ''}`;
 
-/** At WHO's level already, so both schools are the same school. */
-const atTarget = (d: { d1: number; d2: number }): boolean => d.d2 === Math.round(WHO_LEVEL * 100) && d.d1 >= d.d2;
+/**
+ * The two lines over the first school where the schools are narrow, as on a phone. A campaign takes the place of the doses, which
+ * the sentence above and the sliders give. So these lines never take more room when a campaign is added, and nothing moves under a finger.
+ */
+export function narrowNames(p: Place | null, src: Source, d: Level): { title: string; doses: string } {
+  if (!d.camp) return { title: titleOf(p, src), doses: dosesText(d.d1, d.d2, 0, src === 'real' && p?.few ? '<1' : null) };
+  return src === 'none' ? { title: 'Campaign only', doses: `for ${d.camp}% of children` } : { title: titleOf(p, src), doses: `with a campaign for ${d.camp}%` };
+}
 
-/** The line under a finished run: what happened, what usually happens, and what the vaccine changed. */
-export function answerText(here: number, there: number, o: Outcomes | null, size: number, d: { d1: number; d2: number }, p: Place | null, src: Source): { run: string; half: string; other: string } {
+/** Routine services are at WHO's level already. Without a campaign both schools are then the same school. */
+const atTarget = (d: Level): boolean => d.d2 === Math.round(WHO_LEVEL * 100) && d.d1 >= d.d2;
+
+/** The line under a finished run: what happened, what usually happens, and what a campaign and more vaccine changed. `bare` is the same run without the campaign. */
+export function answerText(here: number, there: number, o: Outcomes | null, size: number, d: Level, p: Place | null, src: Source, bare: number | null = null): { run: string; half: string; other: string } {
   const run = here === 0 ? 'In this run, nobody else caught measles.' : `In this run, ${num(here)} of ${num(size)} children caught measles.`;
   // Until the 2,000 schools have been counted, there is nothing to say about them.
   const half = !o ? '' : o.middle === 0 ? 'In at least half of all runs, nobody else did.' : `In half of all runs, ${num(o.middle)} or fewer did.`;
   const who = Math.round(WHO_LEVEL * 100);
-  const would = there === here ? 'just as many would have' : there === 0 ? 'nobody else would have' : `${num(there)} would have`;
-  const other = atTarget(d)
-    ? `${src === 'real' && p ? `${capital(placeName(p))} is` : 'This school is'} at WHO’s 95%, so the two schools are the same.`
-    : `With both doses for ${who} in 100 ${d.d2 > who ? `instead of ${d.d2} ` : ''}and the same luck, ${would}.`;
+  const would = (n: number) => (n && n !== here ? `${num(n)} would have` : `${n === here ? 'just as many' : 'nobody else'} would have`);
+  const other = d.camp && bare != null ? `The same run without the campaign: ${num(bare)}.${atTarget(d) ? '' : ` At WHO’s ${who}%: ${num(there)}.`}`
+    : !atTarget(d) ? `With both doses for ${who} in 100 ${d.d2 > who ? `instead of ${d.d2} ` : ''}and the same luck, ${would(there)}.`
+    : `${src === 'real' && p ? `${capital(placeName(p))} is` : 'This school is'} at WHO’s 95%, so the two schools are the same.`;
   return { run, half, other };
 }
 /** One sentence for each round, short enough to be read aloud while the next one starts. The page prints the day before it. */
@@ -241,15 +273,16 @@ export const underText = (p: Picture): string => `of ${num(openIn(p))} not prote
 /** For a screen reader, in place of the picture. */
 export function pictureText(p: Picture, round: number, title: string, has: Setup): string {
   const n: Record<State, number> = { two: 0, one: 0, open: 0, ill: 0, been: 0 };
-  p.children.forEach((c) => { n[stateOf(c, round)]++; });
-  const d = doses(has);
-  return `${title}: a school of ${num(p.children.length)} children, one dot each. ${d.both} had both doses, ${d.one} had one and ${d.none} had none. ${n.two + n.one} are protected and ${n.open} are not.${round > 0 ? ` ${n.ill} ${n.ill === 1 ? 'is' : 'are'} ill now and ${n.been} ${n.been === 1 ? 'has' : 'have'} been ill.` : ''}`;
+  const had = [0, 0, 0];
+  p.children.forEach((c) => { n[stateOf(c, round)]++; had[c.doses]++; });
+  const more = reached(has);
+  return `${title}: a school of ${num(p.children.length)} children, one dot each. ${more ? `A campaign reached ${num(more)} of them, and then ` : ''}${had[2]} had both doses, ${had[1]} had one and ${had[0]} had none. ${n.two + n.one} ${n.two + n.one === 1 ? 'is' : 'are'} protected and ${n.open} ${n.open === 1 ? 'is' : 'are'} not.${round > 0 ? ` ${n.ill} ${n.ill === 1 ? 'is' : 'are'} ill now and ${n.been} ${n.been === 1 ? 'has' : 'have'} been ill.` : ''}`;
 }
 
 /** One child's story, up to the round on screen. */
 export function childText(p: Picture, seat: number, round: number, aloud = false): string {
   const c = p.children[seat];
-  const had = ['No dose', 'One dose', 'Two doses'][c.doses];
+  const had = `${['No dose', 'One dose', 'Two doses'][c.doses]}${!c.camp ? '' : c.doses === 2 ? ', one from the campaign' : ', from the campaign'}`;
   if (!c.open) return `${had}: protected.`;
   const start = c.doses === 0 ? `${had}.` : `${had}, but not protected.`;
   if (c.caught < 0 || round < c.caught) return `${start} ${round >= overAt(p) ? 'Could have caught measles, and did not.' : 'Can catch measles.'}`;
@@ -327,10 +360,11 @@ export function barsSVG(o: Outcomes, size: number, width: number, top: number, t
   out.push(flag(at(o.middle), width, 21, `middle ${o.middle}`, 'ms-mid'));
   return `${out.join('')}<g data-s="marks">${markSVG(total, size, width)}</g></svg>`;
 }
-/** The chance of a large outbreak at every level of coverage. */
-export const curveSpec = (curve: number[], size: number, height: [number, number] = [210, 252]): ChartSpec => ({
+/** The chance of a large outbreak at every level of coverage. With a campaign there are two lines, and the one without it stays as it was. */
+export const curveSpec = (curve: number[], size: number, height: [number, number] = [210, 252], plain?: number[]): ChartSpec => ({
   x: curve.map((_, k) => k),
-  series: [{ name: `Chance that ${largeFrom(size)} or more fall ill (%)`, values: curve.map((v) => Math.round(v * 1000) / 10), slot: 1 }],
+  series: (plain ? [{ name: 'Without a campaign (%)', line: plain }, { name: 'With the campaign (%)', line: curve }] : [{ name: `Chance that ${largeFrom(size)} or more fall ill (%)`, line: curve }])
+    .map(({ name, line }, k) => ({ name, values: line.map((v) => Math.round(v * 1000) / 10), slot: 1, ...(k ? { dashed: true } : {}) })),
   marks: [{ x: 95, label: 'WHO’s 95%' }],
   xLabel: 'Children with both doses (%)',
   yLabel: 'Chance of a large outbreak',
@@ -342,32 +376,82 @@ export const curveSpec = (curve: number[], size: number, height: [number, number
 /** The three facts beside each row of bars. */
 export function facts(o: Outcomes): { label: string; value: string }[] {
   return [
-    { label: 'Ended at once', value: o.none <= 0 ? `none of ${num(o.runs)} runs` : o.none >= 1 ? 'every run' : `${inHundred(o.none)} runs` },
+    { label: 'Ended at once', value: o.none <= 0 ? 'no run' : o.none >= 1 ? 'every run' : `${about(o.none)} runs` },
     { label: 'Middle run', value: o.middle === 0 ? 'nobody else' : children(o.middle) },
     { label: '9 in 10 runs', value: o.low === o.high ? (o.low === 0 ? 'nobody else' : children(o.low)) : `${num(o.low)} to ${num(o.high)}` },
   ];
 }
 /** The coverage of the first school inside a sentence, after "with". */
-const coverageName = (p: Place | null, src: Source): string => (src === 'own' ? 'your coverage' : src === 'none' ? 'no vaccine' : src === 'who' ? 'WHO’s 95%' : `${placeOwn(p!)} coverage`);
+const coverageName = (p: Place | null, src: Source, camp = 0): string => (camp && src === 'none' ? 'only the campaign' : `${src === 'own' ? 'your coverage' : src === 'none' ? 'no vaccine' : src === 'who' ? 'WHO’s 95%' : `${placeOwn(p!)} coverage`}${camp ? ' and the campaign' : ''}`);
 /** Under the bars: which run the diamonds mark. */
-export const markedText = (run: number, here: number, there: number, d: { d1: number; d2: number }, p: Place | null, src: Source): string =>
-  `The diamonds mark run ${num(run)}: ${atTarget(d) ? `${children(here)} in both schools` : `${children(here)} with ${coverageName(p, src)}, ${num(there)} with 95%`}.`;
+export const markedText = (run: number, here: number, there: number, d: Level, p: Place | null, src: Source): string =>
+  `The diamonds mark run ${num(run)}: ${atTarget(d) && !d.camp ? `${children(here)} in both schools` : `${children(here)} with ${coverageName(p, src, d.camp)}, ${num(there)} with 95%`}.`;
 
-/** Beside the curve: how often the outbreak grew large, here and at 95%. */
-export function curveText(o: Outcomes, who: Outcomes, size: number, d: { d1: number; d2: number }, p: Place | null, src: Source): string {
-  const chance = (x: Outcomes) => {
-    const n = Math.round(x.large * 100);
-    return x.large <= 0 ? `none of ${num(x.runs)} schools` : x.large >= 1 ? 'every school' : n < 1 ? 'fewer than 1 in every 100 schools' : n > 99 ? 'more than 99 in every 100 schools' : `${n} in every 100 schools`;
-  };
-  const start = `With ${coverageName(p, src)}, ${largeFrom(size)} children or more caught measles in ${chance(o)}.`;
+/** Beside the curve: how often the outbreak grew large, here and at 95%. `bare` is the chance at this coverage without the campaign. */
+export function curveText(o: Outcomes, who: Outcomes, size: number, d: Level, p: Place | null, src: Source, bare: number | null = null): string {
+  const start = `With ${coverageName(p, src, d.camp)}, ${largeFrom(size)} children or more caught measles in ${inSchools(o.large)}.`;
+  if (d.camp && bare != null) return `${start} Without the campaign it was ${about(bare)}${atTarget(d) ? '' : `, and with both doses for 95 in 100 it was ${about(who.large)}`}.`;
   const already = src === 'who' ? '' : ` ${p && src !== 'own' ? capital(placeName(p)) : 'Your coverage'} is already at WHO’s 95%.`;
-  return atTarget(d) ? start + already : `${start} With both doses for 95 in 100, that happened in ${chance(who)}.`;
+  return atTarget(d) ? start + already : `${start} With both doses for 95 in 100, that happened in ${about(who.large)}.`;
+}
+/** Where words stand on the curve: `x` is their left end and `y` the line they stand on, in pixels. */
+export interface Spot { x: number; y: number; w: number }
+/**
+ * Finds a place for the words of each point: the nearest one that covers no line, no point, not the upright line at 95% and no other words.
+ * Where nothing is free, the place that covers least. `lines` are the curves, one height for each whole percentage from 0 to 100.
+ */
+export function placeWords(points: { x: number; share: number; words: string }[], lines: number[][], sx: (v: number) => number, sy: (v: number) => number, letter = 6.3): Spot[] {
+  const done: Spot[] = [];
+  const over = (l: number, r: number, t: number, b: number, s: Spot) => s.x < r && s.x + s.w > l && s.y - 11 < b && s.y + 4 > t;
+  for (const p of points) {
+    const [px, py] = [sx(p.x), sy(p.share * 100)];
+    const w = p.words.length * letter;
+    let best: Spot | null = null;
+    let least = Infinity;
+    [19, -11, 4, 12, -4, 27, -19, 34, -26, 42, -34, 49, -41, 64, -56, 79, -71].forEach((dy, k) => [px - 9 - w, px + 9].forEach((from, side) => {
+      const s = { x: Math.max(sx(0) + 3, Math.min(from, sx(100) - w)), y: py + dy, w };
+      if (s.y - 11 < sy(100) || s.y + 5 > sy(0)) return;
+      let cost = k / 2 + side / 4 + Math.abs(s.x - from) / 20;
+      for (const line of lines) for (let i = 0; i < 100; i++) {
+        const [a, b] = [sy(line[i] * 100), sy(line[i + 1] * 100)];
+        if (over(sx(i), sx(i + 1), Math.min(a, b) - 1, Math.max(a, b) + 1, s)) cost += 10;
+      }
+      if (over(sx(95) - 1, sx(95) + 1, sy(100), sy(0), s)) cost += 20;
+      for (const o of points) if (over(sx(o.x) - 6, sx(o.x) + 6, sy(o.share * 100) - 6, sy(o.share * 100) + 6, s)) cost += 40;
+      for (const d of done) if (over(d.x - 4, d.x + d.w + 4, d.y - 11, d.y + 4, s)) cost += 200;
+      if (cost < least) { least = cost; best = s; }
+    }));
+    done.push(best ?? { x: px + 9, y: py + 19, w });
+  }
+  return done;
 }
 /** What the curve does with the first dose. */
-export const curveNote = (d1: number): string => (d1 >= 100 ? 'Along the line every child has the first dose.' : `Along the line the first dose stays at ${d1}% until the second reaches it. From there both rise together, so children who had no dose at all now get two.`);
-/** Why some outbreaks still grow at 95%. */
-export function leftOver(at95: number): string {
-  const two = Math.round(SOURCES.twoDoses.middle * 100);
-  return `Two doses protect about ${two} in 100 of the children who get them, and 5 in 100 had none. So about ${Math.round(at95 * 100)} in 100 can still catch measles, and in this model nobody steps in to stop it.`;
+export const curveNote = (d1: number, camp = 0): string => (d1 >= 100 ? `Along ${camp ? 'both lines' : 'the line'} every child has the first dose.` : `Along ${camp ? 'both lines' : 'the line'} the first dose stays at ${d1}% until the second reaches it. From there both rise together, so children who had no dose at all now get two.`);
+/**
+ * Why some outbreaks still grow at 95%. It follows the vaccine the reader has set, and the first dose of the school: where that
+ * is above 95% it stays there, so fewer children have had none.
+ */
+export function leftOver(d1 = 95, f: { v1: number | null; v2: number | null } = { v1: null, v2: null }): string {
+  const vaccine = { works1: f.v1 == null ? null : f.v1 / 100, works2: f.v2 == null ? null : f.v2 / 100 };
+  const s = atWho({ size: 100, dose1: d1 / 100, dose2: WHO_LEVEL, ...vaccine });
+  const { one, none } = doses(s);
+  const w = works(vaccine);
+  const protects = `Two doses protect about ${Math.round(w.two * 100)} in 100 of the children who get them${one ? `, and one dose about ${Math.round(w.one * 100)}` : ''}.`;
+  const had = `In the school at 95%, ${one ? `${one} in 100 had only one dose${none ? ` and ${none} had none` : ''}` : `${none} in 100 had none`}.`;
+  return `${protects} ${had} So about ${Math.round(unprotected(s) * 100)} in 100 can still catch measles, and in this model nobody steps in to stop it.`;
+}
+
+/** Two doses in the French school, for children who had the first at 9 to 11 months. */
+export const FRENCH = Math.round(SOURCES.french.early.middle * 100);
+/** Said beside every run once the reader has left the published ranges, so that a shared result is not taken for the usual one. */
+export function ownValues(f: Fixed): string {
+  const vaccine = f.v2 === FRENCH && f.v1 == null ? 'the vaccine of one French school' : f.v1 != null || f.v2 != null ? 'your own values for the vaccine' : '';
+  const all = [vaccine, f.r0 != null ? 'your own value for the spread' : ''].filter(Boolean);
+  return all.length ? `With ${all.join(' and ')}.` : '';
+}
+/** What those values do to a school at 95%, next to the same school with the published ranges. */
+export function at95Text(now: Outcomes, usual: Outcomes, size: number): string {
+  if (now.middle === usual.middle && about(now.large) === about(usual.large)) return `This hardly changes the school at 95%: the middle run ends with ${now.middle === 0 ? 'nobody else' : children(now.middle)} ill, as with the published ranges.`;
+  return `At 95%, the middle run now ends with ${now.middle === 0 ? 'nobody else' : children(now.middle)} ill instead of ${num(usual.middle)}. Outbreaks of ${largeFrom(size)} or more come in ${inSchools(now.large)} instead of ${about(usual.large)}.`;
 }
 export const runName = (run: number, how: 'middle' | 'drawn' | 'picked' | 'given'): string => `Run ${num(run)} of ${num(RUNS)}${how === 'middle' ? ', a middle one' : how === 'drawn' ? ', drawn at random' : ''}`;

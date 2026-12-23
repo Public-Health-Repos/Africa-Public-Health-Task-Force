@@ -1,10 +1,11 @@
 import { mountChart } from './charts';
 import { keepMine, mine } from './mine';
+import { shareButton } from './share';
 import { esc, scales } from '../lib/linechart';
-import { RUNS, SOURCES, atWho, classroom, dayOf, study, type Outcomes, type Picture, type Setup, type Study } from '../lib/measles';
+import { RUNS, SOURCES, atWho, classroom, dayOf, outbreaks, study, type Outcomes, type Picture, type Setup, type Study } from '../lib/measles';
 import {
-  ILL_REACH, SIZES, answerText, barsSVG, childText, coverageText, curveNote, curveSpec, curveText, dosesText, facts, fieldSVG, groupCounts, groupName, groupOf, groups, guestOf, markSVG, markedText, overAt, pathsOf,
-  pictureText, placeName, placeOwn, planOf, presets, roundText, runName, soFar, sourceOf, tallest, titleOf, underText, type Place, type Plan, type Size, type State, type Years,
+  CAMPAIGN_LINE, FRENCH, ILL_REACH, SIZES, aboutPct, answerText, at95Text, barsSVG, childText, coverageText, curveNote, curveSpec, curveText, dosesText, facts, fieldSVG, groupCounts, groupName, groupOf, groups, guestOf,
+  leftOver, markSVG, markedText, narrowNames, overAt, ownValues, pathsOf, pictureText, placeName, placeOwn, placeWords, planOf, presets, roundText, runName, soFar, sourceOf, tallest, titleOf, underText, type Place, type Plan, type Size, type State, type Years,
 } from '../lib/school';
 
 /**
@@ -17,7 +18,7 @@ import {
 
 interface Cfg { places: Place[]; years: Years; start: { iso: string; size: Size }; explorer: string; outlook: string; profiles: string }
 type How = 'middle' | 'drawn' | 'picked' | 'given';
-interface Setting { iso: string; d1: number; d2: number; size: Size; run: number; how: How; r0: number | null; v1: number | null; v2: number | null }
+interface Setting { iso: string; d1: number; d2: number; camp: number; size: Size; run: number; how: How; r0: number | null; v1: number | null; v2: number | null }
 const SIDES = ['here', 'there'] as const;
 type Side = (typeof SIDES)[number];
 
@@ -50,9 +51,12 @@ function init(root: HTMLElement) {
     country: $<HTMLSelectElement>('country'), main: $('main'), note: $('note'), stage: $('stage'), schools: $('schools'), tip: $('tip'),
     first: $<HTMLButtonElement>('first'), prev: $<HTMLButtonElement>('prev'), play: $<HTMLButtonElement>('play'), next: $<HTMLButtonElement>('next'), last: $<HTMLButtonElement>('last'),
     answer: $('answer'), day: $('day'), story: $('story'), run: $('run'), share: $<HTMLButtonElement>('share'), live: $('live'),
-    d1: $<HTMLInputElement>('d1'), d2: $<HTMLInputElement>('d2'), ready: $('ready'), size: $('size'), fixed: $('fixed'), free: $<HTMLButtonElement>('free'),
-    axis: $('axis'), picked: $('picked'), curveSays: $('curve-says'), curveNote: $('curve-note'),
+    d1: $<HTMLInputElement>('d1'), d2: $<HTMLInputElement>('d2'), camp: $<HTMLInputElement>('camp'), ready: $('ready'), size: $('size'),
+    fixed: $('fixed'), free: $<HTMLButtonElement>('free'), french: $<HTMLButtonElement>('french'), effect: $('effect'), more: document.getElementById('more-settings') as HTMLDetailsElement,
+    axis: $('axis'), picked: $('picked'), curveSays: $('curve-says'), curveNote: $('curve-note'), left: $('left'), assume: document.getElementById('ms-assume')!,
   };
+  /** The visible assumption for a school without a campaign, as the page was built with it. */
+  const usualLine = els.assume.textContent!;
 
   /** Writes only what has changed, so the browser has nothing to lay out again. */
   const put = (el: Element, text: string) => { if (el.textContent !== text) el.textContent = text; };
@@ -72,7 +76,8 @@ function init(root: HTMLElement) {
     const v1 = whole(q.get('v1'), 50, 100);
     const v2 = whole(q.get('v2'), 50, 100);
     return {
-      iso, d1, d2: Math.min(d1, pair ? Number(pair[2]) : places.get(iso)!.d2), size, run: run ?? usualRun(iso, size), how: run ? 'given' : 'middle',
+      iso, d1, d2: Math.min(d1, pair ? Number(pair[2]) : places.get(iso)!.d2), camp: Math.round((whole(q.get('camp'), 0, 90) ?? 0) / 10) * 10,
+      size, run: run ?? usualRun(iso, size), how: run ? 'given' : 'middle',
       r0: whole(q.get('r0'), 5, 40), v1, v2: v1 != null && v2 != null ? Math.max(v1, v2) : v2,
     };
   }
@@ -81,10 +86,13 @@ function init(root: HTMLElement) {
     const q = new URLSearchParams();
     if (st.iso) q.set('c', st.iso.toLowerCase());
     q.set('d', `${st.d1}-${st.d2}`);
+    if (st.camp) q.set('camp', String(st.camp));
     q.set('n', String(st.size));
     q.set('run', String(st.run));
     for (const k of ['r0', 'v1', 'v2'] as const) if (st[k] != null) q.set(k, String(st[k]));
     url.search = q.toString();
+    // A link to a part of this page is no part of the setting. Shared, it would open the page past the schools.
+    url.hash = '';
     return url;
   }
   let later = 0;
@@ -95,6 +103,7 @@ function init(root: HTMLElement) {
     history.replaceState(memo(), '', later ? address() : undefined);
     clearTimeout(later);
     later = 0;
+    if (round >= last) note();
   }
   /** A real choice becomes a step for the Back button. A moving slider only corrects the address. */
   function keep(choice: boolean) {
@@ -106,13 +115,17 @@ function init(root: HTMLElement) {
   let st = read();
   const place = () => places.get(st.iso) ?? null;
   const source = () => sourceOf(place(), st.d1, st.d2, cfg.years);
-  const title = () => titleOf(place(), source());
-  const setupOf = (s: Setting): Setup => ({ size: s.size, dose1: s.d1 / 100, dose2: s.d2 / 100, spread: s.r0, works1: s.v1 == null ? null : s.v1 / 100, works2: s.v2 == null ? null : s.v2 / 100 });
+  const title = () => titleOf(place(), source(), st.camp);
+  /** The doses over the first school, for a setting on screen. */
+  const dosesOf = (s: Setting, p: Place | null) => dosesText(s.d1, s.d2, s.camp, sourceOf(p, s.d1, s.d2, cfg.years) === 'real' && p?.few ? 'under 1' : null);
+  const setupOf = (s: Setting): Setup => ({ size: s.size, dose1: s.d1 / 100, dose2: s.d2 / 100, camp: s.camp / 100, spread: s.r0, works1: s.v1 == null ? null : s.v1 / 100, works2: s.v2 == null ? null : s.v2 / 100 });
 
   // ------------------------------------------------------------------ The two schools
 
   let sets: Record<Side, Setup>;
   let pics: Record<Side, Picture>;
+  /** How many catch measles in the same run without the campaign, or null when there is none. */
+  let bare: number | null = null;
   /** -1: at the door. 0: inside. Then one number for every 12 days. */
   let round = -1;
   /** The first round in which nobody new falls ill in either school. */
@@ -124,6 +137,7 @@ function init(root: HTMLElement) {
     const s = setupOf(st);
     sets = { here: s, there: atWho(s) };
     pics = both((id) => classroom(sets[id], st.run));
+    bare = st.camp ? outbreaks({ ...s, camp: 0 }, 1, st.run).totals[0] : null;
     last = Math.max(overAt(pics.here), overAt(pics.there));
   }
 
@@ -151,6 +165,8 @@ function init(root: HTMLElement) {
       svg.setAttribute('aria-label', label);
     }
     count(id, soFar(pics[id], r));
+    // Another run has other children without protection, so this number belongs to the drawing and is written with it.
+    put(f.of, underText(pics[id]));
   }
   const count = (id: Side, n: number) => put(fields[id].count, String(n));
   const guestShown = (yes: boolean) => SIDES.forEach((id) => fields[id].draw.querySelector('[data-s="guest"]')!.toggleAttribute('hidden', !yes));
@@ -399,31 +415,41 @@ function init(root: HTMLElement) {
     els.answer.classList.toggle('over', over);
     if (!over) { els.story.textContent = roundText(round, pics.here, pics.there, title()); return runLine(); }
     const o = have(st);
-    const a = answerText(pics.here.total, pics.there.total, o?.here ?? null, st.size, st, place(), source());
+    const a = answerText(pics.here.total, pics.there.total, o?.here ?? null, st.size, st, place(), source(), bare);
     els.story.innerHTML = `<b>${esc(a.run)}</b> ${esc(a.half)} ${esc(a.other)}`;
     runLine();
   }
   function runLine() {
     const o = have(st);
-    els.run.textContent = `Simulated. ${runName(st.run, st.how === 'middle' && o && o.here.middle !== pics.here.total ? 'given' : st.how)}.`;
+    els.run.textContent = `Simulated. ${runName(st.run, st.how === 'middle' && o && o.here.middle !== pics.here.total ? 'given' : st.how)}. ${ownValues(st)}`.trim();
   }
   const press = (size: Size) => els.size.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.size === String(size))));
+  /** The name and the doses over the first school. A narrow school has shorter ones. */
+  function names() {
+    const p = place();
+    const slim = narrowNames(p, source(), st);
+    put(fields.here.title, narrow.matches ? slim.title : title());
+    put(fields.here.doses, narrow.matches ? slim.doses : dosesOf(st, p));
+  }
   /** Names, sentences and sliders: everything that follows from the setting and not from the round. */
   function settings() {
     const p = place();
     const src = source();
-    const says = coverageText(p, st.d1, st.d2, cfg.years);
+    const says = coverageText(p, st.d1, st.d2, cfg.years, st.camp);
     put(els.main, says.main);
     put(els.note, says.note);
     if (els.country.value !== st.iso) els.country.value = st.iso;
-    put(fields.here.title, title());
-    put(fields.here.doses, dosesText(st.d1, st.d2));
+    names();
     put(fields.there.doses, dosesText(Math.max(95, st.d1), 95));
     for (const id of SIDES) {
-      put(fields[id].of, underText(pics[id]));
       fields[id].el.setAttribute('aria-label', `${id === 'here' ? title() : 'WHO’s 95%'}: look at one child at a time with the arrow keys`);
     }
     for (const k of ['d1', 'd2'] as const) { els[k].value = String(st[k]); put($(`out-${k}`), `${st[k]}%`); }
+    els.camp.value = String(st.camp);
+    els.camp.setAttribute('aria-valuetext', st.camp ? `${st.camp} in 100 children` : 'no campaign');
+    put($('out-camp'), `${st.camp}%`);
+    put(els.assume, st.camp ? CAMPAIGN_LINE : usualLine);
+    put(els.left, leftOver(st.d1, st));
     const chips = presets(p, cfg.years);
     const want = chips.map((c) => `${c.id}:${c.label}`).join();
     if (els.ready.dataset.want !== want) {
@@ -442,6 +468,8 @@ function init(root: HTMLElement) {
     }
     const n = [st.r0, st.v1, st.v2].filter((v) => v != null).length;
     els.free.hidden = !n;
+    els.french.setAttribute('aria-pressed', String(st.v2 === FRENCH && st.v1 == null));
+    if (!n) put(els.effect, '');
     put(els.fixed, n ? `${n === 3 ? 'All three are' : n === 2 ? 'Two of the three are' : 'One of the three is'} fixed by you for every run.` : 'Each run draws its own value from these published ranges. Move a slider to fix one for every run.');
     const own = p ? { fig: `?i=mcv1&c=${st.iso}`, goal: `?c=${st.iso.toLowerCase()}&m=mcv1`, figText: `Measles vaccine coverage in ${placeName(p)}, year by year`, goalText: `Where measles vaccination in ${placeName(p)} is heading by 2030` }
       : { fig: '?i=mcv1', goal: '?m=mcv1', figText: 'Measles vaccine coverage by country, year by year', goalText: 'Where measles vaccination is heading by 2030, by country' };
@@ -522,10 +550,29 @@ function init(root: HTMLElement) {
   };
   slide('d1', (v) => ({ d1: v, d2: Math.min(st.d2, v) }));
   slide('d2', (v) => ({ d2: v, d1: Math.max(st.d1, v) }));
+  slide('camp', (v) => ({ camp: v }));
   slide('r0', (v) => ({ r0: v }));
   slide('v1', (v) => ({ v1: v, v2: st.v2 == null ? null : Math.max(st.v2, v) }));
   slide('v2', (v) => ({ v2: v, v1: st.v1 == null ? null : Math.min(st.v1, v) }));
-  els.free.addEventListener('click', () => { mark(); change({ r0: null, v1: null, v2: null }); keep(true); $<HTMLInputElement>('r0').focus(); });
+  els.free.addEventListener('click', () => { mark(); change({ r0: null, v1: null, v2: null }); keep(true); $<HTMLInputElement>('r0').focus(); els.live.textContent = els.fixed.textContent; });
+  /** The French vaccine is a value for two doses. One dose keeps its published range, and never protects more children than two. */
+  els.french.addEventListener('click', () => {
+    const off = els.french.getAttribute('aria-pressed') === 'true';
+    mark();
+    change({ v1: null, v2: off ? null : FRENCH });
+    keep(true);
+    // What it does to a school at 95% is said once the schools have been counted.
+    tell = !off;
+    if (off) els.live.textContent = els.fixed.textContent;
+  });
+  let tell = false;
+  // From the words beside the figures to the settings they speak of, with the settings open.
+  document.querySelectorAll<HTMLAnchorElement>('a[href="#more-settings"]').forEach((a) => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    els.more.open = true;
+    els.french.scrollIntoView({ block: 'center', behavior: still.matches ? 'auto' : 'smooth' });
+    els.french.focus({ preventScroll: true });
+  }));
 
   // ------------------------------------------------------------------ Looking at one child
 
@@ -585,54 +632,72 @@ function init(root: HTMLElement) {
   // ------------------------------------------------------------------ 2,000 schools
 
   const kept = { here: new Map<string, Outcomes>(), who: new Map<string, Outcomes>(), curve: new Map<string, number[]>() };
-  const keysOf = (s: Setting) => { const base = `${s.size} ${s.r0} ${s.v1} ${s.v2} `; return { here: `${base}${s.d1} ${s.d2}`, who: base + Math.max(95, s.d1), curve: base + s.d1 }; };
-  const hold = <T,>(m: Map<string, T>, k: string, v: T) => { m.set(k, v); if (m.size > 60) m.delete(m.keys().next().value!); };
-  function have(s: Setting): Study | null {
+  /** `plain`: the curve without the campaign. `usual`: the school at 95% with the published ranges, to compare the reader's own values with. */
+  const keysOf = (s: Setting) => {
+    const base = `${s.size} ${s.r0} ${s.v1} ${s.v2} `;
+    const first = Math.max(95, s.d1);
+    return { here: `${base}${s.d1} ${s.d2} ${s.camp}`, who: base + first, usual: `${s.size} null null null ${first}`, curve: `${base}${s.d1} ${s.camp}`, plain: `${base}${s.d1} 0` };
+  };
+  /** Keeps the newest 60 of each. One that is used again counts as new, so nothing a setting needs is thrown away while it is being counted. */
+  const hold = <T,>(m: Map<string, T>, k: string, v: T) => { m.delete(k); m.set(k, v); if (m.size > 60) m.delete(m.keys().next().value!); };
+  interface Counted extends Study { usual: Outcomes }
+  function have(s: Setting): Counted | null {
     const k = keysOf(s);
-    const [here, who, line] = [kept.here.get(k.here), kept.who.get(k.who), kept.curve.get(k.curve)];
-    return here && who && line ? { here, who, curve: line } : null;
+    const [here, who, usual, line, plain] = [kept.here.get(k.here), kept.who.get(k.who), kept.who.get(k.usual), kept.curve.get(k.curve), kept.curve.get(k.plain)];
+    return here && who && usual && line && plain ? { here, who, usual, curve: line, plain } : null;
+  }
+  /** Counts what is still missing for a setting, and stops after every school. */
+  function* count2000(s: Setting): Generator<number, void> {
+    const k = keysOf(s);
+    const setup = setupOf(s);
+    const o = yield* study(setup, { who: !kept.who.has(k.who), curve: !kept.curve.has(k.curve), plain: s.camp > 0 && !kept.curve.has(k.plain) });
+    const usual = kept.who.get(k.usual) ?? (k.usual === k.who ? null : (yield* study({ ...atWho(setup), spread: null, works1: null, works2: null })).here);
+    const line = kept.curve.get(k.curve) ?? o.curve;
+    hold(kept.here, k.here, o.here);
+    hold(kept.who, k.who, kept.who.get(k.who) ?? o.who);
+    if (usual) hold(kept.who, k.usual, usual);
+    hold(kept.curve, k.plain, kept.curve.get(k.plain) ?? (s.camp ? o.plain : line));
+    hold(kept.curve, k.curve, line);
   }
   /** What the bars and the curve show now, which is a moment behind a fast finger. */
-  let shown: { s: Setting; o: Study; title: string } | null = null;
+  let shown: { s: Setting; o: Counted; title: string } | null = null;
   let busy = false;
   /** Counts the schools for the setting on screen, a few milliseconds at a time. A newer setting waits for the count in hand. */
   function tally() {
     if (busy) return;
     const s = { ...st };
     const o = have(s);
-    if (o) return report(s, o);
+    if (o) return report(s, o, true);
     busy = true;
-    const k = keysOf(s);
-    const work = study(setupOf(s), { who: !kept.who.has(k.who), curve: !kept.curve.has(k.curve) });
+    const work = count2000(s);
     const slice = () => {
       const until = performance.now() + SLICE;
       do {
-        const step = work.next();
-        if (!step.done) continue;
-        hold(kept.here, k.here, step.value.here);
-        if (!kept.who.has(k.who)) hold(kept.who, k.who, step.value.who);
-        if (!kept.curve.has(k.curve)) hold(kept.curve, k.curve, step.value.curve);
+        if (!work.next().done) continue;
         busy = false;
         report(s, have(s)!);
-        if (keysOf(st).here !== k.here) setTimeout(tally);
+        if (keysOf(st).here !== keysOf(s).here) setTimeout(tally);
         return;
       } while (performance.now() < until);
       setTimeout(slice);
     };
     setTimeout(slice);
   }
-  /** The bars first, then the curve and the tables, with room for a touch between the two. */
-  function report(s: Setting, o: Study) {
+  /** The bars first, then the curve and the tables, with room for a touch between the two. A setting counted before (`known`)
+   *  is reported within the tap itself, where the schools are drawn as well: its bars wait for a turn of their own. */
+  function report(s: Setting, o: Counted, known = false) {
     const p = places.get(s.iso) ?? null;
     const src = sourceOf(p, s.d1, s.d2, cfg.years);
-    shown = { s, o, title: titleOf(p, src) };
+    shown = { s, o, title: titleOf(p, src, s.camp) };
     if (keysOf(st).here === keysOf(s).here) { if (round >= last) words(); else runLine(); }
-    runs();
+    if (known) soon(); else runs();
     clearTimeout(then);
     then = window.setTimeout(() => {
-      chart.update(specOf(o.curve, s.size));
-      put(els.curveSays, curveText(o.here, o.who, s.size, s, p, src));
-      put(els.curveNote, curveNote(s.d1));
+      chart.update(specOf(o, s));
+      put(els.curveSays, curveText(o.here, o.who, s.size, s, p, src, s.camp ? o.plain[s.d2] : null));
+      put(els.curveNote, curveNote(s.d1, s.camp));
+      if (ownValues(st)) put(els.effect, at95Text(o.who, o.usual, s.size));
+      if (tell && keysOf(st).here === keysOf(s).here) { tell = false; els.live.textContent = els.effect.textContent; }
       tables();
     });
   }
@@ -666,7 +731,7 @@ function init(root: HTMLElement) {
         const values = $(`facts-${id}`).querySelectorAll('dd');
         facts(pair[id]).forEach((x, i) => put(values[i], x.value));
         put($(`row-${id}`), name);
-        put($(`rowdoses-${id}`), id === 'here' ? dosesText(s.d1, s.d2) : dosesText(Math.max(95, s.d1), 95));
+        put($(`rowdoses-${id}`), id === 'here' ? dosesOf(s, places.get(s.iso) ?? null) : dosesText(Math.max(95, s.d1), 95));
       }
       put(els.axis, `Children who caught measles, of ${s.size}`);
     } else for (const id of SIDES) {
@@ -721,33 +786,44 @@ function init(root: HTMLElement) {
 
   // The curve: this coverage and WHO's 95% are two points on it.
   const beside = matchMedia('(min-width: 1100px)');
-  const specOf = (curve: number[], size: number) => curveSpec(curve, size, beside.matches ? [330, 330] : undefined);
+  const specOf = (o: Study, s: Setting) => curveSpec(o.curve, s.size, beside.matches ? [330, 330] : undefined, s.camp ? o.plain : undefined);
   const lc = $('curve').querySelector<HTMLElement>('.lc')!;
   lc.dataset.live = '1';
   const chart = mountChart(lc, JSON.parse(lc.dataset.spec!), (svg, width) => {
     if (!shown) return;
     const { s, o } = shown;
-    const { sx, sy } = scales(specOf(o.curve, s.size), width);
-    const pct = (v: number) => (v > 0 && v < 0.005 ? 'under 1%' : v < 1 && v > 0.995 ? 'over 99%' : `${Math.round(v * 100)}%`);
-    // More vaccine never means more large outbreaks, so the line only falls: under it to the left, and over it to the right, there is room for words.
-    const dot = (x: number, share: number, words: string, lift = 0) => {
-      const [px, py] = [sx(x), sy(share * 100)];
-      const right = x < 50;
-      const y = lift ? py - lift : right && py > sy(100) + 16 ? py - 9 : py + 19;
-      return `<circle class="lc-dot lc-f1" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5.5"/><text class="lc-endlabel" x="${(px + (right ? 9 : -9)).toFixed(1)}" y="${Math.min(y, sy(0) - 6).toFixed(1)}" text-anchor="${right ? 'start' : 'end'}">${esc(words)}</text>`;
-    };
-    const same = s.d2 === 95 && s.d1 >= 95;
-    const near = Math.abs(sx(95) - sx(s.d2)) < 150 && Math.abs(sy(o.who.large * 100) - sy(o.here.large * 100)) < 18;
+    const { sx, sy } = scales(specOf(o, s), width);
+    // The two points are the same one at WHO's 95% without a campaign.
+    const same = s.d2 === 95 && s.d1 >= 95 && !s.camp;
+    const points = [{ x: 95, share: o.who.large, words: `At 95%: ${aboutPct(o.who.large)}` }, ...(same ? [] : [{ x: s.d2, share: o.here.large, words: `${s.camp ? 'With the campaign' : shown.title}: ${aboutPct(o.here.large)}` }])];
+    const spots = placeWords(points, s.camp ? [o.curve, o.plain] : [o.curve], sx, sy);
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    g.innerHTML = dot(95, o.who.large, `At 95%: ${pct(o.who.large)}`) + (same ? '' : dot(s.d2, o.here.large, `${shown.title}: ${pct(o.here.large)}`, near ? 26 : 0));
+    g.innerHTML = points.map((p, i) => `<circle class="lc-dot lc-f1" cx="${sx(p.x).toFixed(1)}" cy="${sy(p.share * 100).toFixed(1)}" r="5.5"/><text class="lc-endlabel" x="${spots[i].x.toFixed(1)}" y="${spots[i].y.toFixed(1)}">${esc(p.words)}</text>`).join('');
     svg.appendChild(g);
   });
+
+  // ------------------------------------------------------------------ The runs of this visit
+
+  /** The last twelve finished runs, the newest first, so that a class can compare its own. They live in this page and are never stored. */
+  const tried: { key: string; row: string }[] = [];
+  function note() {
+    const key = address().search;
+    if (tried[0]?.key === key) return;
+    const at = tried.findIndex((x) => x.key === key);
+    if (at > 0) tried.splice(at, 1);
+    const p = place();
+    tried.unshift({ key, row: cells([[`${titleOf(p, source())}. ${dosesOf(st, p)}.`, ownValues(st)].join(' ').trim(), st.run, `${pics.here.total} of ${st.size}`]) });
+    tried.length = Math.min(tried.length, 12);
+    $('tried').hidden = tried.length < 2;
+    $('tried-n').textContent = String(tried.length);
+    $('tried-rows').innerHTML = tried.map((x) => x.row).join('');
+  }
 
   // ------------------------------------------------------------------ The same numbers in tables
 
   const boxOf = (n: string) => $(n).closest('details')!;
   const [runsBox, curveBox, roundsBox] = [boxOf('runs-table'), boxOf('curve-table'), boxOf('rounds-table')];
-  const cells = (v: (string | number)[]) => `<tr><th scope="row">${v[0]}</th>${v.slice(1).map((x) => `<td class="num">${x}</td>`).join('')}</tr>`;
+  const cells = (v: (string | number)[]) => `<tr><th scope="row">${esc(String(v[0]))}</th>${v.slice(1).map((x) => `<td class="num">${x}</td>`).join('')}</tr>`;
   function tables() {
     if (!shown) return;
     const { s, o } = shown;
@@ -756,7 +832,11 @@ function init(root: HTMLElement) {
       $('runs-table').querySelectorAll('th')[1].textContent = shown.title;
       $('runs-table').querySelector('tbody')!.innerHTML = groups(s.size).map((g, k) => cells([groupName(g), a[k], b[k]])).join('');
     }
-    if (curveBox.open) $('curve-table').querySelector('tbody')!.innerHTML = o.curve.flatMap((v, x) => (x % 5 ? [] : [cells([`${x}%`, Math.round(v * 100)])])).join('');
+    if (curveBox.open) {
+      $('curve-table').querySelectorAll('th')[1].textContent = s.camp ? 'Large outbreaks in 100 runs, without a campaign' : 'Large outbreaks in 100 runs';
+      $('curve-table').querySelectorAll('th')[2].hidden = !s.camp;
+      $('curve-table').querySelector('tbody')!.innerHTML = o.plain.flatMap((v, x) => (x % 5 ? [] : [cells([`${x}%`, Math.round(v * 100), ...(s.camp ? [Math.round(o.curve[x] * 100)] : [])])])).join('');
+    }
   }
   function roundsTable() {
     const t = $('rounds-table');
@@ -769,18 +849,11 @@ function init(root: HTMLElement) {
 
   // ------------------------------------------------------------------ Sharing
 
-  els.share.addEventListener('click', async () => {
-    const url = address().href;
-    clearTimeout(later);
-    history.replaceState(memo(), '', url);
+  shareButton(els.share, () => {
     const p = place();
-    const like = p && source() === 'real' ? `with ${placeOwn(p)} vaccine coverage` : 'with this vaccine coverage';
-    const text = `One child with measles walks into a school of ${st.size}, ${like}. How many others catch it?`;
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: document.title, text, url }); } catch { /* closed by the reader */ } return; }
-    try { await navigator.clipboard.writeText(url); els.share.textContent = 'Link copied'; } catch { els.share.textContent = 'The link is in the address bar'; }
-    els.live.textContent = `${els.share.textContent}.`;
-    setTimeout(() => (els.share.textContent = 'Share this run'), 2500);
-  });
+    const like = `${p && source() === 'real' ? `with ${placeOwn(p)} vaccine coverage` : 'with this vaccine coverage'}${st.camp ? ' and a campaign' : ''}`;
+    return `One child with measles walks into a school of ${st.size}, ${like}. How many others catch it? A simulation by the Africa Public Health Task Force.`;
+  }, () => { clearTimeout(later); history.replaceState(memo(), '', address().href); });
 
   // ------------------------------------------------------------------ Start
 
@@ -796,8 +869,11 @@ function init(root: HTMLElement) {
   addEventListener('popstate', (e) => {
     const m = (e.state as { ms?: { how: How; over: boolean } } | null)?.ms;
     const next = read();
+    // A link to another part of this page comes past here too. It changes no setting, so the run stays as it is.
+    if (!m && (['iso', 'd1', 'd2', 'camp', 'size', 'run', 'r0', 'v1', 'v2'] as const).every((k) => next[k] === st[k])) return mark();
     if (m) next.how = m.how;
     change(next, m?.over ? Infinity : -1);
+    els.live.textContent = `${title()}, ${st.size} children. ${dosesOf(st, place())}. ${els.day.textContent}. ${els.story.textContent}`;
   });
   still.addEventListener('change', keys);
   let broad = 0;
@@ -806,6 +882,7 @@ function init(root: HTMLElement) {
     if (w === broad) return;
     broad = w;
     fit();
+    names();
     if (!frame) for (const id of SIDES) { paint(id, round); rest(id); }
   }).observe(els.schools);
   new ResizeObserver(() => { const w = Math.round(bars.here.clientWidth); if (w && Math.abs(w - wide) > 4) { wide = w; soon(); } }).observe(bars.here);
