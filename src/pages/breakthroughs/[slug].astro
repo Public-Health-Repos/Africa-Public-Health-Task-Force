@@ -58,11 +58,13 @@ const rest = notDrawn(d.evidence, t);
         <div class="card">
           <h2>Who made it</h2>
           <dl class="tr-made">
-            {names.length > 0 && <><dt>Made by</dt><dd>{listed(names)}</dd></>}
+            <dt>Made by</dt><dd>{names.length > 0 ? listed(names) : 'The task force'}</dd>
             <dt>Updated</dt><dd>{fmtDate(d.updated)}</dd>
             <dt>Checked by</dt><dd class="review-line"><ReviewBadge s={rv} /></dd>
           </dl>
-          <p class="small muted"><Declared authors={d.authors} funding={d.funding} /></p>
+          <p class="small muted">{names.length > 0
+            ? <Declared authors={d.authors} funding={d.funding} />
+            : <><strong>Funding:</strong> {d.funding ?? 'none'}. <strong>Interests:</strong> the task force made this method and tested it itself.</>}</p>
           <p class="small muted mb0">Found a mistake? <a href={u('/corrections/#report')}>Tell us</a>, and we will correct it in public.</p>
         </div>
         <div class="card no-print">
