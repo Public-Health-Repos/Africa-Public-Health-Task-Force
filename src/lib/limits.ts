@@ -51,7 +51,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
       'Several goals were set for the world as a whole. A country may have agreed another target of its own.',
       'The figures lag by one to three years, so recent gains or setbacks do not show yet.',
       'Vaccine coverage and numbers of health workers have no published range, so their marks look more certain than they are.',
-      '“Not rated” means that there is no usable figure, only a limit, or nothing to compare. It does not mean zero.',
+      '“Not rated” means that there is no usable figure, or nothing to compare it with. It does not mean zero.',
       'Thirteen targets cover only part of what a health system does.',
     ],
   },

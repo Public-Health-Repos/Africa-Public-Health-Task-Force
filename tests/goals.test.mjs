@@ -77,10 +77,10 @@ test('a figure that WHO gives only as a limit is not read as exact', () => {
   for (const [first, now] of [[0.1, 0.1], [0.1, 0.01], [0.43, 0.1], [0.1, 0.3]]) {
     const r = hiv(first, now);
     assert.deepEqual([r.status, r.label, r.limit, r.fall, r.need], ['none', 'Too low to measure', true, undefined, undefined], `${first} to ${now}`);
-    assert.match(r.note, /WHO gives only .+, so we cannot say how far there is to go\.$/);
+    assert.match(r.note, /That is too rough to say how far there is to go\.$/);
     assert.doesNotMatch(`${r.note} ${r.brief}`, /%|lower|higher/);
   }
-  assert.equal(hiv(0.43, 0.1).note, '0.43 in 2010 and 0.1 or less per 1,000 people without HIV in 2025. WHO gives only “0.1 or less” for 2025, so we cannot say how far there is to go.');
+  assert.equal(hiv(0.43, 0.1).note, '0.43 in 2010 and 0.1 or less per 1,000 people without HIV in 2025. That is too rough to say how far there is to go.');
   assert.equal(hiv(0.1, 0.1).brief, '0.1 or less in 2025');
   // Unless the limit itself already meets the goal.
   const met = hiv(1.2, 0.1);

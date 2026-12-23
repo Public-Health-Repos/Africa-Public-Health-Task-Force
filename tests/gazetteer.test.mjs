@@ -17,13 +17,13 @@ test('the city in our data is not called the capital where it is not one', () =>
 });
 
 test('areas are called what most of them are', () => {
-  const words = (iso) => areaWords(areas[iso].areas.map((a) => a.type));
-  assert.deepEqual(words('ZMB'), { one: 'province', all: '10 provinces' });
-  assert.deepEqual(words('KEN'), { one: 'county', all: '47 counties' });
-  assert.deepEqual(words('ZWE'), { one: 'province', all: '10 areas' });
-  assert.deepEqual(words('MLI'), { one: 'region', all: '9 areas' });
-  assert.deepEqual(words('LBY'), { one: 'municipality', all: '22 municipalities' });
-  assert.deepEqual(words('TCD'), { one: 'prefecture', all: '22 areas' });
+  // Lists of our own: the names in areas.json follow each country's newest map and can change.
+  const words = (...kinds) => areaWords(kinds.flatMap(([n, type]) => Array(n).fill(type)));
+  assert.deepEqual(words([10, 'Province']), { one: 'province', all: '10 provinces' });
+  assert.deepEqual(words([47, 'County']), { one: 'county', all: '47 counties' });
+  assert.deepEqual(words([2, 'City'], [8, 'Province']), { one: 'province', all: '10 areas' });
+  assert.deepEqual(words([1, 'District'], [8, 'Region']), { one: 'region', all: '9 areas' });
+  assert.deepEqual(words([22, 'Municipality']), { one: 'municipality', all: '22 municipalities' });
   for (const c of countries) assert.match(areaWords((areas[c.iso3]?.areas ?? []).map((a) => a.type)).all, /^\d+ [a-z- ]+s$/, c.iso3);
 });
 

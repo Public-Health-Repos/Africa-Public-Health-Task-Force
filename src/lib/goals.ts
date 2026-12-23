@@ -175,7 +175,7 @@ export function judge(t: Target, f: Facts, seed = 1): Reading {
   if (newest - now.year > MAX_AGE) return none('Old figure', `${said}. That is too old to say whether the target is met today.`, inShort, { old: true });
   // What WHO says when a figure is too small, or too close to 100%, to be given: "0.1 or less", "over 98%".
   const edge = limitOf(t.key, now.value);
-  const only = (note: string, more: Partial<Reading> = {}) => none(edge === 'over' ? 'Only a limit is known' : 'Too low to measure', `${note}, so we cannot say how far there is to go.`, inShort, { limit: true, ...more });
+  const only = (note: string, more: Partial<Reading> = {}) => none(edge === 'over' ? 'Only a limit is known' : 'Too low to measure', `${note}. That is too rough to say how far there is to go.`, inShort, { limit: true, ...more });
   const range = now.lo != null && now.hi != null ? `WHO’s range, ${withSign(t.key, x(now.lo))} to ${withSign(t.key, x(now.hi))}, leaves more than 1 chance in 10 that the answer is the other way round.` : '';
 
   if (t.kind !== 'cut') {
@@ -184,7 +184,7 @@ export function judge(t: Target, f: Facts, seed = 1): Reading {
     const max = t.kind === 'max';
     const met = max ? reaches(line, now.value) : reaches(now.value, line);
     const near = max ? reaches(line * NEAR.max, now.value) : reaches(now.value, line * NEAR.min);
-    if (edge && !(met && (edge === 'over') === !max)) return only(`${said}. WHO gives only that limit`);
+    if (edge && !(met && (edge === 'over') === !max)) return only(said);
     const doubt = tooClose(now, line, level);
     const base = { value: now.value, year: now.year, lo: now.lo, hi: now.hi, need: line, brief: inShort, note: `${said}. ${t.due ? 'Target' : 'Benchmark'}: ${withSign(t.key, x(line))} or ${max ? 'less' : 'more'}${by}.` };
     if (doubt) return { ...base, status: 'near', label: 'Too close to call', why: range, tooClose: true };
@@ -200,10 +200,7 @@ export function judge(t: Target, f: Facts, seed = 1): Reading {
   const both = `${signed(first.value)} in ${from} and ${measured(now.value)} in ${now.year}`;
   const fall = fallOf(first.value, now.value);
   const start = limitOf(t.key, first.value);
-  if (start || (edge && !reaches(fall, cut))) {
-    const [a, b] = [signed(first.value), signed(now.value)];
-    return only(`${both}. WHO gives only ${start && edge ? (a === b ? `“${a}”` : 'limits') : start ? `“${a}” for ${from}` : `“${b}” for ${now.year}`}`, { base: first.value });
-  }
+  if (start || (edge && !reaches(fall, cut))) return only(both, { base: first.value });
   if (first.value === 0 || Number(first.value.toFixed(t.decimals)) === 0) return none('Too few cases to compare', `${both}. The number at the start is so small that a percentage would mislead.`, inShort, { base: first.value });
   const change = edge ? `at least ${pct(fall)} lower than in ${from}` : changeText(first.value, now.value, from);
   const [a, b] = [signed(first.value), signed(now.value)];
