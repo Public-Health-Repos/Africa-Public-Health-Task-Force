@@ -232,6 +232,8 @@ export function readNotices(rows, countries, now = Date.now()) {
 // ------------------------------------------------------------------ WHO indicators
 
 const SEXES = { SEX_BTSX: 'B', SEX_FMLE: 'F', SEX_MLE: 'M' };
+/** The sign in front of a figure in WHO's own text. "<100" is not 100, and the number beside it has lost the sign. */
+export const signOf = (text) => ({ '<': '<', '&lt;': '<', '≤': '<', '>': '>', '&gt;': '>', '≥': '>' })[/^\s*(&[lg]t;|[<>≤≥])/.exec(String(text ?? ''))?.[1]] ?? '';
 
 const NAMED_SEX = { SEX_FMLE: 'women', SEX_MLE: 'men' };
 
@@ -250,6 +252,7 @@ export function readIndicator(rows, ind, isos) {
   const range = {};
   const clash = [];
   const outside = [];
+  const signed = new Map();
   let sourceUpdated = '';
   for (const r of rows) {
     if (!isos.has(r.SpatialDim) || r.NumericValue == null) continue;
@@ -263,6 +266,9 @@ export function readIndicator(rows, ind, isos) {
     const value = round(r.NumericValue, 2);
     if (years.has(r.TimeDim) && Math.abs(years.get(r.TimeDim) - value) > 0.011) clash.push(`${r.SpatialDim} ${r.TimeDim}`);
     years.set(r.TimeDim, value);
+    const of = signed.get(value) ?? signed.set(value, { '<': 0, '>': 0, all: 0 }).get(value);
+    of.all++;
+    if (signOf(r.Value)) of[signOf(r.Value)]++;
     if (r.Low != null && r.High != null) {
       // A little room: WHO rounds some bounds to whole numbers.
       const room = Math.max(0.51, Math.abs(r.NumericValue) * 0.005);
@@ -276,12 +282,13 @@ export function readIndicator(rows, ind, isos) {
   if (clash.length) throw new Error(`${ind.code}: several different values for the same country and year (${clash.slice(0, 3).join(', ')}${clash.length > 3 ? ` and ${clash.length - 3} more` : ''}); a breakdown is not fixed`);
   const tidy = (m) => Object.fromEntries(Object.entries(m).map(([iso, ys]) => [iso, [...ys.entries()].sort((a, b) => a[0] - b[0])]));
   const ranges = Object.fromEntries(Object.entries(range).map(([iso, ys]) => [iso, [...ys.entries()].sort((a, b) => a[0] - b[0]).map(([y, [lo, hi]]) => [y, lo, hi])]));
-  return { series: tidy(out.B), F: tidy(out.F), M: tidy(out.M), range: ranges, outside: [...new Set(outside)], sourceUpdated };
+  const signs = [...signed].flatMap(([v, of]) => ['<', '>'].filter((k) => of[k]).map((k) => [v, k, of[k], of.all])).sort((a, b) => a[0] - b[0]);
+  return { series: tidy(out.B), F: tidy(out.F), M: tidy(out.M), range: ranges, outside: [...new Set(outside)], signs, sourceUpdated };
 }
 
 /** The same, as it is kept in indicators.json. It also stops when hardly any country came back. */
 export function indicatorRecord(rows, ind, isos) {
-  const { series, F, M, range, outside, sourceUpdated } = readIndicator(rows, ind, isos);
+  const { series, F, M, range, outside, signs, sourceUpdated } = readIndicator(rows, ind, isos);
   const n = Object.keys(series).length;
   if (n < 10) throw new Error(`${ind.code}: only ${n} ${n === 1 ? 'country' : 'countries'} returned`);
   return {
@@ -291,6 +298,8 @@ export function indicatorRecord(rows, ind, isos) {
     // WHO's own lower and upper bounds, for the measures that have them.
     ...(Object.keys(range).length && { range }),
     ...(outside.length && { outside }),
+    // The figures that WHO gives only as a limit: [figure, sign, how many times with the sign, how many times in all].
+    signs,
   };
 }
 

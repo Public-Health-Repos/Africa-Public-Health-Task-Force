@@ -1,0 +1,99 @@
+/** Survey results by region: one level of regions for each survey, nobody counted twice, and the right area on the map. Checked on real lists. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { readSurveys } from '../scripts/lib/parse.mjs';
+import { SUBNATIONAL, OLD_MAP } from '../scripts/lib/catalogue.mjs';
+
+const { columns, surveys } = JSON.parse(readFileSync(new URL('./fixtures/surveys.json', import.meta.url)));
+const areas = JSON.parse(readFileSync(new URL('../src/data/areas.json', import.meta.url)));
+const read = (id, change = (rows) => rows) => {
+  const s = surveys[id];
+  const rows = s.rows.map((r) => ({ SurveyId: id, SurveyYear: s.year, SurveyYearLabel: s.yearLabel, SurveyType: s.type, ...Object.fromEntries(columns.map((c, i) => [c, r[i]])) }));
+  const whole = s.whole.map(([IndicatorId, Value, DenominatorUnweighted, IsPreferred]) => ({ SurveyId: id, IndicatorId, Value, DenominatorUnweighted, IsPreferred }));
+  return readSurveys(change(rows), { whole, measures: SUBNATIONAL, areas: areas[s.iso].areas, oldMap: OLD_MAP[s.iso] });
+};
+const names = (o, key) => o.measures[key][0].rows.map((r) => r[0]);
+const area = (o, key, name) => o.measures[key][0].rows.find((r) => r[0] === name)?.[2];
+const asked = (t) => t.rows.reduce((a, r) => a + r[5], 0);
+
+test('Kenya: the 47 counties stay and the seven old provinces above them go', () => {
+  const o = read('KE2025DHS');
+  assert.deepEqual(o.left.KE2025DHS, ['Coast', 'North Eastern', 'Eastern', 'Central', 'Rift Valley', 'Western', 'Nyanza']);
+  for (const [key, [t]] of Object.entries(o.measures)) {
+    assert.equal(t.rows.length, 47, key);
+    assert.ok(names(o, key).includes('Nairobi'), 'Nairobi is a county with nothing below it');
+    assert.equal(asked(t), t.asked, `${key}: the counties hold everybody who was asked, once`);
+  }
+});
+
+test('dots alone do not make a region part of the one above it', () => {
+  // Uganda's 2011 AIDS survey writes "Mid Eastern" and then "..West Nile", which is on the other side of the country.
+  const o = read('UG2011AIS');
+  assert.deepEqual(o.left, {});
+  assert.equal(o.measures.hiv[0].rows.length, 10);
+  assert.equal(asked(o.measures.hiv[0]), 19528);
+});
+
+test('DR Congo: provinces that were never divided are listed elsewhere in the survey, and are not lost', () => {
+  const o = read('CD2013DHS');
+  assert.deepEqual(o.added.CD2013DHS, ['Kinshasa', 'Bas-Congo', 'Nord-Kivu', 'Maniema', 'Sud-Kivu']);
+  assert.equal(names(o, 'fever').length, 26);
+  assert.ok(!names(o, 'fever').includes('Katanga'));
+  assert.equal(asked(o.measures.fever[0]), 17228);
+});
+
+test('Malawi: a city listed beside its own district is marked, and never drawn as that district', () => {
+  const o = read('MW2024DHS');
+  assert.deepEqual(o.inside.MW2024DHS, { 'Lilongwe City': 'Lilongwe', 'Blantyre City': 'Blantyre', 'Zomba City': 'Zomba' });
+  assert.equal(area(o, 'malaria_children', 'Lilongwe City'), null);
+  assert.ok(area(o, 'malaria_children', 'Lilongwe'));
+  const rows = o.measures.malaria_children[0].rows;
+  assert.equal(new Set(rows.filter((r) => r[2]).map((r) => r[2])).size, rows.filter((r) => r[2]).length, 'one figure for each area on the map');
+});
+
+test('a subtotal and a second way of dividing the country are left out', () => {
+  assert.deepEqual(read('TD1997DHS').left.TD1997DHS, ['Ensemble urbain']);
+  assert.deepEqual(read('MD2013MIS').left.MD2013MIS, ['Hautes Terres Centrales', 'Marges', 'Est', 'Ouest', 'Sud']);
+});
+
+test('a survey whose regions hold twice as many people as the country gives no number of people asked', () => {
+  const o = read('UG2006DHS');
+  assert.equal(o.odd.UG2006DHS, 200);
+  assert.ok(o.measures.fever[0].rows.every((r) => r.length === 6 && r[5] === null));
+});
+
+test('a region with new borders is drawn only where the map has those borders', () => {
+  const senegal = read('SN2010DHS');
+  assert.equal(area(senegal, 'fever', 'Kaolack'), 'kaolack');
+  assert.equal(names(senegal, 'fever').length, 14);
+  const sierraLeone = read('SL2016MIS');
+  assert.equal(area(sierraLeone, 'malaria_children', 'Western Urban'), 'western-area-urban');
+  assert.equal(area(sierraLeone, 'malaria_children', 'Western Rural'), 'western-area-rural');
+});
+
+test('every row has six items, with nothing in place of what the survey does not give', () => {
+  for (const id of Object.keys(surveys)) for (const list of Object.values(read(id).measures)) for (const t of list) for (const r of t.rows) {
+    assert.equal(r.length, 6);
+    assert.equal(typeof r[0], 'string');
+    assert.equal(typeof r[1], 'number');
+    for (const x of r.slice(3)) assert.ok(x === null || typeof x === 'number', JSON.stringify(r));
+    assert.equal(r[3] === null, r[4] === null);
+    if (r[3] !== null) assert.ok(r[3] < r[4] && r[3] <= r[1] && r[1] <= r[4], JSON.stringify(r));
+  }
+  // The same list without a single number of people asked: the dots decide.
+  const o = read('KE2025DHS', (rows) => rows.map((r) => ({ ...r, DenominatorUnweighted: '' })));
+  assert.equal(names(o, 'contraception').length, 47);
+  assert.ok(o.measures.contraception[0].rows.every((r) => r[5] === null));
+});
+
+test('in the published file, no area on a map has two figures and no row is short', () => {
+  const data = JSON.parse(readFileSync(new URL('../src/data/generated/subnational.json', import.meta.url)));
+  if (data.rowShape == null) return; // the copy from before the change of shape
+  for (const [iso, c] of Object.entries(data.countries)) for (const [key, list] of Object.entries(c.measures)) for (const t of list) {
+    const ids = t.rows.map((r) => r[2]).filter(Boolean);
+    assert.equal(new Set(ids).size, ids.length, `${iso} ${key} ${t.survey}`);
+    for (const r of t.rows) assert.equal(r.length, 6, `${iso} ${key} ${t.survey} ${r[0]}`);
+    for (const id of ids) assert.ok(areas[iso]?.areas.some((a) => a.id === id), `${iso} ${id}`);
+  }
+});
