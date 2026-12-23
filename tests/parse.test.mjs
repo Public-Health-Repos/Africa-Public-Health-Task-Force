@@ -128,7 +128,7 @@ test('a missing day of rain stays missing', () => {
 test('a notice for the whole region carries WHO’s own sentence for every country it names', () => {
   const region = readNotices(notices, countries, NOW).items.find((s) => s.date === '2026-12-18' && s.title.includes('Yellow fever'));
   assert.deepEqual(region.countries, []);
-  assert.deepEqual(region.named.slice().sort(), ['BFA', 'CAF', 'CIV', 'CMR', 'GHA', 'GIN', 'LBR', 'NGA', 'SSD', 'TGO']);
+  assert.deepEqual(region.named.slice().sort(), ['BFA', 'CAF', 'CIV', 'CMR', 'COD', 'GHA', 'GIN', 'LBR', 'NGA', 'SSD', 'TGO']);
   const said = (iso) => region.quotes.find((q) => q.countries.includes(iso))?.text;
   for (const iso of region.named) assert.ok(said(iso), iso);
   assert.equal(said('BFA'), 'In Burkina Faso, 48 confirmed yellow fever cases, including 11 deaths, had been reported in 2026, as of 2 December.');
