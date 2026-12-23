@@ -7,7 +7,8 @@
  * The other check (scripts/check-site.mjs) reads the finished pages. This one sees what happens after a press.
  * It looks for: a script that stops, "NaN" or "undefined" on the screen, a title or an answer that stays empty,
  * a request on our own site that fails, and a page wider than its screen. Every tool is used on a phone (390x844,
- * by touch, for a reader who asks for less motion) and on a laptop (1280x800, by mouse, with motion).
+ * by touch, for a reader who asks for less motion) and on a laptop (1280x800, by mouse, with motion). The menu is
+ * also opened on a phone that is held sideways, where little of the page can be seen.
  *
  * A failure is tried twice more on a fresh page, so that a slow moment does not stop the site. Only a failure that
  * comes all three times counts: the script then ends with an error, and the last good version stays online. When no
@@ -104,6 +105,8 @@ export function serve(folder, base = '/') {
 const SIZES = {
   phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' },
   laptop: { viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' },
+  // Only for the tools that ask for it.
+  'phone held sideways': { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' },
 };
 /** Something a reader could not do. Its message is what the report says. */
 class Fault extends Error {}
@@ -153,7 +156,7 @@ const why = (e) => { const m = String(e.message); return /intercepts pointer eve
 
 /** One reader with a fresh browser of their own uses one tool. Returns what went wrong. */
 async function visit(browser, size, site, tool) {
-  const wrong = [], phone = size === 'phone', allowed = [];
+  const wrong = [], phone = size !== 'laptop', allowed = [];
   const add = (text) => { if (!wrong.includes(text) && wrong.length < 12) wrong.push(text); };
   const context = await browser.newContext({ ...SIZES[size], serviceWorkers: 'block' });
   try {
@@ -279,6 +282,7 @@ const TOOLS = [
   },
   {
     name: 'Menu',
+    on: ['phone', 'laptop', 'phone held sideways'],
     async use(t) {
       await t.open('/watch/climate/');
       if (t.phone) await t.press('.menu > summary', '“Menu”');
@@ -780,7 +784,7 @@ async function main() {
   const tools = TOOLS.filter((x) => (!only || x.name.toLowerCase().includes(only)) && (!x.page || existsSync(join(folder, x.page, 'index.html'))));
   const report = new Map(tools.map((x) => [x, {}]));
   let gone = false;
-  const sizesOf = (tool) => tool.on ?? Object.keys(SIZES);
+  const sizesOf = (tool) => tool.on ?? ['phone', 'laptop'];
   const line = (tool) => {
     const r = report.get(tool), sizes = sizesOf(tool);
     if (sizes.some((s) => !r[s])) return;

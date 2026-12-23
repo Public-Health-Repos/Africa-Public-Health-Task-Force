@@ -89,7 +89,8 @@ html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-t
    A phone held sideways, a page zoomed far in, or a phone with very large text: the bars scroll away and leave room to read. */
 @media (max-height: 480px), (max-width: 19.9em) {
   :root, :root:has(.subnav) { --top: 0px; }
-  :root :is(.site-header, .subnav) { position: static; }
+  /* "relative", not "static": the opened menu hangs from the header and has to lie over the page. */
+  :root .site-header { position: relative; } :root .subnav { position: static; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
 body {
