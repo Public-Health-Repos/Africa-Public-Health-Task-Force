@@ -16,7 +16,7 @@ const ld = {
 ---
 <Base title="Words explained" description="Plain-language definitions of the epidemiology and public health terms used across the Africa Public Health Task Force site.">
   <script type="application/ld+json" set:html={JSON.stringify(ld)} />
-  <PageHero eyebrow={`${terms.length} terms`} title="Words explained" lede="Public health has its own vocabulary, and a number is only as useful as the reader's grasp of what it measures. These are the terms that appear on this site." />
+  <PageHero compact title="Words explained" lede={`The ${terms.length} health and statistics words used on this site, in plain language. On any page, a dotted line under a word means you can open its meaning there.`} />
   <section class="section tight">
     <div class="wrap gloss">
       <aside class="gloss-side">
@@ -36,7 +36,7 @@ const ld = {
               {g.items.map((t) => (
                 <div class="gloss-term" id={slugify(t.term)} data-t={`${t.term} ${t.also ?? ''}`.toLowerCase()}>
                   <dt>{t.term}{t.also && <span> · {t.also}</span>}</dt>
-                  <dd>{t.text}{t.see && <> <a class="gloss-see" href={u(t.see.href)}>See it used: {t.see.label} →</a></>}</dd>
+                  <dd>{t.text}{t.see && <> <a class="gloss-see" href={u(t.see.href)}>See it used: {t.see.label}&nbsp;→</a></>}</dd>
                 </div>
               ))}
             </dl>
