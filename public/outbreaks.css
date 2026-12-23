@@ -1,0 +1,6 @@
+/*
+ * Shows the feed of outbreak notices as a readable page when someone opens outbreaks.xml in a browser.
+ * It looks like the briefings feed (rss.css); only the explanation is its own. Feed readers ignore it.
+ */
+@import url("rss.css");
+channel > description::after { content: "This is an RSS feed. Copy this page's address into a feed reader, such as Feedly, Inoreader or the reader in your email app, and new notices will appear there. We read WHO's notices twice a day. No sign-up, and we never see who subscribes."; }
