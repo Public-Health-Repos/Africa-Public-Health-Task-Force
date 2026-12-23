@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-17T17:04:31.212Z",
+ "checkedAt": "2026-12-23T03:56:47.091Z",
  "fullCheckedAt": "2026-12-17T02:14:42.764Z",
  "totals": {
   "flag": 0,
@@ -11,7 +11,7 @@
    "key": "indicators",
    "publisher": "WHO Global Health Observatory",
    "what": "Health indicators for every country",
-   "lastSuccess": "2026-12-17T16:57:52.079Z",
+   "lastSuccess": "2026-12-23T03:56:18.561Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -20,7 +20,7 @@
    "key": "ihr",
    "publisher": "WHO e-SPAR",
    "what": "Emergency readiness scores",
-   "lastSuccess": "2026-12-17T16:57:56.249Z",
+   "lastSuccess": "2026-12-23T03:56:21.439Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -29,7 +29,7 @@
    "key": "signals",
    "publisher": "WHO Disease Outbreak News",
    "what": "Outbreak notices",
-   "lastSuccess": "2026-12-17T16:58:00.273Z",
+   "lastSuccess": "2026-12-23T03:56:26.612Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -38,7 +38,7 @@
    "key": "rainfall",
    "publisher": "Open-Meteo",
    "what": "Rainfall for each capital",
-   "lastSuccess": "2026-12-17T16:58:00.491Z",
+   "lastSuccess": "2026-12-23T03:56:26.679Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -47,7 +47,7 @@
    "key": "demographics",
    "publisher": "World Bank World Development Indicators",
    "what": "Population and age structure",
-   "lastSuccess": "2026-12-17T17:04:11.163Z",
+   "lastSuccess": "2026-12-23T03:56:34.965Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -56,7 +56,7 @@
    "key": "subnational",
    "publisher": "The DHS Program",
    "what": "Survey results by province and county",
-   "lastSuccess": "2026-12-17T17:04:31.119Z",
+   "lastSuccess": "2026-12-23T03:56:47.009Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -113,18 +113,18 @@
     "Malaria deaths, São Tomé and Príncipe: 1 in 2024 to 0 in 2025",
     "Malaria deaths, Zimbabwe: 381 in 2024 to 1233 in 2025",
     "Malaria deaths, Djibouti: 72 in 2024 to 30 in 2025",
+    "Tuberculosis deaths (HIV-negative), Egypt: 0.07 in 2024 to 0.03 in 2025",
     "Tuberculosis deaths (HIV-negative), Rwanda: 2.4 in 2024 to 3.8 in 2025",
     "Tuberculosis deaths (HIV-negative), Sudan: 12 in 2024 to 4.7 in 2025",
     "Tuberculosis deaths (HIV-negative), Eswatini: 17 in 2024 to 7.9 in 2025",
     "Tuberculosis deaths (HIV-negative), Uganda: 9.1 in 2024 to 15 in 2025",
-    "Tuberculosis deaths (HIV-negative), Egypt: 0.07 in 2024 to 0.03 in 2025",
     "Tuberculosis treatment coverage, Sudan: 51 in 2024 to 85 in 2025",
     "Deaths from unsafe water, sanitation and hygiene, Central African Republic: 749.54 in 2022 to 104.88 in 2023",
     "Deaths from unsafe water, sanitation and hygiene, Libya: 1.16 in 2022 to 2.11 in 2023",
     "DTP3 vaccine coverage, Sudan: 39 in 2024 to 71 in 2025",
     "Hepatitis B vaccine coverage (third dose), Sudan: 39 in 2024 to 71 in 2025",
-    "Maternal mortality, Seychelles: 88.59 in 2022 to 41.89 in 2023",
     "Maternal mortality, Tanzania: 151.65 in 2022 to 275.84 in 2023",
+    "Maternal mortality, Seychelles: 88.59 in 2022 to 41.89 in 2023",
     "Under-five mortality, Libya: 31.7 in 2023 to 9.76 in 2024",
     "Life expectancy at birth, Central African Republic: 28.9 in 2022 to 52.7 in 2023",
     "Healthy life expectancy at birth, Central African Republic: 24.6 in 2022 to 44.7 in 2023"
@@ -269,8 +269,8 @@
    "id": "Outbreak notices-8",
    "group": "Outbreak notices",
    "level": "ok",
-   "title": "Newest notice is 13 days old",
-   "detail": "37 notices naming African countries are on the board, out of 300 read.",
+   "title": "Newest notice is 5 days old",
+   "detail": "38 notices naming African countries are on the board, out of 300 read.",
    "items": [],
    "more": 0
   },
@@ -279,7 +279,7 @@
    "group": "Rainfall",
    "level": "ok",
    "title": "All 54 capitals have rainfall for the last 30 days and a forecast",
-   "detail": "Read on 2026-12-17.",
+   "detail": "Read on 2026-12-23.",
    "items": [],
    "more": 0
   },
