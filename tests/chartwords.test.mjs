@@ -1,7 +1,7 @@
 // The words of a chart: its label, its sentence and its table, all worked out from its own numbers.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alike, exact, chartLabel, chartSentence, chartTable, percent } from '../src/lib/chartwords.ts';
+import { alike, exact, chartLabel, chartSentence, chartTable, percent, nameX } from '../src/lib/chartwords.ts';
 import { legendHTML, renderLineChart } from '../src/lib/linechart.ts';
 import { MARGIN, verdict } from '../src/lib/judge.ts';
 
@@ -159,6 +159,10 @@ test('the table holds every number of the picture and leaves out empty years', (
   assert.equal(chartTable(nets).head[0], 'Month');
   assert.match(chartTable(nets).rows[1].x, /1$/);
   assert.match(chartLabel(nets), /61 in month 0, 53 in month 2/);
+  assert.equal(nameX(13, nets), 'Month 13');
+  assert.equal(nameX(95, { xFmt: 'num', xLabel: 'Children with both doses (%)' }), 'Children with both doses: 95%');
+  assert.equal(nameX(3, { xLabel: 'People in the room' }), 'People in the room: 3');
+  assert.equal(nameX(2024, { xFmt: 'year', xLabel: 'Year' }), '2024');
   const flagged = chartTable({ x: [1], xFmt: 'week', series: [{ name: 'Cases', values: [12], flags: [0] }] });
   assert.deepEqual(flagged.head, ['Week', 'Cases']);
   assert.deepEqual(flagged.rows[0].cells, ['12 (flagged)']);

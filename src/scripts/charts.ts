@@ -1,5 +1,5 @@
-import { renderLineChart, legendHTML, layout, compact, fmtX, esc, type ChartSpec } from '../lib/linechart';
-import { bounded, chartLabel, chartSentence, chartTable, exact, limitAt, rangeText } from '../lib/chartwords';
+import { renderLineChart, legendHTML, layout, compact, esc, type ChartSpec } from '../lib/linechart';
+import { bounded, chartLabel, chartSentence, chartTable, exact, limitAt, nameX, rangeText } from '../lib/chartwords';
 
 /** Only one read-out is open on a page. Opening another, or a tap anywhere else, closes it. */
 let openPlot: HTMLElement | null = null;
@@ -109,7 +109,7 @@ export function mountChart(el: HTMLElement, initial: ChartSpec, after?: After): 
     cross?.setAttribute('visibility', 'visible');
     const { lines, ranges } = rowsAt(k);
     tip.innerHTML =
-      `<div class="lc-tip-x">${fmtX(spec.x[k], spec.xFmt)}</div>` +
+      `<div class="lc-tip-x">${esc(nameX(spec.x[k], spec))}</div>` +
       lines.map((l) => `<div class="lc-tip-row"><i class="lc-sw lc-b${l.slot}"></i><span>${esc(l.name)}</span><b>${l.v == null ? esc(spec.none ?? 'no data') : bounded(l.is, num(l.v))}${l.flag ? ' ⚑' : ''}</b></div>`).join('') +
       ranges.map((r) => `<div class="lc-tip-row"><i class="lc-sw lc-sw-band ${r.tone} lc-b${r.slot}"></i><span>${esc(r.name)}</span><b>${r.say(num)}</b></div>`).join('') +
       (hint ? '<div class="lc-tip-hint">← → to move, Esc to close</div>' : '');
@@ -189,7 +189,7 @@ export function mountChart(el: HTMLElement, initial: ChartSpec, after?: After): 
     const unit = /%/.test(spec.yLabel ?? '') ? '%' : '';
     const full = (v: number) => exact(v, d) + unit;
     const { lines, ranges } = rowsAt(k);
-    live.textContent = `${fmtX(spec.x[k], spec.xFmt)}. ${[...lines.map((l) => `${l.name}: ${l.v == null ? spec.none ?? 'no data' : bounded(l.is, full(l.v))}${l.flag ? ', flagged' : ''}`), ...ranges.map((r) => `${r.name}: ${r.say(full)}`)].join('. ')}.`;
+    live.textContent = `${nameX(spec.x[k], spec)}. ${[...lines.map((l) => `${l.name}: ${l.v == null ? spec.none ?? 'no data' : bounded(l.is, full(l.v))}${l.flag ? ', flagged' : ''}`), ...ranges.map((r) => `${r.name}: ${r.say(full)}`)].join('. ')}.`;
   });
 
   new ResizeObserver(() => {

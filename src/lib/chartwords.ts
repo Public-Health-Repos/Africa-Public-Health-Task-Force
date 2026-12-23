@@ -64,6 +64,12 @@ export function fmtX(v: number, f: ChartSpec['xFmt']): string {
   if (f === 'month') return `Month ${v}`;
   return String(v);
 }
+/** The same, for a read-out that stands alone. A plain number gets its name: "Children with both doses: 95%". */
+export function nameX(v: number, spec: Pick<ChartSpec, 'xFmt' | 'xLabel'>): string {
+  if (!spec.xLabel || (spec.xFmt && spec.xFmt !== 'num')) return fmtX(v, spec.xFmt);
+  const name = spec.xLabel.replace(/ ?\(%\)$/, '');
+  return `${name}: ${fmtX(v, spec.xFmt)}${name === spec.xLabel ? '' : '%'}`;
+}
 /** The same, inside a sentence: "in 2004", "on day 85", "at 3". */
 const when = (v: number, f: ChartSpec['xFmt']) => (f === 'day' ? `on day ${v}` : f === 'week' ? `in week ${v}` : f === 'month' ? `in month ${v}` : f === 'year' ? `in ${v}` : `at ${+v.toFixed(2)}`);
 
