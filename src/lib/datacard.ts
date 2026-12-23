@@ -210,7 +210,7 @@ export const mapScale = (c: Card): number[] => {
   return c.m!.map.values.filter(([iso]) => !(c.m!.map.per && limits.has(iso))).map(([, v]) => v);
 };
 /** The key of the small map. The class just above "0" says "up to 0.01", because its lower edge would be printed as 0.00 again. */
-export const mapKey = (cls: Classes): string[] => keyLabels(cls, fmtNum).map((l) => l.replace(/^0\.0+$/, '0').replace(/^0\.0+ to /, 'up to '));
+export const mapKey = (cls: Classes): string[] => keyLabels(cls, fmtNum);
 /** What the small map shows, said above it. */
 export function mapTitle(c: Card): string {
   const { map, years } = c.m!;

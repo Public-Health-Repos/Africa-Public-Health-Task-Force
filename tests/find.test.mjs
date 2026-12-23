@@ -79,6 +79,8 @@ test('a disease or measure with a country gives the figure itself, and it is the
   const wrong = [];
   for (const [q, want] of Object.entries(FIGURES)) {
     if (!want) continue;
+    // WHO can take a country out of a measure. That is no fault of the search.
+    if (!indicators[want[0]]?.series[want[1]]?.length) continue;
     const [key, iso] = want, h = top(q), v = latest(key, iso);
     if (h?.href !== `/watch/explorer/?i=${key}&c=${iso}`) { wrong.push(`${q} → ${h?.title} ${h?.href}`); continue; }
     const shown = Number(h.figure.replace(/[%,]/g, ''));
