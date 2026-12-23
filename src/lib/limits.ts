@@ -15,7 +15,8 @@ export const LIMITS: Record<string, FeatureLimits> = {
     id: 'atlas', name: 'Countries', href: '/watch/countries/',
     limits: [
       'Province and county figures come from household surveys. They are estimates with a margin of error, and the newest survey for a country can be several years old. Surveys from before 2010 are left out.',
-      'Survey regions do not always match the areas drawn. Where they do not, the figure is listed without shading rather than drawn on the wrong area.',
+      'Survey regions do not always match the areas drawn. Where they do not, the figure is in the list, and the map has no colour for it.',
+      'A change between two surveys has a colour only when it is clearly more than chance. Grey does not mean that nothing changed.',
       'Boundaries can be behind recent reforms. Each country panel names the source of its boundaries and any known gap.',
       'National figures are mostly modelled estimates from WHO and the World Bank, usually one to three years behind today.',
       'No outbreak notice does not mean no outbreak. WHO publishes notices for a small share of events.',

@@ -104,6 +104,8 @@ function init(el: HTMLElement) {
   const col = (m: Measure, v: number) => `${num(v, m.decimals)}${m.unit.startsWith('%') ? '%' : ''}`;
   const colour = (m: Measure, c: Change | null) => { const t = tone(m, c); return !c ? 'q0' : c === 'none' ? 'c-none' : t ? `c-${t}` : `c-${c}`; };
   const MARK: Record<string, string> = { rise: '▲', fall: '▼' };
+  /** Green where more is better, red where more is a burden, blue where neither is true. */
+  const rampOf = (m?: Measure) => (m?.dir === 'better' ? 'cover' : m?.dir === 'neutral' ? 'neutral' : 'burden');
 
   // ---------- map ----------
   let view = FULL.slice();
@@ -151,6 +153,23 @@ function init(el: HTMLElement) {
     return a ? frame([0, 1, 2, 3].map((i) => a.box[i] * 0.55 + b[i] * 0.45), 0.1) : frame(b);
   };
 
+  /** Where the name of an area goes: on its largest part. An area of several islands has its middle in the sea. */
+  const spot = (a: Area): { c: number[]; box: number[] } => {
+    const parts = a.d.split('M').slice(1);
+    if (parts.length < 2) return a;
+    let best = { size: -1, c: a.c as number[], box: a.box };
+    for (const part of parts) {
+      const n = part.match(/-?[\d.]+/g)!.map(Number);
+      const xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2);
+      let size = 0, cx = 0, cy = 0;
+      xs.forEach((x, i) => {
+        const j = (i + 1) % xs.length, k = x * ys[j] - xs[j] * ys[i];
+        size += k; cx += (x + xs[j]) * k; cy += (ys[i] + ys[j]) * k;
+      });
+      if (Math.abs(size) > best.size) best = { size: Math.abs(size), c: size ? [cx / (3 * size), cy / (3 * size)] : [xs[0], ys[0]], box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+    }
+    return best;
+  };
   const pen = document.createElement('canvas').getContext('2d')!;
   /** The names of the areas: 12 pixels high at every zoom, the largest areas first, and never one name over another. */
   const labels = () => {
@@ -168,22 +187,23 @@ function init(el: HTMLElement) {
     const order = cur.geo.areas.slice().sort((a, b) => Number(b.id === state.a) - Number(a.id === state.a) || b.km2 - a.km2);
     for (const a of order) {
       const own = a.id === state.a;
+      const { c, box: part } = spot(a);
       const mark = changing(v) ? MARK[find(v, a.id)?.change ?? ''] ?? '' : '';
-      const room = (a.box[2] - a.box[0]) * (own ? 9 : 1.35);
+      const room = (part[2] - part[0]) * (own ? 9 : 1.35);
       // On a map of states, "Kano" is enough.
       const name = a.name.replace(/ (State|Province|Region|County|District|Department|Governorate)$/, '');
-      const broken = name.replace(/[ -](?=[^ -]{3,}$)/, (c) => `${c === '-' ? '-' : ''}\n`).split('\n');
+      const broken = name.replace(/[ -](?=[^ -]{3,}$)/, (gap) => `${gap === '-' ? '-' : ''}\n`).split('\n');
       const whole = [`${mark && `${mark} `}${name}`];
       const ways: { lines: string[]; under?: boolean }[] = [{ lines: whole }];
       if (broken.length > 1) ways.push({ lines: [`${mark && `${mark} `}${broken[0]}`, broken[1]] });
       // An island too small for its name has it underneath, where the sea is empty.
       ways.push({ lines: whole, under: true });
-      if (mark) ways.push({ lines: [mark] });
+      if (mark) ways.push({ lines: [mark, name] }, { lines: [mark] });
       for (const { lines, under } of ways) {
         const half = Math.max(...lines.map(wide)) / 2;
         const tall = (line * lines.length) / 2;
-        if (!under && (half * 2 > room || (!own && lines[0] !== mark && tall * 2 > (a.box[3] - a.box[1]) * 1.1))) continue;
-        const x = inView(a.c[0], half), y = under ? a.box[3] + tall : a.c[1];
+        if (!under && (half * 2 > room || (!own && lines[0] !== mark && tall * 2 > (part[3] - part[1]) * 1.1))) continue;
+        const x = inView(c[0], half), y = under ? part[3] + tall : c[1];
         const box = [x - half - 3 * unit, y - tall, x + half + 3 * unit, y + tall];
         if (!free(box) || (under && (box[3] > view[1] + view[3] || cur.geo.areas.some((b) => b !== a && box[0] < b.box[2] && box[2] > b.box[0] && box[1] < b.box[3] && box[3] > b.box[1])))) continue;
         taken.push(box);
@@ -231,8 +251,7 @@ function init(el: HTMLElement) {
     gBase.querySelector('.none')!.setAttribute('class', `none ${layer ? 'q0' : 'ctx'}`);
     baseKeys.reset();
     if (state.c) return;
-    mapbox.classList.toggle('cover', layer?.ramp === 'cover');
-    mapbox.classList.toggle('burden', layer?.ramp !== 'cover');
+    ['cover', 'burden', 'neutral'].forEach((x) => mapbox.classList.toggle(x, x === (layer?.ramp ?? 'burden')));
     legend.className = `legend ${layer?.ramp ?? ''}`;
     legend.innerHTML = layer ? `<span class="unit">${esc(capital(layer.unit))}, ${layer.year}</span>${layer.legend.map(([s, l]) => swatch(`q${s}`, l)).join('')}${cfg.countries.some((c) => !layer.v[c.iso3]) ? swatch('q0', 'No data') : ''}` : homeLegend;
     tell(layer ? layer.say : cfg.notices);
@@ -251,8 +270,8 @@ function init(el: HTMLElement) {
     const m = v?.m;
     const drawn = (v?.regions ?? []).filter((r) => r.area);
     const c = v && !change && drawn.length ? shades(drawn.map((r) => r.value), (x, d) => exact(x, d, true), m!.decimals) : null;
-    mapbox.classList.toggle('cover', m?.dir === 'better');
-    mapbox.classList.toggle('burden', m?.dir !== 'better');
+    const ramp = rampOf(m);
+    ['cover', 'burden', 'neutral'].forEach((x) => mapbox.classList.toggle(x, x === ramp));
     const used = new Set<string>();
     gAreas.querySelectorAll<SVGAElement>('a').forEach((a) => {
       const g = areaOf(a.dataset.area!)!;
@@ -267,7 +286,7 @@ function init(el: HTMLElement) {
     });
     border('sel', areaOf(state.a)?.d);
     // The key names only what is on the map.
-    legend.className = `legend ${m?.dir === 'better' ? 'cover' : 'burden'}`;
+    legend.className = `legend ${ramp}`;
     if (c && m) legend.innerHTML = `<span class="unit">${esc(capital(m.unit))}</span>${c.key.map(([step, l]) => swatch(`q${step}`, l)).join('')}${used.has('q0') ? swatch('q0', 'No figure') : ''}`;
     else if (change && m && drawn.length) {
       const kinds = (['rise', 'fall'] as Change[]).sort((a) => (tone(m, a) === 'good' ? -1 : 1));
@@ -358,7 +377,7 @@ function init(el: HTMLElement) {
     return v.m.unit.startsWith('%') ? Math.min(100, top) : top;
   };
   const pct = (x: number, top: number) => `${Math.max(0, Math.min(100, (x / top) * 100)).toFixed(1)}%`;
-  const oneBar = (r: Found, v: View, top: number) => `<span class="bar-track"><span class="bar-fill ${v.m.dir === 'better' ? 'cover' : ''}" style="width:${pct(r.value, top)}"></span>${r.lo != null && r.hi != null ? `<u style="left:${pct(r.lo, top)};width:${pct(r.hi - r.lo, top)}"></u>` : ''}</span>`;
+  const oneBar = (r: Found, v: View, top: number) => `<span class="bar-track"><span class="bar-fill ${rampOf(v.m)}" style="width:${pct(r.value, top)}"></span>${r.lo != null && r.hi != null ? `<u style="left:${pct(r.lo, top)};width:${pct(r.hi - r.lo, top)}"></u>` : ''}</span>`;
   const twoDots = (r: Found, v: View, top: number) => {
     const [a, b] = [r.was!.value, r.value];
     return `<span class="two ${colour(v.m, r.change)}"><b style="left:${pct(Math.min(a, b), top)};width:${pct(Math.abs(b - a), top)}"></b><i class="was" style="left:${pct(a, top)}"></i><i style="left:${pct(b, top)}"></i></span>`;

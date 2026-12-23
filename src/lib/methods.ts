@@ -52,6 +52,11 @@ const REF = {
   chain: { cite: 'Abbey, 1952', title: 'An examination of the Reed-Frost theory of epidemics', where: 'Human Biology 24:201', url: 'https://pubmed.ncbi.nlm.nih.gov/12990130/' },
   between: { cite: 'Robinson, 1950, reprinted 2009', title: 'Ecological correlations and the behavior of individuals', where: 'International Journal of Epidemiology 38:337', url: 'https://doi.org/10.1093/ije/dyn357' },
   testing: { cite: 'Tashman, 2000', title: 'Out-of-sample tests of forecasting accuracy: an analysis and review', where: 'International Journal of Forecasting 16:437', url: 'https://doi.org/10.1016/S0169-2070(00)00065-0' },
+  neighbours: { cite: 'Verma and Lê, 1996', title: 'An analysis of sampling errors for the Demographic Health Surveys', where: 'International Statistical Review 64:265', url: 'https://pubmed.ncbi.nlm.nih.gov/12179593/' },
+  homes: { cite: 'Skiles and others, 2013', title: 'Geographically linking population and facility surveys: methodological considerations', where: 'Population Health Metrics 11:14', url: 'https://doi.org/10.1186/1478-7954-11-14' },
+  gap: { cite: 'Newcombe, 1998', title: 'Interval estimation for the difference between independent proportions: comparison of eleven methods', where: 'Statistics in Medicine 17:873', url: 'https://pubmed.ncbi.nlm.nih.gov/9595617/' },
+  many: { cite: 'Benjamini and others, 2001', title: 'Controlling the false discovery rate in behavior genetics research', where: 'Behavioural Brain Research 125:279', url: 'https://doi.org/10.1016/S0166-4328(01)00297-2' },
+  season: { cite: 'Kang and others, 2018', title: 'Spatio-temporal mapping of Madagascar’s Malaria Indicator Survey results to assess Plasmodium falciparum endemicity trends between 2011 and 2016', where: 'BMC Medicine 16:71', url: 'https://doi.org/10.1186/s12916-018-1060-4' },
 } satisfies Record<string, Ref>;
 
 const EXPLORER = { label: 'Data explorer', href: '/watch/explorer/' };
@@ -180,18 +185,37 @@ export const methods: Method[] = [
   },
   {
     id: 'surveys', group: 'reading', name: 'Survey results by province',
-    asks: 'What differs inside a country?',
+    asks: 'What differs inside a country, and what has clearly changed?',
     line: 'Survey estimates with a margin of error, from the year shown.',
     steps: [
-      'Household surveys interview a sample of homes in each province or region and scale the answers up to everyone.',
-      'We match each survey region to the area on the map with the same name and borders. When they do not match, the figure is listed but not drawn.',
+      'Household surveys ask people in a sample of homes in every province or region. We show the newest survey from 2010 or later.',
+      'We match each survey region to the area on the map with the same name and borders. When they do not match, the figure is in the list, and the map has no colour for it.',
+      'The place of a region is counted among all regions of the survey, also those that the map cannot show.',
+      'Where the survey programme publishes a range for a region, we use it. For other percentages we work the range out from the number of people who were asked. A survey asks many neighbours, and neighbours are often alike, so we make the range 1.5 times as wide as for people picked one by one. On average, 48 earlier surveys of this kind needed that.',
+      'Water, sanitation and electricity are the same for everyone in a home, and often for a whole village. There we count 150 people, about 30 homes, as one answer.',
+      'Between two surveys we work out how often chance alone would make a difference this large. We call a change clear only when that is rare. The more regions a country has, the stricter the rule: among 47 counties, some large differences appear by chance.',
+      'The map, the list and the sentences all use this one result. Grey with the words “No clear change” means that the difference can be chance, or that the survey gives nothing to judge it by.',
     ],
     assumes: [
       'A small gap between two provinces may be chance: both figures have a margin of error.',
       'The survey can be several years old, and life may have changed since.',
       'The homes that were visited are like the ones that were not.',
+      'Neighbours are as alike as in earlier surveys of this kind. Where they are more alike, some changes that we call clear are chance.',
+      'Of the changes that we call clear, about 1 in 20 at most should be chance. That limit is our choice.',
     ],
-    checked: ['Names are matched by software, and mismatches are listed on each country’s page instead of being guessed.'],
+    limits: [
+      'A clear change does not say what caused it.',
+      'Child deaths in a region are the average of the ten years before the survey, because one year has too few to count. We compare two surveys only when those ten years do not overlap.',
+      'The HIV surveys changed their test around 2015. We compare only surveys from the same side of that year.',
+      'Malaria follows the rains, so two surveys done in different months can differ for that reason alone.',
+    ],
+    formula: 'range of a share p among n people: Wilson’s 95% interval with n ÷ 2.25, which is 1.5 times as wide, or with n ÷ 150 for water, sanitation and electricity\nchange: the chance of a difference at least this large when nothing has changed, from the halves of the two ranges that face each other (Newcombe)\nclear: false discovery rate of 5% over all regions with one measure in one country (Benjamini and Hochberg)',
+    checked: [
+      'The rule for a clear change has to agree with a simulation of 2,000 draws, the one that other pages of this site use.',
+      'What the sentences say about the highest and the lowest, and among how many, has its own tests.',
+      'Names are matched by software, and mismatches are listed on each country’s page instead of being guessed.',
+    ],
+    refs: [REF.neighbours, REF.homes, REF.gap, REF.many, REF.season],
     used: [COUNTRIES],
   },
 

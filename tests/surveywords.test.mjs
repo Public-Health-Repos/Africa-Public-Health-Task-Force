@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { changeWord, fig, hasSentence, inPlace, kindOf, kindWords, mainKind, oneIn, regionName, sayChanges, sayRegion, sayRegionChange, sayWhole, sayWhy } from '../src/lib/surveywords.ts';
+import { caution, changeWord, fig, hasSentence, inPlace, kindOf, kindWords, mainKind, oneIn, regionName, sayChanges, sayRegion, sayRegionChange, sayWhole, sayWhy } from '../src/lib/surveywords.ts';
 import { resultOf } from '../src/lib/survey.ts';
 
 const net = { key: 'itn_children', label: 'Children sleeping under a treated net', unit: '% of children under 5', dir: 'better', decimals: 1 };
@@ -61,7 +61,9 @@ test('since the earlier survey: only clear changes are named, and grey means tha
 
 test('child deaths say that they are averages over ten years', () => {
   const r = result(under5, { Luapula: [60, 50, 70], Lusaka: [40, 30, 50], Eastern: [55, 45, 65] }, { Luapula: [120, 110, 130], Lusaka: [42, 32, 52], Eastern: [58, 48, 68] });
-  assert.match(sayChanges(under5, r.regions, setting(3, 2014)), /^Each survey gives the average of the ten years before it\. Since 2014 the figure is clearly better in one of the three provinces \(Luapula\)\./);
+  assert.match(sayChanges(under5, r.regions, setting(3, 2014)), /^Since 2014 the figure is clearly better in one of the three provinces \(Luapula\)\./);
+  assert.equal(caution('under5', true), 'Each survey gives the average of the ten years before it.');
+  assert.match(caution('under5', false), /ten years/);
   assert.match(sayWhy('periods', 2024), /ten years before it, and those periods overlap/);
 });
 

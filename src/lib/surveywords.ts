@@ -197,8 +197,7 @@ export function sayChanges(m: Measure, regions: Found[], s: Setting): string {
   const lost = all.length - pairs.length;
   const good = goodEnd(m);
   const out: string[] = [];
-  if (TEN_YEARS.has(m.key)) out.push('Each survey gives the average of the ten years before it.');
-  const of = lost ? `the ${inWords(pairs.length)} that can be compared` : the(s.kind, pairs.length);
+  const of = `the ${count(pairs.length, s.kind)}${lost ? ' that can be compared' : ''}`;
   const group = (c: Change, word: string) => {
     const rs = pairs.filter((r) => r.change === c);
     return { n: rs.length, word, names: rs.length > 4 ? '' : ` (${listed(rs.map((r) => r.name))})` };
@@ -237,13 +236,13 @@ export const sayMissing = (name: string, year: number): string => `The ${year} s
 /** No survey at all, or only old ones. `country` comes with its article: "the Gambia". */
 export const sayNoSurvey = (country: string): string => `Our sources have no survey from ${OLDEST} or later that shows what differs inside ${country}.`;
 
-/** What people get wrong about a figure, said beside it. */
+/** What people get wrong about a figure, said after the sentence about it. */
 export function caution(key: string, change: boolean): string {
-  if (key === 'under5') return 'This is the average of the ten years before the survey, so it says little about last year.';
-  if (key === 'fertility') return 'This rests on the births of the three years before the survey.';
-  if (change && key === 'malaria_children') return 'Malaria follows the rains. Two surveys done in different months can differ for that reason alone.';
+  if (TEN_YEARS.has(key)) return change ? 'Each survey gives the average of the ten years before it.' : 'An average over ten years says little about last year.';
+  if (key === 'fertility' && change) return 'Each survey counts the births of the three years before it.';
+  if (key === 'malaria_children' && change) return 'Malaria follows the rains. Two surveys done in different months can differ for that reason alone.';
   return '';
 }
 
 /** All sentences about one result, for the list that we read before publishing. */
-export const sayAll = (m: Measure, res: Result, s: Setting): string[] => [sayWhole(m, res.regions, s), res.before ? sayChanges(m, res.regions, s) : sayWhy(res.why ?? 'first', s.year)].filter(Boolean);
+export const sayAll = (m: Measure, res: Result, s: Setting): string[] => [sayWhole(m, res.regions, s), caution(m.key, false), ...(res.before ? [sayChanges(m, res.regions, s), caution(m.key, true)] : [sayWhy(res.why ?? 'first', s.year)])].filter(Boolean);

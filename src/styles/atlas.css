@@ -34,13 +34,22 @@
 .map g.map-ring .sel { stroke: var(--ink); stroke-width: 3; }
 .map g.map-ring .foc { stroke: var(--brand); stroke-width: 4; }
 
+/* A measure that is neither good nor bad when it is high, such as births per woman. */
+.atlas-map.neutral .q1, .atlas .legend.neutral i.q1 { --c: color-mix(in srgb, var(--s1) 14%, var(--surface)); }
+.atlas-map.neutral .q2, .atlas .legend.neutral i.q2 { --c: color-mix(in srgb, var(--s1) 34%, var(--surface)); }
+.atlas-map.neutral .q3, .atlas .legend.neutral i.q3 { --c: color-mix(in srgb, var(--s1) 56%, var(--surface)); }
+.atlas-map.neutral .q4, .atlas .legend.neutral i.q4 { --c: color-mix(in srgb, var(--s1) 78%, var(--surface)); }
+.atlas-map.neutral .q5, .atlas .legend.neutral i.q5 { --c: var(--s1); }
+.atlas-map.neutral :is(.q1, .q2, .q3, .q4, .q5) { fill: var(--c); } .atlas .legend.neutral i:not(.q0) { background: var(--c); }
+.atlas .bar-fill.neutral { background: var(--s1); }
+
 /* What has changed since the survey before. Grey says one thing only: no clear change. Hatched: not compared. */
 .atlas-map .c-good { fill: var(--cover-4); } .atlas-map .c-bad { fill: var(--burden-4); }
 .atlas-map .c-rise { fill: var(--s1); } .atlas-map .c-fall { fill: color-mix(in srgb, var(--s1) 42%, var(--surface)); }
-.atlas-map .c-none { fill: var(--nodata); }
+.atlas-map .c-none { fill: color-mix(in srgb, var(--ink-3) 30%, var(--surface)); }
 .atlas i.c-good { background: var(--cover-4); } .atlas i.c-bad { background: var(--burden-4); }
 .atlas i.c-rise { background: var(--s1); } .atlas i.c-fall { background: color-mix(in srgb, var(--s1) 42%, var(--surface)); }
-.atlas i.c-none { background: var(--nodata); }
+.atlas i.c-none { background: color-mix(in srgb, var(--ink-3) 30%, var(--surface)); }
 
 .atlas-map .legend .unit { font: 500 0.8rem var(--font-body); color: var(--ink); flex: 1 1 100%; }
 .atlas-map .legend { font-size: 0.78rem; margin-top: 0.5rem; }
@@ -156,8 +165,8 @@
   .atlas-bar .flabel, .atlas-head .flabel { white-space: nowrap; margin: 0; }
   .atlas-bar select { min-width: 13rem; max-width: 20rem; }
   .atlas-head { display: flex; flex-wrap: wrap; align-items: center; }
-  .atlas-head .fgroup { flex: 3 1 25.5rem; max-width: 30rem; }
-  .atlas-why { flex: 1 1 10rem; }
+  .atlas-head .fgroup { flex: 1 1 24rem; max-width: 30rem; }
+  .atlas-why { flex: 4 1 12rem; }
 }
 @media (min-width: 980px) {
   .atlas-grid { grid-template-columns: minmax(0, 1.4fr) minmax(380px, 1fr); }
