@@ -6,9 +6,10 @@
  */
 import '../styles/yours.css';
 import CountryPick from './CountryPick.astro';
-import { countries, ihr, ihrLatest, median, noticesOf, rainSummary, signals } from '../lib/data';
+import { byIso, countries, ihr, ihrLatest, median, noticesOf, rainSummary, signals } from '../lib/data';
 import { capital, theName } from '../lib/format';
-import { noticeLine, rainLine, readyLine, type Notice } from '../lib/yours.ts';
+import { neighbours } from '../lib/borders';
+import { nextDoorLine, noticeLine, rainLine, readyLine, type Notice } from '../lib/yours.ts';
 import { u } from '../lib/paths';
 interface Props { page: 'today' | 'signals' | 'rain' }
 const { page } = Astro.props;
@@ -25,6 +26,7 @@ const says = (iso: string): string[] => {
   const wet = rain.get(iso), own = ready[iso];
   return [
     page !== 'rain' && noticeLine(notices(iso), signals.fetchedAt),
+    page !== 'rain' && nextDoorLine(neighbours(iso).flatMap((n) => notices(n).map((x) => ({ ...x, name: theName(byIso.get(n)!.name) }))), signals.fetchedAt),
     page !== 'signals' && wet && rainLine(wet),
     page === 'today' && own && readyLine(own.value, own.year, middle),
   ].filter((x): x is string => !!x);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { noticeLine, rainLine, readyLine } from '../src/lib/yours.ts';
+import { nextDoorLine, noticeLine, rainLine, readyLine } from '../src/lib/yours.ts';
 
 const now = '2026-12-23T04:00:00Z';
 const n = (disease, date, scope = 'country') => ({ disease, date, scope });
@@ -17,6 +17,17 @@ test('recent notices are listed with their date, and a notice about a region say
 test('an outbreak that was declared over is not shown as if it went on', () => {
   assert.equal(noticeLine([{ ...n('Ebola disease', '2026-11-20'), over: '2026-12-18' }], now), 'Named in WHO outbreak notices in the last 120 days: Ebola disease (20 Nov 2026, declared over since).');
   assert.match(noticeLine([{ ...n('Marburg virus disease', '2026-12-18'), over: '2026-12-18' }], now), /\(18 Dec 2026, declared over\)\.$/);
+});
+test('outbreaks next door: by disease, with the countries, and never one that is old, over or only mentioned', () => {
+  const near = [
+    { ...n('Ebola disease', '2026-12-18'), name: 'the Democratic Republic of the Congo' }, { ...n('Ebola disease', '2026-11-20'), name: 'Uganda', over: '2026-12-01' },
+    { ...n('Yellow fever', '2026-12-18', 'region'), name: 'South Sudan' }, { ...n('Yellow fever', '2026-12-18', 'region'), name: 'the Central African Republic' },
+    { ...n('Cholera', '2026-12-18', 'world'), name: 'Zambia' }, { ...n('Mpox', '2026-01-18'), name: 'Zambia' },
+  ];
+  assert.equal(nextDoorLine(near, now), 'Next door, in the last 120 days: Ebola disease in the Democratic Republic of the Congo (18 Dec 2026) and yellow fever in the Central African Republic and South Sudan (a notice about the region, 18 Dec 2026).');
+  assert.equal(nextDoorLine([near[0], { ...n('Ebola disease', '2026-11-20'), name: 'Kenya' }], now), 'Next door, in the last 120 days: Ebola disease in the Democratic Republic of the Congo (18 Dec 2026) and Kenya (20 Nov 2026).', 'each country keeps the date of its own notice');
+  assert.equal(nextDoorLine(near.slice(4), now), '');
+  assert.equal(nextDoorLine([], now), '');
 });
 test('a notice exactly at the edge of the period still counts', () => {
   assert.match(noticeLine([n('Cholera', '2026-08-26')], '2026-12-24T00:00:00Z'), /^Named/);

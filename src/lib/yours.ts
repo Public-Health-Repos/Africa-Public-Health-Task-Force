@@ -16,6 +16,30 @@ export function noticeLine(notices: Notice[], now: string | number, days = 120):
     : `No WHO outbreak notice has been about it in the last ${days} days. That is not the same as no outbreak.`;
 }
 
+/** Outbreaks that WHO has written about in the countries that touch this one. Those declared over are left out. */
+export interface Near extends Notice { name: string }
+/** Says nothing when there is none: a quiet border is no news, and no proof that nothing is there. */
+export function nextDoorLine(near: Near[], now: string | number, days = 120): string {
+  const since = (typeof now === 'number' ? now : Date.parse(now)) - days * 86_400_000;
+  const groups = new Map<string, { disease: string; region: boolean; seen: Map<string, string> }>();
+  for (const n of near) {
+    if (n.scope === 'world' || n.over || Date.parse(n.date) < since) continue;
+    const key = `${n.disease}|${n.scope}`, g = groups.get(key) ?? { disease: n.disease, region: n.scope === 'region', seen: new Map() };
+    if (n.date > (g.seen.get(n.name) ?? '')) g.seen.set(n.name, n.date);
+    groups.set(key, g);
+  }
+  // A notice of the country's own says more than its name in a text about the region.
+  const last = (g: { seen: Map<string, string> }) => [...g.seen.values()].sort().at(-1)!;
+  const all = [...groups.values()].sort((a, b) => Number(a.region) - Number(b.region) || last(b).localeCompare(last(a)));
+  // One date for all of them only when it is the same: no country stands beside the date of a notice that leaves it out.
+  const where = (g: { region: boolean; seen: Map<string, string> }) => {
+    const day = (d: string) => ` (${g.region ? SCOPE.region : ''}${fmtDate(d)})`;
+    const names = [...g.seen].sort((a, b) => b[1].localeCompare(a[1]) || a[0].replace(/^the /, '').localeCompare(b[0].replace(/^the /, '')));
+    return new Set(g.seen.values()).size === 1 ? listed(names.map((x) => x[0])) + day(names[0][1]) : listed(names.map(([name, d]) => name + day(d)));
+  };
+  return all.length ? `Next door, in the last ${days} days: ${listed(all.map((g) => `${inSentence(g.disease)} in ${where(g)}`))}.` : '';
+}
+
 /** Rain in the capital. Days the weather service sent nothing for are said, never counted as dry. */
 export function rainLine(r: { city: string; past30: number; next7: number; missing: number; missingNext: number }): string {
   const mm = (v: number) => (v > 0 && v < 0.5 ? 'less than 1 mm' : `${fmtNum(v)} mm`);

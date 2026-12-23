@@ -22,7 +22,7 @@ const menu = sections.flatMap((s) => s.pages);
 const index = buildIndex({
   countries, areas: read('areas.json'), topics, indicators, people: read('generated/demographics.json').measures,
   pages: [...menu, ...trustPages.filter((t) => !menu.some((p) => p.href === t.href))], glossary,
-  events, wider: wider.map((w) => ({ disease: w.disease, named: w.named, latest: w, notices: [w] })), noticesOf: (iso) => noticesNaming(iso, events, items, wider), since: '2024-12-27',
+  events, wider: wider.map((w) => ({ disease: w.disease, named: w.named, latest: w, notices: [w] })), noticesOf: (iso) => noticesNaming(iso, events, items, wider), since: '2024-12-27', now: '2026-12-23T12:00:00Z',
   more: [['Cholera, water and flood', 'Model', '/models/cholera-water-and-flood/', 'simulation simulator simulate', 'How a flood changes a cholera outbreak.'], ['EpiSphere', 'Software', '/software/', 'app tool program', 'Finds outbreaks in weekly counts.'], ['Biostatistician', 'Open seat', '/join/', 'volunteer seat job']],
 });
 const f = prepare(index);
@@ -195,4 +195,10 @@ test('a question about deaths is answered with deaths from the cause that was as
   for (const q of ['diabetes deaths egypt', 'measles deaths nigeria', 'tetanus deaths chad', 'smoking deaths tunisia', 'tobacco deaths kenya', 'alcohol deaths uganda', 'hypertension deaths ghana', 'obesity deaths south africa', 'hepatitis b deaths chad', 'yellow fever deaths nigeria', 'rubella deaths kenya',
     'leprosy deaths angola', 'sleeping sickness deaths angola', 'cholera deaths angola', 'stunting deaths burundi', 'malnutrition deaths somalia', 'vaccine deaths kenya', 'ebola deaths uganda', 'covid deaths kenya', 'snake bite deaths kenya', 'deaths kenya', 'how many people die in kenya', 'mortality zambia', 'death rate nigeria'])
     assert.deepEqual(ask(q).hits.filter((h) => h.figure).map((h) => h.title), [], q);
+});
+
+test('asked about outbreaks in one country, the answer also names those next door', () => {
+  const hit = ask('outbreaks in Zambia').hits.find((h) => h.kind === 'WHO notices');
+  assert.match(hit.note, /Next door, in the last 120 days: Ebola disease in the Democratic Republic of the Congo \(18 Dec 2026\) and cholera in Angola \(2 Nov 2026\)$/);
+  assert.doesNotMatch(ask('outbreaks in Madagascar').hits.find((h) => h.kind === 'WHO notices').note, /Next door/);
 });

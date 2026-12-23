@@ -153,7 +153,7 @@ function aboutCountry(f: Finder, i: number): (Hit & { words: string })[] {
     { title: `Two-page brief on ${theName(name)}`, kind: 'To print', href: `/watch/countries/${slug}/brief/`, note: 'Ready to print or save as a PDF', words: 'brief print pdf report summary factsheet fact sheet' },
     { title: `${name} on the atlas`, kind: 'Map', href: `/watch/countries/?c=${slug}`, note: 'Survey results inside the country', words: 'map maps atlas province provinces region regions district districts county counties state states subnational' },
     { title: `${name} on the road to 2030`, kind: 'Projection', href: `/watch/outlook/?c=${slug}`, note: 'Will it reach its health goals?', words: 'forecast projection future goal goals target targets 2030 prediction sdg' },
-    { title: `Outbreak notices naming ${theName(name)}`, kind: 'WHO notices', href: own.length ? `/watch/signals/?country=${f.index.countries[i][0]}#all` : mine[0]?.[3] === 'world' ? '/watch/signals/#wider' : '/watch/signals/#all', note: says, words: 'outbreak outbreaks notice notices alert alerts epidemic epidemics emergency' },
+    { title: `Outbreak notices naming ${theName(name)}`, kind: 'WHO notices', href: own.length ? `/watch/signals/?country=${f.index.countries[i][0]}#all` : mine[0]?.[3] === 'world' ? '/watch/signals/#wider' : '/watch/signals/#all', note: f.index.near[i] ? `${says}. ${f.index.near[i].replace(/\.$/, '')}` : says, words: 'outbreak outbreaks notice notices alert alerts epidemic epidemics emergency' },
   ];
 }
 

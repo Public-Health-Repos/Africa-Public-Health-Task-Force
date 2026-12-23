@@ -6,6 +6,9 @@ import { slugify } from '../data/glossary.ts';
 import { countryWords, measureWords, pageWords, topicWords } from '../data/otherwords.ts';
 import type { CountryNotices, OutbreakEvent, WiderNotice } from './events.ts';
 import { running } from './counts.ts';
+import { neighbours } from './borders.ts';
+import { nextDoorLine } from './yours.ts';
+import { theName } from './format.ts';
 
 /** One thing that can be found: title, what it is, address, other words for it, and its text. */
 export type IndexRow = [title: string, kind: string, href: string, also?: string, text?: string];
@@ -24,6 +27,8 @@ export interface FindIndex {
   events: [disease: string, latest: string, isos: string[], n: number, scope: Scope, id: string, total?: [number, number, string, string]][];
   /** The same from a country's side: only notices that name it, with the last day one did. */
   notices: [country: number, disease: string, last: string, scope: Scope, id: string, over?: 1][];
+  /** For each country that has one: the sentence about recent outbreaks in the countries that touch it. */
+  near: Record<number, string>;
   /** The first day the notices on this site go back to. */
   since: string;
 }
@@ -64,6 +69,8 @@ export interface Raw {
   wider: { disease: string; named: string[]; latest: WiderNotice; notices: WiderNotice[] }[];
   noticesOf: (iso: string) => CountryNotices;
   since: string;
+  /** When the notices were last read. */
+  now: string;
   /** Everything written by people: models, briefings, software, members, seats. */
   more: IndexRow[];
 }
@@ -128,6 +135,13 @@ export function buildIndex(raw: Raw): FindIndex {
         ...n.wider.map((w): FindIndex['notices'][number] => [i, w.disease, w.date, 'world', 'wider']),
       ];
     }),
+    near: Object.fromEntries(raw.countries.flatMap((c, i) => {
+      const says = nextDoorLine(neighbours(c.iso3).flatMap((iso) => {
+        const n = raw.noticesOf(iso), name = theName(raw.countries.find((x) => x.iso3 === iso)?.name ?? iso);
+        return [...n.own.map((e) => ({ name, disease: e.disease, date: e.latest.date, scope: 'country' as const, ...(e.over && { over: e.over.said }) })), ...n.regional.map((e) => ({ name, disease: e.disease, date: e.latest.date, scope: 'region' as const }))];
+      }), raw.now);
+      return says ? [[i, says]] : [];
+    })),
     since: raw.since,
   };
 }

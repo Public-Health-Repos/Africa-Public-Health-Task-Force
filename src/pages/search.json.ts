@@ -24,7 +24,7 @@ export const GET: APIRoute = async () => {
   const index = buildIndex({
     countries: countries as any, areas, topics, indicators: indicators as any, people: demographics.measures,
     pages: [...menu, ...trustPages.filter((t) => !menu.some((p) => p.href === t.href))], glossary,
-    events: outbreakEvents(), wider: widerEvents(), noticesOf, since: signals.items.at(-1)!.date, more,
+    events: outbreakEvents(), wider: widerEvents(), noticesOf, since: signals.items.at(-1)!.date, now: signals.fetchedAt, more,
   });
   return new Response(JSON.stringify(index), { headers: { 'Content-Type': 'application/json' } });
 };
