@@ -16,6 +16,7 @@
     "check": "astro check",
     "test": "node --test tests/*.test.mjs",
     "test:today": "node --test tests/today/*.test.mjs",
+    "test:revised": "node scripts/test-revised.mjs",
     "logo": "node scripts/build-logo.mjs"
   },
   "dependencies": {

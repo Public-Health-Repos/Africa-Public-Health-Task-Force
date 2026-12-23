@@ -162,6 +162,8 @@ After every build, and before anything goes online, `scripts/check-site.mjs` rea
 
 The tests in `tests/` run before every refresh and stop the publishing if one fails, so they must hold for any data a source could honestly send. A check that a source may break by adding something new belongs in `tests/today/`: it only raises a warning on the run.
 
+After you write or change such a test, run `npm run test:revised`. It copies the project, changes the data the way the sources change them, and runs every test on each copy. A test that fails there would stop the site from being published on some later day. The changed data are made up and never leave the copies.
+
 Run the last look yourself after `npm run build` with `npm run check:site`. If it stops a version, put the fault right; do not switch the check off.
 
 ### Every button is pressed
@@ -172,4 +174,4 @@ Then `scripts/press-buttons.mjs` opens the finished site in a browser. It uses e
 - If no browser can be started, the step says so and the site goes online as usual.
 - Nothing is sent. Other sites are blocked, and the forms are only filled in.
 
-Run it yourself after `npm run build` with `npm run check:buttons`. Add `-- --only "rain"` to try one tool. If you rename the parts of a tool or add a new one, change its steps in the same file.
+Run it yourself after `npm run build` with `npm run check:buttons`. Add `-- --only "rain"` to try one tool. The live site stands in a folder of its own, `/Africa-Public-Health-Task-Force/`, and some faults show only there. Before a large change goes online, build and check it the same way: `SITE_BASE=/Africa-Public-Health-Task-Force npm run build`, then the same `SITE_BASE=…` before `npm run check:buttons`. If you rename the parts of a tool or add a new one, change its steps in the same file.
