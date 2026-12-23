@@ -302,6 +302,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
           <li><b>Twice a day</b> we read the sources again and rebuild every file. Rain and outbreak notices change often. Health figures change when WHO or the World Bank change theirs.</li>
           <li><b>Old years can change too.</b> When WHO works out a measure again, it often changes the figures for past years. The day it last did so is in <code>measures.csv</code> and beside each measure above.</li>
           <li><b>Columns stay where they are.</b> A new column is added at the end, so a program that reads the file keeps working.</li>
+          <li><b>Every CSV file now starts with an invisible mark,</b> so that Excel shows accents correctly. If a program finds odd letters before the first column name, tell it that the file is “UTF-8 with BOM”. In Python that is <code>encoding="utf-8-sig"</code>.</li>
           <li><b>Mistakes are corrected in public,</b> on the page of <a href={u('/corrections/')}>corrections</a> and in <a href={u('/data/corrections.json')}>corrections.json</a>.</li>
           <li><b>We keep no old versions online.</b> Save the file you used, with its date.</li>
         </ul>
