@@ -52,7 +52,7 @@ const sides = [
   { id: 'here', name: title, doses: dosesText(place.d1, place.d2), pic: pics.here, setup: here, o: all.here },
   { id: 'there', name: 'WHO’s 95%', doses: dosesText(95, 95), pic: pics.there, setup: there, o: all.who },
 ] as const;
-const cfg = { places, years, start: START, explorer: u('/watch/explorer/'), outlook: u('/watch/outlook/'), gap: unprotected({ size: 100, dose1: 0.95, dose2: 0.95 }) };
+const cfg = { places, years, start: START, explorer: u('/watch/explorer/'), outlook: u('/watch/outlook/'), profiles: u('/watch/countries/'), gap: unprotected({ size: 100, dose1: 0.95, dose2: 0.95 }) };
 
 // A real outbreak in a school whose size and doses were published. The 21 students without a record are counted with the
 // vaccinated, because none of them fell ill while every student known to have had no dose did.
@@ -71,7 +71,7 @@ const ICON = {
   end: 'M5 5v14l9.4-7zM15.6 5H18v14h-2.4z',
 };
 ---
-<Base wide title="Measles in one school" description="One child with measles walks into a school. Pick an African country, press play, and watch how far it spreads with that country’s real vaccine coverage, next to the same school at 95%.">
+<Base wide image="/og-measles-school.png" title="Measles in one school" description="One child with measles walks into a school. Pick an African country, press play, and watch how far it spreads with that country’s real vaccine coverage, next to the same school at 95%.">
   <PageHero compact eyebrow="Models · Simulation · 54 countries" title="Measles in one school" lede="One child with measles walks in. How many others catch it?" crumbs={[{ href: '/models/', label: 'Models' }, { href: '/models/measles-school/', label: 'Measles in one school' }]} />
   <SectionTabs />
 
@@ -157,12 +157,12 @@ const ICON = {
             <div class="ms-slide">
               <label for="ms-r0">Others infected by one case when nobody is protected</label><output for="ms-r0" data-s="out-r0">{SOURCES.spread.low} to {SOURCES.spread.high}</output>
               <input type="range" id="ms-r0" data-s="r0" min="5" max="40" step="1" value={SOURCES.spread.middle} />
-              <p>Often cited as {SOURCES.spread.low} to {SOURCES.spread.high} (<a href={doi(SOURCES.spread.doi)} rel="noopener">{SOURCES.spread.cite}</a>). A study of one German school found about {Math.round(SOURCES.inSchool.middle)} (<a href={doi(SOURCES.inSchool.doi)} rel="noopener">{SOURCES.inSchool.cite}</a>).</p>
+              <p>Often cited as {SOURCES.spread.low} to {SOURCES.spread.high} (<a href={doi(SOURCES.spread.doi)} rel="noopener">{SOURCES.spread.cite}</a>). A study of one German school found about {Math.round(SOURCES.inSchool.middle)}, with a vaccine that protected more than 99 in 100 (<a href={doi(SOURCES.inSchool.doi)} rel="noopener">{SOURCES.inSchool.cite}</a>).</p>
             </div>
             <div class="ms-slide">
               <label for="ms-v1">Children protected by one dose, in 100</label><output for="ms-v1" data-s="out-v1">{pct(SOURCES.oneDose.low)} to {pct(SOURCES.oneDose.high)}</output>
               <input type="range" id="ms-v1" data-s="v1" min="50" max="100" step="1" value={pct(SOURCES.oneDose.middle)} />
-              <p>The middle half of studies, for a first dose at 9 to 11 months: {pct(SOURCES.oneDose.low)} to {pct(SOURCES.oneDose.high)} (<a href={doi(SOURCES.oneDose.doi)} rel="noopener">{SOURCES.oneDose.cite}</a>).</p>
+              <p>The middle half of studies, for a first dose at 9 to 11 months: {pct(SOURCES.oneDose.low)} to {pct(SOURCES.oneDose.high)} (<a href={doi(SOURCES.oneDose.doi)} rel="noopener">{SOURCES.oneDose.cite}</a>). The review found generally lower values in WHO’s African Region.</p>
             </div>
             <div class="ms-slide">
               <label for="ms-v2">Children protected by two doses, in 100</label><output for="ms-v2" data-s="out-v2">{pct(SOURCES.twoDoses.low)} to {pct(SOURCES.twoDoses.high)}</output>
@@ -243,7 +243,7 @@ const ICON = {
         <div class="figure">
           <h3>Uganda, 2025</h3>
           <p>An outbreak of 106 cases, 5 of them confirmed in a laboratory, gathered around one infant school. It began with a pupil who had been to a district where measles was spreading. Of the 58 schoolchildren who fell ill, 30 went to that school.</p>
-          <p>About 72 in 100 children in the area had at least one dose of the vaccine, the investigators estimate.</p>
+          <p>Of the neighbours of the same age who stayed well, 72 in 100 had at least one dose of the vaccine. The health centres’ own records put the first dose far lower, at about a third of children.</p>
           <p class="ms-sub">The report does not say how many pupils the school had, so we cannot set the model to it. <a href="https://doi.org/10.1186/s12982-026-02544-3" rel="noopener">Namasambi and others, 2026</a></p>
         </div>
         <div class="figure">
@@ -272,6 +272,7 @@ const ICON = {
       <ul class="ms-links">
         <li><a data-s="to-figures" href={u(`/watch/explorer/?i=mcv1&c=${START.iso}`)}>Measles vaccine coverage in {place.name}, year by year</a></li>
         <li><a data-s="to-goal" href={u(`/watch/outlook/?c=${START.iso.toLowerCase()}&m=mcv1`)}>Where measles vaccination in {place.name} is heading by 2030</a></li>
+        <li><a data-s="to-country" href={u(`/watch/countries/${START.iso.toLowerCase()}/`)}>The public health profile of {place.name}</a></li>
         <li><a href={u('/watch/diseases/measles/')}>Measles across Africa</a></li>
         <li><a href={u('/watch/scorecard/')}>Health targets, country by country</a></li>
       </ul>

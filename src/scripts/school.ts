@@ -14,7 +14,7 @@ import {
  * stay smooth on a cheap phone. The 2,000 schools are counted a few milliseconds at a time, between the reader's touches.
  */
 
-interface Cfg { places: Place[]; years: Years; start: { iso: string; size: Size }; explorer: string; outlook: string }
+interface Cfg { places: Place[]; years: Years; start: { iso: string; size: Size }; explorer: string; outlook: string; profiles: string }
 type How = 'middle' | 'drawn' | 'picked' | 'given';
 interface Setting { iso: string; d1: number; d2: number; size: Size; run: number; how: How; r0: number | null; v1: number | null; v2: number | null }
 const SIDES = ['here', 'there'] as const;
@@ -446,11 +446,13 @@ function init(root: HTMLElement) {
     put(els.fixed, n ? `${n === 3 ? 'All three are' : n === 2 ? 'Two of the three are' : 'One of the three is'} fixed by you for every run.` : 'Each run draws its own value from these published ranges. Move a slider to fix one for every run.');
     const own = p ? { fig: `?i=mcv1&c=${st.iso}`, goal: `?c=${st.iso.toLowerCase()}&m=mcv1`, figText: `Measles vaccine coverage in ${placeName(p)}, year by year`, goalText: `Where measles vaccination in ${placeName(p)} is heading by 2030` }
       : { fig: '?i=mcv1', goal: '?m=mcv1', figText: 'Measles vaccine coverage by country, year by year', goalText: 'Where measles vaccination is heading by 2030, by country' };
-    // These two links stand near the foot of the page, outside the simulation.
-    for (const [n, href, text] of [['to-figures', cfg.explorer + own.fig, own.figText], ['to-goal', cfg.outlook + own.goal, own.goalText]]) {
+    // These links stand near the foot of the page, outside the simulation. The reader's own coverage has no profile to show.
+    const links = [['to-figures', cfg.explorer + own.fig, own.figText], ['to-goal', cfg.outlook + own.goal, own.goalText], ['to-country', p ? `${cfg.profiles}${st.iso.toLowerCase()}/` : '', p ? `The public health profile of ${placeName(p)}` : '']];
+    for (const [n, href, text] of links) {
       const a = document.querySelector<HTMLAnchorElement>(`[data-s="${n}"]`)!;
-      if (a.getAttribute('href') !== href) a.href = href;
-      put(a, text);
+      a.parentElement!.hidden = !href;
+      if (href && a.getAttribute('href') !== href) a.href = href;
+      if (href) put(a, text);
     }
   }
   /**

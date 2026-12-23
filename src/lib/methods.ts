@@ -366,7 +366,8 @@ export const methods: Method[] = [
       'The school is like the country. Real children without the vaccine often live near each other, so some schools are at far more risk than this and others at far less.',
       'Nobody is protected by measles they had earlier or by a vaccination campaign. WHO’s figures count the doses that routine services give, so the real risk can be lower than shown.',
       'One dose protects 72 to 95 in 100 children and two doses 88 to 98. These hold the middle half of the studies in the review, for a first dose at 9 to 11 months. Each run draws its own values, and none is more likely than another.',
-      'One case infects 12 to 18 others when nobody is protected. This often cited range describes whole communities. A study of one German school found about 31, so measles may spread faster in a school than it does here.',
+      'The review found generally lower values in WHO’s African Region than elsewhere, so the vaccine may protect fewer children than it does here.',
+      'One case infects 12 to 18 others when nobody is protected. This often cited range describes whole communities. A study of one German school found about 31, and a vaccine that protected more than 99 in 100. So in a school measles may spread faster than it does here, and the vaccine may also hold better.',
       'The model knows who was ill in the same round, not who met whom. The child who passed it on is drawn at random among those who were ill.',
     ],
     limits: [

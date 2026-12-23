@@ -244,3 +244,13 @@ test('the middle run the page opens with is a middle one in both schools', () =>
     assert.equal(classroom(atWho(s), run).total, who.middle, p.name);
   }
 });
+
+test('the picture that goes with a shared link shows what the model still says', () => {
+  // public/og-measles-school.png shows run 305 for 100 children, a first dose of 54% and both doses of 8%, next to 95%. If this fails, draw it again.
+  const s = setup(54, 8);
+  assert.deepEqual([classroom(s, 305).total, classroom(atWho(s), 305).total], [54, 6]);
+  const png = readFileSync(new URL('../public/og-measles-school.png', import.meta.url));
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+  assert.ok(png.length < 100_000, 'small enough for a phone on a slow line');
+  assert.match(readFileSync(new URL('../src/pages/models/measles-school.astro', import.meta.url), 'utf8'), /image="\/og-measles-school\.png"/);
+});
