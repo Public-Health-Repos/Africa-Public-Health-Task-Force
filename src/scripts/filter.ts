@@ -9,6 +9,7 @@
  *     <button data-f-reset>
  *     <tr data-f-item data-region="West" data-disease="Cholera|Measles" data-text="…">
  *     <p data-f-empty hidden>
+ *     <details data-f-open>                      opens by itself while something is filtered
  *     <th data-sort="num">                       gets a button that sorts the table by this column
  *   </div>
  *
@@ -52,6 +53,7 @@ function setup(root: HTMLElement) {
     if (empty) empty.hidden = shown > 0;
     const active = tokens.length > 0 || Object.values(state).some(Boolean);
     if (reset) reset.hidden = !active;
+    root.querySelectorAll<HTMLDetailsElement>('details[data-f-open]').forEach((d) => { d.open = active; });
     // Hide group headings (and whole sections) that have no visible item left.
     root.querySelectorAll<HTMLElement>('[data-f-section]').forEach((sec) => (sec.hidden = !sec.querySelector('[data-f-item]:not([hidden])')));
     if (!sync) return;
