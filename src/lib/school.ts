@@ -239,7 +239,8 @@ export const dosesText = (d1: number, d2: number, camp = 0, few: string | null =
  * the sentence above and the sliders give. So these lines never take more room when a campaign is added, and nothing moves under a finger.
  */
 export function narrowNames(p: Place | null, src: Source, d: Level): { title: string; doses: string } {
-  if (!d.camp) return { title: titleOf(p, src), doses: dosesText(d.d1, d.d2, 0, src === 'real' && p?.few ? '<1' : null) };
+  // With 100% the word “dose” goes, so that the line stays a line.
+  if (!d.camp) return { title: titleOf(p, src), doses: dosesText(d.d1, d.d2, 0, src === 'real' && p?.few ? '<1' : null).replace('First dose 100%', 'First 100%') };
   return src === 'none' ? { title: 'Campaign only', doses: `for ${d.camp}% of children` } : { title: titleOf(p, src), doses: `with a campaign for ${d.camp}%` };
 }
 

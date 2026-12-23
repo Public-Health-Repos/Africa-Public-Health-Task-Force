@@ -81,8 +81,9 @@ test('campaign doses are said to be left out on the first screen, and their size
     const more = coverageText(p, p.d1, p.d2, years, 50).note;
     assert.match(more, /\. Added: a campaign for 50%\. The real ones are still not counted\. WHO’s 95% counts every dose\.$/, p.name);
     assert.ok(Math.abs(more.length - says.note.length) <= 1, p.name);
-    // At WHO’s level the note only gives the country’s own average, and says nothing about the risk of this school.
-    assert.match(coverageText(p, 95, 95, years).note, p.d1 === 95 && p.d2 === 95 ? /every dose\.$/ : /\. Campaigns are not counted\.$/, p.name);
+    // At WHO’s level the note only gives the country’s own average, and says nothing about the risk of this school. A country may be at that level itself.
+    const own = ['real', 'latest'].includes(sourceOf(p, 95, 95, years));
+    assert.match(coverageText(p, 95, 95, years).note, own ? /WHO’s 95% counts every dose\./ : /\. Campaigns are not counted\.$/, p.name);
   }
   const { methods } = await import('../src/lib/methods.ts');
   const m = methods.find((x) => x.id === 'classroom');
@@ -351,9 +352,7 @@ test('why outbreaks still grow at 95% follows the first dose of the school, also
     assert.equal(Number(/(\d+)(?: in 100)? had none/.exec(t)?.[1] ?? 0), none, `${p.name}: ${t}`);
     assert.ok(t.includes(`So about ${Math.round(100 * unprotected(s))} in 100`), t);
   }
-  const morocco = places.find((x) => x.iso === 'MAR');
-  assert.equal(morocco.d1, 99);
-  assert.match(leftOver(morocco.d1), /In the school at 95%, 4 in 100 had only one dose and 1 had none\. So about 7 in 100/);
+  assert.match(leftOver(99), /In the school at 95%, 4 in 100 had only one dose and 1 had none\. So about 7 in 100/);
   assert.match(leftOver(100), /In the school at 95%, 5 in 100 had only one dose\. So about/);
 });
 

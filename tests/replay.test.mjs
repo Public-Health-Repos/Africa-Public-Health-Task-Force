@@ -77,7 +77,8 @@ test('the sentences read well', () => {
 
 test('on the day of the last refresh the timeline names the same countries as the rest of the site', () => {
   const s = JSON.parse(readFileSync(new URL('../src/data/generated/signals.json', import.meta.url)));
-  const day = s.fetchedAt.slice(0, 10), real = lanesOf(groupNotices(s.items));
+  // As on the page: the day of reading, or the date of the newest notice, should WHO date it a day ahead.
+  const day = [s.fetchedAt.slice(0, 10), s.items[0].date].sort()[1], real = lanesOf(groupNotices(s.items));
   const recent = s.items.filter((x) => dayNo(day) - dayNo(x.date) <= RECENT);
   const own = new Set(recent.flatMap((x) => x.countries));
   const m = momentAt(real, day);

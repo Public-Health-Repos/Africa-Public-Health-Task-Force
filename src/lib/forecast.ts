@@ -379,7 +379,9 @@ export function sampleFutures(o: Outlook, aim: Aim, n = 100): Future[] {
 }
 
 export type Aim = { type: 'max' | 'min'; value: number };
-export const reached = (aim: Aim, v: number): boolean => (aim.type === 'max' ? v <= aim.value : v >= aim.value);
+/** Two ways to work out one figure can differ in the last digit a computer keeps, such as 0.125 and 0.12499999999999997. That is no difference. */
+const HAIR = 1e-9;
+export const reached = (aim: Aim, v: number): boolean => (aim.type === 'max' ? v <= aim.value * (1 + HAIR) : v >= aim.value * (1 - HAIR));
 /** Share of the possible futures that reach the aim by the goal year. */
 export const chance = (o: Outlook, aim: Aim): number => o.futures.filter((f) => reached(aim, f.values.at(-1)!)).length / o.futures.length;
 

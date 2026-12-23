@@ -12,7 +12,8 @@ import { fmtDate } from '../lib/format';
 const lanes = lanesOf(outbreakEvents());
 const name = (iso: string) => byIso.get(iso)?.name ?? iso;
 const start = lanes.at(-1)!.dots[0].d;
-const end = signals.fetchedAt.slice(0, 10);
+// Today is the day we read WHO’s notices, or the date of the newest one, should WHO date it a day ahead.
+const end = [signals.fetchedAt.slice(0, 10), signals.items[0]?.date ?? ''].sort()[1];
 const now = momentAt(lanes, end);
 const span = dayNo(end) - dayNo(start);
 const x = (d: string) => ((dayNo(d) - dayNo(start)) / span) * 100;

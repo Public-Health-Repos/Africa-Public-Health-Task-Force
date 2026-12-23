@@ -102,7 +102,8 @@ export function aimFor(m: OutlookMeasure, series: [number, number][] | undefined
   if (m.aim.type !== 'cut') return m.aim;
   const from = m.aim.from;
   const base = series?.find(([y]) => y === from)?.[1];
-  return base && !onlyLimit(m, base) ? { type: 'max', value: base * (1 - m.aim.by) } : null;
+  // Twelve digits, so that a tenth of 1.25 is 0.125 and prints like it, not 0.12499999999999997.
+  return base && !onlyLimit(m, base) ? { type: 'max', value: Number((base * (1 - m.aim.by)).toPrecision(12)) } : null;
 }
 /** The same for the tests on past years (fit in forecast.ts): the goal's line, or NaN when its first year had not come yet. */
 export const lineAt = (m: OutlookMeasure) => (row: number[], years: number[], o: number): number => {
