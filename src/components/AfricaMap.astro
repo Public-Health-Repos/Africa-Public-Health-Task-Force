@@ -23,8 +23,9 @@ interface Props {
    * `range` is WHO's published range, shown in the read-out where there is one.
    * `under`: only an upper limit is known. The country is coloured when the limit lies in the lowest class, because then
    * the class is certain. In any other class it is hatched like a country without data.
+   * `atMost`: the same for a figure that `say` already writes as a limit ("0.1 or less"). It takes the class just below it.
    */
-  values?: Record<string, { year: number; value: number; range?: [number, number]; under?: boolean }>;
+  values?: Record<string, { year: number; value: number; range?: [number, number]; under?: boolean; atMost?: boolean }>;
   /** 'burden' = higher is worse (warm ramp); 'cover' = higher is better (green ramp). */
   ramp?: 'burden' | 'cover';
   unit?: string;
@@ -84,7 +85,9 @@ const scale: Classes = given
 const open = (v: { value: number; under?: boolean }) => !!v.under && scale.breaks.length > 0 && v.value > scale.breaks[0];
 const cls = (iso?: string) => {
   if (highlight) return iso && highlight.includes(iso) ? 'hl' : iso && mention.includes(iso) ? 'hm' : 'ctx';
-  return iso && values[iso] && !open(values[iso]) ? `q${scale.step(values[iso].value)}` : 'q0';
+  const v = iso ? values[iso] : undefined;
+  // "0.1 or less" lies below the class that starts at 0.1.
+  return v && !open(v) ? `q${scale.step(v.under || v.atMost ? v.value * (1 - 1e-9) : v.value)}` : 'q0';
 };
 const say = Astro.props.say ?? ((v: number) => exact(v, decimals, true));
 const tipFor = (c: (typeof countries)[number]) => {

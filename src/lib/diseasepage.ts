@@ -26,7 +26,7 @@ export interface View {
   title: string;
   /** What the figures are in, in a few words, for read-outs and tiles. */
   unit: string;
-  values: Record<string, { year: number; value: number; range?: [number, number]; under?: boolean }>;
+  values: Record<string, { year: number; value: number; range?: [number, number]; under?: boolean; atMost?: boolean }>;
   say: (v: number) => string;
   /** Whole numbers of cases, for the classes of the map. */
   whole: boolean;
@@ -111,7 +111,8 @@ function plainView(key: string, ind: Indicator, year: number, neutral: boolean):
   const saying = (v: number) => sayLimit(key, v, figure(v, u));
   const values = Object.fromEntries(Object.entries(atYear(key, year)).map(([iso, v]) => {
     const r = rangeOf(key, iso, year);
-    return [iso, { ...v, range: r ? ([r.lo, r.hi] as [number, number]) : undefined }];
+    const is = limitOf(key, v.value);
+    return [iso, { ...v, range: r ? ([r.lo, r.hi] as [number, number]) : undefined, atMost: is && is !== 'over' ? true : undefined }];
   }));
   const items = Object.entries(values).map(([iso, v]) => ({ iso, name: place(iso).name, value: v.value }));
   const full = new Set(fullYears(key));
