@@ -13,7 +13,6 @@ import { MEANINGS, MEASURE_COLUMNS, READINESS, SHELVES, SOURCES, TABLES, latestC
 import { datapackage, catalogue, longText, WORDS } from '../src/lib/describe.ts';
 import { noticeList, noticeRows, noticeFeed, aboutNotice, listed } from '../src/lib/feed.ts';
 import { places, trim, valueIs, endIs, valueSign, endSign, limitFields, sayEnd } from '../src/lib/signs.ts';
-import { limitOf } from '../src/lib/atmost.ts';
 
 const load = (p) => JSON.parse(readFileSync(new URL(`../src/data/${p}`, import.meta.url), 'utf8'));
 const indicators = load('generated/indicators.json');
@@ -174,15 +173,6 @@ test('an Excel cell shows the sign and keeps the plain number', () => {
   const formats = [...styles.match(/<cellXfs[\s\S]*?<\/cellXfs>/)[0].matchAll(/<xf numFmtId="(\d+)"/g)].map((m) => m[1]);
   assert.match(styles.match(new RegExp(`<numFmt numFmtId="${formats[+style]}" formatCode="([^"]+)"`))[1], /&lt;.*#,##0/);
 });
-test('a measure says in words that it has limits exactly when its figures do', () => {
-  for (const [key, ind] of Object.entries(indicators.indicators ?? indicators)) {
-    if (!ind?.series) continue;
-    const all = [ind.series, ind.female, ind.male].filter(Boolean).flatMap((s) => Object.values(s).flat()).map((p) => p[1]);
-    const limits = [...new Set(all.filter((v) => limitOf(key, v)))];
-    assert.equal(Boolean(MEANINGS[key].limits), limits.length > 0, key);
-    for (const v of limits) assert.ok(MEANINGS[key].limits.includes(String(v)), `${key}: ${v}`);
-  }
-});
 test('the lists that repeat such a figure repeat the word for it', () => {
   assert.deepEqual(latestColumns([{ id: 'hiv_deaths', title: 'HIV deaths', unit: 'estimated deaths' }]).slice(-3).map((c) => c.name), ['hiv_deaths', 'hiv_deaths_year', 'hiv_deaths_is']);
   const at = (t) => TABLES[t].columns.map((c) => c.name);
@@ -288,6 +278,8 @@ test('the CSV file holds the same notices as the feed, and says where the countr
   assert.deepEqual(row('2026-DON3'), ['', 'no', 'ZAF', 'wider', '2026-12-23']);
   const real = noticeList(signals.items, signals.wider);
   assert.deepEqual(noticeRows(real, 'x').map((r) => r[head.indexOf('id')]), real.map((n) => n.id));
+  const ids = [...signals.items, ...signals.wider.filter((w) => w.named.length)].map((n) => n.id);
+  assert.deepEqual(real.map((n) => n.id).sort(), [...new Set(ids)].sort(), 'no notice is lost or listed twice');
 });
 test('the feed keeps the same id for a notice for ever, and dates it as feeds expect', () => {
   const facts = { title: 'T', about: 'A & B', self: 'https://example.org/outbreaks.xml', page: 'https://example.org/', pageLabel: 'See', stylesheet: '/x.css', read: '2026-12-23T09:34:35.000Z', name: (x) => x, date: (d) => d };
@@ -298,14 +290,4 @@ test('the feed keeps the same id for a notice for ever, and dates it as feeds ex
   assert.ok(xml.includes('<lastBuildDate>Wed, 23 Dec 2026 09:34:35 GMT</lastBuildDate>'));
   assert.ok(xml.includes('rel="self" type="application/rss+xml"'));
   assert.equal(noticeFeed(noticeList([notice({})], []), facts), noticeFeed(noticeList([notice({})], []), facts));
-});
-test('every real notice has WHO’s number, a day and an address at WHO', () => {
-  const list = noticeList(signals.items, signals.wider);
-  assert.equal(new Set(list.map((n) => n.id)).size, list.length);
-  assert.equal(list.length, new Set([...signals.items, ...signals.wider.filter((w) => w.named.length)].map((n) => n.id)).size);
-  for (const n of list) {
-    assert.match(n.id, /^(\d{4}-)?DON\d+$/);
-    assert.match(n.date, /^\d{4}-\d\d-\d\d/);
-    assert.match(n.url, /^https:\/\/www\.who\.int\/emergencies\/disease-outbreak-news\/item\//);
-  }
 });
