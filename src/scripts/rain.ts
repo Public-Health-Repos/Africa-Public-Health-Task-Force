@@ -1,6 +1,7 @@
 /** Rain watch: switch between next week, last month and any single day, and play the rain across the map. */
 import { FULL, radius, rainSays, shown, type RainCity, type RainView } from '../lib/rain.ts';
 import { fmtDate, fmtNum } from '../lib/format';
+import { mine } from './mine';
 
 const box = document.querySelector<HTMLElement>('[data-rain]');
 if (box) {
@@ -14,6 +15,8 @@ if (box) {
   const FIRST = 12;
   const state = { view: 'next' as RainView, day: today, sort: 'rain', region: '', all: false };
   let timer = 0;
+  /** The reader's own country: its city stands first in the list, whatever the order. */
+  let own = mine();
 
   const date = (i: number) => new Date(`${dates[i]}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   const kind = (i: number) => (i >= today ? 'forecast' : 'estimate');
@@ -24,10 +27,12 @@ if (box) {
     const val = (li: HTMLElement) => mm(by.get(li.dataset.c!)!) ?? -1;
     const name = (li: HTMLElement) => by.get(li.dataset.c!)!.c;
     list.append(...rows.sort((a, b) => (state.sort === 'name' ? name(a).localeCompare(name(b)) : val(b) - val(a) || name(a).localeCompare(name(b)))));
+    const first = rows.find((li) => li.dataset.c === own);
+    if (first) list.prepend(first);
     let n = 0;
     for (const li of rows) {
       const here = !state.region || li.dataset.r === state.region;
-      li.hidden = !here || (!state.all && !state.region && ++n > FIRST);
+      li.hidden = !here || (!state.all && !state.region && li !== first && ++n > FIRST);
     }
     more.hidden = state.all || !!state.region;
     for (const g of marks) g.classList.toggle('off', !!state.region && by.get(g.dataset.c!)!.r !== state.region);
@@ -94,6 +99,9 @@ if (box) {
   // A row and its circle light up together.
   const light = (s: string | undefined, on: boolean) => { if (s) box.querySelectorAll(`[data-c="${s}"]`).forEach((x) => x.classList.toggle('lit', on)); };
   for (const x of [...rows, ...marks]) { const s = (x as HTMLElement).dataset.c; x.addEventListener('pointerenter', () => light(s, true)); x.addEventListener('pointerleave', () => light(s, false)); x.addEventListener('focusin', () => light(s, true)); x.addEventListener('focusout', () => light(s, false)); }
+  const showOwn = () => [...rows, ...marks].forEach((x) => x.classList.toggle('own', (x as HTMLElement).dataset.c === own));
+  document.addEventListener('country', (e) => { own = (e as CustomEvent<string>).detail; showOwn(); order(); });
+  showOwn();
   document.addEventListener('visibilitychange', () => { if (document.hidden && timer) { stop(); paint(); } });
   order();
 }

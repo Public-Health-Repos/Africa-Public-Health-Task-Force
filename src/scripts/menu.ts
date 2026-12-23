@@ -1,3 +1,5 @@
+import { keepMine, mine } from './mine';
+
 /** Menu behaviour: one panel open at a time, Escape and a tap elsewhere close it, and the chosen country is remembered. */
 const phone = document.querySelector<HTMLDetailsElement>('.menu');
 const groups = [...document.querySelectorAll<HTMLDetailsElement>('[data-menu-group]')];
@@ -24,17 +26,14 @@ const fit = () => { const list = phone?.querySelector<HTMLElement>('nav'); if (p
 phone?.addEventListener('toggle', () => { fit(); if (phone.open) phone.querySelector<HTMLElement>('.group[open]')?.scrollIntoView({ block: 'nearest' }); });
 addEventListener('resize', fit);
 
-const KEY = 'country';
-const read = () => { try { return localStorage.getItem(KEY) ?? ''; } catch { return ''; } };
-const keep = (slug: string) => { try { if (slug) localStorage.setItem(KEY, slug); } catch {} };
 document.querySelectorAll<HTMLFormElement>('[data-country-pick]').forEach((form) => {
   const select = form.querySelector('select')!;
-  const known = read().toLowerCase();
+  const known = mine();
   if (known && [...select.options].some((o) => o.value === known)) select.value = known;
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!select.value) return select.focus();
-    keep(select.value);
+    keepMine(select.value);
     if ('stay' in form.dataset) form.dispatchEvent(new CustomEvent('country', { detail: select.value, bubbles: true }));
     else location.href = `${form.getAttribute('action')}${select.value}/`;
   });

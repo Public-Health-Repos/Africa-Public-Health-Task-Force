@@ -3,6 +3,7 @@
  * What a question means is worked out in src/lib/find.ts; this file only draws the answer.
  */
 import type { Finder, Hit } from '../lib/find.ts';
+import { mine } from './mine';
 
 const dlg = document.getElementById('search') as HTMLDialogElement | null;
 if (dlg) {
@@ -14,7 +15,7 @@ if (dlg) {
   const base = dlg.dataset.base!;
   let finder: Finder | null = null, find: typeof import('../lib/find.ts').find, coming: Promise<void> | null = null, hits: Hit[] = [], at = 0;
   /** The country chosen in the menu, if any (its code is also its address). */
-  const home = () => { try { return localStorage.getItem('country')?.toUpperCase() ?? undefined; } catch { return undefined; } };
+  const home = () => mine().toUpperCase() || undefined;
 
   /** The index and the program that reads it come only when someone is about to search. */
   const load = () => (coming ??= Promise.all([import('../lib/find.ts'), fetch(dlg.dataset.index!).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })])

@@ -16,7 +16,7 @@
   .band a:not(.btn), .band .steps li::before { color: inherit; }
   .card.deep { border-color: var(--line-2); }
 
-  .seg, .presets, .chips, .cpick, .t-pick, .onpage, .touch-note, .assume-btn, .assume-more, .ol-pick, .ol-range, [data-o='pace-hint'], .rw-play, .g-end, .g-step, .g-grab, .d-slide,
+  .seg, .presets, .chips, .cpick, .onpage, .touch-note, .assume-btn, .assume-more, .ol-pick, .ol-range, [data-o='pace-hint'], .rw-play, .g-end, .g-step, .g-grab, .d-slide,
   .h-find, .h-or, .h-doors, main button:not(th button), main input[type='range'], main select { display: none !important; }
   details:not([open]), .no-print, .reading-more { display: none; }
 

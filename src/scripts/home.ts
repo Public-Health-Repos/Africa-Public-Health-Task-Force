@@ -1,14 +1,13 @@
 /** Home page: "Start with your country" answers on the spot, and the map shows where it is. */
-import { capital, fmtDate, inSentence, listed, possessive, theName } from '../lib/format';
+import { capital, possessive, theName } from '../lib/format';
+import { noticeLine, type Notice } from '../lib/yours.ts';
 
 const box = document.querySelector<HTMLElement>('[data-answer]')!;
 const base = box.dataset.base!;
-interface Notice { disease: string; date: string; scope: 'country' | 'region' | 'world' }
 interface Country { iso3: string; name: string; slug: string; story: string[]; notices: Notice[] }
 
 const el = (tag: string, text?: string, cls?: string) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 const link = (href: string, text: string, cls: string) => { const a = el('a', text, cls) as HTMLAnchorElement; a.href = base + href; return a; };
-const SCOPE = { country: '', region: 'a notice about the region, ', world: 'a notice about several parts of the world, ' };
 
 let last = '';
 async function show(slug: string) {
@@ -25,13 +24,10 @@ async function show(slug: string) {
     return;
   }
   if (last !== slug) return;
-  const since = Date.now() - 120 * 86_400_000;
-  const recent = c.notices.filter((n) => Date.parse(n.date) >= since);
+  const line = noticeLine(c.notices, Date.now());
   const facts = el('ul');
   for (const s of c.story.slice(0, 3)) facts.append(el('li', s));
-  facts.append(el('li', recent.length
-    ? `Named in WHO outbreak notices in the last 120 days: ${listed(recent.map((n) => `${inSentence(n.disease)} (${SCOPE[n.scope]}${fmtDate(n.date)})`))}.`
-    : 'No WHO outbreak notice has named it in the last 120 days.', recent.length ? 'on' : undefined));
+  facts.append(el('li', line, line.startsWith('Named') ? 'on' : undefined));
   const row = el('div', undefined, 'btn-row');
   row.append(link(`watch/countries/${slug}/`, `Open ${possessive(theName(c.name))} page`, 'btn sm'), link(`watch/countries/${slug}/brief/`, 'Two-page brief', 'btn sm ghost'), link(`watch/outlook/?c=${c.iso3.toLowerCase()}`, 'Its road to 2030', 'btn sm ghost'));
   box.replaceChildren(el('h2', capital(theName(c.name))), facts, row);

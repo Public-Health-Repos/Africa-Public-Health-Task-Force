@@ -1,5 +1,4 @@
 /* Today at a glance (/watch/) */
-.t-pick .cpick { max-width: 28rem; }
 .t-three { display: grid; gap: clamp(16px, 2.2vw, 26px); grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
 .t-three > .figure { display: flex; flex-direction: column; align-items: flex-start; gap: 0.7rem; }
 .t-three > .figure > :is(h2, .sub) { margin: 0; }

@@ -2,6 +2,7 @@
 import { placesOf, quantile, type Ranged } from '../lib/stats';
 import { ordinal } from '../lib/format';
 import { folds } from './folds';
+import { mine } from './mine';
 
 folds('details.m', '[data-m-all]');
 
@@ -104,8 +105,7 @@ if (places) {
   places.querySelectorAll<HTMLButtonElement>('[data-draw]').forEach((b) => b.addEventListener('click', () => draw(Number(b.dataset.draw))));
   select.addEventListener('change', reset);
   // Start from the country this browser remembers.
-  const saved = (() => { try { return localStorage.getItem('country') ?? ''; } catch { return ''; } })();
-  const mine = cfg.items.find((x) => x[3] === saved.toLowerCase());
-  if (mine) select.value = mine[0];
+  const own = cfg.items.find((x) => x[3] === mine());
+  if (own) select.value = own[0];
   reset();
 }

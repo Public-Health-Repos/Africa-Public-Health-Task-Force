@@ -8,7 +8,7 @@ import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import AfricaMap from '../../components/AfricaMap.astro';
 import SignalBoard from '../../components/SignalBoard.astro';
-import CountryPick from '../../components/CountryPick.astro';
+import YourCountry from '../../components/YourCountry.astro';
 import Stamp from '../../components/Stamp.astro';
 import SectionTabs from '../../components/SectionTabs.astro';
 import history from '../../data/generated/history.json';
@@ -62,6 +62,7 @@ const more = [
     </div>
   </PageHero>
   <SectionTabs />
+  <YourCountry page="today" />
   <Reading says={sayContinent()} how="Start with the map, then the rain. Each panel links to the full page behind it." limits={LIMITS.desk} />
 
   <section class="section tight">
@@ -75,7 +76,6 @@ const more = [
       <div class="stack">
         <SignalBoard limit={5} />
         <p class="callout info">WHO writes a notice only for some outbreaks. Many never appear here. <a href={u('/briefings/how-the-signals-board-works/')}>What this list can and cannot see</a>.</p>
-        <div class="card t-pick"><CountryPick id="today-country" label="What about your country?" /></div>
       </div>
     </div>
   </section>
