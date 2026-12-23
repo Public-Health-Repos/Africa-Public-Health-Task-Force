@@ -1,33 +1,32 @@
 {
   "indicators": {
-    "lastSuccess": "2026-12-23T08:07:16.463Z",
-    "lastAttempt": "2026-12-23T08:06:47.561Z",
+    "lastSuccess": "2026-12-23T08:28:17.213Z",
+    "lastAttempt": "2026-12-23T08:27:51.858Z",
     "ok": true
   },
   "ihr": {
-    "lastSuccess": "2026-12-23T08:07:22.602Z",
-    "lastAttempt": "2026-12-23T08:07:16.509Z",
+    "lastSuccess": "2026-12-23T08:28:21.606Z",
+    "lastAttempt": "2026-12-23T08:28:17.240Z",
     "ok": true
   },
   "signals": {
-    "lastSuccess": "2026-12-23T08:24:36.224Z",
-    "lastAttempt": "2026-12-23T08:24:35.706Z",
+    "lastSuccess": "2026-12-23T08:28:22.903Z",
+    "lastAttempt": "2026-12-23T08:28:21.621Z",
     "ok": true
   },
   "rainfall": {
-    "lastSuccess": "2026-12-23T03:56:26.679Z",
-    "lastAttempt": "2026-12-23T08:18:06.797Z",
-    "ok": false,
-    "error": "https://api.open-meteo.com/v1/forecast?latitude=36.75,30.04,32.89,18.08,34.02,36.81,6.5,12… failed: HTTP 503"
+    "lastSuccess": "2026-12-23T08:28:23.923Z",
+    "lastAttempt": "2026-12-23T08:28:22.905Z",
+    "ok": true
   },
   "demographics": {
-    "lastSuccess": "2026-12-23T08:07:27.208Z",
-    "lastAttempt": "2026-12-23T08:07:26.120Z",
+    "lastSuccess": "2026-12-23T08:28:24.580Z",
+    "lastAttempt": "2026-12-23T08:28:23.927Z",
     "ok": true
   },
   "subnational": {
-    "lastSuccess": "2026-12-23T08:08:01.674Z",
-    "lastAttempt": "2026-12-23T08:07:52.651Z",
+    "lastSuccess": "2026-12-23T08:28:28.485Z",
+    "lastAttempt": "2026-12-23T08:28:24.595Z",
     "ok": true
   }
 }
