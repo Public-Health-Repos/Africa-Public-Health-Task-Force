@@ -2,7 +2,7 @@ import { mountChart } from './charts';
 import { esc, scales } from '../lib/linechart';
 import { RUNS, SOURCES, atWho, classroom, dayOf, study, type Outcomes, type Picture, type Setup, type Study } from '../lib/measles';
 import {
-  ILL_REACH, SIZES, answerText, barsSVG, childText, coverageText, curveNote, curveSpec, curveText, dosesText, facts, fieldSVG, groupCounts, groupName, groups, guestOf, markedText, overAt, pathsOf,
+  ILL_REACH, SIZES, answerText, barsSVG, childText, coverageText, curveNote, curveSpec, curveText, dosesText, facts, fieldSVG, groupCounts, groupName, groupOf, groups, guestOf, markSVG, markedText, overAt, pathsOf,
   pictureText, placeName, placeOwn, planOf, presets, roundText, runName, soFar, sourceOf, tallest, titleOf, underText, type Place, type Plan, type Size, type State, type Years,
 } from '../lib/school';
 
@@ -51,6 +51,9 @@ function init(root: HTMLElement) {
     d1: $<HTMLInputElement>('d1'), d2: $<HTMLInputElement>('d2'), ready: $('ready'), size: $('size'), fixed: $('fixed'), free: $<HTMLButtonElement>('free'),
     axis: $('axis'), picked: $('picked'), curveSays: $('curve-says'), curveNote: $('curve-note'),
   };
+
+  /** Writes only what has changed, so the browser has nothing to lay out again. */
+  const put = (el: Element, text: string) => { if (el.textContent !== text) el.textContent = text; };
 
   // ------------------------------------------------------------------ The setting, and the address that holds it
 
@@ -135,9 +138,9 @@ function init(root: HTMLElement) {
   /** Everything that stands still in one round. */
   function paint(id: Side, r: number) {
     const f = fields[id];
-    const label = esc(pictureText(pics[id], r, id === 'here' ? title() : 'WHO’s 95%', sets[id]));
+    const label = pictureText(pics[id], r, id === 'here' ? title() : 'WHO’s 95%', sets[id]);
     const svg = f.draw.querySelector('svg')!;
-    if (svg.getAttribute('viewBox') !== `0 0 ${plan.w} ${plan.h}`) f.draw.innerHTML = fieldSVG(pics[id], r, plan, label);
+    if (svg.getAttribute('viewBox') !== `0 0 ${plan.w} ${plan.h}`) f.draw.innerHTML = fieldSVG(pics[id], r, plan, esc(label));
     else {
       const d = pathsOf(pics[id], r, plan);
       const guest = guestOf(r, plan);
@@ -145,11 +148,11 @@ function init(root: HTMLElement) {
       const g = svg.querySelector('[data-s="guest"]')!;
       g.setAttribute('d', guest.d);
       g.setAttribute('class', `k-${guest.state}`);
-      svg.setAttribute('aria-label', pictureText(pics[id], r, id === 'here' ? title() : 'WHO’s 95%', sets[id]));
+      svg.setAttribute('aria-label', label);
     }
     count(id, soFar(pics[id], r));
   }
-  const count = (id: Side, n: number) => { const s = String(n); if (fields[id].count.textContent !== s) fields[id].count.textContent = s; };
+  const count = (id: Side, n: number) => put(fields[id].count, String(n));
   const guestShown = (yes: boolean) => SIDES.forEach((id) => fields[id].draw.querySelector('[data-s="guest"]')!.toggleAttribute('hidden', !yes));
 
   function fit() {
@@ -306,15 +309,20 @@ function init(root: HTMLElement) {
     return ill;
   }
 
-  /** Shows a round at rest, with its words. */
-  function settle(r: number, aloud = true) {
+  /** Shows a round at rest, with its words. The bars follow, unless the schools are about to be counted anew. */
+  function settle(r: number, aloud = true, counted = true) {
     round = Math.max(-1, Math.min(last, r));
     guestShown(true);
     for (const id of SIDES) { paint(id, round); rest(id); }
     words();
     keys();
     if (tipOpen()) say(false);
-    if (round >= last) { watched = true; mark(); runs(); }
+    if (round >= last) {
+      watched = true;
+      // A slider on the move writes the address itself, once it rests. Browsers allow only so many changes.
+      if (!later) mark();
+      if (counted) soon();
+    }
     if (aloud) els.live.textContent = `${els.day.textContent}. ${els.story.textContent}`;
   }
   function halt() {
@@ -360,7 +368,7 @@ function init(root: HTMLElement) {
     watched = false;
     seat();
     settle(from, false);
-    if (from < 0) runs();
+    if (from < 0) soon();
   }
 
   els.play.addEventListener('click', () => {
@@ -399,22 +407,23 @@ function init(root: HTMLElement) {
     const o = have(st);
     els.run.textContent = `Simulated. ${runName(st.run, st.how === 'middle' && o && o.here.middle !== pics.here.total ? 'given' : st.how)}.`;
   }
+  const press = (size: Size) => els.size.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.size === String(size))));
   /** Names, sentences and sliders: everything that follows from the setting and not from the round. */
   function settings() {
     const p = place();
     const src = source();
     const says = coverageText(p, st.d1, st.d2, cfg.years);
-    els.main.textContent = says.main;
-    els.note.textContent = says.note;
-    els.country.value = st.iso;
-    fields.here.title.textContent = title();
-    fields.here.doses.textContent = dosesText(st.d1, st.d2);
-    fields.there.doses.textContent = dosesText(Math.max(95, st.d1), 95);
+    put(els.main, says.main);
+    put(els.note, says.note);
+    if (els.country.value !== st.iso) els.country.value = st.iso;
+    put(fields.here.title, title());
+    put(fields.here.doses, dosesText(st.d1, st.d2));
+    put(fields.there.doses, dosesText(Math.max(95, st.d1), 95));
     for (const id of SIDES) {
-      fields[id].of.textContent = underText(pics[id]);
+      put(fields[id].of, underText(pics[id]));
       fields[id].el.setAttribute('aria-label', `${id === 'here' ? title() : 'WHO’s 95%'}: look at one child at a time with the arrow keys`);
     }
-    for (const k of ['d1', 'd2'] as const) { els[k].value = String(st[k]); $(`out-${k}`).textContent = `${st[k]}%`; }
+    for (const k of ['d1', 'd2'] as const) { els[k].value = String(st[k]); put($(`out-${k}`), `${st[k]}%`); }
     const chips = presets(p, cfg.years);
     const want = chips.map((c) => `${c.id}:${c.label}`).join();
     if (els.ready.dataset.want !== want) {
@@ -422,25 +431,25 @@ function init(root: HTMLElement) {
       els.ready.innerHTML = chips.map((c) => `<button type="button" data-ready="${c.id}">${esc(c.label)}</button>`).join('');
     }
     els.ready.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ready === src)));
-    els.size.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.size === String(st.size))));
+    press(st.size);
     const range = { r0: SOURCES.spread, v1: SOURCES.oneDose, v2: SOURCES.twoDoses };
     for (const k of ['r0', 'v1', 'v2'] as const) {
       const by = k === 'r0' ? 1 : 100;
       const v = st[k];
       $<HTMLInputElement>(k).value = String(v ?? Math.round(range[k].middle * by));
-      $(`out-${k}`).textContent = v == null ? `${Math.round(range[k].low * by)} to ${Math.round(range[k].high * by)}` : String(v);
+      put($(`out-${k}`), v == null ? `${Math.round(range[k].low * by)} to ${Math.round(range[k].high * by)}` : String(v));
       $(k).closest('.ms-slide')!.classList.toggle('fixed', v != null);
     }
     const n = [st.r0, st.v1, st.v2].filter((v) => v != null).length;
     els.free.hidden = !n;
-    els.fixed.textContent = n ? `${n === 3 ? 'All three are' : n === 2 ? 'Two of the three are' : 'One of the three is'} fixed by you for every run.` : 'Each run draws its own value from these published ranges. Move a slider to fix one for every run.';
+    put(els.fixed, n ? `${n === 3 ? 'All three are' : n === 2 ? 'Two of the three are' : 'One of the three is'} fixed by you for every run.` : 'Each run draws its own value from these published ranges. Move a slider to fix one for every run.');
     const own = p ? { fig: `?i=mcv1&c=${st.iso}`, goal: `?c=${st.iso.toLowerCase()}&m=mcv1`, figText: `Measles vaccine coverage in ${placeName(p)}, year by year`, goalText: `Where measles vaccination in ${placeName(p)} is heading by 2030` }
       : { fig: '?i=mcv1', goal: '?m=mcv1', figText: 'Measles vaccine coverage by country, year by year', goalText: 'Where measles vaccination is heading by 2030, by country' };
     // These two links stand near the foot of the page, outside the simulation.
     for (const [n, href, text] of [['to-figures', cfg.explorer + own.fig, own.figText], ['to-goal', cfg.outlook + own.goal, own.goalText]]) {
       const a = document.querySelector<HTMLAnchorElement>(`[data-s="${n}"]`)!;
-      a.href = href;
-      a.textContent = text;
+      if (a.getAttribute('href') !== href) a.href = href;
+      put(a, text);
     }
   }
   /**
@@ -453,9 +462,9 @@ function init(root: HTMLElement) {
     if (from === -1) watched = false;
     st = { ...st, ...to };
     seat();
-    fit();
+    if (!plan || to.size) fit();
     settings();
-    settle(from ?? (over ? last : Math.min(round, last)), false);
+    settle(from ?? (over ? last : Math.min(round, last)), false, false);
     if (roundsBox.open) roundsTable();
     tally();
   }
@@ -479,10 +488,14 @@ function init(root: HTMLElement) {
   els.size.addEventListener('click', (e) => {
     const size = Number((e.target as Element).closest<HTMLElement>('[data-size]')?.dataset.size) as Size;
     if (!size || size === st.size) return;
-    mark();
-    change({ size, ...(source() === 'real' ? { run: usualRun(st.iso, size), how: 'middle' as How } : {}) }, -1);
-    keep(true);
-    els.live.textContent = `A school of ${size} children.`;
+    // The button answers at once. Two new schools of 400 children take a slow phone a moment longer.
+    press(size);
+    setTimeout(() => {
+      mark();
+      change({ size, ...(source() === 'real' ? { run: usualRun(st.iso, size), how: 'middle' as How } : {}) }, -1);
+      keep(true);
+      els.live.textContent = `A school of ${size} children.`;
+    });
   });
   els.ready.addEventListener('click', (e) => {
     const id = (e.target as Element).closest<HTMLElement>('[data-ready]')?.dataset.ready;
@@ -609,38 +622,62 @@ function init(root: HTMLElement) {
     };
     setTimeout(slice);
   }
+  /** The bars first, then the curve and the tables, with room for a touch between the two. */
   function report(s: Setting, o: Study) {
-    const src = sourceOf(places.get(s.iso) ?? null, s.d1, s.d2, cfg.years);
-    shown = { s, o, title: titleOf(places.get(s.iso) ?? null, src) };
-    runs();
-    chart.update(specOf(o.curve, s.size));
-    els.curveSays.textContent = curveText(o.here, o.who, s.size, places.get(s.iso) ?? null, src);
-    els.curveNote.textContent = curveNote(s.d1);
-    tables();
+    const p = places.get(s.iso) ?? null;
+    const src = sourceOf(p, s.d1, s.d2, cfg.years);
+    shown = { s, o, title: titleOf(p, src) };
     if (keysOf(st).here === keysOf(s).here) { if (round >= last) words(); else runLine(); }
+    runs();
+    clearTimeout(then);
+    then = window.setTimeout(() => {
+      chart.update(specOf(o.curve, s.size));
+      put(els.curveSays, curveText(o.here, o.who, s.size, s, p, src));
+      put(els.curveNote, curveNote(s.d1));
+      tables();
+    });
   }
+  let then = 0;
 
   const bars = both((id) => $(`bars-${id}`));
+  let wide = Math.round(bars.here.clientWidth);
+  /** The counts, the names and the width the bars were last drawn for. */
+  let drawn = '';
+  let due = 0;
+  const soon = () => { due ||= window.setTimeout(runs); };
   /** Both rows of bars, on one scale. The run on screen is marked once it is over. */
   function runs() {
-    if (!shown) return;
+    clearTimeout(due);
+    due = 0;
+    if (!shown || !wide) return;
     const { s, o } = shown;
-    const pair = { here: o.here, there: o.who };
-    const top = Math.max(tallest(o.here, s.size), tallest(o.who, s.size));
+    const width = Math.max(260, wide);
     const seen = watched && s.size === st.size;
-    for (const id of SIDES) {
-      const width = Math.max(260, Math.round(bars[id].clientWidth));
-      const focus = bars[id].contains(document.activeElement) ? (document.activeElement as SVGElement).dataset.k : undefined;
-      const name = id === 'here' ? shown.title : 'WHO’s 95%';
-      bars[id].innerHTML = barsSVG(pair[id], s.size, width, top, seen ? pics[id].total : null, `Simulated: children who caught measles, ${esc(name)}`);
-      if (focus != null) bars[id].querySelector<SVGElement>(`[data-k="${focus}"]`)?.focus({ preventScroll: true });
-      $(`facts-${id}`).innerHTML = facts(pair[id]).map((x) => `<div><dt>${x.label}</dt><dd>${x.value}</dd></div>`).join('');
-      $(`row-${id}`).textContent = name;
-      $(`rowdoses-${id}`).textContent = id === 'here' ? dosesText(s.d1, s.d2) : dosesText(Math.max(95, s.d1), 95);
+    const total = both((id) => (seen ? pics[id].total : null));
+    const now = `${keysOf(s).here} ${shown.title} ${width}`;
+    if (now !== drawn) {
+      drawn = now;
+      const pair = { here: o.here, there: o.who };
+      const top = Math.max(tallest(o.here, s.size), tallest(o.who, s.size));
+      for (const id of SIDES) {
+        const focus = bars[id].contains(document.activeElement) ? (document.activeElement as SVGElement).dataset.k : undefined;
+        const name = id === 'here' ? shown.title : 'WHO’s 95%';
+        bars[id].innerHTML = barsSVG(pair[id], s.size, width, top, total[id], `Simulated: children who caught measles, ${esc(name)}`);
+        if (focus != null) bars[id].querySelector<SVGElement>(`[data-k="${focus}"]`)?.focus({ preventScroll: true });
+        const values = $(`facts-${id}`).querySelectorAll('dd');
+        facts(pair[id]).forEach((x, i) => put(values[i], x.value));
+        put($(`row-${id}`), name);
+        put($(`rowdoses-${id}`), id === 'here' ? dosesText(s.d1, s.d2) : dosesText(Math.max(95, s.d1), 95));
+      }
+      put(els.axis, `Children who caught measles, of ${s.size}`);
+    } else for (const id of SIDES) {
+      const n = total[id];
+      bars[id].querySelector('[data-s="marks"]')!.innerHTML = markSVG(n, s.size, width);
+      const k = n == null ? '' : String(groupOf(n, s.size));
+      bars[id].querySelectorAll<SVGElement>('.ms-bar').forEach((b) => b.classList.toggle('on', b.dataset.b === k));
     }
-    els.axis.textContent = `Children who caught measles, of ${s.size}`;
-    if (!seen) els.picked.textContent = 'Play a run above and it is marked here.';
-    else els.picked.innerHTML = `${esc(markedText(st.run, pics.here.total, pics.there.total, place(), source()))} <button type="button" class="linkish">Watch this run</button>`;
+    if (!seen) put(els.picked, 'Play a run above and it is marked here.');
+    else els.picked.innerHTML = `${esc(markedText(st.run, pics.here.total, pics.there.total, st, place(), source()))} <button type="button" class="linkish">Watch this run</button>`;
   }
   els.picked.addEventListener('click', (e) => {
     if (!(e.target as Element).closest('button')) return;
@@ -767,8 +804,7 @@ function init(root: HTMLElement) {
     fit();
     if (!frame) for (const id of SIDES) { paint(id, round); rest(id); }
   }).observe(els.schools);
-  let wide = 0;
-  new ResizeObserver(() => { const w = bars.here.clientWidth; if (w && Math.abs(w - wide) > 4) { wide = w; runs(); } }).observe(bars.here);
+  new ResizeObserver(() => { const w = Math.round(bars.here.clientWidth); if (w && Math.abs(w - wide) > 4) { wide = w; soon(); } }).observe(bars.here);
   new MutationObserver(() => { colours(); if (!frame) SIDES.forEach(rest); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
   colours();

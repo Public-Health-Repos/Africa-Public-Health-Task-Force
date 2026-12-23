@@ -119,7 +119,7 @@
 .ms-row .ms-name { display: flex; flex-wrap: wrap; gap: 0 0.7rem; align-items: baseline; }
 .ms-facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 0 clamp(1rem, 3vw, 2.4rem); margin: 0.1rem 0 0.3rem; }
 .ms-facts div { min-width: 0; } .ms-facts dt { font-size: 0.76rem; color: var(--ink-3); line-height: 1.3; } .ms-facts dd { margin: 0; font-weight: 600; font-size: 0.95rem; line-height: 1.35; font-variant-numeric: tabular-nums; }
-.ms-bars svg { display: block; overflow: visible; }
+.ms-bars { contain: layout style; } .ms-bars svg { display: block; overflow: visible; }
 .ms-bar { fill: var(--s1); } .ms-bar.on { stroke: var(--ink); stroke-width: 1.5; }
 .ms-range { fill: var(--s1); opacity: 0.15; } .ms-span { stroke: var(--s1); stroke-width: 2; }
 .ms-hit { fill: transparent; cursor: pointer; } .ms-hit[aria-disabled] { cursor: default; } .ms-hit:hover:not([aria-disabled]) { fill: color-mix(in srgb, var(--ink) 9%, transparent); }
