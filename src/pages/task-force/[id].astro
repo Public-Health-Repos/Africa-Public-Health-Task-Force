@@ -76,7 +76,7 @@ const jsonld = {
                   {x.data.role && <p class="small"><strong>Role:</strong> {x.data.role}</p>}
                   <div class="foot">
                     <span>Since {fmtDate(x.data.date)}{x.data.updated && ` · updated ${fmtDate(x.data.updated)}`}</span>
-                    <span>{x.data.url && <a href={x.data.url.startsWith('/') ? u(x.data.url) : x.data.url} rel={x.data.url.startsWith('/') ? undefined : 'noopener'}>Open →</a>} {x.data.repo && <a href={x.data.repo} rel="noopener">Download →</a>}</span>
+                    <span>{x.data.url && <a href={x.data.url.startsWith('/') ? u(x.data.url) : x.data.url} rel={x.data.url.startsWith('/') ? undefined : 'noopener'}>Open{x.data.url.startsWith('/') && ' →'}</a>} {x.data.repo && <a href={x.data.repo} rel="noopener">Download</a>}</span>
                   </div>
                 </article>
               ))}
@@ -134,7 +134,7 @@ const jsonld = {
             {d.interests.length > 0 && <div><dt>Works on</dt><dd class="tags">{d.interests.map((s) => <span class="tag brand">{s}</span>)}</dd></div>}
             {d.languages.length > 0 && <div><dt>Languages</dt><dd>{d.languages.join(', ')}</dd></div>}
             {programmes.length > 0 && <div><dt>Leads</dt><dd>{programmes.map((x) => <a href={u(`/research/#${x.id}`)} style="display:block">{x.data.title}</a>)}</dd></div>}
-            {(d.links.length > 0 || d.orcid) && <div><dt>Elsewhere</dt><dd>{d.links.map((l) => <a href={l.url} rel="me noopener" style="display:block">{l.label} →</a>)}{d.orcid && <a href={`https://orcid.org/${d.orcid}`} rel="me noopener" style="display:block">ORCID →</a>}</dd></div>}
+            {(d.links.length > 0 || d.orcid) && <div><dt>Elsewhere</dt><dd>{d.links.map((l) => <a href={l.url} rel="me noopener" style="display:block">{l.label}</a>)}{d.orcid && <a href={`https://orcid.org/${d.orcid}`} rel="me noopener" style="display:block">ORCID</a>}</dd></div>}
             {d.joined && <div><dt>Member since</dt><dd>{fmtDate(d.joined)}</dd></div>}
           </dl>
         </div>

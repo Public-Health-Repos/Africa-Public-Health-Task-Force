@@ -1,0 +1,31 @@
+/*
+ * What a page looks like on paper. Loaded last, so it can overrule the screen. Paper cannot be clicked, so controls
+ * go and folded notes open (the script is in Base.astro). The two-page country brief keeps its own full-size sheets.
+ */
+@page { size: A4; margin: 14mm 13mm; }
+@page brief { size: A4; margin: 0; }
+@media print {
+  .sheet { page: brief; }
+  /* Bars, keys and maps carry their meaning in a fill, so it prints even when "background graphics" is off. */
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* Decoration goes, and the dark bands print as plain paper with dark words. */
+  :root, :root[data-theme='dark'] { --on-deep: #111; --on-deep-2: #333; --deep: #fff; --shadow: none; }
+  .hero, .page-hero { background: none !important; }
+  .hero::before, .hero::after, .page-hero::before { display: none; }
+  .situation { box-shadow: none; }
+  .band a:not(.btn), .band .steps li::before { color: inherit; }
+  .card.deep { border-color: var(--line-2); }
+
+  .seg, .presets, .chips, .cpick, .t-pick, .onpage, .touch-note, .assume-btn, .assume-more, .ol-pick, .ol-range, [data-o='pace-hint'], .rw-play, .g-end, .g-step, .g-grab, .d-slide,
+  .h-find, .h-or, .h-doors, main button:not(th button), main input[type='range'], main select { display: none !important; }
+  details:not([open]), .no-print, .reading-more { display: none; }
+
+  /* Keep a chart whole. Only the tallest panels run on to the next page, so that they do not leave a hole. */
+  .ol-stage, .rw-list, .figure:has(table) { break-inside: auto; }
+  svg, figure, .stamp, .legend, .ol-dots, .numbers > div, li { break-inside: avoid; }
+  .fig-head, .section-head, .kicker, .eyebrow, .legend { break-after: avoid; }
+  .map svg, .rw-map > svg { max-height: 122mm; }
+  .numbers, .stats { grid-template-columns: repeat(auto-fit, minmax(31mm, 1fr)); }
+
+  :is(main, .site-footer) a[href^='http']:not(#_)::after, .board-row[href^='http'] strong::after, .ways a[href^='http'] b::after { padding: 0; background: none; -webkit-mask: none; mask: none; opacity: 1; }
+}

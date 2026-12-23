@@ -126,7 +126,7 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
         {paths.map((p) => (
           <div>
             <h3>{p.who}</h3>
-            <ul>{p.links.map((l) => <li><a href={l.href} rel={l.out ? 'noopener' : undefined}><b>{l.name}{l.out && <><span aria-hidden="true"> ↗</span><span class="sr"> (opens another website)</span></>}</b><span>{l.text}</span></a></li>)}</ul>
+            <ul>{p.links.map((l) => <li><a href={l.href} rel={l.out ? 'noopener' : undefined}><b>{l.name}</b><span>{l.text}</span></a></li>)}</ul>
           </div>
         ))}
       </div>
@@ -191,7 +191,7 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
         <p>Move the slider and see what a late start costs, in a simple model of one city.</p>
       </div>
       <DelayModel />
-      <div class="btn-row"><a class="btn on-deep" href={u('/models/')}>Open the Model Lab</a><a class="btn ghost on-deep" href={tryUrl} rel="noopener">Try EpiSphere on your own data<span aria-hidden="true"> ↗</span></a></div>
+      <div class="btn-row"><a class="btn on-deep" href={u('/models/')}>Open the Model Lab</a><a class="btn ghost on-deep" href={tryUrl} rel="noopener">Try EpiSphere on your own data</a></div>
     </div>
   </section>
 

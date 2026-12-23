@@ -29,7 +29,7 @@ const planned = [
   <PageHero eyebrow={`Courses · Taught on ${where}`} title="Learn the skills behind our work" lede={`${open.length ? `Practical courses written by the task force and taught on ${where}` : `We are preparing practical courses, to be taught on ${where}`}, a learning platform started by our own founder. ${open.length ? 'Learn the methods we use, at your own pace, and take them back to your district, clinic or classroom.' : 'None is open yet.'}`}>
     <div class="btn-row mt2">
       {open.length > 0 && <a class="btn" href="#all">See {open.length === 1 ? 'the open course' : `all ${open.length} open courses`}</a>}
-      {home && <a class={open.length ? 'btn ghost' : 'btn'} href={home} rel="noopener">Visit {where} ↗</a>}
+      {home && <a class={open.length ? 'btn ghost' : 'btn'} href={home} rel="noopener">Visit {where}</a>}
       <a class={open.length || home ? 'btn ghost' : 'btn'} href={ask}>Ask for a course</a>
     </div>
   </PageHero>
@@ -80,7 +80,7 @@ const planned = [
                 </dl>
                 <div class="course-foot">
                   {d.status === 'Open' && d.link
-                    ? <a class="btn" href={d.link} rel="noopener">Learn on {where} ↗<span class="visually-hidden">: {d.title} (opens {where})</span></a>
+                    ? <a class="btn" href={d.link} rel="noopener">Learn on {where}<span class="visually-hidden">: {d.title}</span></a>
                     : <span class="muted small">Not open yet. <a href={`mailto:${site.contactEmail}?subject=${encodeURIComponent(`Tell me when "${d.title}" opens`)}`}>Tell me when it opens</a></span>}
                 </div>
               </article>

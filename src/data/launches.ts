@@ -5,6 +5,8 @@
 export interface Launch { date: string; title: string; text: string; href: string }
 export const launches: Launch[] = [
   { date: '2026-12-23', title: 'Road to 2030', text: 'Will a country reach its health goals? Play 100 possible futures, or change the pace yourself.', href: '/watch/outlook/' },
+  { date: '2026-12-23', title: 'Draw your guess', text: 'Eight questions about health since 2000. Draw the line you expect, then see the real one.', href: '/watch/guess/' },
+  { date: '2026-12-23', title: 'Rain watch, on a map', text: 'Rain in 54 capitals: the week ahead, the month behind, or day by day.', href: '/watch/climate/' },
   { date: '2026-12-23', title: 'How we work it out', text: 'Every score, comparison, forecast and simulation on the site, with what it assumes and how we tested it.', href: '/methods/' },
   { date: '2026-12-10', title: 'Climate and health', text: 'How heat, floods and drought change disease in Africa, with sources.', href: '/climate/' },
   { date: '2026-12-10', title: 'Partner with us', text: 'What exists, what is not proven yet, and six ways to work together.', href: '/partners/' },

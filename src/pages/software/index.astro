@@ -33,11 +33,11 @@ import ContactForm from '../../components/ContactForm.astro';
               )}
               <div class="prose" style="font-size:1rem"><Content /></div>
               <div class="btn-row">
-                {s.data.try && <a class="btn sm" href={s.data.try} rel="noopener">Try it on your own data ↗</a>}
+                {s.data.try && <a class="btn sm" href={s.data.try} rel="noopener">Try it on your own data</a>}
                 {s.data.try && <a class="btn ghost sm" href="#feedback">Tell us how it went</a>}
-                {s.data.home && <a class={s.data.try ? 'btn ghost sm' : 'btn sm'} href={s.data.home} rel="noopener">Go to {s.data.name} ↗</a>}
-                {s.data.demo && <a class={s.data.home || s.data.try ? 'btn ghost sm' : 'btn sm'} href={s.data.demo} rel="noopener">See it with made-up data ↗</a>}
-                {s.data.repo && <a class={s.data.home || s.data.demo || s.data.try ? 'btn ghost sm' : 'btn sm'} href={s.data.repo} rel="noopener">{s.data.home || s.data.demo || s.data.try ? 'Download it to run yourself' : `Download ${s.data.name}`} ↗</a>}
+                {s.data.home && <a class={s.data.try ? 'btn ghost sm' : 'btn sm'} href={s.data.home} rel="noopener">Go to {s.data.name}</a>}
+                {s.data.demo && <a class={s.data.home || s.data.try ? 'btn ghost sm' : 'btn sm'} href={s.data.demo} rel="noopener">See it with made-up data</a>}
+                {s.data.repo && <a class={s.data.home || s.data.demo || s.data.try ? 'btn ghost sm' : 'btn sm'} href={s.data.repo} rel="noopener">{s.data.home || s.data.demo || s.data.try ? 'Download it to run yourself' : `Download ${s.data.name}`}</a>}
                 {s.data.stage === 'Concept' && <a class="btn ghost sm" href={u('/join/')}>Help design it</a>}
                 {s.data.stage === 'Prototype' && <a class="btn ghost sm" href={u('/advisory/')}>Pilot it with us</a>}
               </div>

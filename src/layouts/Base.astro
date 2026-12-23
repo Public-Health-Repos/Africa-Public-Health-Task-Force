@@ -2,6 +2,7 @@
 import '../styles/fonts.css';
 import '../styles/global.css';
 import '../styles/menu.css';
+import '../styles/print.css';
 import { site, sections, trustPages } from '../site';
 import Logo from '../components/Logo.astro';
 import SiteMenu from '../components/SiteMenu.astro';
@@ -145,6 +146,10 @@ const built = new Date().toISOString();
       import '../scripts/search.ts';
       import '../scripts/compactfilters.ts';
       import '../scripts/menu.ts';
+      // Paper cannot be clicked: the assumptions and limits folded beside a figure are printed with it.
+      let folded: HTMLDetailsElement[] = [];
+      addEventListener('beforeprint', () => { folded = [...document.querySelectorAll<HTMLDetailsElement>('main details:is(.assume, .reading *):not([open])')]; folded.forEach((d) => (d.open = true)); });
+      addEventListener('afterprint', () => { folded.forEach((d) => (d.open = false)); folded = []; });
       // One shared hover read-out for map shapes and other marks carrying data-tip.
       const tip = document.createElement('div');
       tip.id = 'tip';

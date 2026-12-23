@@ -98,6 +98,15 @@ img, svg, video, iframe { max-width: 100%; }
 img { height: auto; }
 a { color: var(--brand); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 a:hover { color: var(--brand-2); }
+/* A link that leaves this site carries a small arrow, read aloud as "another website". Our own pages are linked
+   without a host, so an address with one is always somewhere else. */
+:root { --out: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.6 8.4 8 2M3 1.9h5.1V7' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E"); }
+:is(main, .site-footer) a[href^='http']:not(.board-row, .ways a, .org-box)::after, .board-row[href^='http'] strong::after, .ways a[href^='http'] b::after {
+  content: ''; content: '' / ' (another website)'; padding-left: 0.85em; background: currentColor; opacity: 0.8;
+  -webkit-mask: var(--out) right 52% / 0.6em no-repeat; mask: var(--out) right 52% / 0.6em no-repeat;
+}
+:is(main, .site-footer) a.btn[href^='http']::after { width: 0.62em; height: 0.62em; padding: 0; -webkit-mask-size: contain; mask-size: contain; }
+@media (forced-colors: active) { :is(main, .site-footer) a[href^='http']::after { background: LinkText; forced-color-adjust: none; } }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
 ::selection { background: var(--brand); color: var(--on-brand); }
 
@@ -295,7 +304,7 @@ td a:hover { text-decoration: underline; }
 .assume-more { margin: 0.2rem 0 0; display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; }
 .assume + .stamp { margin-top: 0.6rem; }
 @media (max-width: 560px) { .assume > summary { flex-wrap: wrap; } }
-@media print { .assume > summary { display: none; } .assume-body { display: block; } }
+@media print { .assume > summary { cursor: auto; } }
 @media (max-width: 700px) {
   th { white-space: normal; letter-spacing: 0.02em; vertical-align: bottom; }
   th, td { padding: 0.55rem 0.6rem; }

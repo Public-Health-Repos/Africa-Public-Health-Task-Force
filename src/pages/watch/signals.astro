@@ -52,7 +52,7 @@ const topCountries = [...countryCount.entries()].sort((a, b) => b[1] - a[1]).sli
               <p>{e.latest.summary}</p>
               <div class="foot">
                 <span>First notice {fmtDate(e.first)} · latest {fmtDate(e.latest.date)}</span>
-                <a href={e.latest.url} rel="noopener">Read on who.int →</a>
+                <a href={e.latest.url} rel="noopener">Read on who.int</a>
               </div>
             </article>
           ))}
