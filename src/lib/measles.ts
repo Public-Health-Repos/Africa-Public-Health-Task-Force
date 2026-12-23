@@ -30,6 +30,11 @@ export const SOURCES = {
    * 96.4% (91.4 to 98.5) in those who had it from 12 months, and 94.2% (92.2 to 95.7) in all pupils.
    */
   french: { early: { middle: 0.83, low: 0.74, high: 0.89 }, later: { middle: 0.96 }, all: { middle: 0.94 }, doi: '10.2807/1560-7917.ES.2025.30.46.2500130', cite: 'Bénet and others, 2025' },
+  /**
+   * The other side of the French result. Two doses with the first one before 9 months: 95% (95% range 89 to 100), pooled from two studies.
+   * The review grades this evidence as very low in quality.
+   */
+  earlyDose: { middle: 0.95, low: 0.89, high: 1, doi: '10.1016/S1473-3099(19)30396-2', cite: 'Nic Lochlainn and others, 2019' },
   /** Days from one case's symptoms to the next case's. */
   generationDays: { value: 11.7, doi: '10.1093/aje/kwu209', cite: 'Vink, Bootsma and Wallinga, 2014' },
 } as const;

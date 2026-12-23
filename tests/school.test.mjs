@@ -370,6 +370,9 @@ test('the page gives the French and the Ugandan outbreak as their reports do', (
   assert.equal(two + one + none + unknown, size);
   assert.deepEqual([size, two, one, none, unknown, ill], [643, 601, 7, 14, 21, 49]);
   assert.deepEqual(SOURCES.french.early, { middle: 0.83, low: 0.74, high: 0.89 });
+  // One outbreak must not stand alone: the studies that found better protection are named beside it, on the page and in the method.
+  assert.ok(page.includes('SOURCES.earlyDose.middle'));
+  assert.match(readFileSync(new URL('../src/lib/methods.ts', import.meta.url), 'utf8'), /Two other studies found about 95 in 100, even after a first dose before 9 months\. .*very low in quality/);
 });
 
 test('the middle run the page opens with is a middle one in both schools', () => {
