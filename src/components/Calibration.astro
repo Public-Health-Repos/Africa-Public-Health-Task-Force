@@ -1,0 +1,22 @@
+---
+/**
+ * When the projections said 30 in 100, did it happen 30 times in 100? One dot for each group of
+ * stated chances, over every goal and every past year tested. Shared by Road to 2030 and the methods page.
+ */
+import { allTests } from '../lib/outlooks';
+const R = { w: 420, h: 330, l: 46, r: 14, t: 14, b: 48 };
+const rx = (p: number) => R.l + p * (R.w - R.l - R.r);
+const ry = (p: number) => R.h - R.b - p * (R.h - R.t - R.b);
+---
+<svg class="ol-rel" viewBox={`0 0 ${R.w} ${R.h}`} role="img" aria-label={`Stated chances against what happened: ${allTests.bands.map((b) => `${Math.round(b.stated * 100)} stated, ${Math.round(b.happened * 100)} happened`).join('; ')}`}>
+  {[0, 0.25, 0.5, 0.75, 1].map((p) => (<><line class="grid" x1={R.l} x2={R.w - R.r} y1={ry(p)} y2={ry(p)} /><text x={R.l - 8} y={ry(p) + 4} text-anchor="end">{p * 100}</text><text x={rx(p)} y={R.h - R.b + 18} text-anchor="middle">{p * 100}</text></>))}
+  <line class="diag" x1={rx(0)} y1={ry(0)} x2={rx(1)} y2={ry(1)} />
+  {allTests.bands.map((b) => <circle cx={rx(b.stated)} cy={ry(b.happened)} r="7" data-tip={`Stated: ${Math.round(b.stated * 100)} in 100|Happened: ${Math.round(b.happened * 100)} in 100|${b.n.toLocaleString('en-GB')} checks`} />)}
+  <text class="lab" x={(R.l + R.w - R.r) / 2} y={R.h - 8} text-anchor="middle">Chance the method gave, in 100</text>
+  <text class="lab" x={-(R.t + R.h - R.b) / 2} y="12" text-anchor="middle" transform="rotate(-90)">Times it happened, in 100</text>
+</svg>
+<style>
+  .ol-rel { width: 100%; height: auto; display: block; }
+  .ol-rel text { font: 400 11.5px var(--font-mono); fill: var(--ink-3); } .ol-rel .lab { fill: var(--ink-2); font-family: var(--font-body); font-size: 12.5px; }
+  .ol-rel .grid { stroke: var(--line); } .ol-rel .diag { stroke: var(--ink-3); stroke-dasharray: 3 5; } .ol-rel circle { fill: var(--s1); stroke: var(--surface); stroke-width: 2; }
+</style>

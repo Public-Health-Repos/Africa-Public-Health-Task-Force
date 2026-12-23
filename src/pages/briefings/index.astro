@@ -23,7 +23,7 @@ const covered = countries.filter((c) => [...cov.values()].some((v) => v.countrie
 const where = (id: string) => { const v = cov.get(id)!; return v.africa ? 'AFRICA' : v.countries.map((c) => c.iso3).join('|'); };
 ---
 <Base title="Briefings" description="Situation analyses, methods notes, policy briefs and field notes from the Africa Public Health Task Force.">
-  <PageHero eyebrow="Briefings" title="Analysis you can act on" lede={`Situation analyses, methods notes, policy briefs and field notes, each signed by its author. Each one shows whether anyone else has reviewed it.${unread ? ' None has been reviewed yet.' : ''}`} crumbs={[{ href: '/briefings/', label: 'Briefings' }]}>
+  <PageHero eyebrow="Briefings" title="Analysis you can act on" lede={`Situation analyses, methods notes, policy briefs and field notes, each signed by its author. Each one shows whether anyone else has reviewed it.${unread ? ' None has been reviewed yet.' : ''}`}>
     <div class="tags mt2"><a class="tag brand" href={u('/rss.xml')}>RSS feed</a><a class="tag" href={u('/notes/')}>Member notes</a><a class="tag" href={u('/research/#register')}>Publications register</a></div>
   </PageHero>
   <section class="section tight">

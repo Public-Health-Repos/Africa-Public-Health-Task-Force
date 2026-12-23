@@ -1,0 +1,46 @@
+/* The search button in the header and the box it opens. Used on every page. */
+.search-btn { display: inline-flex; align-items: center; gap: 0.5rem; height: 36px; padding: 0 0.6rem 0 0.7rem; border: 1px solid var(--line-2); border-radius: 18px; background: var(--surface); color: var(--ink-3); font: 400 0.85rem var(--font-body); cursor: pointer; margin-left: 0.4rem; }
+.search-btn:hover { border-color: var(--ink); color: var(--ink); }
+.search-btn svg, .search-box svg { width: 16px; height: 16px; flex: none; }
+kbd { font: 500 0.7rem var(--font-mono); border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 4px; padding: 0.05rem 0.35rem; color: var(--ink-3); background: var(--bg); }
+@media (max-width: 1280px) { .search-btn span { display: none; } }
+
+dialog.search { width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin-top: min(9vh, 5rem); padding: 0; border: 1px solid var(--line-2); border-radius: 14px; background: var(--surface); color: var(--ink); box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.5); overflow: hidden; }
+dialog.search[open] { display: flex; flex-direction: column; }
+dialog.search::backdrop { background: rgb(10 16 14 / 0.55); backdrop-filter: blur(3px); }
+.search-box { display: flex; align-items: center; gap: 0.7rem; padding: 0.3rem 0.8rem 0.3rem 1rem; border-bottom: 1px solid var(--line); color: var(--ink-3); flex: none; }
+.search-box input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: 400 1.05rem var(--font-body); padding: 0.85rem 0; }
+.search-box input::placeholder { color: var(--ink-3); opacity: 1; }
+.search-box input::-webkit-search-cancel-button { display: none; }
+.search-box button { font: 500 0.8rem var(--font-body); min-height: 32px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--bg); color: var(--ink-2); padding: 0.2rem 0.65rem; cursor: pointer; }
+.search-box button:hover { border-color: var(--ink); color: var(--ink); }
+
+.s-says { margin: 0; padding: 0.75rem 1rem 0.35rem; font-size: 0.9rem; color: var(--ink-2); flex: none; }
+.s-says:empty { display: none; }
+.s-try { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; padding: 0.8rem 1rem 0.2rem; font-size: 0.84rem; color: var(--ink-3); flex: none; }
+.s-try[hidden] { display: none; }
+.s-try button { font: 500 0.84rem var(--font-body); color: var(--brand-ink, var(--brand)); background: var(--surface-2); border: 0; border-radius: 999px; padding: 0.35rem 0.8rem; min-height: 32px; cursor: pointer; }
+.s-try button:hover { background: var(--line); }
+
+.search-results { overflow-y: auto; padding: 0.4rem; overscroll-behavior: contain; }
+.search-results a { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 1rem; padding: 0.55rem 0.7rem; border-radius: 8px; text-decoration: none; color: var(--ink); }
+.search-results a > strong { font-weight: 500; }
+.search-results a > small { font-size: 0.78rem; color: var(--ink-3); text-align: right; }
+.search-results a > span { grid-column: 1 / -1; font-size: 0.84rem; line-height: 1.45; color: var(--ink-3); }
+.search-results a[aria-selected] { background: var(--surface-2); }
+/* A figure that answers the question. The number comes first, large; the words that say what it is stand beside it. */
+.search-results a.s-fig { grid-template-columns: minmax(5.4rem, auto) 1fr auto; border: 1px solid var(--line); margin-bottom: 0.4rem; padding: 0.7rem 0.8rem; }
+.search-results a.s-fig > b { grid-row: 1 / 3; align-self: center; font: 600 1.5rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+.search-results a.s-fig > b.none { font: 500 0.9rem/1.3 var(--font-body); color: var(--ink-3); max-width: 5.4rem; }
+.search-results a.s-fig > span { grid-column: 2 / -1; }
+.search-note { display: flex; justify-content: space-between; gap: 1rem; margin: 0; padding: 0.6rem 1rem; border-top: 1px solid var(--line); font-size: 0.8rem; color: var(--ink-3); flex: none; }
+.s-keys { white-space: nowrap; }
+@media (hover: none), (max-width: 640px) { .s-keys, .search-note:has([data-s-note]:empty) { display: none; } }
+@media (max-width: 640px) {
+  dialog.search { margin-top: 12px; }
+  .search-results a > small { font-size: 0.74rem; }
+  .search-results a.s-fig { grid-template-columns: 1fr auto; }
+  .search-results a.s-fig > b { grid-row: auto; grid-column: 1 / -1; }
+  .search-results a.s-fig > b.none { max-width: none; }
+  .search-results a.s-fig > span { grid-column: 1 / -1; }
+}

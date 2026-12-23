@@ -1,12 +1,13 @@
 import { mountChart } from './charts';
 import { scales, esc } from '../lib/linechart';
 import { sampleFutures, reached, type Future } from '../lib/forecast';
-import { chanceText, chanceShort } from '../lib/aims';
+import { chanceText, chanceShort, gapShort, gapText, type Gap } from '../lib/aims';
 import { viewOf, chartOf, goalText, needText, paceFacts, jumpText, precedentText, chanceLine, trackText, betterText, pc, fmtV, possessive, type Goal, type Data, type Place, type View } from '../lib/outlookview';
 import { methodOf } from '../lib/methods';
 import { theName } from '../lib/format';
+import { keepMine, mine } from './mine';
 
-interface Cfg { goals: (Goal & { key: string })[]; places: (Place & { slug: string })[]; matrix: Record<string, ([number, number] | null)[]>; start: { iso: string; key: string }; data: string }
+interface Cfg { goals: (Goal & { key: string })[]; places: (Place & { slug: string })[]; matrix: Record<string, ([number, number] | Gap)[]>; start: { iso: string; key: string }; data: string }
 type Loaded = Data & { key: string };
 
 const root = document.getElementById('outlook');
@@ -22,9 +23,8 @@ function init(root: HTMLElement) {
 
   // The reader's country: from the link, else the one this browser remembers, else the example.
   const q = new URLSearchParams(location.search);
-  const saved = (() => { try { return localStorage.getItem('country') ?? ''; } catch { return ''; } })();
   const known = (s: string | null) => (s && place.has(s.toUpperCase()) ? s.toUpperCase() : '');
-  const st = { iso: known(q.get('c')) || known(saved) || cfg.start.iso, key: goal.has(q.get('m') ?? '') ? q.get('m')! : cfg.start.key, pace: q.has('p') && Number.isFinite(Number(q.get('p'))) ? Number(q.get('p')) / 100 : (null as number | null) };
+  const st = { iso: known(q.get('c')) || known(mine()) || cfg.start.iso, key: goal.has(q.get('m') ?? '') ? q.get('m')! : cfg.start.key, pace: q.has('p') && Number.isFinite(Number(q.get('p'))) ? Number(q.get('p')) / 100 : (null as number | null) };
 
   let v: View;
   let d: Loaded;
@@ -199,8 +199,8 @@ function init(root: HTMLElement) {
   }
   function showBest() {
     const top = v.best.slice(0, 5);
-    const mine = v.best.find((b) => b.iso === st.iso);
-    const bars = mine && !top.includes(mine) ? [...top, mine] : top;
+    const own = v.best.find((b) => b.iso === st.iso);
+    const bars = own && !top.includes(own) ? [...top, own] : top;
     const widest = Math.max(v.met ? 0 : v.need, ...bars.map((b) => b.cut)) * 1.04;
     $('best-says').textContent = precedentText(v);
     $('best').innerHTML = bars.map((b) => `<li class="${b.cut >= v.need && !v.met ? 'did ' : ''}${b.iso === st.iso ? 'me' : ''}"><span>${esc(place.get(b.iso)?.name ?? b.iso)}<small>${b.from} to ${b.to}</small></span><b>${b.cut > 0 ? pc(b.cut) : 'none'}</b><span class="br"><i style="width:${Math.max(0, (b.cut / widest) * 100)}%"></i>${v.met ? '' : `<u style="left:${(v.need / widest) * 100}%"></u>`}</span></li>`).join('');
@@ -216,8 +216,8 @@ function init(root: HTMLElement) {
       const c = row[i];
       b.setAttribute('aria-pressed', String(b.dataset.key === st.key));
       const s = b.querySelector('small')!;
-      s.textContent = c ? `${chanceShort(c[0])} in 100${c[1] ? ', there now' : ''}` : 'no figure';
-      s.style.setProperty('--cell', c ? `var(${c[0] >= 0.65 ? '--cover-5' : c[0] >= 0.35 ? '--cover-3' : '--cover-1'})` : 'transparent');
+      s.textContent = typeof c === 'string' ? gapShort[c] : `${chanceShort(c[0])} in 100${c[1] ? ', there now' : ''}`;
+      s.style.setProperty('--cell', typeof c === 'string' ? 'transparent' : `var(${c[0] >= 0.65 ? '--cover-5' : c[0] >= 0.35 ? '--cover-3' : '--cover-1'})`);
     });
   }
 
@@ -268,8 +268,8 @@ function init(root: HTMLElement) {
     if (!next) {
       // Nothing to draw: take the last country's picture away, so it is never read as this one's.
       stop();
-      const others = cfg.goals.filter((_, i) => cfg.matrix[iso][i]).slice(0, 3).map((x) => x.short);
-      $('empty').textContent = `WHO publishes no recent figure for ${theName(p.name)} on this goal, so there is nothing to project. Pick another goal above, such as ${others.join(' or ')}.`;
+      const others = cfg.goals.filter((_, i) => typeof cfg.matrix[iso][i] !== 'string').slice(0, 2).map((x) => x.short.charAt(0).toLowerCase() + x.short.slice(1));
+      $('empty').textContent = `${gapText(g, theName(p.name), g.unit, data.limits?.[iso] ? [data.limits[iso]] : data.series[iso])} Pick another goal above, such as ${others.join(' or ')}.`;
       if (!first) save();
       return;
     }
@@ -300,7 +300,7 @@ function init(root: HTMLElement) {
   els.select.addEventListener('change', () => {
     st.iso = els.select.value;
     st.pace = null;
-    try { localStorage.setItem('country', st.iso); } catch {}
+    keepMine(st.iso);
     void show();
   });
   els.goals.addEventListener('click', (e) => {

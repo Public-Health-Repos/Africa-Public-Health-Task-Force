@@ -2,16 +2,18 @@
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import ContactForm from '../../components/ContactForm.astro';
+import { join } from '../../lib/forms';
 import { getCollection } from 'astro:content';
 import { u } from '../../lib/paths';
 import { site, groups } from '../../site';
 import { capital, inWords } from '../../lib/format';
 const people = await getCollection('people');
 const empty = groups.filter((g) => !people.some((p) => p.data.group === g.id)).length;
+const form = await join();
 const seats = (await getCollection('seats', (s) => s.data.open)).sort((a, b) => a.data.order - b.data.order);
 ---
-<Base title="Join the task force" description="Doctors, epidemiologists, laboratory scientists, environmental health specialists, modellers and engineers: how to join the Africa Public Health Task Force.">
-  <PageHero eyebrow="Join" title="Be ready before you are needed" lede="We are assembling the founding team. Membership is voluntary, practical and credited: your name goes on what you write, review and build." crumbs={[{ href: '/join/', label: 'Join' }]} />
+<Base title="Join us" description="Doctors, epidemiologists, laboratory scientists, environmental health specialists, modellers and engineers: how to join the Africa Public Health Task Force.">
+  <PageHero eyebrow="Join us" title="Be ready before you are needed" lede="We are assembling the founding team. Membership is voluntary, practical and credited: your name goes on what you write, review and build." />
   <section class="section">
     <div class="wrap split">
       <div>
@@ -43,21 +45,9 @@ const seats = (await getCollection('seats', (s) => s.data.open)).sort((a, b) => 
         <div class="card">
           <h2 class="mb0">Introduce yourself</h2>
           <p>Students and early-career professionals are welcome. So are senior people with one hour a month.</p>
-          <ContactForm
-            subject="Joining the Africa Public Health Task Force"
-            submit="Send introduction"
-            fields={[
-              { name: 'name', label: 'Full name', required: true, half: true },
-              { name: 'email', label: 'Email', type: 'email', required: true, half: true },
-              { name: 'discipline', label: 'Profession or discipline', required: true, half: true, hint: 'For example physician, field epidemiologist, software engineer' },
-              { name: 'country', label: 'Country', required: true, half: true },
-              { name: 'seat', label: 'Seat you are interested in', type: 'select', options: ['Not sure yet', ...seats.map((s) => s.data.title)] },
-              { name: 'organisation', label: 'Where you work or study' },
-              { name: 'about', label: 'What you would like to contribute', type: 'textarea', required: true, hint: 'A few sentences is enough. Link a CV, profile or publication if you like.' },
-            ]}
-          />
+          <ContactForm {...form} />
         </div>
-        <p class="small muted mt1">Found an error on the site? <a href={`${site.repo}/issues/new?title=${encodeURIComponent('Correction')}`}>Tell us</a> and we will correct it in public.</p>
+        <p class="small muted mt1">Found a mistake on the site? <a href={u('/corrections/#report')}>Tell us</a> and we will correct it in public.</p>
         <p class="mt2"><a class="btn ghost" href={u('/task-force/#open-seats')}>See all {seats.length} open seats</a></p>
       </div>
     </div>

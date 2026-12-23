@@ -1,0 +1,43 @@
+---
+/**
+ * "What does a late start cost?": the Model Lab's outbreak model with one slider. The runs are worked out
+ * when the site is built, with the same code as the full model, so both always give the same numbers.
+ */
+import LineChart from './LineChart.astro';
+import Assumptions from './Assumptions.astro';
+import { getEntry } from 'astro:content';
+import { models as engines, defaults } from '../models/registry';
+import { fmtNum } from '../lib/format';
+
+const seir = engines.seir;
+const setting = { ...defaults(seir), contact: 30, vaccination: 0.5 };
+const days = Array.from({ length: 11 }, (_, i) => 14 + 7 * i);
+const UNTIL = 260;
+const STEP = 4;
+const thin = (v: (number | null)[]) => v.filter((_, d) => d <= UNTIL && d % STEP === 0).map((x) => Math.round(x ?? 0));
+const at = (start: number) => seir.run({ ...setting, start });
+// The number of people infected in the end, from the model's own read-outs.
+const infected = (r: ReturnType<typeof at>) => Number(r.readouts.find((x) => /infected/i.test(x.label))!.value.replace(/[^\d.]/g, ''));
+const runs = days.map((d) => { const r = at(d); return { d, i: thin(r.spec.series[1].values), n: infected(r) }; });
+const none = thin(at(days[0]).spec.series[0].values);
+const x = none.map((_, i) => i * STEP);
+const START = 7;
+const near = (v: number) => fmtNum(Number(v.toPrecision(v < 1e5 ? 2 : 3)));
+const spec = (k: number) => ({
+  x, xFmt: 'day' as const, xLabel: 'Days since the first cases', yLabel: 'People infectious at the same time', height: [210, 250] as [number, number], yMax: Math.max(...none),
+  marks: [{ x: runs[k].d, label: 'Response starts' }],
+  series: [{ name: 'No response', values: none, slot: 'muted' as const, dashed: true }, { name: 'With the response', values: runs[k].i, slot: 2 as const }],
+});
+const model = (await getEntry('models', 'seir-response-timing'))!;
+const href = `/models/seir-response-timing/?contact=30&vaccination=0.5&start=${runs[START].d}`;
+---
+<div class="figure delay" data-delay>
+  <h3>The same response, sooner or later</h3>
+  <p class="sub">People infectious at the same time, in a model city of {fmtNum(setting.population)}. The response cuts spread by {setting.contact}% and has a vaccine ready.</p>
+  <LineChart spec={spec(START)} />
+  <label class="d-slide" for="delay-start"><span>The response starts in <b data-d-week>week {runs[START].d / 7}</b></span><input id="delay-start" type="range" min="0" max={runs.length - 1} step="1" value={START} aria-valuetext={`week ${runs[START].d / 7}`} /></label>
+  <p class="d-says" aria-live="polite" data-d-says><b>About {near(runs[START].n)} people infected</b> by the end. Started in week {runs[0].d / 7}: about {near(runs[0].n)}.</p>
+  <Assumptions list={model.data.assumptions} href={href} line="A teaching model with example settings, not a forecast." extra={['A vaccine is ready on the day the response starts, and half of one percent of people not yet infected get it each day. Without the vaccine this response is too weak, and starting early makes almost no difference.']} />
+  <script type="application/json" data-d-data set:html={JSON.stringify({ runs, spec: spec(START) })} />
+</div>
+<script>import '../scripts/delay.ts';</script>

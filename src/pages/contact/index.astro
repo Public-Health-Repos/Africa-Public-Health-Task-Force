@@ -1,0 +1,61 @@
+---
+/** One page for every reason to write to us. The forms are in src/lib/forms.ts and also stand on their own pages. */
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import ContactForm from '../../components/ContactForm.astro';
+import { help, partner, tryIt, join, mistake, other } from '../../lib/forms';
+import { membersInWords } from '../../lib/format';
+import { u } from '../../lib/paths';
+
+const team = (await getCollection('people')).length;
+const methods = (await getCollection('breakthroughs')).map((m) => m.data.title);
+const asks = [
+  { id: 'help', q: 'I need help with an outbreak or a health question', who: 'For ministries, institutes, districts and NGOs', form: help, more: { href: '/advisory/', label: 'What we can help with' } },
+  { id: 'partner', q: 'I want to work with you, or fund the work', who: 'For NGOs, funders, universities and donors', form: partner, more: { href: '/partners/', label: 'What a partnership looks like' } },
+  { id: 'try', q: 'I want to try a method on my own reports', who: 'For district teams and researchers', form: tryIt(methods), more: { href: '/breakthroughs/', label: 'The methods and their trials' } },
+  { id: 'join', q: 'I want to join the task force', who: 'For professionals and students in any health discipline', form: await join(), more: { href: '/join/', label: 'What members do' } },
+  { id: 'mistake', q: 'Something on this site is wrong', who: 'A figure, a chart, a sentence, a broken link', form: mistake, more: { href: '/corrections/', label: 'What we have corrected so far' } },
+  { id: 'other', q: 'Something else', who: 'A press request, a question, an idea', form: other, more: { href: '/press/', label: 'Facts for journalists' } },
+];
+---
+<Base title="Contact us" description="Write to the Africa Public Health Task Force: ask for help, partner or fund, try a method, join, report a mistake, or send a press request.">
+  <PageHero compact title="What do you need?" eyebrow="Contact" lede={`Choose one and a short form opens under it. We reply to every message. The task force has ${membersInWords(team)} today, so please give us a few days.`} />
+  <section class="section tight">
+    <div class="wrap narrow">
+      <p class="callout alert"><strong>Are people falling ill right now?</strong> Tell your district or national health authority first. They can send a team, and we cannot. Then write to us if you need help with the numbers.</p>
+      <div class="asks">
+        {asks.map((a) => (
+          <details name="ask" id={a.id}>
+            <summary><span><b>{a.q}</b><small>{a.who}</small></span></summary>
+            <div class="ask-body">
+              <ContactForm {...a.form} />
+              <p class="small mt1 mb0"><a href={u(a.more.href)}>{a.more.label}</a></p>
+            </div>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+  <script>
+    // Addresses such as /contact/#join open that form.
+    const open = () => {
+      const el = document.getElementById(location.hash.slice(1));
+      if (el instanceof HTMLDetailsElement) { el.open = true; el.scrollIntoView({ block: 'start' }); }
+    };
+    open();
+    addEventListener('hashchange', open);
+  </script>
+</Base>
+<style>
+  .asks { border-top: 1px solid var(--line-2); margin-top: 1.4rem; }
+  details { border-bottom: 1px solid var(--line-2); scroll-margin-top: 6rem; }
+  summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.05rem 0; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: ''; flex: none; width: 0.6em; height: 0.6em; margin-right: 0.3rem; border: solid var(--ink-3); border-width: 0 2px 2px 0; transform: translateY(-3px) rotate(45deg); }
+  details[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+  summary b { display: block; font: 560 clamp(1.1rem, 2.4vw, 1.35rem)/1.25 var(--font-display); letter-spacing: -0.01em; }
+  summary small { display: block; margin-top: 0.2rem; color: var(--ink-3); font-size: 0.88rem; }
+  summary:hover b { color: var(--brand); }
+  .ask-body { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(1rem, 3vw, 1.6rem); margin-bottom: 1.4rem; }
+</style>

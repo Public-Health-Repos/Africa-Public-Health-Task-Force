@@ -1,7 +1,7 @@
 /** Statistics and the measles model, checked against known answers. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { quantile, median, rng, normal, binomial, drawFromRange, rankRanges, ranks, spearman, spearmanRange, chanceOfChange, mean, seedOf } from '../src/lib/stats.ts';
+import { quantile, median, rng, normal, binomial, drawFromRange, rankRanges, placesOf, ranks, spearman, spearmanRange, chanceOfChange, mean, seedOf } from '../src/lib/stats.ts';
 import { outbreaks, exactFinalSize, classroom, unprotected, firstSpread } from '../src/lib/measles.ts';
 
 const near = (a, b, tol, what = '') => assert.ok(Math.abs(a - b) <= tol, `${what} got ${a}, wanted ${b}`);
@@ -40,6 +40,20 @@ test('ranks are certain when ranges do not overlap, and vague when they do', () 
   const same = rankRanges(Array.from({ length: 10 }, (_, i) => ({ id: String(i), value: 50 + i * 0.01, lo: 30, hi: 70 })), 'high', 95);
   assert.ok(same.every((x) => x.lo <= 2 && x.hi >= 9));
   assert.equal(same[9].rank, 1);
+});
+
+test('places watched one draw at a time give the same range as the printed one', () => {
+  const items = Array.from({ length: 12 }, (_, i) => ({ id: String(i), value: 40 + i * 3, lo: 25 + i * 3, hi: 62 + i * 3 }));
+  items[4] = { id: '4', value: 52 }; // one country without a range
+  for (const best of ['low', 'high']) {
+    const printed = rankRanges(items, best, 80);
+    for (const id of ['0', '4', '7', '11']) {
+      const g = placesOf(items, id, best, 80);
+      const seen = Array.from({ length: 1000 }, () => g.next().value).sort((a, b) => a - b);
+      const want = printed.find((x) => x.id === id);
+      assert.deepEqual([Math.round(quantile(seen, 0.05)), Math.round(quantile(seen, 0.95))], [want.lo, want.hi], `${best} ${id}`);
+    }
+  }
 });
 
 test('rank correlation matches worked examples', () => {

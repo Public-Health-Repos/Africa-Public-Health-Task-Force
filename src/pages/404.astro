@@ -1,12 +1,38 @@
 ---
+/** Page not found. The page's script reads the address and offers what it was probably meant to be. */
+import '../styles/lost.css';
 import Base from '../layouts/Base.astro';
+import CountryPick from '../components/CountryPick.astro';
+import { shortcuts } from '../lib/shortcuts';
+import { countries } from '../lib/data';
+import { topics } from '../lib/topics';
+import { sections } from '../site';
+import { countryText, norm } from '../lib/match.ts';
 import { u } from '../lib/paths';
+
+/** Everything an address can be meant for: [name, address, the words it can be found by]. */
+const places: [string, string, string][] = [
+  ...countries.map((c) => [c.name, u(`/watch/countries/${c.slug}/`), countryText(c)] as [string, string, string]),
+  ...topics.map((t) => [t.name, u(`/watch/diseases/${t.slug}/`), [t.name, ...shortcuts.filter((s) => s.to === `/watch/diseases/${t.slug}/`).map((s) => s.short)].map(norm).join(' | ')] as [string, string, string]),
+  ...sections.flatMap((s) => s.pages).map((p) => [p.label, u(p.href), [p.label, ...shortcuts.filter((s) => s.to === p.href).map((s) => s.short)].map(norm).join(' | ')] as [string, string, string]),
+];
+const start = ['/watch/signals/', '/watch/countries/', '/watch/explorer/', '/models/', '/new/'].map((h) => sections.flatMap((s) => s.pages).find((p) => p.href === h)!).filter(Boolean);
 ---
-<Base title="Page not found">
-  <section class="hero"><div class="wrap">
-    <p class="eyebrow"><span class="dot alert"></span>404 · No signal</p>
-    <h1>We could not find that page.</h1>
-    <p class="lede mt2">It may have moved. Search the site, or start from one of these.</p>
-    <div class="btn-row mt2"><button type="button" class="btn" data-search-open>Search the site</button><a class="btn ghost" href={u('/')}>Home</a><a class="btn ghost" href={u('/watch/')}>Surveillance desk</a><a class="btn ghost" href={u('/briefings/')}>Briefings</a></div>
+<Base title="Page not found" description="This page does not exist. Search the site, or open your country.">
+  <section class="lost"><div class="wrap narrow">
+    <p class="eyebrow">Page not found</p>
+    <h1>There is no page at this address</h1>
+    <p class="lede" data-lost-says>It may have moved, or the address may have a small mistake in it.</p>
+    <ul class="lost-list" data-lost-list hidden></ul>
+    <div class="lost-ways">
+      <CountryPick id="lost-country" label="Open a country" />
+      <div data-needs-script><p class="lost-label">Or look for something else</p><button type="button" class="btn ghost" data-search-open>Search the site</button></div>
+    </div>
+    <p class="lost-start">Or start here: {start.map((p) => <a href={u(p.href)}>{p.label}</a>)}</p>
+    <p class="small muted">Did a link on this site bring you here? <a href={u('/corrections/#report')}>Tell us which one</a>.</p>
   </div></section>
+  <script type="application/json" id="lost-places" set:html={JSON.stringify(places).replace(/</g, '\\u003c')} />
 </Base>
+<script>
+  import '../scripts/lost.ts';
+</script>

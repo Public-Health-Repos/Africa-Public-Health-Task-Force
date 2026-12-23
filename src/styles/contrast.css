@@ -1,0 +1,19 @@
+/* Readers who let their computer choose all colours (Windows high contrast). The browser then removes every
+   background we set, so a bar or a chart key that is only a coloured box would disappear. These marks keep their
+   colour and get an edge; a chosen button uses the computer's own "selected" colours. */
+@media (forced-colors: active) {
+  :root, :root[data-theme='dark'] {
+    --ink: CanvasText; --ink-2: CanvasText; --ink-3: CanvasText; --line: GrayText; --line-2: CanvasText;
+    --bg: Canvas; --surface: Canvas; --surface-2: Canvas; --brand: LinkText;
+  }
+  :is(i, u):empty, .bar-fill, .pulse, .dot, .tstack .sc, .bar > span:empty { forced-color-adjust: none; outline: 1px solid CanvasText; outline-offset: -1px; }
+  .bar-fill:not(.cover), .rain > i:not(.fc), .b-bar > i, .meter > i, .fix-strip > i { background: CanvasText; }
+  .bar-track, .b-bar, .meter, .br, .ol-meter, .fix-strip { border: 1px solid GrayText; }
+  :is([aria-pressed='true'], [aria-selected='true'], .seg a[aria-current], .chips a[aria-current], .menu[open] > summary, .seg button[aria-pressed='true'], .seg button[aria-selected='true']) { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: HighlightText; }
+  :is([aria-pressed='true'], [aria-selected='true'], .seg a[aria-current], .chips a[aria-current]) :is(small, b, span) { color: HighlightText; }
+  /* Dark boxes with light letters: already in the computer's two colours, so leave them alone. */
+  .skip, .tag.solid, .lc-tip, #tip, .bulletin h2 .n, .filter-toggle b, .tstack .sc { forced-color-adjust: none; }
+  .tstack .sc { color: Canvas; background: CanvasText; } .lc-tip, #tip { outline: 1px solid Canvas; }
+  .btn, .nav a.btn { background: ButtonFace; color: ButtonText; border: 1px solid ButtonText; }
+  .subnav a:not([aria-current]) { border-color: Canvas; }
+}
