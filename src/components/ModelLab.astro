@@ -1,116 +1,96 @@
 ---
-import { models, defaults, fmtParam } from '../models/registry';
-import { renderLineChart, legendHTML } from '../lib/linechart';
-interface Props { engine: string; }
-const { engine } = Astro.props;
+/**
+ * One model to play with: the result in words, its curve, and the sliders that change both.
+ * It is drawn when the site is built, so the first run can be read with no script at all.
+ * src/scripts/lab.ts takes over in the browser.
+ */
+import { models, defaults, fmtParam, groupsOf, groupSays, isOn } from '../models/registry';
+import { renderLineChart } from '../lib/linechart';
+import { keyHTML, readoutsHTML, strong } from '../lib/labview';
+import Assumptions from './Assumptions.astro';
+import TrialStamp from './TrialStamp.astro';
+import '../styles/lab.css';
+interface Props {
+  engine: string;
+  /** The model's own list. The first one is the line under the chart. */
+  assumptions: string[];
+  /** Where the model is written up. */
+  href: string;
+  status: 'On trial' | 'Confirmed';
+  confirmedBy?: { body: string; date: Date; url: string };
+}
+const { engine, assumptions, href, status, confirmedBy } = Astro.props;
 const def = models[engine];
 if (!def) throw new Error(`Unknown model engine "${engine}". Register it in src/models/registry.ts.`);
-const result = def.run(defaults(def));
+const p = defaults(def);
+const res = def.run(p);
+const groups = groupsOf(def);
+const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 ---
-<div class="lab" data-engine={engine}>
-  <form class="controls" aria-label="Model parameters">
-    <div>
-      <h2>Scenarios</h2>
-      <div class="presets mt1">
-        {def.presets.map((p, i) => <button type="button" data-preset={i}>{p.label}</button>)}
-        <button type="button" data-reset>Reset</button>
-      </div>
-      {def.presetNote && <p class="small muted mt0 mb0">{def.presetNote}</p>}
-    </div>
-    {def.params.map((p) => (
-      <>
-        {p.group && <div class="ctl-group">{p.group}</div>}
-        <div class="ctl">
-          <div class="ctl-top"><label for={`p-${p.id}`}>{p.label}</label><output for={`p-${p.id}`}>{fmtParam(p, p.value)}</output></div>
-          <input type="range" id={`p-${p.id}`} name={p.id} min={p.min} max={p.max} step={p.step} value={p.value} />
-          {p.help && <small>{p.help}</small>}
+<div class="lab" id="lab" data-engine={engine}>
+  <div class="lab-top">
+    <section class="lab-stage" aria-label="The result" tabindex="-1" data-l="stage">
+      <p class="lab-says" data-l="says" set:html={strong(res.say)} />
+      <p class="lab-range" data-l="range" hidden></p>
+      <h2 class="lab-cap"><span class="lab-sim">Simulated</span> {def.chartTitle}</h2>
+      <div class="lc" data-live="1"><div class="lc-plot" set:html={renderLineChart(res.spec, 760)} /></div>
+      <div class="lab-foot">
+        <div class="lab-key" data-l="key" set:html={keyHTML(res)} />
+        <div class="lab-keep">
+          <button type="button" class="btn ghost sm" data-l="keep">Keep this run</button>
+          <button type="button" class="btn ghost sm" data-l="clear" hidden>Clear</button>
         </div>
-      </>
-    ))}
-    <button type="button" class="btn ghost sm" data-share>Copy link to this scenario</button>
-  </form>
-  <div>
-    <div class="readouts" role="group" aria-label="Results" aria-live="polite">
-      {result.readouts.map((r) => (
-        <div class="readout"><div class="label">{r.label}</div><div class="value">{r.value}</div><div class="note">{r.note}</div></div>
-      ))}
-    </div>
-    <div class="figure">
-      <h2 class="h3">{def.chartTitle}</h2>
-      <p class="sub">{def.chartSub}</p>
-      <div class="lc" data-live="1">
-        <div class="lc-legend" set:html={legendHTML(result.spec)} />
-        <div class="lc-plot" set:html={renderLineChart(result.spec, 720)} />
       </div>
+    </section>
+    <div class="lab-tools">
+      <label class="lab-switch"><input type="checkbox" role="switch" data-l="doubt" /><i aria-hidden="true"></i>Show the doubt</label>
+      <button type="button" class="linkish" data-l="share">Copy link</button>
     </div>
-    <p class="callout alert mt1"><strong>On trial.</strong> A teaching model with example settings. It is not a forecast, and nobody has checked it against a real outbreak. Do not base a decision on it alone.</p>
+    <div class="lab-ranges" data-l="ranges" hidden></div>
+    <div class="lab-notes">
+      <TrialStamp status={status} confirmedBy={confirmedBy} kind="model" />
+      <Assumptions list={assumptions} href={href} />
+    </div>
   </div>
+  <form class="controls" aria-label="Change the settings">
+    {groups.map((g, i) => (
+      <section class="ctl-set">
+        <h3>{g.group}</h3>
+        {g.items.length > 0 && (
+          <div class="presets" role="group" aria-label={`Ready-made settings: ${lower(g.group)}`}>
+            {g.items.map((s, k) => <button type="button" data-set={`${i}.${k}`} aria-pressed={isOn(s, p) ? 'true' : 'false'}>{s.label}</button>)}
+          </div>
+        )}
+        {i > 0 && <p class="ctl-says" data-says={i}>{upper(groupSays(def, g.group, p))}.</p>}
+        <Fragment set:html={i > 0 ? `<details class="ctl-more"><summary>Change ${lower(g.group)}</summary>` : ''} />
+        {g.params.map((d) => (
+          <div class="ctl">
+            <div class="ctl-top"><label for={`p-${d.id}`}>{d.label}</label><output for={`p-${d.id}`}>{fmtParam(d, d.value)}</output></div>
+            <div class="ctl-line">
+              <button type="button" class="ctl-step" data-step="-1" data-of={d.id} tabindex="-1" aria-hidden="true">&minus;</button>
+              <input type="range" id={`p-${d.id}`} name={d.id} min={d.min} max={d.max} step={d.step} value={d.value} aria-valuetext={fmtParam(d, d.value)} aria-describedby={d.help ? `h-${d.id}` : undefined} />
+              <button type="button" class="ctl-step" data-step="1" data-of={d.id} tabindex="-1" aria-hidden="true">+</button>
+            </div>
+            {d.help && <small id={`h-${d.id}`}>{d.help}</small>}
+          </div>
+        ))}
+        <Fragment set:html={i > 0 ? '</details>' : ''} />
+      </section>
+    ))}
+    <button type="button" class="linkish ctl-reset" data-l="reset">Back to the first settings</button>
+    <noscript><p class="small muted mb0">The sliders need JavaScript. The result shown is for the settings listed here.</p></noscript>
+  </form>
+  <div class="lab-results">
+    <dl class="readouts" data-l="readouts" set:html={readoutsHTML(res.readouts)} />
+    <div class="lab-compare table-wrap" data-l="compare" tabindex="0" role="region" aria-label="Kept runs compared" hidden></div>
+    <details class="lab-more" data-l="numbers">
+      <summary>Show the numbers</summary>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="The numbers in the chart"></div>
+    </details>
+  </div>
+  <p class="sr" aria-live="polite" data-l="live"></p>
 </div>
 <script>
-  import { models, defaults, fmtParam } from '../models/registry';
-  import { mountChart } from '../scripts/charts';
-
-  document.querySelectorAll<HTMLElement>('.lab[data-engine]').forEach((lab) => {
-    const def = models[lab.dataset.engine!];
-    const form = lab.querySelector<HTMLFormElement>('form')!;
-    const readouts = lab.querySelector<HTMLElement>('.readouts')!;
-    const values = defaults(def);
-
-    // A scenario can be shared as ?r0=3&start=14 …
-    const query = new URLSearchParams(location.search);
-    for (const p of def.params) {
-      const q = Number(query.get(p.id));
-      if (query.has(p.id) && Number.isFinite(q)) values[p.id] = Math.min(p.max, Math.max(p.min, q));
-    }
-
-    const chart = mountChart(lab.querySelector<HTMLElement>('.lc')!, def.run(values).spec);
-    const sync = () => {
-      for (const p of def.params) {
-        const input = form.elements.namedItem(p.id) as HTMLInputElement;
-        input.value = String(values[p.id]);
-        const said = fmtParam(p, values[p.id]);
-        (input.previousElementSibling!.querySelector('output') as HTMLOutputElement).textContent = said;
-        input.setAttribute('aria-valuetext', said);
-      }
-      const res = def.run(values);
-      chart.update(res.spec);
-      readouts.innerHTML = res.readouts
-        .map((r) => `<div class="readout"><div class="label">${r.label}</div><div class="value">${r.value}</div><div class="note">${r.note ?? ''}</div></div>`)
-        .join('');
-      // On a phone the results sit in one row that scrolls sideways, so the keyboard must be able to reach it.
-      if (readouts.scrollWidth > readouts.clientWidth + 1) readouts.tabIndex = 0;
-      else readouts.removeAttribute('tabindex');
-    };
-    form.addEventListener('input', (e) => {
-      const t = e.target as HTMLInputElement;
-      if (t.name in values) values[t.name] = Number(t.value);
-      sync();
-    });
-    form.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((b) =>
-      b.addEventListener('click', () => {
-        Object.assign(values, def.presets[Number(b.dataset.preset)].values);
-        sync();
-      }),
-    );
-    form.querySelector('[data-reset]')!.addEventListener('click', () => {
-      Object.assign(values, defaults(def));
-      sync();
-    });
-    const share = form.querySelector<HTMLButtonElement>('[data-share]')!;
-    share.addEventListener('click', async () => {
-      const base = defaults(def);
-      const q = new URLSearchParams();
-      for (const p of def.params) if (values[p.id] !== base[p.id]) q.set(p.id, String(values[p.id]));
-      const url = `${location.origin}${location.pathname}${q.size ? `?${q}` : ''}`;
-      history.replaceState(null, '', url);
-      try {
-        await navigator.clipboard.writeText(url);
-        share.textContent = 'Link copied';
-      } catch {
-        share.textContent = 'Link is in the address bar';
-      }
-      setTimeout(() => (share.textContent = 'Copy link to this scenario'), 2500);
-    });
-    sync();
-  });
+  import '../scripts/lab';
 </script>

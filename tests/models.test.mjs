@@ -6,7 +6,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { models, defaults, fmtParam, isOn, setsWhat, runLabel, changed, near, outOf100, seirPath, siwrPath, malariaPath, detect, MALARIA } from '../src/models/registry.ts';
+import { models, defaults, fmtParam, isOn, groupSays, groupsOf, runLabel, changed, near, outOf100, seirPath, siwrPath, malariaPath, detect, MALARIA } from '../src/models/registry.ts';
 import { finalSusceptible } from '../src/lib/ode.ts';
 import { doubtRuns, doubtSummary, evenDraws, fullGrid, classOf, rangeText, EDGES, EDGE_LABELS, RUNS } from '../src/lib/labruns.ts';
 import { rng } from '../src/lib/stats.ts';
@@ -294,7 +294,8 @@ test('doubt: 200 runs, inside the stated ranges, the same every time, around the
 });
 
 test('a published range is claimed only while the sliders still hold that disease', () => {
-  const measles = seir.scenarios[0].items.find((s) => s.label === 'Measles-like');
+  const diseases = seir.scenarios.find((g) => g.group === 'The disease').items;
+  const measles = diseases.find((s) => s.label === 'Measles-like');
   const p = { ...defaults(seir), ...measles.values };
   const basis = (q) => seir.doubt.inputs(q).filter((u) => u.basis === 'published').map((u) => u.id);
   assert.deepEqual(basis(p), ['r0', 'cycle']);
@@ -302,7 +303,7 @@ test('a published range is claimed only while the sliders still hold that diseas
   assert.deepEqual(basis({ ...p, r0: 14 }), [], 'the disease may not');
   assert.deepEqual(basis(defaults(seir)), []);
   // Every published range has the scenario's own value inside it, and a source to read.
-  for (const s of seir.scenarios[0].items.filter((x) => x.published)) {
+  for (const s of diseases.filter((x) => x.published)) {
     for (const [id, [lo, hi]] of Object.entries(s.published.ranges)) {
       const v = id === 'cycle' ? s.values.latent + s.values.infectious : s.values[id];
       assert.ok(lo <= v && v <= hi, `${s.label} ${id} ${v}`);
@@ -344,7 +345,7 @@ test('no setting anywhere gives a broken sentence', () => {
   for (const def of Object.values(models)) {
     for (const p of [defaults(def), ...anywhere(def, 250, 16)]) {
       const r = def.run(p);
-      const words = [r.say, r.short, ...r.readouts.flatMap((x) => [x.label, x.value, x.note ?? '']), runLabel(def, p)];
+      const words = [r.say, r.short, r.main, ...r.readouts.flatMap((x) => [x.label, x.value, x.note ?? '']), runLabel(def, p), ...groupsOf(def).map((g) => groupSays(def, g.group, p))];
       for (const w of words) assert.doesNotMatch(w, broken, `${def.id}: “${w}” ${JSON.stringify(p)}`);
       assert.match(r.say, /^[A-Z0-9].*\.$/);
       assert.ok(r.short.length <= 70, r.short);
@@ -371,12 +372,13 @@ test('old links keep their meaning: every setting keeps its name, its default an
   assert.deepEqual(defaults(detection), { k: 3, window: 7, size: 2.2, duration: 8, onset: 70, baseline: 20, season: 30, seed: 7 });
 });
 
-test('scenarios set only what a slider can show, and every one in a group sets the same sliders', () => {
+test('a ready-made setting moves only sliders of its own group, all of them alike, to where a slider can stand', () => {
   for (const def of Object.values(models)) {
     for (const g of def.scenarios) {
       const first = Object.keys(g.items[0].values).sort();
       for (const s of g.items) {
         assert.deepEqual(Object.keys(s.values).sort(), first, `${def.id}, ${s.label}`);
+        assert.ok(first.every((id) => def.params.find((q) => q.id === id).group === g.group), `${def.id}, ${s.label} reaches outside ${g.group}`);
         for (const [id, v] of Object.entries(s.values)) {
           const q = def.params.find((x) => x.id === id);
           const step = (v - q.min) / q.step;
@@ -385,7 +387,6 @@ test('scenarios set only what a slider can show, and every one in a group sets t
         const p = { ...defaults(def), ...s.values };
         assert.ok(isOn(s, p));
         assert.equal(g.items.filter((x) => isOn(x, p)).length, 1, `${def.id}: two scenarios look the same`);
-        assert.ok(setsWhat(def, s).length > 5);
       }
     }
     for (const q of def.params) for (const v of [q.min, q.value, q.max]) {
@@ -393,7 +394,14 @@ test('scenarios set only what a slider can show, and every one in a group sets t
       assert.ok(fmtParam(q, v).length > 0);
     }
     assert.deepEqual(changed(def, defaults(def)), []);
+    // The page opens on a ready-made setting in every group that has them, and the first group holds sliders a reader can decide.
+    for (const g of def.scenarios) assert.equal(g.items.filter((x) => isOn(x, defaults(def))).length, 1, `${def.id}: ${g.group} opens on none`);
+    assert.deepEqual(groupsOf(def).flatMap((g) => g.params.map((q) => q.id)), def.params.map((q) => q.id), 'groups are not split up');
+    for (const g of groupsOf(def)) assert.ok(groupSays(def, g.group, defaults(def)).length > 5);
   }
+  // A vaccine nobody is given, or a flood that does not come, is not worth a word.
+  assert.doesNotMatch(runLabel(cholera, defaults(cholera)), /vaccine|flood/);
+  assert.match(runLabel(cholera, { ...defaults(cholera), coverage: 60 }), /60% given the vaccine, vaccine protects 60%/);
   assert.equal(fmtParam(cholera.params.find((q) => q.id === 'floodDay'), 0), 'no flood');
   assert.equal(fmtParam(seir.params.find((q) => q.id === 'infectious'), 1), '1 day');
   assert.equal(rangeText({ id: 'x', label: '', lo: 48, hi: 72, unit: '%', basis: 'example' }), '48% to 72%');

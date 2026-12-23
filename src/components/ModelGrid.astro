@@ -1,0 +1,46 @@
+---
+/**
+ * The whole choice in one picture: two sliders against each other, and one simulated run in every
+ * square. Built with the first settings, so it can be read with no script. src/scripts/lab.ts
+ * computes it again in the browser and lets a reader choose a square.
+ */
+import { models, defaults } from '../models/registry';
+import { fullGrid } from '../lib/labruns';
+import { gridHTML, gridKeyHTML, dotAt } from '../lib/labview';
+import '../styles/lab.css';
+interface Props { engine: string }
+const def = models[Astro.props.engine];
+const g = def.grid!;
+const p = defaults(def);
+const at = fullGrid(g, p, 0);
+const dot = dotAt(g, p, 0);
+---
+<div class="figure lg" data-l="grid-fig">
+  <h2 class="h3" id="lg-title">{g.title} <span class="lab-sim">Simulated</span></h2>
+  <p class="sub" id="lg-sub">{g.sub}</p>
+  <div class="lg-body">
+    <div class="lg-pic">
+      {g.ys.length > 1 && (
+        <div class="seg sm lg-by" role="group" aria-label="What to set against the starting day">
+          {g.ys.map((y, i) => <button type="button" data-by={i} aria-pressed={i === 0 ? 'true' : 'false'}>{y.label}</button>)}
+        </div>
+      )}
+      <p class="lg-now" data-l="square" aria-hidden="true"></p>
+      <p class="lg-axis lg-ylab" data-l="ylab">{g.ys[0].label}</p>
+      <div class="lg-wrap" style={`--cols:${g.x.values.length}`}>
+        <div role="grid" aria-labelledby="lg-title" aria-describedby="lg-sub" data-l="grid" set:html={gridHTML(def, at, 0)} />
+        <div class="lg-dots" aria-hidden="true"><i data-l="dot" style={dot ? `left:${dot.x * 100}%;top:${dot.y * 100}%` : 'display:none'}></i></div>
+      </div>
+      <p class="lg-axis lg-xlab">{g.x.label}</p>
+      <div class="lg-key" data-l="grid-key"><Fragment set:html={gridKeyHTML(g.counts)} /><span class="lc-key"><i class="lg-dotkey"></i>Your settings</span></div>
+    </div>
+    <div class="lg-words">
+      <h3>What it shows</h3>
+      <ul data-l="reads">{g.reads(at, p, 0).map((s) => <li>{s}</li>)}</ul>
+    </div>
+  </div>
+  <details class="lab-more" data-l="grid-numbers">
+    <summary>Show the numbers</summary>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="The numbers in the picture"></div>
+  </details>
+</div>

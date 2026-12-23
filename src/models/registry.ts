@@ -28,12 +28,14 @@ export interface Param {
   value: number;
   unit?: string;
   help?: string;
-  /** Heading the slider sits under. The first group holds what a reader can decide. */
+  /** Heading the slider sits under. The first group holds what a reader can decide, and is always open. */
   group: string;
   /** Words shown in place of the number at 0, for example "no flood". */
   zero?: string;
   /** This setting in a few words, for the label of a kept run and for what a scenario sets. */
   tag: (v: number) => string;
+  /** Another setting that has to be above zero before this one matters. Until then it is left out of the words. */
+  needs?: string;
 }
 export interface Readout {
   label: string;
@@ -45,8 +47,10 @@ export interface ModelResult {
   readouts: Readout[];
   /** The result in one or two plain sentences, every number computed. */
   say: string;
-  /** The same in a few words: read out after a change, and printed beside a kept run. */
+  /** The same in a few words, read out after a change. */
   short: string;
+  /** The figure on its own, for the label of a kept run: "20,900 infected". */
+  main: string;
 }
 
 export interface Source { text: string; url: string }
@@ -56,8 +60,11 @@ export interface Scenario {
   /** Published ranges for a real disease. "Show the doubt" uses them while the sliders still hold this scenario's disease. */
   published?: { ranges: Record<string, [number, number]>; sources: Source[] };
 }
-/** Scenarios that answer one question. Every scenario in a group sets the same sliders, so nothing is left over from the one before. */
-export interface ScenarioGroup { label: string; items: Scenario[] }
+/**
+ * Ready-made settings for one group of sliders. They set only sliders of that group, and each sets the same ones.
+ * So the disease and the response are separate choices, and a button is lit exactly when its settings are on.
+ */
+export interface ScenarioGroup { group: string; items: Scenario[] }
 
 /** An input nobody knows exactly, and the range it is drawn from. */
 export interface Uncertain {
@@ -71,6 +78,8 @@ export interface Uncertain {
 }
 export interface Draw { curve: ArrayLike<number>; main: number; hit?: boolean }
 export interface Doubt {
+  /** Colour of the band: that of the line it belongs to. */
+  slot: 1 | 2 | 3 | 4;
   /** The uncertain inputs and their ranges, given where the sliders stand. Empty when the doubt is luck alone. */
   inputs(p: P): Uncertain[];
   /** One run with the drawn inputs. `i` numbers the runs, for a model whose doubt is luck. */
@@ -245,19 +254,29 @@ const SEIR: Param[] = [
   { id: 'latent', label: 'Infected, not yet infectious', min: 1, max: 14, step: 0.5, value: 5, unit: ' days', group: 'The disease', tag: (v) => `${plural(v, 'day')} before infectious` },
   { id: 'infectious', label: 'Infectious for', min: 1, max: 14, step: 0.5, value: 6, unit: ' days', group: 'The disease', tag: (v) => `infectious ${plural(v, 'day')}` },
   { id: 'ifr', label: 'Deaths per 100 people infected', min: 0, max: 90, step: 0.5, value: 1, group: 'The disease', tag: (v) => `${plural(v, 'death')} per 100 infected` },
+  { id: 'immune', label: 'Already immune', min: 0, max: 90, step: 1, value: 0, unit: '%', group: 'The disease', help: 'From past infection or vaccination, before the outbreak.', tag: (v) => (v ? `${v}% immune already` : 'nobody immune') },
   { id: 'population', label: 'Population', min: 10_000, max: 2_000_000, step: 10_000, value: 500_000, group: 'The place', tag: (v) => `${v.toLocaleString('en-GB')} people` },
-  { id: 'immune', label: 'Already immune', min: 0, max: 90, step: 1, value: 0, unit: '%', group: 'The place', help: 'From past infection or vaccination, before the outbreak.', tag: (v) => (v ? `${v}% immune already` : 'nobody immune') },
   { id: 'seed', label: 'Infectious people on day 0', min: 1, max: 200, step: 1, value: 10, group: 'The place', tag: (v) => `${v} infectious on day 0` },
 ];
 const SEIR_SCENARIOS: ScenarioGroup[] = [
   {
-    label: 'Disease',
+    group: 'The response',
     items: [
-      { label: 'Respiratory virus', values: { r0: 2.5, latent: 5, infectious: 6, ifr: 1, immune: 0, start: 40, contact: 60, vaccination: 0 } },
+      { label: 'Early: day 14', values: { start: 14, contact: 60, vaccination: 0 } },
+      { label: 'Day 40', values: { start: 40, contact: 60, vaccination: 0 } },
+      { label: 'Late: day 120', values: { start: 120, contact: 60, vaccination: 0 } },
+      { label: 'Early but weak', values: { start: 14, contact: 30, vaccination: 0 } },
+      { label: 'Vaccine alone', values: { start: 40, contact: 0, vaccination: 1 } },
+    ],
+  },
+  {
+    group: 'The disease',
+    items: [
+      { label: 'Respiratory virus', values: { r0: 2.5, latent: 5, infectious: 6, ifr: 1, immune: 0 } },
       {
         label: 'Measles-like',
         // Latent plus infectious days make the time from one case to the next, which is published. So the two add up to it.
-        values: { r0: 15, latent: 8, infectious: 4, ifr: 1, immune: 70, start: 21, contact: 0, vaccination: 2 },
+        values: { r0: 15, latent: 8, infectious: 4, ifr: 1, immune: 70 },
         published: {
           ranges: { r0: [12, 18], cycle: [11, 12] },
           sources: [
@@ -268,7 +287,7 @@ const SEIR_SCENARIOS: ScenarioGroup[] = [
       },
       {
         label: 'Ebola-like',
-        values: { r0: 1.8, latent: 8.5, infectious: 7, ifr: 50, immune: 0, start: 60, contact: 50, vaccination: 0.5 },
+        values: { r0: 1.8, latent: 8.5, infectious: 7, ifr: 50, immune: 0 },
         published: {
           ranges: { r0: [1.44, 2.26], latent: [7.7, 9.2], cycle: [13.2, 17.5] },
           sources: [WHO_EBOLA, { text: 'Nash and others, 2024', url: 'https://doi.org/10.1016/S1473-3099(24)00374-8' }],
@@ -276,22 +295,22 @@ const SEIR_SCENARIOS: ScenarioGroup[] = [
       },
     ],
   },
-  { label: 'Timing', items: [{ label: 'Early response', values: { start: 14 } }, { label: 'Late response', values: { start: 120 } }] },
 ];
+const DISEASES = SEIR_SCENARIOS[1].items;
 /** The scenario whose disease the sliders still hold, if papers give its ranges. */
-const seirPublished = (p: P) => SEIR_SCENARIOS[0].items.find((s) => s.published && ['r0', 'latent', 'infectious'].every((id) => s.values[id] === p[id]))?.published;
+const seirPublished = (p: P) => DISEASES.find((s) => s.published && ['r0', 'latent', 'infectious'].every((id) => s.values[id] === p[id]))?.published;
 
-/** "spread cut by 60%", and the vaccine if there is one. */
+/** "spread cut by 60%", and the vaccine if there is one. The slider says who gets it: people who can still catch the disease. */
 function seirMeasures(p: P): string {
   const parts: string[] = [];
   if (p.contact > 0) parts.push(`spread cut by ${p.contact}%`);
-  if (p.vaccination > 0) parts.push(`${trim(p.vaccination)}% of the people still at risk vaccinated each day`);
+  if (p.vaccination > 0) parts.push(`${trim(p.vaccination)}% vaccinated a day`);
   return listed(parts);
 }
 
 const seir: ModelDef = {
   id: 'seir',
-  chartTitle: 'People infectious on each day',
+  chartTitle: 'People infectious, day by day',
   params: SEIR,
   scenarios: SEIR_SCENARIOS,
   equations: `dS/dt = -β(t)·S·I/N - v(t)·S
@@ -313,6 +332,7 @@ v = share of susceptible people vaccinated each day, once the response starts`,
     const what = seirMeasures(p);
     const open = resp.end[1] + resp.end[2] >= 10;
     const crest = base.curve.indexOf(Math.max(...base.curve));
+    const later = seirPath({ ...p, start: p.start + 7 }).total;
     const say = before < 1
       ? `Here one case infects fewer than one other person, so the outbreak dies out by itself. In a year about ${people(resp.total)} ${Math.round(resp.total) === 1 ? 'is' : 'are'} infected.`
       : !what
@@ -334,18 +354,20 @@ v = share of susceptible people vaccinated each day, once the response starts`,
       },
       say,
       short: `About ${people(resp.total)} infected`,
+      main: `${near(resp.total)} infected`,
       readouts: [
         { label: 'Most infectious at once', value: near(peak), note: `on day ${resp.curve.indexOf(peak)}` },
         { label: 'People infected', value: near(resp.total), note: `${outOf100(resp.total / N)} in a year${open ? ', and not over yet' : ''}` },
         { label: 'Infections avoided', value: near(saved), note: 'compared with no response' },
         { label: 'Deaths avoided', value: near((saved * p.ifr) / 100), note: `with ${plural(p.ifr, 'death')} per 100 people infected` },
+        ...(what ? [{ label: 'If it starts a week later', value: near(later), note: `people infected, ${near(Math.max(0, later - resp.total))} more` }] : []),
         { label: 'One case infects', value: p.contact > 0 ? `${trim(before, 1)}, then ${trim(after, 1)}` : trim(before, 1), note: `${p.contact > 0 ? 'before and after the response starts; ' : ''}below 1 an outbreak shrinks` },
-        { label: 'Immune share that stops it', value: p.r0 > 1 ? `${Math.round((1 - 1 / p.r0) * 100)}%` : 'none', note: 'if nothing else is done' },
       ],
     };
   },
   keep: 1,
   doubt: {
+    slot: 2,
     inputs(p) {
       const known = seirPublished(p)?.ranges ?? {};
       const paper = (id: string, label: string, unit?: string): Uncertain => ({ id, label, lo: known[id][0], hi: known[id][1], unit, basis: 'published' });
@@ -458,11 +480,11 @@ export function siwrPath(p: P, { respond = true, days = DAYS, fine = 1 }: RunOpt
 
 const CHOLERA: Param[] = [
   { id: 'start', label: 'Response starts on day', min: 0, max: 200, step: 1, value: 60, group: 'The response', tag: (v) => `from day ${v}` },
-  { id: 'wash', label: 'Cut in infection through water', min: 0, max: 90, step: 1, value: 50, unit: '%', group: 'The response', help: 'Chlorine, safe water points and toilets.', tag: (v) => (v ? `water infection cut ${v}%` : 'water not made safer') },
+  { id: 'wash', label: 'Cut in spread through water', min: 0, max: 90, step: 1, value: 50, unit: '%', group: 'The response', help: 'Chlorine, safe water points and toilets.', tag: (v) => (v ? `spread through water cut ${v}%` : 'water not made safer') },
   { id: 'coverage', label: 'People given the oral vaccine', min: 0, max: 90, step: 1, value: 0, unit: '%', group: 'The response', help: 'Given over two weeks, from the day the response starts.', zero: 'nobody', tag: (v) => (v ? `${v}% given the vaccine` : 'no vaccine') },
-  { id: 'effectiveness', label: 'People it protects, of those given it', min: 0, max: 100, step: 1, value: 60, unit: '%', group: 'The response', tag: (v) => `vaccine protects ${v}%` },
+  { id: 'effectiveness', label: 'People it protects, of those given it', min: 0, max: 100, step: 1, value: 60, unit: '%', group: 'The response', tag: (v) => `vaccine protects ${v}%`, needs: 'coverage' },
   { id: 'floodDay', label: 'Flood begins on day', min: 0, max: 200, step: 5, value: 0, group: 'The flood', zero: 'no flood', tag: (v) => (v ? `flood on day ${v}` : 'no flood') },
-  { id: 'floodBoost', label: 'Spread through water in the flood', min: 1, max: 3, step: 0.1, value: 1.8, unit: '× normal', group: 'The flood', help: 'For 30 days from the start of the flood.', tag: (v) => `flood ${trim(v)}×` },
+  { id: 'floodBoost', label: 'Spread through water in the flood', min: 1, max: 3, step: 0.1, value: 1.8, unit: '× normal', group: 'The flood', help: 'For 30 days from the start of the flood.', tag: (v) => `spread through water ${trim(v)}× in the flood`, needs: 'floodDay' },
   { id: 'rWater', label: 'People one case infects through water', min: 0, max: 4, step: 0.05, value: 2, group: 'The disease', help: 'When nobody is immune and nothing is done.', tag: (v) => `${trim(v)} infected through water` },
   { id: 'rPerson', label: 'People one case infects directly', min: 0, max: 2, step: 0.05, value: 0.5, group: 'The disease', help: 'By touch, by food and in the home.', tag: (v) => `${trim(v)} infected directly` },
   { id: 'infectious', label: 'Infectious for', min: 2, max: 10, step: 0.5, value: 5, unit: ' days', group: 'The disease', tag: (v) => `infectious ${plural(v, 'day')}` },
@@ -474,23 +496,29 @@ const BI: Source = { text: 'Bi and others, 2017', url: 'https://doi.org/10.1016/
 
 function choleraMeasures(p: P): string {
   const parts: string[] = [];
-  if (p.wash > 0) parts.push(`infection through water cut by ${p.wash}%`);
-  if (p.coverage > 0 && p.effectiveness > 0) parts.push(`${p.coverage}% of people given the vaccine`);
+  if (p.wash > 0) parts.push(`spread through water cut by ${p.wash}%`);
+  if (p.coverage > 0 && p.effectiveness > 0) parts.push(`${p.coverage}% given the vaccine`);
   return listed(parts);
 }
 
 const cholera: ModelDef = {
   id: 'cholera',
-  chartTitle: 'People newly infected each day',
+  chartTitle: 'People newly infected, day by day',
   params: CHOLERA,
   scenarios: [
     {
-      label: 'Compare',
+      group: 'The response',
       items: [
-        { label: 'Safer water only', values: { start: 60, wash: 50, coverage: 0, effectiveness: 60, floodDay: 0, floodBoost: 1.8 } },
-        { label: 'Safer water and vaccine', values: { start: 60, wash: 50, coverage: 60, effectiveness: 60, floodDay: 0, floodBoost: 1.8 } },
-        { label: 'A flood on day 40', values: { start: 60, wash: 50, coverage: 60, effectiveness: 60, floodDay: 40, floodBoost: 1.8 } },
-        { label: 'Same flood, response before it', values: { start: 20, wash: 50, coverage: 60, effectiveness: 60, floodDay: 40, floodBoost: 1.8 } },
+        { label: 'Safer water', values: { start: 60, wash: 50, coverage: 0, effectiveness: 60 } },
+        { label: 'Water and vaccine', values: { start: 60, wash: 50, coverage: 60, effectiveness: 60 } },
+        { label: 'The same, from day 20', values: { start: 20, wash: 50, coverage: 60, effectiveness: 60 } },
+      ],
+    },
+    {
+      group: 'The flood',
+      items: [
+        { label: 'No flood', values: { floodDay: 0, floodBoost: 1.8 } },
+        { label: 'Flood on day 40', values: { floodDay: 40, floodBoost: 1.8 } },
       ],
     },
   ],
@@ -507,15 +535,16 @@ v = -ln(1 - coverage × effectiveness) / 14 for the 14 days of the campaign, the
     const resp = siwrPath(p);
     const N = p.population;
     const peak = Math.max(...resp.curve);
-    const saved = base.total - resp.total;
+    const saved = Math.max(0, base.total - resp.total);
+    const later = siwrPath({ ...p, start: p.start + 7 }).total - resp.total;
     const r0 = p.rWater + p.rPerson;
     const what = choleraMeasures(p);
     const marks = what ? [{ x: p.start, label: 'Response' }] : [];
     if (p.floodDay > 0) marks.push({ x: p.floodDay, label: 'Flood' });
     const flood = p.floodDay > 0;
     const say = !what
-      ? `${flood ? `With a flood on day ${p.floodDay} and nothing done` : 'With nothing done'}, about ${people(base.total)} are infected in a year. That is ${outOf100(base.total / N)}.`
-      : `${flood ? `A flood comes on day ${p.floodDay}. ` : ''}With ${what} from day ${p.start}, about ${people(resp.total)} are infected in a year, instead of ${near(base.total)} if nothing is done.`;
+      ? `${flood ? `With a flood on day ${p.floodDay} and nothing done` : 'With nothing done'}, about ${people(base.total)} ${Math.round(base.total) === 1 ? 'is' : 'are'} infected in a year. That is ${outOf100(base.total / N)}.`
+      : `${flood ? `A flood comes on day ${p.floodDay}. ` : ''}With ${what} from day ${p.start}, about ${people(resp.total)} ${Math.round(resp.total) === 1 ? 'is' : 'are'} infected in a year, instead of ${near(base.total)} if nothing is done.`;
     return {
       spec: {
         x: base.curve.map((_, i) => i),
@@ -530,16 +559,19 @@ v = -ln(1 - coverage × effectiveness) / 14 for the 14 days of the campaign, the
       },
       say,
       short: `About ${people(resp.total)} infected`,
+      main: `${near(resp.total)} infected`,
       readouts: [
         { label: 'People infected', value: near(resp.total), note: `${outOf100(resp.total / N)} in a year; most have no symptoms` },
         { label: 'Most new infections in a day', value: near(peak), note: `on day ${resp.curve.indexOf(peak)}` },
-        { label: 'Infections avoided', value: near(Math.max(0, saved)), note: `${outOf100(Math.max(0, saved) / base.total)} of those with no response` },
+        { label: 'Infections avoided', value: near(saved), note: `${outOf100(saved / base.total)} of those with no response` },
+        ...(what ? [{ label: 'If it starts a week later', value: near(resp.total + later), note: `people infected, ${Math.round(later) < 0 ? `${near(-later)} fewer: the flood finds fewer people still at risk` : `${near(later)} more`}` }] : []),
         { label: 'One case infects', value: trim(r0), note: r0 === 0 ? 'so nobody else is infected' : `people at the start, ${p.rWater === 0 ? 'all of them directly' : p.rPerson === 0 ? 'all of them through water' : `${Math.round((p.rWater / r0) * 100)}% of them through water`}` },
       ],
     };
   },
   keep: 1,
   doubt: {
+    slot: 1,
     inputs(p) {
       const ids = ['rWater', 'rPerson', 'infectious', 'decay', ...(p.wash > 0 ? ['wash'] : [])].filter((id) => p[id] > 0);
       const vaccine: Uncertain[] = p.coverage === 0 || p.effectiveness === 0 ? []
@@ -562,7 +594,7 @@ v = -ln(1 - coverage × effectiveness) / 14 for the 14 days of the campaign, the
     amount: (share, p) => `about ${people(share * p.population)} infected, ${outOf100(share)}`,
     x: { id: 'start', label: 'Day the response starts', values: steps(0, 200, 20), says: (v) => `from day ${v}` },
     ys: [
-      { id: 'wash', label: 'Cut in infection through water', values: steps(0, 90, 10), says: (v) => (v ? `infection through water cut by ${v}%` : ALONE) },
+      { id: 'wash', label: 'Cut in spread through water', values: steps(0, 90, 10), says: (v) => (v ? `spread through water cut by ${v}%` : ALONE) },
       { id: 'coverage', label: 'People given the oral vaccine', values: steps(0, 90, 10), says: (v) => (v ? `the vaccine given to ${v}% of people` : ALONE) },
     ],
     *fill(p, axis) {
@@ -634,26 +666,32 @@ const NETS: Param[] = [
   { id: 'usage', label: 'People sleeping under a net', min: 0, max: 100, step: 1, value: 80, unit: '%', group: 'The nets', help: 'What a survey usually reports.', tag: (v) => `${v}% under a net` },
   { id: 'intact', label: 'Nets still intact', min: 0, max: 100, step: 1, value: 50, unit: '%', group: 'The nets', help: 'The model counts a torn net as no net. A real torn net still helps: keep using it until it is replaced.', tag: (v) => `${v}% of nets intact` },
   { id: 'indoor', label: 'Bites a net can stop', min: 30, max: 100, step: 1, value: 80, unit: '%', group: 'The nets', help: 'Those taken indoors, at sleeping time.', tag: (v) => `nets can stop ${v}% of bites` },
-  { id: 'kill', label: 'Extra mosquito deaths from the insecticide', min: 0, max: 100, step: 5, value: 30, unit: '%', group: 'The nets', help: 'If everyone slept under an intact net. Lower where mosquitoes resist it.', tag: (v) => `insecticide adds ${v}% deaths` },
-  { id: 'density', label: 'Mosquitoes per person', min: 1, max: 60, step: 1, value: 2, group: 'The place', tag: (v) => `${plural(v, 'mosquito', 'mosquitoes')} per person` },
-  { id: 'biting', label: 'Bites per mosquito each day', min: 0.05, max: 0.5, step: 0.01, value: 0.3, group: 'The place', tag: (v) => `${trim(v)} bites a day` },
-  { id: 'lifespan', label: 'Mosquito lifespan', min: 4, max: 20, step: 0.5, value: 8, unit: ' days', group: 'The place', tag: (v) => `mosquitoes live ${plural(v, 'day')}` },
-  { id: 'recovery', label: 'Time to clear an infection', min: 30, max: 300, step: 5, value: 100, unit: ' days', group: 'The place', tag: (v) => `infections last ${plural(v, 'day')}` },
+  { id: 'kill', label: 'Extra mosquito deaths from the insecticide', min: 0, max: 100, step: 5, value: 30, unit: '%', group: 'The mosquitoes', help: 'If everyone slept under an intact net. Lower where mosquitoes resist it.', tag: (v) => `insecticide adds ${v}% deaths` },
+  { id: 'density', label: 'Mosquitoes per person', min: 1, max: 60, step: 1, value: 2, group: 'The mosquitoes', tag: (v) => `${plural(v, 'mosquito', 'mosquitoes')} per person` },
+  { id: 'biting', label: 'Bites per mosquito each day', min: 0.05, max: 0.5, step: 0.01, value: 0.3, group: 'The mosquitoes', tag: (v) => `${trim(v)} bites a day` },
+  { id: 'lifespan', label: 'Mosquito lifespan', min: 4, max: 20, step: 0.5, value: 8, unit: ' days', group: 'The mosquitoes', tag: (v) => `they live ${plural(v, 'day')}` },
+  { id: 'recovery', label: 'Time to clear an infection', min: 30, max: 300, step: 5, value: 100, unit: ' days', group: 'The disease', tag: (v) => `infections last ${plural(v, 'day')}` },
 ];
 const MANDAL: Source = { text: 'Mandal, Sarkar and Sinha, 2011', url: 'https://doi.org/10.1186/1475-2875-10-202' };
 
 const malaria: ModelDef = {
   id: 'malaria-nets',
-  chartTitle: 'People in 100 who carry malaria parasites',
+  chartTitle: 'People in 100 with malaria parasites, month by month',
   params: NETS,
   scenarios: [
     {
-      label: 'Compare',
+      group: 'The nets',
       items: [
-        { label: 'Nets look fine on paper', values: { usage: 80, intact: 50, kill: 30, density: 2 } },
-        { label: 'Nets repaired or replaced', values: { usage: 80, intact: 95, kill: 30, density: 2 } },
-        { label: 'Mosquitoes resist the insecticide', values: { usage: 80, intact: 50, kill: 5, density: 2 } },
-        { label: 'Many more mosquitoes', values: { usage: 80, intact: 50, kill: 30, density: 10 } },
+        { label: 'Half of them torn', values: { usage: 80, intact: 50 } },
+        { label: 'Repaired or replaced', values: { usage: 80, intact: 95 } },
+      ],
+    },
+    {
+      group: 'The mosquitoes',
+      items: [
+        { label: 'Killed by the insecticide', values: { kill: 30, density: 2 } },
+        { label: 'They resist it', values: { kill: 5, density: 2 } },
+        { label: 'Many more of them', values: { kill: 30, density: 10 } },
       ],
     },
   ],
@@ -681,7 +719,9 @@ Effective coverage = people under a net × nets intact`,
       ? 'With these settings malaria cannot last here, even with no nets.'
       : p.usage === 0
         ? `With no nets, ${outOf100(last(none))} people carry malaria parasites, year after year.`
-        : `${p.usage} in 100 people sleep under a net, and ${p.intact} in 100 nets are intact. After three years ${outOf100(last(real))} people carry malaria parasites, instead of ${outOf100(last(paper))} if every net were intact.`;
+        : p.intact === 100
+          ? `${p.usage}% of people sleep under a net, and every net is intact. After three years ${outOf100(last(real))} people carry malaria parasites.`
+          : `${p.usage}% of people sleep under a net, and ${p.intact === 0 ? 'every net is torn' : `${p.intact}% of the nets are intact`}. After three years ${outOf100(last(real))} people carry malaria parasites${outOf100(last(real)) === outOf100(last(paper)) ? ', the same as if every net were intact' : `. If every net were intact: ${outOf100(last(paper))}`}.`;
     return {
       spec: {
         x: none.share.map((_, i) => i),
@@ -698,6 +738,7 @@ Effective coverage = people under a net × nets intact`,
       },
       say,
       short: `${outOf100(last(real))} people carry parasites after three years`,
+      main: `${outOf100(last(real))} after three years`,
       readouts: [
         { label: 'On paper', value: `${p.usage}%`, note: 'of people sleep under a net' },
         { label: 'Protected', value: `${Math.round(effective * 100)}%`, note: 'sleep under a net that is intact' },
@@ -710,6 +751,7 @@ Effective coverage = people under a net × nets intact`,
   },
   keep: 2,
   doubt: {
+    slot: 2,
     inputs: (p) => [
       { id: 'b', label: 'Chance that an infectious bite infects a person', lo: 20, hi: 50, unit: '%', basis: 'published' },
       { id: 'tau', label: 'Time the parasite needs in the mosquito', lo: 5, hi: 15, unit: ' days', basis: 'published' },
@@ -844,17 +886,29 @@ const RULE: Param[] = [
 
 const detection: ModelDef = {
   id: 'detection',
-  chartTitle: 'Cases each week, and the alert line',
+  chartTitle: 'Cases and the alert line, week by week',
   params: RULE,
   scenarios: [
-    { label: 'Rule', items: [{ label: 'Standard rule, 3 SD', values: { k: 3, window: 7 } }, { label: 'Sensitive rule, 2 SD', values: { k: 2, window: 7 } }] },
     {
-      label: 'Outbreak',
+      group: 'The rule',
       items: [
-        { label: 'Medium', values: { size: 2.2, duration: 8, season: 30 } },
-        { label: 'Small and slow', values: { size: 1.5, duration: 14, season: 30 } },
-        { label: 'Sharp', values: { size: 4, duration: 4, season: 30 } },
-        { label: 'Hidden by strong seasons', values: { size: 2.2, duration: 8, season: 70 } },
+        { label: 'Standard: 3 SD', values: { k: 3, window: 7 } },
+        { label: 'Sensitive: 2 SD', values: { k: 2, window: 7 } },
+      ],
+    },
+    {
+      group: 'The outbreak',
+      items: [
+        { label: 'Medium', values: { size: 2.2, duration: 8 } },
+        { label: 'Small and slow', values: { size: 1.5, duration: 14 } },
+        { label: 'Sharp', values: { size: 4, duration: 4 } },
+      ],
+    },
+    {
+      group: 'The place',
+      items: [
+        { label: 'Mild seasons', values: { season: 30 } },
+        { label: 'Strong seasons', values: { season: 70 } },
       ],
     },
   ],
@@ -885,7 +939,8 @@ Cases are random draws from a Poisson distribution around a seasonal average, wi
         ],
       },
       say,
-      short: `${found ? `Found in week ${d.hits[0] + 1}` : 'Missed'}, ${d.falseAlarms} false ${d.falseAlarms === 1 ? 'alarm' : 'alarms'}`,
+      short: `Outbreak ${found ? `found in week ${d.hits[0] + 1}` : 'missed'}, ${d.falseAlarms} false ${d.falseAlarms === 1 ? 'alarm' : 'alarms'}`,
+      main: `${found ? `found in week ${d.hits[0] + 1}` : 'missed'}, ${d.falseAlarms} false ${d.falseAlarms === 1 ? 'alarm' : 'alarms'}`,
       readouts: [
         { label: 'Outbreak found?', value: found ? 'Yes' : 'No', note: found ? `first alert in week ${d.hits[0] + 1}` : 'no outbreak week crossed the alert line' },
         { label: 'Time to the first alert', value: !found ? 'none' : delay === 0 ? 'same week' : plural(delay, 'week'), note: 'after the outbreak starts' },
@@ -896,6 +951,7 @@ Cases are random draws from a Poisson distribution around a seasonal average, wi
   },
   keep: 1,
   doubt: {
+    slot: 1,
     inputs: () => [],
     one(p, _drawn, i) {
       const d = detect(p, 1_000_003 + i * 7919);
@@ -922,13 +978,20 @@ export function fmtParam(p: Param, v: number): string {
 /** Is this scenario what the sliders show? A plain comparison, so the right button is lit however the settings were reached. */
 export const isOn = (s: Scenario, p: P): boolean => Object.entries(s.values).every(([id, v]) => Math.abs(p[id] - v) < 1e-9);
 
-/** What a scenario sets, in words. */
-export const setsWhat = (def: ModelDef, s: Scenario): string => def.params.filter((d) => d.id in s.values).map((d) => d.tag(s.values[d.id])).join(', ');
+const matters = (d: Param, p: P): boolean => !d.needs || p[d.needs] > 0;
+/** Where one group of sliders stands, in words: "R0 2.5, 5 days before infectious, infectious 6 days". */
+export const groupSays = (def: ModelDef, group: string, p: P): string => def.params.filter((d) => d.group === group && matters(d, p)).map((d) => d.tag(p[d.id])).join(', ');
+/** The groups of sliders in order, each with its ready-made settings if it has any. */
+export const groupsOf = (def: ModelDef) => [...new Set(def.params.map((d) => d.group))].map((group) => ({
+  group,
+  params: def.params.filter((d) => d.group === group),
+  items: def.scenarios.find((g) => g.group === group)?.items ?? [],
+}));
 
 /** The label of a kept run: the first sliders, which hold the response or the rule, and anything else that is not at its default. */
 export function runLabel(def: ModelDef, p: P): string {
   const main = def.params[0].group;
-  return def.params.filter((d) => (d.group === main ? p[d.id] !== 0 || d.id === 'start' : p[d.id] !== d.value)).map((d) => d.tag(p[d.id])).join(', ');
+  return def.params.filter((d) => matters(d, p) && (d.group === main ? p[d.id] !== 0 || d.id === 'start' : p[d.id] !== d.value)).map((d) => d.tag(p[d.id])).join(', ');
 }
 
 /** The settings that differ from the defaults, for the address of a link. */
