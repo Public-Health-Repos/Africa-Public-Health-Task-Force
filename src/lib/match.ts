@@ -10,6 +10,19 @@ export const norm = (s: string): string =>
 /** An address written the way ours are: small letters, no accents, hyphens for spaces. "/Côte d’Ivoire/" becomes "/cote-divoire/". */
 export const plainPath = (path: string): string => path.split('/').map((part) => norm(part).replace(/'/g, '').replace(/[^a-z0-9._]+/g, '-').replace(/^-|-$/g, '')).join('/');
 
+/** Words that stand in every second address and say nothing about the page that was meant. */
+const DULL = /^(watch|data|page|pages|index|html?|africa|african|health|country|countrys?|countries|disease|diseases|model|models|the|and|for|of|in|to|profile|brief)$/;
+/**
+ * What somebody with a wrong address was probably looking for, the best guess first. The last part of an address says the most:
+ * /watch/countries/zambai/brief/ gives "zambai". Each part is tried whole, then word by word. `root` is the folder the whole site
+ * stands in, such as /Africa-Public-Health-Task-Force/. It is in every address, so it says nothing about the page.
+ */
+export function searchedFor(path: string, root = '/'): string[] {
+  const own = path.startsWith(root) ? path.slice(root.length) : path;
+  const parts = own.replace(/\.html?$/i, '').split('/').map((p) => norm(p.replace(/[_+-]+/g, ' '))).reverse();
+  return parts.flatMap((p) => [p, ...p.split(' ').sort((a, b) => b.length - a.length)]).filter((t) => t.length > 1 && !DULL.test(t));
+}
+
 export interface Named { name: string; iso?: string; iso3?: string; city?: string; aliases?: string[] }
 /** Everything a country can be found by, ready to put in a `data-` attribute. */
 export const countryText = (c: Named): string => norm([c.name, c.iso ?? c.iso3 ?? '', c.city ?? '', ...(c.aliases ?? [])].join(' | '));
