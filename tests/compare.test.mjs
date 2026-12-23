@@ -348,6 +348,10 @@ test('No sentence claims a cause, and every sentence is whole and short, for all
     n++;
   }
   assert.equal(n, WORDS.length * (WORDS.length - 1));
+  // The fixed texts too: the questions with the notes they bring, and the notes on how WHO makes the figures, which may say “deaths by cause”.
+  const claim = /\b(affects?|leads? to|results? in|drives?|thanks to|due to|because of)\b/i;
+  for (const s of QUESTIONS.flatMap((q) => [q.ask, q.trap?.says ?? ''])) { assert.doesNotMatch(s, claim, s); assert.doesNotMatch(s, /\bcaus/i, s); }
+  for (const { says } of TIES) assert.doesNotMatch(says.replaceAll('deaths by cause', ''), /\bcaus|\b(affects?|leads? to|results? in|drives?|due to)\b/i, says);
 });
 
 test('The warnings name what applies to a pair and stay silent otherwise', () => {
