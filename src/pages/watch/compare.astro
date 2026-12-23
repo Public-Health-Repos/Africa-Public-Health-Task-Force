@@ -1,7 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import SectionTabs from '../../components/SectionTabs.astro';
 import Assumptions from '../../components/Assumptions.astro';
 import '../../styles/compare.css';
 import { countries, byIso, indicators, indicatorsFetchedAt, families, demographics, newMethod } from '../../lib/data';
@@ -61,9 +60,8 @@ const cfg = {
   credit: { source: `WHO, ${indicators[START.x].source.replace(/^WHO /, '')}`, sourceUrl: 'https://www.who.int/data/gho', people: 'World Bank, World Development Indicators (CC BY 4.0)', peopleUrl: demographics.sourceUrl, retrieved: fmtDate(indicatorsFetchedAt) },
 };
 ---
-<Base wide title="Compare two measures" description="Put any two health measures for 54 African countries on one chart, play the years since 2000, and see how strong the link between them is and how sure we can be of it.">
+<Base wide title="Compare two measures" description="Put any two health measures for 54 African countries on one chart and play the years since 2000. See how strong the link is, and how sure we can be of it.">
   <PageHero compact eyebrow={`${WORDS.length} measures · 54 countries`} title="Compare two measures" lede="Pick two and see if they move together." />
-  <SectionTabs />
 
   <section class="section tight">
     <div class="wrap" id="compare">
