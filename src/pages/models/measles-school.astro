@@ -61,6 +61,9 @@ const real = outbreaks({ size: REAL.size, dose1: (REAL.size - REAL.none) / REAL.
 const asMany = Math.round((real.totals.filter((t) => t >= REAL.ill).length / real.runs) * 100);
 const strip = Math.ceil(Math.max(real.high, REAL.ill) / 10) * 10;
 
+/** The later of the two dates on which WHO last changed the coverage figures. */
+const updated = [indicators.mcv1.sourceUpdated, indicators.mcv2.sourceUpdated].filter(Boolean).sort().at(-1);
+
 const doi = (d: string) => `https://doi.org/${d}`;
 const pct = (v: number) => Math.round(v * 100);
 const ICON = {
@@ -186,7 +189,9 @@ const ICON = {
         <p class="stamp">
           <span><b>Coverage</b> <a href={indicators.mcv1.sourceUrl} rel="noopener">{indicators.mcv1.source}</a>, estimates by WHO and UNICEF</span>
           <span><b>Outbreaks</b> simulated by us</span>
-          <span><b>Refreshed</b> {fmtDate(indicatorsFetchedAt)}</span>
+          {updated && <span><b>Source updated</b> <time datetime={updated}>{fmtDate(updated)}</time></span>}
+          <span><b>Retrieved</b> <time datetime={indicatorsFetchedAt}>{fmtDate(indicatorsFetchedAt)}</time></span>
+          <span><b>Download the coverage (CSV)</b> <a href={u('/data/mcv1.csv')}>first dose</a>, <a href={u('/data/mcv2.csv')}>second dose</a></span>
         </p>
       </div>
 

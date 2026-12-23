@@ -775,6 +775,7 @@ function init(root: HTMLElement) {
     const text = `One child with measles walks into a school of ${st.size}, ${like}. How many others catch it?`;
     if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: document.title, text, url }); } catch { /* closed by the reader */ } return; }
     try { await navigator.clipboard.writeText(url); els.share.textContent = 'Link copied'; } catch { els.share.textContent = 'The link is in the address bar'; }
+    els.live.textContent = `${els.share.textContent}.`;
     setTimeout(() => (els.share.textContent = 'Share this run'), 2500);
   });
 
