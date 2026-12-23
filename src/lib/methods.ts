@@ -152,6 +152,7 @@ export const methods: Method[] = [
       'A country is shown beside the latest notice only if it is in the title of that notice. Countries in earlier titles are listed with the last date, or with “declared over” when WHO’s summary says so.',
       'A notice about the whole African Region, or about several parts of the world, often names countries in its text. Those are shown in a lighter colour and listed apart, and never added to a country’s own count. For a regional notice we take the countries from WHO’s summary, which lists where the cases are.',
       'We say that no notice has been about a country only when none of the three kinds is. The text of a notice about another country can still mention it.',
+      '“Next door” takes the notices of the last 120 days for each country that shares a border. Outbreaks declared over are left out. Each country keeps the date of its own latest notice.',
     ],
     assumes: [
       'WHO publishes notices for a small and selective share of outbreaks. No notice does not mean no outbreak.',
@@ -161,6 +162,7 @@ export const methods: Method[] = [
     checked: [
       'Every African country has to be found under each of its names, and tricky names (Sudan virus disease in Uganda, Papua New Guinea, Guinea-Bissau) have their own tests.',
       'What each of the 54 country pages says about notices is compared with every notice before the site is published.',
+      'Our list of the 105 borders between African countries matches the outlines on our map, and a public list of the world’s borders.',
     ],
     used: [NOTICES, BULLETIN, PROFILES],
   },

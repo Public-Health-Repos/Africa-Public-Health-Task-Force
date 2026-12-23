@@ -108,6 +108,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
       'WHO’s totals of confirmed cases leave out everyone who was never tested. Software reads them from one sentence in each summary. Each number links to its notice.',
       'A country stays marked for 120 days after a notice, even when its outbreak has been declared over since. Where WHO’s summary says so, we say it beside the country.',
       'A country named only in a regional notice is paler on the map and is not added to that country’s total. Notices about several parts of the world are listed, but not drawn on the map.',
+      '“Next door” means that two countries share a border. In a large country the outbreak can still be very far away.',
     ],
   },
   readiness: {
