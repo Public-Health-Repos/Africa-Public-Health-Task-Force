@@ -49,7 +49,8 @@
   --radius: 10px;
 }
 :root[data-theme='dark'] {
-  & {
+  /* Paper always takes the light colours, also for maps and tags. */
+  @media not print {
     color-scheme: dark;
     --f5: #d8a23f; --f6: #e2779c;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 30px -18px rgb(0 0 0 / 0.7);

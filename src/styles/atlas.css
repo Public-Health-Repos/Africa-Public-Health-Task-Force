@@ -194,6 +194,12 @@
   .atlas-regions .region { display: grid !important; min-height: 0; padding-block: 0.1rem; }
   .atlas-chips .tag { display: inline-block !important; min-height: 0; }
   .atlas-map .away { opacity: 0.35; }
+  .atlas-all :is(th, td) { padding: 2pt 4pt; font-size: 8pt; }
+  .atlas-all thead th { font-size: 6pt; letter-spacing: 0.02em; }
+  .atlas-all small { font-size: 6pt; white-space: nowrap; }
+  /* The chosen area opens inside the list and can be longer than a page. */
+  .atlas-regions > li { break-inside: auto; }
+  .atlas-all .tag { font-size: 6pt; padding: 0 2pt; min-height: 0; }
 }
 @media (forced-colors: active) {
   .atlas-map :is(a, g) { forced-color-adjust: none; }

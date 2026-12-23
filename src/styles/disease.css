@@ -37,6 +37,13 @@
   .dz-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dz-picks label:first-child { grid-column: 1 / -1; }
 }
+/* The table of all countries: long headings break, so that all columns fit, and a country is written as on other pages. */
+#countries thead th { white-space: normal; vertical-align: bottom; max-width: 10.5rem; line-height: 1.35; }
+#countries tbody th { font: 600 1em/1.6 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--ink); background: var(--surface); white-space: normal; vertical-align: top; }
 @media print {
-  .dz-bar, .dz-switch, .dz-picks, .dz-links, .dz-notice a { display: none; }
+  .dz-bar, .dz-switch, .dz-picks, #further, .dz-notice a { display: none; }
+  /* Small enough to share a page with the figures above it. */
+  [data-part] .map svg { max-height: 84mm; }
+  #countries :is(th, td), #countries tbody th { padding: 2pt 4pt; font-size: 8pt; }
+  #countries thead th { font-size: 6pt; letter-spacing: 0.02em; }
 }
