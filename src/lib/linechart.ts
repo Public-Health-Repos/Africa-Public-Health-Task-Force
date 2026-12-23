@@ -209,7 +209,9 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
   for (const m of spec.marks ?? []) {
     if (m.x < L.x0 || m.x > L.x1) continue;
     const x = sx(m.x);
-    const anchor = x > L.l + pw * 0.7 ? 'end' : 'start';
+    // The words stand to the right of the line, unless they would run out of the picture there. A letter is about 7 wide.
+    const wide = m.label.length * 7 + 5;
+    const anchor = x - wide >= 0 && (x + wide > L.w || x > L.l + pw * 0.7) ? 'end' : 'start';
     out.push(`<line class="lc-mark" x1="${f(x)}" x2="${f(x)}" y1="${L.t - 4}" y2="${f(sy(0))}"/>`);
     out.push(`<text class="lc-marklabel" x="${f(x + (anchor === 'end' ? -5 : 5))}" y="${L.t - 12}" text-anchor="${anchor}">${esc(m.label)}</text>`);
   }

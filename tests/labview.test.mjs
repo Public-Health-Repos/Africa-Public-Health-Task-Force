@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { models, defaults, infects, near, outOf100, seirPath } from '../src/models/registry.ts';
 import { LETTERS, dotAt, fromQuery, fullSpec, gridHTML, gridSize, gridTableHTML, inSquare, inTable, keptRun, letterSpots, numbersHTML, onSquare, paramOf, readoutsHTML, compareHTML, sameRun, snap, strong, toQuery } from '../src/lib/labview.ts';
 import { emptyGrid, fullGrid } from '../src/lib/labruns.ts';
-import { scales, niceTicks } from '../src/lib/linechart.ts';
+import { scales, niceTicks, renderLineChart } from '../src/lib/linechart.ts';
 import { rng } from '../src/lib/stats.ts';
 
 const all = Object.values(models);
@@ -197,6 +197,16 @@ test('every square is in the picture once, and a phone has every second one', ()
   });
   // Half the nets torn, as on the page.
   assert.match(gridHTML(nets, fullGrid(nets.grid, defaults(nets), 0), 0), /data-r="5" data-c="8"[^>]*>19</);
+});
+
+test('the words at an upright line stay inside the picture, at every width and wherever the line stands', () => {
+  for (const width of [260, 288, 320, 360, 480, 760]) for (const label of ['Flood', 'Response starts', 'Outbreak starts']) for (let at = 1; at <= 104; at += 3) {
+    const svg = renderLineChart({ x: Array.from({ length: 104 }, (_, i) => i + 1), xFmt: 'week', marks: [{ x: at, label }], series: [{ name: 'Cases', values: Array(104).fill(80) }] }, width);
+    const [, x, anchor] = /class="lc-marklabel" x="([\d.]+)" y="[\d.]+" text-anchor="(\w+)"/.exec(svg);
+    const long = label.length * 6.9;
+    const [from, to] = anchor === 'end' ? [x - long, +x] : [+x, +x + long];
+    assert.ok(from >= 0 && to <= width, `${label} at week ${at}, ${width} wide: ${from.toFixed(0)} to ${to.toFixed(0)}`);
+  }
 });
 
 // ------------------------------------------------------------------ The curve that stands still
