@@ -32,4 +32,4 @@ That is one run of luck. Turn on *Show the doubt* to repeat it 200 times. The st
 
 [EpiSphere](https://public-health-repos.github.io/EpiSphere/), our free surveillance software, also draws an alert line. It learns from the same weeks of earlier years, and it can read reports that come late. You can [try it on your own data](https://public-health-repos.github.io/EpiSphere/try/), and see [how we tested it](/breakthroughs/episphere-detection/). Then tell us whether it worked, and what we can improve.
 
-*Updated on 23 December 2026. The old version counted one outbreak week too many, and it counted the first weeks as weeks without a false alarm although no alert was possible. [What we corrected](/corrections/).*
+*Updated on 23 December 2026. The old version counted one outbreak week too many. It also counted the first weeks as weeks without a false alarm, although no alert was possible then. [What we corrected](/corrections/).*

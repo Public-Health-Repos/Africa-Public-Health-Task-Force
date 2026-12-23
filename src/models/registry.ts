@@ -539,9 +539,13 @@ v = -ln(1 - coverage × effectiveness) / 14 for the 14 days of the campaign, the
     const later = siwrPath({ ...p, start: p.start + 7 }).total - resp.total;
     const r0 = p.rWater + p.rPerson;
     const what = choleraMeasures(p);
-    const marks = what ? [{ x: p.start, label: 'Response' }] : [];
-    if (p.floodDay > 0) marks.push({ x: p.floodDay, label: 'Flood' });
     const flood = p.floodDay > 0;
+    const marks = [...(flood ? [{ x: p.floodDay, label: 'Flood' }] : []), ...(what ? [{ x: p.start, label: 'Response' }] : [])].sort((a, b) => a.x - b.x);
+    // Two lines close together share one label, or their words would lie on top of each other on a phone.
+    if (marks.length === 2 && marks[1].x - marks[0].x < 80) {
+      marks[0].label = marks[0].x === marks[1].x ? 'Flood and response' : `${marks[0].label}, then ${marks[1].label.toLowerCase()}`;
+      marks[1].label = '';
+    }
     const say = !what
       ? `${flood ? `With a flood on day ${p.floodDay} and nothing done` : 'With nothing done'}, about ${people(base.total)} ${Math.round(base.total) === 1 ? 'is' : 'are'} infected in a year. That is ${outOf100(base.total / N)}.`
       : `${flood ? `A flood comes on day ${p.floodDay}. ` : ''}With ${what} from day ${p.start}, about ${people(resp.total)} ${Math.round(resp.total) === 1 ? 'is' : 'are'} infected in a year, instead of ${near(base.total)} if nothing is done.`;
