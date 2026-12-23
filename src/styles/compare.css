@@ -225,8 +225,10 @@
 @media (max-width: 760px) {
   .tw { gap: 0.5rem; margin-top: -0.5rem; }
   .tw-stage {
-    grid-template-columns: minmax(0, 1fr) auto; margin-inline: calc(-1 * var(--gut)); border-inline: 0; border-radius: 0; padding: 0.45rem var(--gut) 1rem;
-    grid-template-areas: 'side side' 'fail fail' 'up short' 'plot plot' 'along along' 'foot swap' 'answer answer' 'regions regions' 'time time' 'years years' 'limits limits' 'find find' 'card card' 'numbers numbers' 'assume assume' 'stamp stamp';
+    margin-inline: calc(-1 * var(--gut)); border-inline: 0; border-radius: 0; padding: 0.45rem var(--gut) 1rem;
+    /* The last column is the swap button. The verdict reaches over the last two, so its length never narrows the picker beside the button. */
+    grid-template-columns: minmax(0, 1fr) auto calc(44px + 0.6rem);
+    grid-template-areas: 'side side side' 'fail fail fail' 'up short short' 'plot plot plot' 'along along along' 'foot foot swap' 'answer answer answer' 'regions regions regions' 'time time time' 'years years years' 'limits limits limits' 'find find find' 'card card card' 'numbers numbers numbers' 'assume assume assume' 'stamp stamp stamp';
   }
   /* Each picker stands where its scale is: one above the chart, one below it. The sentence still reads from top to bottom. */
   .tw-pick { display: contents; }
@@ -236,10 +238,10 @@
   .tw-swap { grid-area: swap; width: 44px; height: 44px; margin: 0.25rem 0 0 0.6rem; }
   .tw-axis { font-size: 0.8rem; } .tw-axis.up { margin-top: 0.3rem; }
   /* The sentence with the answer lies below the chart, under the first screen. Its verdict stands above, where it changes in sight. */
-  .tw-short { grid-area: short; display: block; align-self: end; margin: 0 0 0 0.6rem; font-size: 0.86rem; font-weight: 600; line-height: 1.35; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tw-short { grid-area: short; display: block; align-self: end; margin: 0 0 0 0.6rem; font-size: 0.86rem; font-weight: 600; line-height: 1.35; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
   .tw-axis b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .tw-axis small { margin-left: 0.25rem; }
-  .tw-axis small.tw-log { display: block; margin-left: 0; }
+  .tw-axis small { margin-left: 0; }
+  .tw-axis small.tw-log { display: block; }
   .tw-answer { font-size: 1rem; line-height: 1.4; margin: 0.6rem 0 0.4rem; }
   .tw-notes { font-size: 0.88rem; }
   .tw-plot { height: clamp(330px, calc(100svh - 32rem), 440px); margin-inline: calc(-1 * var(--gut) + 6px); }

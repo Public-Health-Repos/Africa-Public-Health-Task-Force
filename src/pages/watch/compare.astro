@@ -170,7 +170,7 @@ const cfg = {
       <h2 class="h3">What this cannot tell you</h2>
       {strong && <p>{strong}</p>}
       <ul class="limits-list">{LIMITS.compare.limits.map((t) => <li>{t}</li>)}{Object.values(LEFT_OUT).map((t) => <li>{t}</li>)}</ul>
-      <p><a href={u('/limitations/#compare')}>All limitations, page by page</a> · <a href={u('/methods/#together')}>The method, formula and tests</a></p>
+      <p class="no-print mt1"><a href={u('/limitations/#compare')}>All limitations, page by page</a> · <a href={u('/methods/#together')}>The method, formula and tests</a></p>
     </div>
   </section>
 </Base>
