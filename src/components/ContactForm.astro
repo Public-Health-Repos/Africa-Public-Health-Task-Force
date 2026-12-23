@@ -89,5 +89,6 @@ const blocks = fields[0].half ? [{ two: true, list: half }, { two: false, list: 
 <style>
   i { font-style: normal; font-weight: 400; color: var(--ink-3); }
   [data-form-says]:empty { display: none; }
-  a[href^='mailto:'] { overflow-wrap: anywhere; }
+  /* On the page of corrections the form is a light card on a dark band, whose links are pale. Also for the links that the script writes. */
+  .contact-form :global(a) { color: var(--brand); overflow-wrap: anywhere; }
 </style>
