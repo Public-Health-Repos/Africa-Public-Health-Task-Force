@@ -46,6 +46,9 @@ export const measureWords: Record<string, string> = {
   health_spending: 'health budget expenditure money', out_of_pocket: 'fees cost of care paying',
 };
 
+/** Countries (code in src/data/countries.json): short names that are neither in that file nor among the Unicode names. */
+export const countryWords: Record<string, string[]> = { COD: ['DR Congo', 'Congo-Kinshasa'], COG: ['Congo-Brazzaville'] };
+
 /** Pages in the menu (address in src/site.ts). */
 export const pageWords: Record<string, string> = {
   '/watch/countries/': 'country profiles map maps provinces regions counties districts atlas demographics briefs',

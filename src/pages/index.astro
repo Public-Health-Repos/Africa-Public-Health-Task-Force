@@ -15,7 +15,7 @@ import Stamp from '../components/Stamp.astro';
 import { getCollection } from 'astro:content';
 import { groups, downloads } from '../site';
 import { u } from '../lib/paths';
-import { capital, fmtDate, fmtNum, inWords } from '../lib/format';
+import { capital, fmtDate, fmtNum, inWords, soften } from '../lib/format';
 import { signals, countries, indicators, catalogue, continental, sparkPath, recentEvents, recentCountries, recentRegional } from '../lib/data';
 import { topics } from '../lib/topics';
 import { middleRounds } from '../lib/guessdata';
@@ -63,6 +63,8 @@ const parts = [['there', 'Likely (65 in 100 or more), there today'], ['fresh', '
 type Goal = (typeof goals)[number];
 const sum = (of: (g: Goal) => number) => goals.reduce((n, g) => n + of(g), 0);
 const [pairs, likely, there] = [sum((g) => g.likely + g.mid + g.low), sum((g) => g.likely), sum((g) => g.there)];
+/** Goals that no country is likely to meet, or even may: one sentence instead of a row of empty bars. */
+const nobody = goals.filter((g) => g.likely + g.mid === 0);
 /** "12 likely, all there today. 8 more are there today, but not safely". */
 const inWordsOf = (g: Goal) => capital([sayLikely(g), g.unsafe > 0 && `${g.unsafe} more ${g.unsafe === 1 ? 'is' : 'are'} there today, but not safely`].filter(Boolean).join('. '));
 /** What a part of a bar says when you point at it. */
@@ -76,7 +78,7 @@ const mover = (key: string) => {
   const pct = ((v1 - v0) / v0) * 100;
   // The unit in plain words, after the figures: "124 in 2000 → 49 in 2024, deaths per 1,000 live births".
   const show = (v: number) => `${fmtNum(v, ind.decimals)}${ind.unit.startsWith('%') ? '%' : ''}`;
-  const unit = ind.unit.replace(/^% /, '').replace('age-standardised', 'adjusted for age').replace(/population( at risk)?$/, 'people$1');
+  const unit = ind.unit.replace(/^% /, '').replace('age-standardised', 'age-adjusted').replace(/population( at risk)?$/, 'people$1');
   // Under 5% either way is no change to speak of, the same margin as everywhere on the site.
   const tone = Math.abs(pct) < MARGIN * 100 ? 'same' : (pct < 0) === (ind.dir === 'worse') ? 'good' : 'bad';
   return { key, ind, cont, y0, y1, v0, v1, pct, tone, was: `${show(v0)} in ${y0}`, now: `${show(v1)} in ${y1}`, unit };
@@ -155,10 +157,10 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
         <div><Guess rounds={guess} single /></div>
         <div class="figure h-goals">
           <h3>Which 2030 goals are in reach?</h3>
-          <p class="sub">How many of {countries.length} countries are likely to meet each goal, if change goes on as it has. Of {pairs} country goals we can project, {likely} are likely to be met in 2030: {there} are met today, {likely - there} would be new.</p>
+          <p class="sub">Each bar is all {countries.length} countries. If change goes on as it has, {likely} of {pairs} country goals are likely to be met in 2030: {there} are met today, {likely - there} would be new.</p>
           <p class="h-key">{parts.map(([k, l]) => <span><i class={k}></i>{l}</span>)}</p>
           <ul>
-            {goals.map((g) => (
+            {goals.filter((g) => !nobody.includes(g)).map((g) => (
               <li>
                 <a href={u(`/watch/outlook/?m=${g.key}`)}>
                   <span>{g.short}</span>
@@ -168,6 +170,7 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
               </li>
             ))}
           </ul>
+          {nobody.length > 0 && <p class="h-none">No country is likely to meet the {nobody.length === 1 ? 'goal' : 'goals'} on {nobody.map((g, i) => <>{i > 0 && (i === nobody.length - 1 ? ' or ' : ', ')}<a href={u(`/watch/outlook/?m=${g.key}`)}>{soften(g.short)}</a></>)}.</p>}
           <Assumptions id="projection" />
           <div class="btn-row"><a class="btn" href={u('/watch/outlook/')}>Play 100 futures for your country</a></div>
         </div>

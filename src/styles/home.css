@@ -50,8 +50,12 @@
 .h-goals li a:hover > span:first-child { text-decoration: underline; text-underline-offset: 3px; }
 .h-goals .bar { display: flex; gap: 2px; height: 14px; border-radius: 3px; overflow: hidden; }
 .h-goals li small { grid-column: 2; font-size: 0.8rem; line-height: 1.3; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+/* Where there is room, the words stand beside the bar, and the card is about as tall as the drawing beside it. */
+.h-goals { container-type: inline-size; }
+@container (min-width: 30rem) { .h-goals li a { grid-template-columns: 8.8rem minmax(0, 1fr) 12.3rem; } .h-goals li small { grid-column: 3; } }
+.h-none { margin: 0 0 0.9rem; font-size: 0.92rem; line-height: 1.45; }
 .h-goals .btn-row { margin-top: auto; padding-top: 0.9rem; }
-@media (max-width: 480px) { .h-goals li a { grid-template-columns: 9.2rem minmax(0, 1fr); gap: 0.2rem 0.6rem; } .h-goals .btn { width: 100%; justify-content: center; } }
+@media (max-width: 480px) { .h-goals li a { grid-template-columns: 9.2rem minmax(0, 1fr); gap: 0.2rem 0.6rem; } .h-goals li small { grid-column: 1 / -1; } .h-goals .btn { width: 100%; justify-content: center; } }
 /* Counted in em, so that it also holds for readers who enlarge their text: the bar goes under its name. */
 @media (max-width: 20.5em) { .h-goals li a { grid-template-columns: minmax(0, 1fr); } .h-goals li small { grid-column: 1; } }
 
@@ -62,7 +66,7 @@
 .mover { display: grid; grid-template-columns: minmax(0, 1fr) 96px 4.6rem; gap: 0.9rem; align-items: center; padding: 0.7rem 0; border-top: 1px solid var(--line); text-decoration: none; color: inherit; }
 .mover:hover .m-name { text-decoration: underline; }
 .mover .m-name { font-weight: 500; line-height: 1.25; display: block; }
-.mover small { color: var(--ink-3); font-size: 0.78rem; }
+.mover small { display: block; margin-top: 0.15rem; color: var(--ink-3); font-size: 0.78rem; line-height: 1.4; }
 .mover .pct { font: 560 1.25rem var(--font-display); font-variant-numeric: tabular-nums; text-align: right; }
 .mover .pct.good { color: var(--ok); } .mover .pct.bad { color: var(--alert); } .mover .pct.same { font: 500 0.82rem/1.25 var(--font-body); color: var(--ink-2); }
 @media (max-width: 420px) { .mover { grid-template-columns: minmax(0, 1fr) 64px 3.9rem; gap: 0.6rem; } }
