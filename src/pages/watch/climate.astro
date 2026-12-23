@@ -16,8 +16,8 @@ const ahead = all.slice().sort((a, b) => b.next7 - a.next7).slice(0, 10);
 const behind = all.slice().sort((a, b) => b.past30 - a.past30).slice(0, 10);
 const scale = Math.max(...all.map((c) => c.wettest), 1);
 ---
-<Base wide title="Climate watch: rainfall across Africa" description="Estimated rainfall in the last 30 days and the forecast for the next seven for every African capital, refreshed daily.">
-  <PageHero compact eyebrow="Watch · Updated daily" title="Climate watch" lede="Rain decides where cholera and malaria go next. This panel tracks recent and forecast rainfall for every capital city, as a first step towards climate-informed early warning." crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/climate/', label: 'Climate' }]} />
+<Base wide title="Rain watch: rainfall across Africa" description="Estimated rainfall in the last 30 days and the forecast for the next seven for every African capital, refreshed daily.">
+  <PageHero compact eyebrow="54 capitals · Updated twice a day" title="Rain watch" lede="Rain decides where cholera and malaria go next. This panel tracks recent and forecast rainfall for every capital city, as a first step towards climate-informed early warning." />
   <SectionTabs />
   <Reading says={sayClimate()} how="Longer bars mean more rain. The left chart looks ahead seven days and the right one looks back thirty." limits={LIMITS.climate} />
 

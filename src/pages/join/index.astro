@@ -10,8 +10,8 @@ const people = await getCollection('people');
 const empty = groups.filter((g) => !people.some((p) => p.data.group === g.id)).length;
 const seats = (await getCollection('seats', (s) => s.data.open)).sort((a, b) => a.data.order - b.data.order);
 ---
-<Base title="Join the task force" description="Doctors, epidemiologists, laboratory scientists, environmental health specialists, modellers and engineers: how to join the Africa Public Health Task Force.">
-  <PageHero eyebrow="Join" title="Be ready before you are needed" lede="We are assembling the founding team. Membership is voluntary, practical and credited: your name goes on what you write, review and build." crumbs={[{ href: '/join/', label: 'Join' }]} />
+<Base title="Join us" description="Doctors, epidemiologists, laboratory scientists, environmental health specialists, modellers and engineers: how to join the Africa Public Health Task Force.">
+  <PageHero eyebrow="Join us" title="Be ready before you are needed" lede="We are assembling the founding team. Membership is voluntary, practical and credited: your name goes on what you write, review and build." />
   <section class="section">
     <div class="wrap split">
       <div>

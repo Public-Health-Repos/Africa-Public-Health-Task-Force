@@ -17,9 +17,9 @@ The Africa Public Health Task Force exists to fix that one problem. We are putti
 
 A website can publish opinions. A task force has to be useful on a bad day. So we have organised our work around the four things a health system needs when something unusual starts to happen.
 
-1. **Detect.** Our [surveillance desk](/watch/) reads outbreak notices, disease trends and preparedness scores for every African country and keeps them current automatically. Nobody should have to assemble this picture by hand.
+1. **Detect.** Our [daily outbreak page](/watch/) reads outbreak notices, disease trends and preparedness scores for every African country and keeps them current automatically. Nobody should have to assemble this picture by hand.
 2. **Understand.** Our [Model Lab](/models/) publishes transmission models that anyone can open, question and run. They are labelled "On trial" until a body outside the task force has tested them, and each one says what it cannot tell you.
-3. **Advise.** Our [briefings](/briefings/) turn analysis into something a district health officer or a director of public health can act on, and our [advisory](/advisory/) work is open to ministries and partners who ask.
+3. **Advise.** Our [briefings](/briefings/) turn analysis into something a district health officer or a director of public health can act on, and our [help](/advisory/) is open to ministries and partners who ask.
 4. **Build.** Our [software](/software/) work has one prototype, EpiSphere, which reads a district's weekly counts and has been tested on simulated reports only. Tools for case management and facility records are still ideas on paper.
 
 ## Why African, and why independent

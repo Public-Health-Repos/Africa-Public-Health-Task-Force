@@ -10,10 +10,10 @@ import status from '../../data/generated/status.json';
 import { getCollection } from 'astro:content';
 import { reviewStatus, REVIEW_LEVELS } from '../../lib/review';
 const sources = [
-  { name: 'WHO Disease Outbreak News', used: 'Outbreak signals', cadence: 'Daily', at: signals.fetchedAt, url: signals.sourceUrl, ok: (status as any).signals?.ok },
+  { name: 'WHO Disease Outbreak News', used: 'Outbreak notices', cadence: 'Twice a day', at: signals.fetchedAt, url: signals.sourceUrl, ok: (status as any).signals?.ok },
   { name: 'WHO Global Health Observatory', used: `${Object.keys(indicators).length} indicators across infectious, vaccine-preventable and chronic disease, risk factors, maternal and child health and health systems`, cadence: 'Daily check; WHO updates annually', at: (status as any).indicators?.lastSuccess, url: 'https://www.who.int/data/gho', ok: (status as any).indicators?.ok },
   { name: 'WHO e-SPAR (IHR self-assessment)', used: 'Readiness scores', cadence: 'Daily check; WHO updates annually', at: ihr.fetchedAt, url: ihr.sourceUrl, ok: (status as any).ihr?.ok },
-  { name: 'Open-Meteo', used: 'Rainfall in capital cities: model estimates for past days, and the forecast', cadence: 'Daily', at: rainfall.fetchedAt, url: rainfall.sourceUrl, ok: (status as any).rainfall?.ok },
+  { name: 'Open-Meteo', used: 'Rainfall in capital cities: model estimates for past days, and the forecast', cadence: 'Twice a day', at: rainfall.fetchedAt, url: rainfall.sourceUrl, ok: (status as any).rainfall?.ok },
   { name: 'World Bank, World Development Indicators', used: 'Population, births, age structure and income', cadence: 'Daily check; updated a few times a year', at: demographics.fetchedAt, url: demographics.sourceUrl, ok: (status as any).demographics?.ok },
   { name: 'The DHS Program', used: 'Household survey results by province, region or county', cadence: 'Daily check; a country is surveyed every few years', at: subnational.fetchedAt, url: subnational.sourceUrl, ok: (status as any).subnational?.ok },
 ];
@@ -25,8 +25,8 @@ const pieces = [
 ];
 const tally = REVIEW_LEVELS.map((l) => ({ ...l, n: pieces.filter((x) => x.level === l.id).length }));
 ---
-<Base title="Standards and methods" description="How the Africa Public Health Task Force sources data, reviews its work, labels models, corrects errors and protects privacy.">
-  <PageHero eyebrow="Trust" title="Standards and methods" lede="Public health advice is only as good as the trust people place in it. This page sets out how we work, so you can hold us to it." crumbs={[{ href: '/standards/', label: 'Standards' }]} />
+<Base title="Can I trust these numbers? Our rules" description="How the Africa Public Health Task Force sources data, reviews its work, labels models, corrects errors and protects privacy.">
+  <PageHero eyebrow="Our rules" title="Can I trust these numbers?" lede="Do not take our word for it. These are the rules we work by, and the four tabs beside them show the evidence: how each number is worked out, what it cannot tell you, what today’s check of the data found, and every mistake we have made." />
   <section class="section">
     <div class="wrap split">
       <div><h2>Editorial standards</h2><p class="muted">For every briefing, dashboard and model.</p></div>
@@ -66,14 +66,14 @@ const tally = REVIEW_LEVELS.map((l) => ({ ...l, n: pieces.filter((x) => x.level 
   </section>
   <section class="section" id="data">
     <div class="wrap">
-      <div class="section-head"><div><h2>Data sources and freshness</h2><p>An automated job checks each source every day. If a source is unavailable, the last good snapshot stays in place and its date is shown. Each day a deeper review also compares our figures with a second publisher and looks for new surveys and boundary changes.</p></div><div class="btn-row"><a class="btn sm" href={u('/sources/')}>Today's source review</a><a class="btn ghost sm" href={u('/limitations/')}>What our figures cannot tell you</a></div></div>
+      <div class="section-head"><div><h2>Data sources and freshness</h2><p>An automated job checks each source twice a day. If a source is unavailable, the last good snapshot stays in place and its date is shown. Each day a deeper review also compares our figures with a second publisher and looks for new surveys and boundary changes.</p></div><div class="btn-row"><a class="btn sm" href={u('/sources/')}>Today’s data check</a><a class="btn ghost sm" href={u('/limitations/')}>What our figures cannot tell you</a></div></div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Source</th><th>Used for</th><th>Refresh</th><th>Last retrieved</th><th>Status</th></tr></thead>
           <tbody>{sources.map((s) => <tr><td><a href={s.url} rel="noopener"><strong>{s.name}</strong></a></td><td>{s.used}</td><td>{s.cadence}</td><td>{s.at ? fmtDate(s.at) : 'n/a'}</td><td>{s.ok ? <span class="tag brand">OK</span> : <span class="tag alert">Using last snapshot</span>}</td></tr>)}</tbody>
         </table>
       </div>
-      <p class="small muted mt1">WHO data are reproduced under the terms of WHO's open data licence (CC BY-NC-SA 3.0 IGO); WHO does not endorse this site. Weather data by Open-Meteo.com (CC BY 4.0). World Bank data under CC BY 4.0. Survey results from the DHS Program. Country boundaries from Natural Earth, and province boundaries from Natural Earth and geoBoundaries (CC BY 4.0); boundaries shown do not imply any opinion on the legal status of any territory. Where each figure comes from is listed under <a href={u('/sources/')}>Sources</a>.</p>
+      <p class="small muted mt1">WHO data are reproduced under the terms of WHO's open data licence (CC BY-NC-SA 3.0 IGO); WHO does not endorse this site. Weather data by Open-Meteo.com (CC BY 4.0). World Bank data under CC BY 4.0. Survey results from the DHS Program. Country boundaries from Natural Earth, and province boundaries from Natural Earth and geoBoundaries (CC BY 4.0); boundaries shown do not imply any opinion on the legal status of any territory. Where each figure comes from is listed under <a href={u('/sources/')}>Today’s data check</a>.</p>
     </div>
   </section>
   <section class="section">

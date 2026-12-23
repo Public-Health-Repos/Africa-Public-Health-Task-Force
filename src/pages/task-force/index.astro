@@ -14,8 +14,8 @@ const start = people.length === 1 ? `one member, ${lead?.data.discipline === 'Ep
 const declared = people.filter(({ p }) => p.data.declares);
 const initials = (n: string) => n.split(' ').map((w) => w[0]).slice(0, 2).join('');
 ---
-<Base title="The task force" description="Who we are: an independent African public health task force at its founding stage, with its working groups, its people and its open seats.">
-  <PageHero eyebrow="Task force" title="The team we are building, from signal to response" lede={`We are at the start: ${start}, and ${seats.length} open seats. ${capital(inWords(groups.length))} working groups will bring in doctors, pharmacists, laboratory scientists, environmental health practitioners, engineers and others.`} crumbs={[{ href: '/task-force/', label: 'Task Force' }]} />
+<Base title="Who we are" description="Who we are: an independent African public health task force at its founding stage, with its working groups, its people and its open seats.">
+  <PageHero eyebrow="Who we are" title="The team we are building, from signal to response" lede={`We are at the start: ${start}, and ${seats.length} open seats. ${capital(inWords(groups.length))} working groups will bring in doctors, pharmacists, laboratory scientists, environmental health practitioners, engineers and others.`} />
 
   <section class="section" id="mission">
     <div class="wrap">

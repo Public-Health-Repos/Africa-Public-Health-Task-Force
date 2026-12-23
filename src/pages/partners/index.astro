@@ -36,8 +36,8 @@ const problem = [
 ];
 
 const live = [
-  { stage: 'Live', t: 'Watch', d: 'Outbreak signals, disease pages and country readiness for the continent, refreshed every day from open sources.', href: u('/watch/'), a: 'Open Watch' },
-  { stage: 'Live', t: 'Climate watch', d: 'Rain estimates and forecasts for every capital city, set beside what heavy rain and flooding can mean for health.', href: u('/watch/climate/'), a: 'Open Climate watch' },
+  { stage: 'Live', t: 'Data and outbreaks', d: 'Outbreak notices, disease pages and country readiness for the continent, refreshed twice a day from open sources.', href: u('/watch/'), a: 'Open today at a glance' },
+  { stage: 'Live', t: 'Rain watch', d: 'Rain estimates and forecasts for every capital city, set beside what heavy rain and flooding can mean for health.', href: u('/watch/climate/'), a: 'Open Rain watch' },
   { stage: 'Prototype · open source', t: 'EpiSphere', d: 'Free district surveillance software that shows which weekly counts need a call. It runs offline and keeps no patient records. Licensed AGPL-3.0, so any ministry can run, check and improve it.', href: u('/software/'), a: 'See EpiSphere' },
   { stage: 'On trial', t: `${breakthroughs.length} methods and ${models.length} teaching models`, d: 'The methods were tested on simulated reports, under rules written down before the results were seen, and every result is published, including those that went against us. The models have not been checked against real outbreaks.', href: evidence, a: 'Read the evidence' },
   { stage: `${programmes.length} programmes`, t: 'Research', d: programmes.map((p) => p.data.title).join(' · '), href: u('/research/'), a: 'See the programmes' },
@@ -73,7 +73,7 @@ const ways = [
 ];
 ---
 <Base title="Partner with us" description={`Why NGOs, funders and donors partner with the ${site.name}: the problem we work on, what already exists, what makes us different, where we honestly stand, and how to work with us.`}>
-  <PageHero eyebrow="Partner · For NGOs, funders and donors" title="Fund readiness you can check" lede="The numbers that warn of an outbreak are usually already on a form. We build free tools that read them in time, and we test those tools in public, so that the next outbreak is found while it is small. Everything on this page exists today unless it says otherwise." crumbs={[{ href: '/partners/', label: 'Partner' }]}>
+  <PageHero eyebrow="Partner with us · For NGOs, funders and donors" title="Fund readiness you can check" lede="The numbers that warn of an outbreak are usually already on a form. We build free tools that read them in time, and we test those tools in public, so that the next outbreak is found while it is small. Everything on this page exists today unless it says otherwise.">
     <div class="btn-row mt2">
       <a class="btn" href="#talk">Start a conversation</a>
       <a class="btn ghost" href="#ways">Ways to partner</a>

@@ -10,7 +10,7 @@ const ORIGIN = { ours: 'Our error', source: 'Error at the source', both: 'A chan
 const mail = `mailto:${site.contactEmail}?subject=${encodeURIComponent('A mistake on the APHTF site')}&body=${encodeURIComponent('Page address:\n\nWhat looks wrong:\n\nWhat it should say, and where you saw that:\n')}`;
 ---
 <Base title="Corrections: every error we have found on this site" description="What was wrong on this site, for how long, how we found it and what now stops it happening again.">
-  <PageHero eyebrow={`Trust · ${corrections.length} on record`} title="Corrections" lede="When we get something wrong we fix it, and we say so here: what was wrong, for how long, and what now stops it happening again. Nothing on this page is ever deleted." crumbs={[{ href: '/standards/', label: 'Standards' }, { href: '/corrections/', label: 'Corrections' }]}>
+  <PageHero eyebrow={`${corrections.length} on record`} title="Corrections" lede="When we get something wrong we fix it, and we say so here: what was wrong, for how long, and what now stops it happening again. Nothing on this page is ever deleted.">
     <div class="btn-row mt2"><a class="btn sm" href={mail}>Report a mistake</a><a class="btn ghost sm" href={`${site.repo}/issues/new?title=${encodeURIComponent('Possible error on the site')}`} rel="noopener">Report it in public on GitHub</a></div>
   </PageHero>
 

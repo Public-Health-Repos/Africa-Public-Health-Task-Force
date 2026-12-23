@@ -19,8 +19,8 @@ const authors = people.filter((p) => outputs.some((o) => o.members.includes(p.id
 const stageClass = (s: string) => (s === 'Active' ? 'active' : s === 'Recruiting collaborators' ? 'recruiting' : s === 'Reporting' ? 'reporting' : '');
 const lastUpdated = outputs.map((o) => o.updated ?? o.date).sort((a, b) => +b - +a)[0];
 ---
-<Base title="Research and publications" description="Research programmes, publications and other outputs from the Africa Public Health Task Force and its members.">
-  <PageHero eyebrow="Research" title="Research programmes and publications" lede="The questions we are organising work around, and a register of everything the task force and its members have published: papers, preprints, theses, briefings, models, software and data." crumbs={[{ href: '/research/', label: 'Research' }]}>
+<Base title="Research" description="Research programmes, publications and other outputs from the Africa Public Health Task Force and its members.">
+  <PageHero eyebrow="Research" title="Research programmes and publications" lede="The questions we are organising work around, and a register of everything the task force and its members have published: papers, preprints, theses, briefings, models, software and data.">
     <p class="hero-meta mt2">{programmes.length} programmes, {programmes.filter((p) => p.p.data.stage === 'Active').length} active · {outputs.length} outputs on the register{pubs.length > 0 && <> · {pubs.length} publications</>} · Updated {fmtDate(lastUpdated)}</p>
   </PageHero>
 

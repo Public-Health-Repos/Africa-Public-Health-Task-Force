@@ -45,7 +45,7 @@ const paths = [
 ];
 
 const doing = [
-  { stage: 'Live', t: 'Climate watch', d: 'Rainfall in the last 30 days and the forecast for the next seven, for every African capital, refreshed daily.', href: '/watch/climate/' },
+  { stage: 'Live', t: 'Rain watch', d: 'Rainfall in the last 30 days and the forecast for the next seven, for every African capital, refreshed daily.', href: '/watch/climate/' },
   { stage: 'On trial', t: 'Model: cholera, water and flood', d: 'Run scenarios of how flooding and water supply change a cholera outbreak, with every assumption shown.', href: '/models/cholera-water-and-flood/' },
   { stage: 'Recruiting collaborators', t: 'Programme: climate, water and outbreaks', d: 'Can rainfall and flooding give usable lead time for cholera and malaria response in southern Africa?', href: '/research/#climate-water-and-outbreaks' },
   { stage: 'Recruiting collaborators', t: 'Programme: the double burden', d: 'Where chronic disease is rising fastest while infections are still unfinished business, and what clinics need to manage both.', href: '/research/#the-double-burden' },
@@ -56,7 +56,7 @@ const doing = [
 const videos = (await getCollection('videos', (v) => !v.data.draft && (v.data.series === 'Climate and health' || v.data.pillars.includes('Climate')))).sort((a, b) => +b.data.date - +a.data.date).slice(0, 3);
 ---
 <Base title="Climate and health" description="Why the Africa Public Health Task Force treats climate, infectious disease and chronic disease as one problem, with the evidence, and what we are doing about it.">
-  <PageHero eyebrow="Climate and health · Our third pillar" title="Climate, infection and chronic disease are one problem" lede="A warming, less predictable climate changes where infections spread, makes chronic illness more dangerous and forces people from their homes. In the people we serve, the three arrive together. So we work on them together." crumbs={[{ href: '/climate/', label: 'Climate and health' }]}>
+  <PageHero eyebrow="Climate and health" title="Climate, infection and chronic disease are one problem" lede="A warming, less predictable climate changes where infections spread, makes chronic illness more dangerous and forces people from their homes. In the people we serve, the three arrive together. So we work on them together.">
     <div class="btn-row mt2">
       <a class="btn" href="#connections">See how they connect</a>
       <a class="btn ghost" href="#doing">What we are doing</a>

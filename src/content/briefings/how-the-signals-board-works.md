@@ -7,11 +7,11 @@ authors: [moses-chisunka]
 scope: Africa-wide
 tags: [surveillance, methods, data sources]
 ---
-The [signals board](/watch/signals/) is the most visible live element on this site, so it deserves the most careful explanation.
+The [outbreak notices board](/watch/signals/) is the most visible live part of this site, so it deserves the most careful explanation.
 
 ## What it does
 
-Once a day, an automated job asks the World Health Organization's Disease Outbreak News (DON) service for its most recent notices. Our pipeline keeps the ones from the last two years whose headline names an African country or the African region, groups consecutive notices about the same disease into a single event, and publishes the result. No person edits the feed. Each entry links back to the original WHO notice, which is always the authority.
+Twice a day, an automated job asks the World Health Organization's Disease Outbreak News (DON) service for its most recent notices. Our pipeline keeps the ones from the last two years whose headline names an African country or the African region, groups consecutive notices about the same disease into a single event, and publishes the result. No person edits the feed. Each entry links back to the original WHO notice, which is always the authority.
 
 ## What it cannot see
 
@@ -30,4 +30,4 @@ The fuller picture needs sources that are not yet open or machine-readable: nati
 
 ## Check our work
 
-The pipeline is a single script that runs every day. If you find a notice we have missed or grouped wrongly, tell us.
+The same steps run every time, and they are written out in plain words under [how we work it out](/methods/#events). If you find a notice we have missed or grouped wrongly, [tell us](/corrections/#report).

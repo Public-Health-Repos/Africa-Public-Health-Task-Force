@@ -25,6 +25,10 @@ export interface OutlookMeasure {
   decimals: number;
 }
 
+/** Where WHO states each goal. Checked against WHO's own pages on 23 December 2026. */
+const WHO_FILES = 'https://www.who.int/docs/default-source/';
+const HIV_SHEET = `${WHO_FILES}hq-hiv-hepatitis-and-stis-library/hiv-epi-fact-sheet-march-2025.pdf`;
+
 export const outlookMeasures: OutlookMeasure[] = [
   {
     key: 'under5_mortality', short: 'Under-five deaths', gap: 'the under-five death rate', scale: 'log', aim: { type: 'max', value: 25 }, decimals: 0,
@@ -43,38 +47,38 @@ export const outlookMeasures: OutlookMeasure[] = [
   },
   {
     key: 'mcv1', short: 'Measles vaccine', gap: 'the share of children missing the vaccine', scale: 'logit', aim: { type: 'min', value: 95 }, decimals: 0,
-    goal: 'At least 95% of children, the level that stops measles spreading', source: 'WHO measles elimination guidance', sourceUrl: 'https://www.who.int/news-room/fact-sheets/detail/measles',
+    goal: 'At least 95% of children with the first dose. Stopping measles takes 95% with both doses, so the first has to reach at least as many', source: 'World Health Organization, November 2025', sourceUrl: 'https://www.who.int/news/item/28-11-2025-measles-deaths-down-88--since-2000--but-cases-surge',
     people: { per: 100, of: 'births', gap: true, noun: 'children missing the vaccine' },
   },
   {
     key: 'dtp3', short: 'DTP3 vaccine', gap: 'the share of children missing the vaccine', scale: 'logit', aim: { type: 'min', value: 90 }, decimals: 0,
-    goal: 'At least 90% of children by 2030', source: 'Immunization Agenda 2030', sourceUrl: 'https://www.who.int/teams/immunization-vaccines-and-biologicals/strategies/ia2030',
+    goal: 'At least 90% of children: the goal for the world, applied to one country', source: 'Immunization Agenda 2030', sourceUrl: 'https://www.who.int/data/gho/indicator-metadata-registry/imr-details/7791',
     people: { per: 100, of: 'births', gap: true, noun: 'children missing the vaccine' },
   },
   {
     key: 'art_coverage', short: 'HIV treatment', gap: 'the share of people with HIV not on treatment', scale: 'logit', aim: { type: 'min', value: 90 }, decimals: 0,
-    goal: 'About 90% of people living with HIV on treatment (95% diagnosed, 95% of them treated)', source: 'UNAIDS 95-95-95 targets', sourceUrl: 'https://www.unaids.org/',
+    goal: 'At least 90% of all people with HIV on treatment: 95% know they have it, and 95% of those are treated', source: 'The 95–95–95 targets, in WHO’s HIV fact sheet', sourceUrl: HIV_SHEET,
   },
   {
     key: 'hiv_incidence', short: 'New HIV infections', gap: 'the rate of new HIV infections', scale: 'log', aim: { type: 'cut', from: 2010, by: 0.9 }, decimals: 2,
-    goal: '90% lower than in 2010', source: 'UNAIDS and Sustainable Development Goal 3.3', sourceUrl: 'https://www.unaids.org/',
+    goal: '90% lower than in 2010', source: 'United Nations target, in WHO’s HIV fact sheet', sourceUrl: HIV_SHEET,
   },
   {
     key: 'tb_treatment', short: 'TB treatment', gap: 'the share of people with TB not reached', scale: 'logit', aim: { type: 'min', value: 90 }, decimals: 0,
-    goal: 'At least 90% of people with tuberculosis reached with treatment', source: 'UN high-level meeting on tuberculosis, 2023', sourceUrl: 'https://www.who.int/teams/global-tuberculosis-programme/the-end-tb-strategy',
+    goal: 'At least 90% of people with tuberculosis on treatment. The date agreed for the world is 2027', source: 'UN high-level meeting on tuberculosis, 2023', sourceUrl: 'https://www.who.int/teams/global-programme-on-tuberculosis-and-lung-health/tb-reports/global-tuberculosis-report-2026/tb-diagnosis-and-treatment/2-3-tb-treatment-coverage-outcomes',
   },
   {
     key: 'tb_incidence', short: 'TB', gap: 'the tuberculosis rate', scale: 'log', aim: { type: 'cut', from: 2015, by: 0.8 }, decimals: 0,
-    goal: '80% lower than in 2015', source: 'WHO End TB Strategy', sourceUrl: 'https://www.who.int/data/gho/data/themes/topics/sdg-target-3_3-communicable-diseases',
+    goal: '80% lower than in 2015', source: 'WHO End TB Strategy', sourceUrl: `${WHO_FILES}hq-tuberculosis/technical-appendix-global-tuberculosis-report-2026.pdf`,
     people: { per: 100000, of: 'population', noun: 'people falling ill with TB' },
   },
   {
     key: 'malaria_incidence', short: 'Malaria', gap: 'the malaria rate', scale: 'log', aim: { type: 'cut', from: 2015, by: 0.9 }, decimals: 0,
-    goal: '90% lower than in 2015', source: 'WHO Global technical strategy for malaria', sourceUrl: 'https://www.who.int/teams/global-malaria-programme/global-technical-strategy-for-malaria-2016-2030',
+    goal: '90% lower than in 2015', source: 'WHO Global technical strategy for malaria', sourceUrl: 'https://www.who.int/publications/i/item/9789240031357',
   },
   {
     key: 'ncd_premature', short: 'Early chronic-disease death', gap: 'the chance of early death from chronic disease', scale: 'log', aim: { type: 'cut', from: 2015, by: 1 / 3 }, decimals: 1,
-    goal: 'One third lower than in 2015', source: 'Sustainable Development Goal 3.4', sourceUrl: 'https://sdgs.un.org/goals/goal3',
+    goal: 'One third lower than in 2015', source: 'Sustainable Development Goal 3.4', sourceUrl: `${WHO_FILES}ncds/ncd-surveillance/who-ncd-accountability-framework-for-ncd-implementation-roadmap.pdf`,
   },
 ];
 
@@ -84,6 +88,34 @@ export function aimFor(m: OutlookMeasure, series: [number, number][] | undefined
   const from = m.aim.from;
   const base = series?.find(([y]) => y === from)?.[1];
   return base ? { type: 'max', value: base * (1 - m.aim.by) } : null;
+}
+
+/**
+ * Why a country has no projection. 'free': the figure was zero in the baseline year and is zero now, so the goal is met
+ * and there is nothing to reduce. 'few': it has been zero in some years, so a percentage change means nothing.
+ * 'none': no figure is published.
+ */
+export type Gap = 'free' | 'few' | 'none';
+export function whyNone(m: OutlookMeasure, series: [number, number][] | undefined): Gap {
+  if (!series?.length) return 'none';
+  if (m.scale !== 'log' || !series.some(([, v]) => v === 0)) return 'none';
+  const base = m.aim.type === 'cut' ? series.find(([y]) => y === (m.aim as { from: number }).from)?.[1] : undefined;
+  return base === 0 && series.at(-1)![1] === 0 ? 'free' : 'few';
+}
+/** The first year of the unbroken run of zeros that is still going on. */
+export function zeroSince(series: [number, number][]): number {
+  let since = series.at(-1)![0];
+  for (let i = series.length - 1; i >= 0 && series[i][1] === 0; i--) since = series[i][0];
+  return since;
+}
+export const gapShort: Record<Gap, string> = { free: 'none to reduce', few: 'too few cases', none: 'no recent figure' };
+/** The same in a sentence. `who` is the country as it reads in a sentence. */
+export function gapText(m: OutlookMeasure, who: string, unit: string, series: [number, number][] | undefined): string {
+  const Who = who.charAt(0).toUpperCase() + who.slice(1);
+  const why = whyNone(m, series);
+  if (why === 'free') return `${Who} has met this goal: WHO’s figure has been 0 since ${zeroSince(series!) === series![0][0] ? `at least ${zeroSince(series!)}` : zeroSince(series!)}. There is nothing to reduce, and so nothing to project.`;
+  if (why === 'few') return `${Who} has too few cases to project. WHO’s figure has been 0 in some years and was ${series!.at(-1)![1].toLocaleString('en-GB', { maximumFractionDigits: 2 })} ${unit.replace(/ population at risk$/, ' people at risk')} in ${series!.at(-1)![0]}, so a yearly percentage means little.`;
+  return `WHO publishes no recent figure for ${who} on this goal, so there is nothing to project.`;
 }
 
 /** Below this we no longer trust the exact chance, because in past tests such rare outcomes happened more often than stated. */

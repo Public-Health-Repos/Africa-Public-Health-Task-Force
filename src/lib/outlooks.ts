@@ -5,7 +5,7 @@
  */
 import { indicators, countries, demo } from './data';
 import { fit, slim, outlook, chance, reached, jump, reliability, type Model, type Outlook, type Aim, type Slim } from './forecast';
-import { outlookMeasures, aimFor, type OutlookMeasure } from './aims';
+import { outlookMeasures, aimFor, whyNone, type Gap, type OutlookMeasure } from './aims';
 
 export interface Fitted { m: OutlookMeasure; label: string; unit: string; model: Model; light: Slim }
 export const fitted: Fitted[] = outlookMeasures.map((m) => {
@@ -27,6 +27,8 @@ export function cell(key: string, iso: string): Cell | null {
 export const chances: Record<string, Record<string, Cell | null>> = Object.fromEntries(
   countries.map((c) => [c.iso3, Object.fromEntries(fitted.map((f) => [f.m.key, cell(f.m.key, c.iso3)]))]),
 );
+/** Why a country and a measure have no projection. Only asked where `chances` holds null. */
+export const gapOfCell = (key: string, iso: string): Gap => whyNone(fittedBy.get(key)!.m, indicators[key].series[iso]);
 /** Births a year: the birth rate per 1,000 people times the population. */
 export const birthsOf = (iso: string): number => ((demo('birth_rate', iso)?.value ?? NaN) / 1000) * (demo('population', iso)?.value ?? NaN);
 

@@ -1,12 +1,12 @@
 import { mountChart } from './charts';
 import { scales, esc } from '../lib/linechart';
 import { sampleFutures, reached, type Future } from '../lib/forecast';
-import { chanceText, chanceShort } from '../lib/aims';
+import { chanceText, chanceShort, gapShort, gapText, type Gap } from '../lib/aims';
 import { viewOf, chartOf, goalText, needText, paceFacts, jumpText, precedentText, chanceLine, trackText, betterText, pc, fmtV, possessive, type Goal, type Data, type Place, type View } from '../lib/outlookview';
 import { methodOf } from '../lib/methods';
 import { theName } from '../lib/format';
 
-interface Cfg { goals: (Goal & { key: string })[]; places: (Place & { slug: string })[]; matrix: Record<string, ([number, number] | null)[]>; start: { iso: string; key: string }; data: string }
+interface Cfg { goals: (Goal & { key: string })[]; places: (Place & { slug: string })[]; matrix: Record<string, ([number, number] | Gap)[]>; start: { iso: string; key: string }; data: string }
 type Loaded = Data & { key: string };
 
 const root = document.getElementById('outlook');
@@ -216,8 +216,8 @@ function init(root: HTMLElement) {
       const c = row[i];
       b.setAttribute('aria-pressed', String(b.dataset.key === st.key));
       const s = b.querySelector('small')!;
-      s.textContent = c ? `${chanceShort(c[0])} in 100${c[1] ? ', there now' : ''}` : 'no figure';
-      s.style.setProperty('--cell', c ? `var(${c[0] >= 0.65 ? '--cover-5' : c[0] >= 0.35 ? '--cover-3' : '--cover-1'})` : 'transparent');
+      s.textContent = typeof c === 'string' ? gapShort[c] : `${chanceShort(c[0])} in 100${c[1] ? ', there now' : ''}`;
+      s.style.setProperty('--cell', typeof c === 'string' ? 'transparent' : `var(${c[0] >= 0.65 ? '--cover-5' : c[0] >= 0.35 ? '--cover-3' : '--cover-1'})`);
     });
   }
 
@@ -268,8 +268,8 @@ function init(root: HTMLElement) {
     if (!next) {
       // Nothing to draw: take the last country's picture away, so it is never read as this one's.
       stop();
-      const others = cfg.goals.filter((_, i) => cfg.matrix[iso][i]).slice(0, 3).map((x) => x.short);
-      $('empty').textContent = `WHO publishes no recent figure for ${theName(p.name)} on this goal, so there is nothing to project. Pick another goal above, such as ${others.join(' or ')}.`;
+      const others = cfg.goals.filter((_, i) => typeof cfg.matrix[iso][i] !== 'string').slice(0, 2).map((x) => x.short.charAt(0).toLowerCase() + x.short.slice(1));
+      $('empty').textContent = `${gapText(g, theName(p.name), g.unit, data.series[iso])} Pick another goal above, such as ${others.join(' or ')}.`;
       if (!first) save();
       return;
     }

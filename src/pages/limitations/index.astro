@@ -11,8 +11,8 @@ const noSurvey = countries.filter((c) => !subnational.countries[c.iso3]);
 const newer = newerBoundaries();
 const notes = Object.entries(BOUNDARY_NOTES).map(([iso, note]) => ({ c: byIso.get(iso)!, note })).filter((x) => x.c).sort((a, b) => a.c.name.localeCompare(b.c.name));
 ---
-<Base title="Limitations: what our maps and figures cannot tell you" description="Every map, chart and tool on this site, with a plain list of what it cannot tell you: old surveys, estimates, dated boundaries and gaps.">
-  <PageHero eyebrow={`Trust · ${total} limits across ${features.length} features`} title="What our maps and figures cannot tell you" lede="A number is only useful if you know where it stops being true. Each data page shows its own limits beside the visual. This page keeps them all in one place, so nothing is tucked away in a footnote." crumbs={[{ href: '/standards/', label: 'Standards' }, { href: '/limitations/', label: 'Limitations' }]} />
+<Base title="Limits: what our maps and figures cannot tell you" description="Every map, chart and tool on this site, with a plain list of what it cannot tell you: old surveys, estimates, dated boundaries and gaps.">
+  <PageHero eyebrow={`Limits · ${total} across ${features.length} features`} title="What our maps and figures cannot tell you" lede="A number is only useful if you know where it stops being true. Each data page shows its own limits beside the visual. This page keeps them all in one place, so nothing is tucked away in a footnote." />
 
   <section class="section tight limits-page">
     <div class="wrap grid g2">
@@ -44,7 +44,7 @@ const notes = Object.entries(BOUNDARY_NOTES).map(([iso, note]) => ({ c: byIso.ge
           </tbody>
         </table>
       </div>
-      <p class="small muted mt1">Countries not listed use Natural Earth boundaries with no gap known to us. If you know of one, <a href={u('/join/')}>tell us</a> and we will correct it in public.</p>
+      <p class="small muted mt1">Countries not listed use Natural Earth boundaries with no gap known to us. If you know of one, <a href={u('/corrections/#report')}>tell us</a> and we will correct it in public.</p>
     </div>
   </section>
 
@@ -58,9 +58,9 @@ const notes = Object.entries(BOUNDARY_NOTES).map(([iso, note]) => ({ c: byIso.ge
       </div>
       <aside class="card flat">
         <span class="kicker">Checked every day</span>
-        <h3>Source review</h3>
+        <h3>Today’s data check</h3>
         <p class="small">Every day our sources are checked for stale data, gaps, figures that disagree with a second publisher, new surveys and newer boundary files. What the check finds is published, flags included.</p>
-        <p><a class="btn sm" href={u('/sources/')}>Open the source review</a></p>
+        <p><a class="btn sm" href={u('/sources/')}>Open today’s data check</a></p>
       </aside>
     </div>
   </section>

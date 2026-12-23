@@ -124,6 +124,12 @@ export const sections: Section[] = [
     ],
   },
 ];
+/** The page of the menu an address belongs to. Addresses nest (/watch/explorer/ is below /watch/), so the longest match wins. */
+export function pageAt(path: string): { section: Section; page: PageLink } | undefined {
+  return sections.flatMap((section) => section.pages.map((page) => ({ section, page })))
+    .filter(({ page }) => path.startsWith(page.href))
+    .sort((a, b) => b.page.href.length - a.page.href.length)[0];
+}
 /** The pages behind "Can I trust these numbers?", which share one row of tabs. */
 export const trustPages: PageLink[] = [
   { href: '/standards/', label: 'Our rules', hint: 'How we work, and what we will not do' },

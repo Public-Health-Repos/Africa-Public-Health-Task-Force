@@ -26,7 +26,7 @@ const planned = [
 ];
 ---
 <Base title="Courses" description={`Courses from the ${site.name}, taught on ${where}: outbreak analysis, data quality, surveillance with R and Python, reading models critically, and climate and health.`}>
-  <PageHero eyebrow={`Courses · Taught on ${where}`} title="Learn the skills behind our work" lede={`${open.length ? `Practical courses written by the task force and taught on ${where}` : `We are preparing practical courses, to be taught on ${where}`}, a learning platform started by our own founder. ${open.length ? 'Learn the methods we use, at your own pace, and take them back to your district, clinic or classroom.' : 'None is open yet.'}`} crumbs={[{ href: '/courses/', label: 'Courses' }]}>
+  <PageHero eyebrow={`Courses · Taught on ${where}`} title="Learn the skills behind our work" lede={`${open.length ? `Practical courses written by the task force and taught on ${where}` : `We are preparing practical courses, to be taught on ${where}`}, a learning platform started by our own founder. ${open.length ? 'Learn the methods we use, at your own pace, and take them back to your district, clinic or classroom.' : 'None is open yet.'}`}>
     <div class="btn-row mt2">
       {open.length > 0 && <a class="btn" href="#all">See {open.length === 1 ? 'the open course' : `all ${open.length} open courses`}</a>}
       {home && <a class={open.length ? 'btn ghost' : 'btn'} href={home} rel="noopener">Visit {where} ↗</a>}

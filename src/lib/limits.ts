@@ -12,7 +12,7 @@ export interface FeatureLimits { id: string; name: string; href: string; limits:
 
 export const LIMITS: Record<string, FeatureLimits> = {
   atlas: {
-    id: 'atlas', name: 'Country atlas', href: '/watch/countries/',
+    id: 'atlas', name: 'Countries', href: '/watch/countries/',
     limits: [
       'Province and county figures come from household surveys. They are estimates with a margin of error, and the newest survey for a country can be several years old. Surveys from before 2010 are left out.',
       'Survey regions do not always match the areas drawn. Where they do not, the figure is listed without shading rather than drawn on the wrong area.',
@@ -44,7 +44,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
     ],
   },
   scorecard: {
-    id: 'scorecard', name: 'Africa Health Scorecard', href: '/watch/scorecard/',
+    id: 'scorecard', name: 'Health targets', href: '/watch/scorecard/',
     limits: [
       'Each target is read with one stated rule on the latest published figure. A country improving fast can still be shown as off track.',
       'The figures lag by one to three years, so recent gains or setbacks do not show yet.',
@@ -65,7 +65,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
     ],
   },
   diseases: {
-    id: 'diseases', name: 'Disease atlas', href: '/watch/diseases/',
+    id: 'diseases', name: 'Diseases', href: '/watch/diseases/',
     limits: [
       'Estimated figures come from models that fill gaps where countries report little. The less a country reports, the more the model is doing.',
       'Reported cases depend on testing and reporting. A rise can mean better detection, not more disease.',
@@ -74,7 +74,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
     ],
   },
   signals: {
-    id: 'signals', name: 'Outbreak signals', href: '/watch/signals/',
+    id: 'signals', name: 'Outbreak notices', href: '/watch/signals/',
     limits: [
       'This board holds only what WHO publishes in Disease Outbreak News, a small and selective share of outbreaks. Most outbreaks never receive a notice.',
       'A notice describes a moment. It is not a live case count, and an event can continue long after its last notice.',
@@ -84,7 +84,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
     ],
   },
   readiness: {
-    id: 'readiness', name: 'Readiness', href: '/watch/readiness/',
+    id: 'readiness', name: 'Emergency readiness', href: '/watch/readiness/',
     limits: [
       'Scores are each government\'s own assessment, reported to WHO once a year. Nobody checks them independently.',
       'Governments score themselves more or less strictly, so comparing two countries is rough at best.',
@@ -93,7 +93,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
     ],
   },
   climate: {
-    id: 'climate', name: 'Climate watch', href: '/watch/climate/',
+    id: 'climate', name: 'Rain watch', href: '/watch/climate/',
     limits: [
       'Rainfall is for one point in each capital city. It says little about the rest of the country.',
       'All values, past days included, come from a weather model, not from rain gauges.',
@@ -102,7 +102,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
     ],
   },
   desk: {
-    id: 'desk', name: 'Surveillance desk and weekly bulletin', href: '/watch/',
+    id: 'desk', name: 'Today at a glance and the weekly bulletin', href: '/watch/',
     limits: [
       'The desk and the bulletin are assembled by software from the sources named on each panel, and carry the limits of each source.',
       'Panels refresh on different clocks: outbreak notices and rainfall daily, health indicators when WHO revises them, surveys every few years.',
@@ -126,7 +126,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
     ],
   },
   review: {
-    id: 'review', name: 'Daily source review', href: '/sources/',
+    id: 'review', name: 'Today’s data check', href: '/sources/',
     limits: [
       'The review compares publishers with each other and with the day before. It cannot check a figure against what is true on the ground.',
       'Two publishers often draw on the same surveys and registers, so agreement between them is weaker evidence than it looks.',
@@ -217,7 +217,7 @@ export function countryLimits(iso: string): string[] {
     .flatMap((k) => k.items)
     .filter((i) => i.includes(`, ${c.name}, `))
     .map((i) => i.replace(`, ${c.name}`, ''));
-  if (doubtful.length) out.push(`Our source review doubts ${doubtful.length === 1 ? 'one figure' : `${doubtful.length} figures`} in the published series for ${c.name}: ${doubtful.join('; ')}. We show ${doubtful.length === 1 ? 'it' : 'them'} as published. Treat ${doubtful.length === 1 ? 'it' : 'them'} with care.`);
+  if (doubtful.length) out.push(`Our daily data check doubts ${doubtful.length === 1 ? 'one figure' : `${doubtful.length} figures`} in the published series for ${c.name}: ${doubtful.join('; ')}. We show ${doubtful.length === 1 ? 'it' : 'them'} as published. Treat ${doubtful.length === 1 ? 'it' : 'them'} with care.`);
 
   // How old the national figures are.
   const years = Object.keys(indicators).map((k) => latest(k, iso)?.year).filter((y): y is number => y != null);

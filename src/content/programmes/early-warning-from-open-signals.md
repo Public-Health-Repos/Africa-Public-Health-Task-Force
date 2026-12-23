@@ -8,7 +8,7 @@ started: 2026-12-01
 updated: 2026-12-03
 order: 1
 links:
-  - { label: "Outbreak signals board", href: "/watch/signals/" }
+  - { label: "Outbreak notices", href: "/watch/signals/" }
   - { label: "Methods note: how the signals board works", href: "/briefings/how-the-signals-board-works/" }
   - { label: "Model: outbreak detection sandbox", href: "/models/outbreak-detection-sandbox/" }
 ---

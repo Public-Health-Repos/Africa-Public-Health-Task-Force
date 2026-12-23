@@ -30,7 +30,7 @@ export const corrections: Correction[] = [
     wrong: 'The profiles and printed briefs of 28 countries said “No WHO Disease Outbreak News notice has named” the country since 27 December 2024. That was false. Fourteen of them are named in notices about the African Region: Algeria, Burkina Faso, Cameroon, the Central African Republic, Chad, Côte d’Ivoire, Ghana, Guinea, Liberia, Mali, Niger, South Africa, South Sudan and Togo. The other 14 are named in notices about several parts of the world. We had looked only at notices about one or a few named countries. For the same reason the bulletin said that the latest notices named 4 African countries. They named 11.',
     found: 'In an audit of every page on 23 December 2026, by searching every notice for every country and comparing the result with each page.',
     fix: 'A country now counts as named when any notice names it, and every page says which kind of notice it was. The maps, the bulletin and the download show it too. A test checks all 54 countries against every notice before each update of the site. If you printed one of these briefs, please print it again.',
-    where: [{ label: 'Country profiles and briefs', href: '/watch/countries/' }, { label: 'Bulletin', href: '/watch/bulletin/' }, { label: 'Outbreak signals', href: '/watch/signals/' }, { label: 'Surveillance desk', href: '/watch/' }, { label: 'Home page', href: '/' }],
+    where: [{ label: 'Country profiles and briefs', href: '/watch/countries/' }, { label: 'Weekly bulletin', href: '/watch/bulletin/' }, { label: 'Outbreak notices', href: '/watch/signals/' }, { label: 'Today at a glance', href: '/watch/' }, { label: 'Home page', href: '/' }],
     examples: { caption: 'The latest notice that names the country', head: ['Country', 'We showed', 'Correct'], rows: [['Ghana', 'None', 'Yellow fever, 18 Dec 2026'], ['South Africa', 'None', 'Hantavirus, 2 Jul 2026'], ['Zambia', 'None', 'Mpox, 5 Dec 2025']] },
   },
   {
@@ -60,10 +60,10 @@ export const corrections: Correction[] = [
   {
     id: 'atlas-ranks', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-09', wrongTo: '2026-12-23',
     title: 'Counties and states were ranked together with the larger regions that contain them',
-    wrong: 'Some surveys give figures for small areas and also for the larger regions around them. The country atlas ranked both in one list. Laikipia was called 9th lowest of “54 areas surveyed in Kenya” for children sleeping under a bed net. Kenya has 47 counties, and Laikipia is 8th lowest among them.',
+    wrong: 'Some surveys give figures for small areas and also for the larger regions around them. The Countries page ranked both in one list. Laikipia was called 9th lowest of “54 areas surveyed in Kenya” for children sleeping under a bed net. Kenya has 47 counties, and Laikipia is 8th lowest among them.',
     found: 'In the same audit, by comparing each sentence in the atlas with the survey figures behind it.',
     fix: 'Areas are now ranked only against the other areas on the same map. Larger survey regions are listed apart, without a rank.',
-    where: [{ label: 'Country atlas', href: '/watch/countries/' }],
+    where: [{ label: 'Countries', href: '/watch/countries/' }],
   },
   {
     id: 'malaria-free', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-03', wrongTo: '2026-12-23',
@@ -71,7 +71,7 @@ export const corrections: Correction[] = [
     wrong: 'WHO’s estimate of malaria is zero for Algeria, Egypt and Morocco, in 2015 and in 2025. The scorecard called this “No data. No 2015 baseline”. Very small figures were also rounded to zero, so Cabo Verde was said to have “1 in 2025, 1500% higher than 0 in 2015”.',
     found: 'In the same audit, by reading every cell of the scorecard that said “No data”.',
     fix: 'A country with none at the start and none now meets the target. Small figures keep their decimals, and a large rise from a tiny figure is given as “times”, not as a percentage.',
-    where: [{ label: 'Scorecard', href: '/watch/scorecard/' }, { label: 'Algeria', href: '/watch/countries/dza/' }, { label: 'Egypt', href: '/watch/countries/egy/' }, { label: 'Morocco', href: '/watch/countries/mar/' }],
+    where: [{ label: 'Health targets', href: '/watch/scorecard/' }, { label: 'Algeria', href: '/watch/countries/dza/' }, { label: 'Egypt', href: '/watch/countries/egy/' }, { label: 'Morocco', href: '/watch/countries/mar/' }],
   },
   {
     id: 'team-size', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-03', wrongTo: '2026-12-23',
@@ -79,7 +79,7 @@ export const corrections: Correction[] = [
     wrong: 'Several pages wrote as if the seats in our working groups were already filled, and as if every piece of work had been checked by a colleague. The task force is new. It has one member so far, and its open seats are listed on the task force page. The software page also described tools that are still ideas as if they existed.',
     found: 'In the same audit, by comparing what each page says about us with the member list and the state of each tool.',
     fix: 'These pages now say how many members and open seats there are, counted from the same list that the task force page shows. Briefings, models and methods say who has reviewed them, and most say nobody yet.',
-    where: [{ label: 'Task force', href: '/task-force/' }, { label: 'Partners', href: '/partners/' }, { label: 'Advisory', href: '/advisory/' }, { label: 'Join', href: '/join/' }, { label: 'Software', href: '/software/' }],
+    where: [{ label: 'Who we are', href: '/task-force/' }, { label: 'Partner with us', href: '/partners/' }, { label: 'Ask for help', href: '/advisory/' }, { label: 'Join us', href: '/join/' }, { label: 'Software', href: '/software/' }],
   },
   {
     id: 'outbreak-countries', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-03', wrongTo: '2026-12-23',
@@ -87,7 +87,7 @@ export const corrections: Correction[] = [
     wrong: 'WHO has published 19 notices about the Ebola outbreak that began in May 2026. We grouped them into one outbreak, listed every country that any of them had named, and put the date of the newest notice beside the whole list. So all three countries looked as if they had been named on 18 December 2026. That notice names only the Democratic Republic of the Congo. When Kenya and Nigeria were last named, on 20 November, WHO reported no new cases in either.',
     found: 'In the same audit, by reading the notices against what each page said.',
     fix: 'Each country now carries the date of the last notice that names it. Countries named only in earlier notices are listed apart. A test checks this on every notice before each update of the site. If you printed a brief or a bulletin that names one of these countries, please print it again.',
-    where: [{ label: 'Outbreak signals', href: '/watch/signals/' }, { label: 'Bulletin', href: '/watch/bulletin/' }, { label: 'Kenya', href: '/watch/countries/ken/' }, { label: 'Nigeria', href: '/watch/countries/nga/' }, { label: 'Uganda', href: '/watch/countries/uga/' }, { label: 'Country atlas', href: '/watch/' }, { label: 'Home page', href: '/' }],
+    where: [{ label: 'Outbreak notices', href: '/watch/signals/' }, { label: 'Weekly bulletin', href: '/watch/bulletin/' }, { label: 'Kenya', href: '/watch/countries/ken/' }, { label: 'Nigeria', href: '/watch/countries/nga/' }, { label: 'Uganda', href: '/watch/countries/uga/' }, { label: 'Countries', href: '/watch/' }, { label: 'Home page', href: '/' }],
     examples: { caption: 'Last named in a WHO notice about this outbreak', head: ['Country', 'We showed', 'Correct'], rows: [['Kenya', '18 Dec 2026', '20 Nov 2026'], ['Nigeria', '18 Dec 2026', '20 Nov 2026'], ['Uganda', '18 Dec 2026', '17 Jul 2026']] },
   },
   {
@@ -113,7 +113,7 @@ export const corrections: Correction[] = [
     wrong: 'Eleven country profiles and 17 briefs gave HIV prevalence as one of the things the country does worst on. Prevalence is the share of people living with HIV. Treatment keeps people alive, so the share stays high where care works well. It does not show how well a country is doing.',
     found: 'In the same audit, by asking of each measure whether a higher figure is always worse.',
     fix: 'Profiles and briefs now use new HIV infections. Prevalence is still shown, without “better” or “worse”.',
-    where: [{ label: 'Country profiles and briefs', href: '/watch/countries/' }, { label: 'Country atlas', href: '/watch/' }],
+    where: [{ label: 'Country profiles and briefs', href: '/watch/countries/' }, { label: 'Countries', href: '/watch/' }],
   },
   {
     id: 'one-in-n', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-09', wrongTo: '2026-12-23',
@@ -121,7 +121,7 @@ export const corrections: Correction[] = [
     wrong: 'Country profiles turned the chance of dying between 30 and 70 from heart disease, cancer, diabetes or lung disease into “1 in 2”, “1 in 3” and so on. Rounding to a whole number moved the risk by three points or more in four countries.',
     found: 'In the same audit, by turning each sentence back into a figure.',
     fix: 'Profiles now say how many of every 100 adults.',
-    where: [{ label: 'Country profiles', href: '/watch/countries/' }, { label: 'Country atlas', href: '/watch/' }],
+    where: [{ label: 'Country profiles', href: '/watch/countries/' }, { label: 'Countries', href: '/watch/' }],
     examples: { caption: 'Chance of dying between 30 and 70 from these diseases, 2023', head: ['Country', 'We showed', 'Correct'], rows: [['Central African Republic', '1 in 2 (50%)', '40%'], ['Eswatini', '1 in 3 (33%)', '29%'], ['Lesotho', '1 in 3 (33%)', '37%'], ['Guinea-Bissau', '1 in 4 (25%)', '28%']] },
   },
   {
@@ -130,7 +130,7 @@ export const corrections: Correction[] = [
     wrong: 'WHO publishes each readiness capacity twice: as a ready-made score, and as the single questions it is made of. For one capacity of the fifteen, radiation emergencies, the ready-made scores do not match WHO’s own questions in 42 of 54 African countries for 2025. We showed the ready-made ones. The overall readiness score of each country was right, and so were the other fourteen capacities.',
     found: 'In a full audit on 23 December 2026, when we rebuilt all 270 yearly country totals from their parts. They add up only when the radiation score comes from the questions.',
     fix: 'We now work out every capacity score from its own questions, and check each time that the fifteen add up to WHO’s published total. If they do not, the site says which countries are affected.',
-    where: [{ label: 'Readiness', href: '/watch/readiness/' }, { label: 'Country profiles and briefs', href: '/watch/countries/' }],
+    where: [{ label: 'Emergency readiness', href: '/watch/readiness/' }, { label: 'Country profiles and briefs', href: '/watch/countries/' }],
     examples: { caption: 'Radiation emergencies, 2025, out of 100', head: ['Country', 'We showed', 'Correct'], rows: [['Kenya', '20', '80'], ['Nigeria', '20', '80'], ['South Sudan', '100', '20']] },
   },
   {
@@ -139,7 +139,7 @@ export const corrections: Correction[] = [
     wrong: 'In early 2025 WHO published four notices about Sudan virus disease, a form of Ebola disease, in Uganda. Our software read the name of the virus as the name of a country, so Sudan appeared on the map and in its own profile for an outbreak it did not have.',
     found: 'In the same audit, by reading every notice of the last two years against the countries we had drawn from it.',
     fix: 'Diseases, places and organisations that contain a country’s name (Sudan virus, Guinea worm, Congo Basin, Papua New Guinea and others) are now set aside before we look for countries. A test with real WHO notices runs before every update of the site.',
-    where: [{ label: 'Outbreak signals', href: '/watch/signals/' }, { label: 'Sudan', href: '/watch/countries/sdn/' }],
+    where: [{ label: 'Outbreak notices', href: '/watch/signals/' }, { label: 'Sudan', href: '/watch/countries/sdn/' }],
   },
   {
     id: 'targets-by-country', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',
@@ -147,7 +147,7 @@ export const corrections: Correction[] = [
     wrong: 'The goal of fewer than 70 maternal deaths per 100,000 live births is for the world as a whole. For any one country the limit is twice the global average, so 140. We had held each country to 70. For tuberculosis and malaria we used milestones for 2025, which have passed; the scorecard now uses the goals for 2030.',
     found: 'In the same audit, by reading each target in the publisher’s own words.',
     fix: 'The scorecard now uses 140 maternal deaths per 100,000 live births, 80% less tuberculosis than in 2015 and 90% less malaria than in 2015. On the new readings, 14 countries meet the maternal target instead of 8, and none yet meets the tuberculosis or malaria goal.',
-    where: [{ label: 'Scorecard', href: '/watch/scorecard/' }, { label: 'Country profiles and briefs', href: '/watch/countries/' }, { label: 'Home page', href: '/' }],
+    where: [{ label: 'Health targets', href: '/watch/scorecard/' }, { label: 'Country profiles and briefs', href: '/watch/countries/' }, { label: 'Home page', href: '/' }],
   },
   {
     id: 'wider-notices', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',
@@ -163,7 +163,7 @@ export const corrections: Correction[] = [
     wrong: 'On 7 December 2026 WHO split this measure by age group without a change of name. Our software, which expected one figure for each country, kept the last one it read: a single age group instead of everyone. The latest figure was wrong in all 54 countries, often two to four times too high. It came right on 16 December only because WHO changed the file again, and we did not notice at the time. The first copy we hold with the error is from 9 December. No copy was kept on 7 and 8 December, so we give the earlier date.',
     found: 'On 23 December 2026, when we compared each day’s saved copy of our data with the next.',
     fix: 'The measure is now fixed to all ages. More important, any measure that arrives with two different figures for the same country and year is refused, and the last good copy stays, with its date. The same rule now guards all 48 measures.',
-    where: [{ label: 'Data explorer and downloads', href: '/watch/explorer/?i=wash_mortality' }, { label: 'Unsafe water', href: '/watch/diseases/water-sanitation-and-diarrhoeal-disease/' }, { label: 'Country profiles', href: '/watch/countries/' }, { label: 'Country atlas', href: '/watch/' }],
+    where: [{ label: 'Data explorer and downloads', href: '/watch/explorer/?i=wash_mortality' }, { label: 'Unsafe water', href: '/watch/diseases/water-sanitation-and-diarrhoeal-disease/' }, { label: 'Country profiles', href: '/watch/countries/' }, { label: 'Countries', href: '/watch/' }],
     examples: { caption: 'Deaths per 100,000 people from unsafe water, sanitation and hygiene, latest year', head: ['Country', 'We showed', 'Correct'], rows: [['Zambia', '87.2', '22.7'], ['Tanzania', '55.3', '25.8'], ['Angola', '128.7', '35.6'], ['Guinea-Bissau', '139.9', '46.5']] },
   },
 ];
