@@ -210,6 +210,26 @@ test('the trend knows which of its points are only a limit', () => {
   // One case a year does not make an axis with halves.
   assert.ok(X.trend(look('yellow_fever_cases', { unit: 'number' }), ['GAB'], places).yMax >= 4);
 });
+test('around a limit the chart draws no range, and an end of a range that is only a limit is marked', () => {
+  // Cabo Verde: "fewer than 100" or "fewer than 200" deaths every year, some with a range between two more limits.
+  assert.deepEqual(X.trend(look('hiv_deaths'), ['CPV'], places).bands, []);
+  assert.deepEqual(X.trend(look('hiv_deaths', { unit: 'number' }), ['CPV'], places).bands, []);
+  // Eritrea in 2012: 770 deaths, and a range from "fewer than 500" to 1,200.
+  const t = X.trend(look('hiv_deaths'), ['ERI'], places);
+  const k = t.x.indexOf(2012);
+  assert.deepEqual([t.bands[0].limits.lo[k], t.bands[0].limits.hi[k]], ['under', null]);
+  assert.ok(t.bands[0].lo[k] > 0 && t.bands[0].hi[k] > t.bands[0].lo[k]);
+  let drawn = 0;
+  for (const [key, unit] of [['hiv_deaths', 'rate'], ['hiv_deaths', 'number'], ['hiv_incidence', 'rate'], ['hiv_prevalence', 'rate'], ['art_coverage', 'rate']]) {
+    const v = look(key, { unit });
+    for (const p of places) {
+      const { x, bands } = X.trend(v, [p.iso], places);
+      for (const b of bands) b.lo.forEach((lo, i) => { if (lo != null) { drawn++; assert.ok(!v.at.get(p.iso).get(x[i]).edge, `${key} ${p.iso} ${x[i]}`); } });
+    }
+  }
+  assert.ok(drawn > 3000, `${drawn} years with a range`);
+});
+
 test('single years of a measure stay in the trend', () => {
   const t = X.trend(look('tobacco'), ['KEN'], places);
   assert.equal(t.series[0].values.filter((x) => x != null).length, indicators.tobacco.series.KEN.length);
@@ -335,6 +355,12 @@ test('the CSV of rates has a line for every figure', () => {
   assert.equal(lines.length - 1, Object.values(indicators.malaria_deaths.series).reduce((n, s) => n + s.length, 0));
   assert.ok(lines[0].startsWith('\ufeffiso3,country'));
   assert.ok(lines.some((l) => l.includes("Côte d'Ivoire")));
+  // Limits have the same marks as in the site's other files, for the figure and for both ends of its range.
+  const hiv = X.rateCsv(look('hiv_deaths')).replace('\ufeff', '').split('\r\n');
+  const at = (iso, year) => { const row = hiv.find((l) => l.startsWith(`${iso},`) && l.split(',')[2] === String(year)).split(','); return ['value_is', 'low_is', 'high_is'].map((c) => row[hiv[0].split(',').indexOf(c)]); };
+  assert.deepEqual(at('ERI', 2012), ['', 'this or less', '']);
+  assert.deepEqual(at('CPV', 2010), ['less than', 'this or less', 'this or less']);
+  assert.deepEqual(at('ZMB', 2020), ['', '', '']);
 });
 
 test('the line under the title names the same people as the sentence', () => {
