@@ -11,8 +11,8 @@ import '../../styles/data.css';
 import { countries } from '../../lib/data';
 import { tables, tableOf, measures, topics, summary, cardOf, csvOf, xlsxOf, jsonOf, fileOf, countryCsv, countryXlsx, allCsv, allZip, allRows, packageJson, outbreaksJson, size, bytesOf, full, searchText, placeText, termsText, creditAll, newest, type Table } from '../../lib/opendata';
 import { MEASURE_COLUMNS } from '../../lib/dictionary';
-import { filesHtml, factsHtml, stripHtml, stripText, steady, rowsHtml, rowsNote, newestHtml, mapTitle, examples, citation, COUNTRIES } from '../../lib/datacard';
-import { classes, keyLabels, keySteps } from '../../lib/breaks';
+import { filesHtml, factsHtml, stripHtml, stripText, steady, rowsHtml, rowsNote, newestHtml, mapTitle, mapKey, figureText, examples, citation, COUNTRIES } from '../../lib/datacard';
+import { classes, keySteps } from '../../lib/breaks';
 import { LIMITS } from '../../lib/limits';
 import { fmtDate, fmtNum, theName } from '../../lib/format';
 import { u } from '../../lib/paths';
@@ -43,6 +43,7 @@ const cfg = { places: countries.map((c) => ({ iso: c.iso3, name: c.name, text: p
 const t0 = tableOf.get('malaria_incidence')!;
 const row = t0.rows().filter((r) => r[0] === 'ZMB').at(-1)!;
 const at = (name: string) => row[MEASURE_COLUMNS.findIndex((c) => c.name === name)];
+const said = (name: string) => figureText(t0.id, at(name) as number, t0.measure!.decimals);
 /** The columns most people need. The others are folded away. Each keeps its place in the file as a number. */
 const MAIN = new Set(['iso3', 'country', 'year', 'sex', 'value', 'unit', 'kind', 'low', 'high', 'value_is']);
 const cells = MEASURE_COLUMNS.map((c, i) => ({ ...c, place: i + 1, value: row[i] == null || row[i] === '' ? '' : String(row[i]) }));
@@ -59,7 +60,7 @@ const jump = [
   { id: 'choose', label: 'Choose a measure' }, { id: 'all', label: 'Everything, or one country' }, { id: 'files', label: 'Every file' }, { id: 'columns', label: 'Read the columns' },
   { id: 'use', label: 'R, Python and sheets' }, { id: 'changes', label: 'What may change' }, { id: 'credit', label: 'How to give credit' }, { id: 'terms', label: 'Terms' }, { id: 'follow', label: 'Follow outbreaks' },
 ];
-const ways = ['The map shows each country’s newest figure, if it is at most three years older than the newest one in the file. Older figures are in the table below the map.', 'Numbers of people, cases and deaths are divided by the country’s population in the same year, so that large countries do not look worse only because they are large.', 'The shades split the countries into groups. The key with the map says which figures each shade stands for.'];
+const ways = ['The map shows each country’s newest figure, if it is at most three years older than the newest one in the file. Older figures are in the table below the map.', 'Numbers of people, cases and deaths are divided by the country’s population in the same year. Otherwise large countries would look worse only because they are large.', 'The shades split the countries into groups. The key with the map says which figures each shade stands for.'];
 ---
 <Base wide title="Download data: health figures for 54 African countries" description={`Free health data for 54 African countries as Excel, CSV and JSON: ${measures.length + 1} measures from WHO and the World Bank, outbreak notices, targets and projections. See what is in each file before you take it.`}>
   <Fragment slot="head">
@@ -128,7 +129,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
               <figcaption data-d="map-title">{mapTitle(card)}</figcaption>
               <AfricaMap id="dl-map" values={mapValues} ramp={m.map.ramp === 'cover' ? 'cover' : 'burden'} unit={m.unit} decimals={m.decimals} breaks={colours.breaks} legend={false} label="Small map of the newest figures. The table below it has the same numbers." />
               <div class={`legend ${m.map.ramp}`} data-d="key">
-                {keyLabels(colours, fmtNum).map((l, i) => <span class="key"><i class={`q${steps[i]}`}></i>{l}</span>)}
+                {mapKey(colours).map((l, i) => <span class="key"><i class={`q${steps[i]}`}></i>{l}</span>)}
                 <span class="key"><i class="q0"></i>No figure</span>
               </div>
             </figure>
@@ -174,7 +175,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
       <div class="dl-three">
         <div class="figure">
           <h3>Everything in one file</h3>
-          <p>One long table with every measure, country and year ({fmtNum(figures)} rows), the lists that go with it, and a note on how to read and credit it.</p>
+          <p>One long table with every measure, country and year: {fmtNum(figures)} rows. The ZIP also has the lists that go with it, and a note on how to read and credit it.</p>
           <p class="btn-row"><a class="btn" href={u('/data/all.zip')} download>Everything, ZIP <span class="dl-size">{size(zip.length)}</span></a></p>
           <p class="dl-small">It unpacks to {size(bytesOf(allCsv()))}. The long table is also there <a href={u('/data/all.csv')} download>without the ZIP ({size(bytesOf(allCsv()))})</a>, for programs.</p>
         </div>
@@ -240,7 +241,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
   <section class="section tight" id="columns">
     <div class="wrap dl-explain">
       <div class="section-head"><div><h2>How to read the columns</h2><p>Every measure has the same {MEASURE_COLUMNS.length} columns in the same order. Here is one real row of <code>malaria_incidence.csv</code>. The number in front is the place of the column in the file.</p></div></div>
-      <p class="dl-says">In plain words, this row says: WHO estimates that {at('year')} brought <b>{fmtNum(at('value') as number)} new malaria cases for every 1,000 people</b> who live where malaria spreads in {theName(String(at('country')))}. WHO’s {at('range_level')}% range runs from {fmtNum(at('low') as number)} to {fmtNum(at('high') as number)}, so the true number is very likely between the two.</p>
+      <p class="dl-says">In plain words: WHO estimates that {at('year')} brought <b>{said('value')} new malaria cases for every 1,000 people</b> who live where malaria spreads in {theName(String(at('country')))}. WHO’s {at('range_level')}% range runs from {said('low')} to {said('high')}, so the true number is very likely between the two.</p>
       <div class="dl-split">
         <div>
           <dl class="dl-row1">{parts[0].map((c) => <div><dt><small>{c.place}</small>{c.name}</dt><dd class="v">{c.value || <i>empty</i>}</dd><dd>{c.text}</dd></div>)}</dl>
@@ -286,7 +287,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
                 <div class="dl-code"><pre id="dl-ex-sheets-one" tabindex="0" aria-label="Example for one country in Google Sheets" data-ex="sheetsOne">{code.sheetsOne}</pre><button type="button" class="btn ghost sm" data-copy="#dl-ex-sheets-one">Copy</button></div>
               </div>
             )}
-            {t.id === 'excel' && <p class="dl-small">Download the Excel file instead if your Excel has no From Web button, or if it is set to French, Portuguese or another language that writes 2,5 for two and a half. It would take the decimals in this file for text.</p>}
+            {t.id === 'excel' && <p class="dl-small">Is there no From Web button in your Excel? Download the Excel file instead. Do the same if your Excel is set to French, Portuguese or another language that writes 2,5 for two and a half. It would take the decimals in this file for text.</p>}
             {t.id === 'sheets' && <p class="dl-small">Sheets reads the file again by itself while it is open. If your sheet is set to French or Portuguese, write <code>=IMPORTDATA("address"; ","; "en_US")</code>. The last part tells it that 2.5 is a decimal number.</p>}
           </div>
         ))}
@@ -308,7 +309,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
         </ul>
         <div id="credit">
           <h2>How to give credit</h2>
-          <p>Copy the credit line under the measure you used. It has everything WHO asks for: its name, the title, the year, the day the figures were taken, and thanks to the countries that provided the data.</p>
+          <p>Copy the credit line under the measure you used. It has all that WHO asks for. That is its name, the title, the year, the day the figures were taken, and thanks to the countries that provided the data.</p>
           <p>If you used a file with many measures, copy this one.</p>
           <p class="dl-line" id="dl-cite-all">{creditAll()}, downloaded <span data-d="day">{fmtDate(today)}</span>.</p>
           <p><button type="button" class="btn ghost sm" data-copy="#dl-cite-all">Copy this credit</button></p>
@@ -318,7 +319,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
         <h2>Terms</h2>
         <dl class="dl-terms">
           {termsText().map((x) => <div><dt>{x.who}</dt><dd>{x.text} <a href={x.url.replace(full('/'), u('/'))} rel="noopener">Read the {x.url.includes('copyright-notice') ? 'notice' : 'terms'}<span class="visually-hidden">: {x.who}</span></a></dd></div>)}
-          <div><dt>What we changed</dt><dd>We kept the {COUNTRIES} African countries and the years from 2000 on, rounded figures to at most two decimals, left out any range that does not contain its own figure, and added columns of our own. The readiness scores for the 15 areas are averages we worked out from WHO’s questions. Every other figure is as published.</dd></div>
+          <div><dt>What we changed</dt><dd>We kept the {COUNTRIES} African countries and the years from 2000 on. We rounded figures to at most two decimals, and added columns of our own. We left out any range that does not contain its own figure. The readiness scores for the 15 areas are averages we worked out from WHO’s questions. Every other figure is as published.</dd></div>
         </dl>
       </div>
     </div>

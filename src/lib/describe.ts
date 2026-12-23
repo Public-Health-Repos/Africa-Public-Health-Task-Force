@@ -60,6 +60,9 @@ export const WORDS: Record<string, string[]> = {
   regional: ['yes', 'no'],
   scope: ['country', 'region', 'wider'],
   day_type: ['past', 'forecast'],
+  goal_is: ['at most', 'at least'],
+  meets_goal_now: ['yes', 'no', 'too close to call'],
+  chance_is: ['less than', 'more than'],
 };
 const field = (c: Column, key: string[]) => {
   const constraints = { ...(key.includes(c.name) ? { required: true } : {}), ...(WORDS[c.name] ? { enum: WORDS[c.name] } : {}), ...(c.name === 'iso3' ? { pattern: '[A-Z]{3}' } : {}) };

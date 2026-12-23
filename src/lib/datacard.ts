@@ -8,8 +8,8 @@
 import { closest, fits, norm } from './match.ts';
 import { fmtNum, fmtDate, theName } from './format.ts';
 import { limitOf, sayLimit } from './atmost.ts';
-import { sayEnd, valueIs } from './signs.ts';
-import type { Classes } from './breaks.ts';
+import { places, sayEnd, valueIs } from './signs.ts';
+import { keyLabels, type Classes } from './breaks.ts';
 
 export interface FileLink { href: string; full: string; size: string }
 /** [country, year, figure, low, high]; low and high only where there is a range. */
@@ -60,7 +60,7 @@ const attr = (href: string) => esc(href);
 
 // ---------------------------------------------------------------- Words
 /** The number alone. A figure that is only a limit is written as WHO writes it, without added noughts. */
-const plain = (key: string, v: number, decimals: number) => (limitOf(key, v) ? v.toLocaleString('en-GB') : fmtNum(v, decimals));
+const plain = (key: string, v: number, decimals: number) => (limitOf(key, v) ? v.toLocaleString('en-GB') : fmtNum(v, places(v, decimals)));
 /**
  * A figure with its unit, as it is read aloud: "8.0% of adults", "268 cases per 1,000 population at risk".
  * `key` is the measure, because a few figures are only a limit: "under 100 estimated deaths", "0.1% or less of adults".
@@ -182,7 +182,7 @@ export function newestText(c: Card, names: Map<string, string>, day: string): st
 export const columnsHtml = (c: Card): string =>
   (c.columns ?? []).map((x) => `<div><dt>${esc(x.name)}</dt><dd>${esc(x.text)}</dd></div>`).join('') + (c.more ? `<div><dt>and so on</dt><dd>${c.more} more columns: a figure and its year for each of the other measures.</dd></div>` : '');
 /** A rate for every 100,000 people. One worked out from "under 100 deaths" is itself only an upper limit. */
-const rateText = (c: Card, count: number, rate: number): string => (limitOf(c.id, count) ? `under ${fmtNum(rate, rate < 10 ? 1 : 0)}` : fmtNum(rate, rate < 10 ? 1 : 0));
+const rateText = (c: Card, count: number, rate: number): string => (rate > 0 && rate < 0.005 ? 'under 0.01' : `${limitOf(c.id, count) ? 'under ' : ''}${fmtNum(rate, places(rate, 0))}`);
 /**
  * The shade and the words for each country on the small map. A figure that is only a limit gets a shade when the whole
  * stretch below it has one colour. "Under 100 deaths" in a small country could be any rate from low to high, so it gets none.
@@ -207,6 +207,8 @@ export const mapScale = (c: Card): number[] => {
   const limits = new Set(c.m!.newest.filter((p) => limitOf(c.id, p[2])).map((p) => p[0]));
   return c.m!.map.values.filter(([iso]) => !(c.m!.map.per && limits.has(iso))).map(([, v]) => v);
 };
+/** The key of the small map. The class just above "0" says "up to 0.01", because its lower edge would be printed as 0.00 again. */
+export const mapKey = (cls: Classes): string[] => keyLabels(cls, fmtNum).map((l) => l.replace(/^0\.0+$/, '0').replace(/^0\.0+ to /, 'up to '));
 /** What the small map shows, said above it. */
 export function mapTitle(c: Card): string {
   const { map, years } = c.m!;

@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { answer, citation, esc, examples, factsHtml, figureText, mapCells, mapScale, mapTitle, missing, newestHtml, newestText, readQuery, rowsHtml, search, stripHtml, stripText, withUnit } from '../src/lib/datacard.ts';
+import { answer, citation, esc, examples, factsHtml, figureText, mapCells, mapKey, mapScale, mapTitle, missing, newestHtml, newestText, readQuery, rowsHtml, search, stripHtml, stripText, withUnit } from '../src/lib/datacard.ts';
 import { countryText } from '../src/lib/match.ts';
 import { classes } from '../src/lib/breaks.ts';
 
@@ -40,6 +40,26 @@ test('a figure that is only a limit is never written as a figure', () => {
   assert.equal(figureText('hiv_incidence', 0.01, 1), 'under 0.01');
   assert.equal(figureText('hiv_deaths', 101, 0), '101');
   assert.equal(withUnit(100, 'estimated deaths', 0, 'tb_deaths'), '100 estimated deaths');
+});
+test('a small figure is never printed as nought', () => {
+  assert.equal(withUnit(0.12, 'cases per 1,000 population at risk', 0, 'malaria_incidence'), '0.12 cases per 1,000 population at risk');
+  assert.equal(withUnit(4.4, 'people per square kilometre', 0), '4.4 people per square kilometre');
+  assert.equal(withUnit(0.6, '% of adults', 1), '0.6% of adults', 'no added nought: the publisher gives one decimal');
+  assert.equal(withUnit(0, 'reported cases', 0), '0 reported cases');
+  assert.equal(figureText('tb_deaths', 0.03, 1), '0.03');
+  const rare = card({ id: 'yellow_fever_cases' }, { unit: 'reported cases', range: false, newest: [['CMR', 2025, 2], ['TCD', 2025, 1], ['KEN', 2025, 0], ['GHA', 2025, 700]], map: { ramp: 'burden', per: 100_000, values: [['CMR', 0.006694], ['TCD', 0.0021], ['KEN', 0], ['GHA', 2.04]], from: 2025 } });
+  const tips = mapCells(rare, names, classes([0, 0.0021, 0.0067, 2.04], false));
+  assert.deepEqual(['CMR', 'TCD', 'KEN', 'GHA'].map((x) => tips.get(x).tip.split('|')[1]), ['0.01 for every 100,000 people', 'under 0.01 for every 100,000 people', '0 for every 100,000 people', '2.0 for every 100,000 people']);
+  assert.match(newestHtml(rare, new Map([['TCD', 'Chad']])), /<td class="num">1<\/td><td class="num">under 0.01<\/td>/);
+});
+test('the key of the map never shows the same number twice', () => {
+  const many = [...Array(20).fill(0), ...[0.0002, 0.0008, 0.002, 0.004, 0.006, 0.009, 0.01, 0.02, 0.03, 0.04, 0.05, 0.08, 0.12, 0.3, 0.9]];
+  const key = mapKey(classes(many, false));
+  assert.equal(key[0], '0');
+  assert.match(key[1], /^up to 0\.\d\d$/);
+  assert.equal(new Set(key).size, key.length);
+  assert.ok(key.every((l) => { const n = l.match(/[\d.]+/g); return n.length < 2 || n[0] !== n[1]; }), key.join(' | '));
+  assert.deepEqual(mapKey(classes([10, 20, 30, 40, 50, 60, 70, 80, 90, 100], false))[0].slice(0, 6), 'under ');
 });
 test('one number for one country, with its range, its age or its limit', () => {
   assert.equal(answer(card(), 'ZMB', 'Zambia'), 'Zambia, 2025: 268 cases per 1,000 population at risk. WHO’s 95% range: 202 to 349.');

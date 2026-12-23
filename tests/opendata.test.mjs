@@ -12,7 +12,7 @@ import { xlsx, letters } from '../src/lib/xlsx.ts';
 import { MEANINGS, MEASURE_COLUMNS, READINESS, SHELVES, SOURCES, TABLES, latestColumns, whoPage } from '../src/lib/dictionary.ts';
 import { datapackage, catalogue, longText, WORDS } from '../src/lib/describe.ts';
 import { noticeList, noticeRows, noticeFeed, aboutNotice, listed } from '../src/lib/feed.ts';
-import { valueIs, endIs, valueSign, endSign, limitFields, sayEnd } from '../src/lib/signs.ts';
+import { places, valueIs, endIs, valueSign, endSign, limitFields, sayEnd } from '../src/lib/signs.ts';
 import { limitOf } from '../src/lib/atmost.ts';
 
 const load = (p) => JSON.parse(readFileSync(new URL(`../src/data/${p}`, import.meta.url), 'utf8'));
@@ -188,7 +188,11 @@ test('the lists that repeat such a figure repeat the word for it', () => {
   const at = (t) => TABLES[t].columns.map((c) => c.name);
   assert.equal(at('health_targets')[at('health_targets').indexOf('latest_value') + 1], 'latest_value_is');
   assert.equal(at('health_targets')[at('health_targets').indexOf('start_value') + 1], 'start_value_is');
-  assert.equal(at('outlook_2030').at(-1), 'latest_value_is');
+  assert.deepEqual(at('outlook_2030').slice(-2), ['latest_value_is', 'chance_is']);
+});
+test('a small figure keeps enough decimals to be told apart from nought, and gets none it does not have', () => {
+  const said = [[0.12, 0], [0.6, 1], [0.6, 0], [1.96, 0], [9.94, 0], [12.34, 0], [5, 0], [0, 0], [0, 2], [-0.16, 1], [0.008308, 0], [267.96, 0]].map(([v, d]) => places(v, d));
+  assert.deepEqual(said, [2, 1, 1, 1, 1, 0, 0, 0, 2, 2, 2, 0]);
 });
 
 // ---------------------------------------------------------------- For programs and search engines
@@ -228,7 +232,7 @@ test('a column of fixed words says which words, and the figures and notices use 
   for (const r of noticeRows(noticeList(signals.items, signals.wider), 'x')) for (const c of ['scope', 'regional']) assert.ok(WORDS[c].includes(r[head.indexOf(c)]), `${r[head.indexOf('id')]}: ${c}`);
   // Every word that is allowed is also explained in words, so the dictionary and the list cannot part ways.
   const columns = [...MEASURE_COLUMNS, ...Object.values(TABLES).flatMap((t) => t.columns)];
-  for (const name of ['sex', 'value_is', 'scope', 'day_type']) { const text = columns.find((c) => c.name === name).text.toLowerCase(); for (const w of WORDS[name]) assert.ok(text.includes(w), `${name}: ${w}`); }
+  for (const name of ['sex', 'value_is', 'scope', 'day_type', 'goal_is', 'meets_goal_now', 'chance_is']) { const text = columns.find((c) => c.name === name).text.toLowerCase(); for (const w of WORDS[name]) assert.ok(text.includes(w), `${name}: ${w}`); }
 });
 test('the description for search engines says only what is known', () => {
   const c = catalogue([facts(), own], pack);

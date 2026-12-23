@@ -2,8 +2,8 @@
  * The chooser on /data/. The first card is in the page; every other one is made here from a small file,
  * /data/preview/<table>.json, with the same functions (src/lib/datacard.ts).
  */
-import { filesHtml, factsHtml, stripHtml, stripText, steady, rowsHtml, rowsNote, newestHtml, newestText, columnsHtml, mapTitle, mapCells, mapScale, examples, citation, answer, search, withUnit, type Card, type Place } from '../lib/datacard.ts';
-import { classes, keyLabels, keySteps } from '../lib/breaks.ts';
+import { filesHtml, factsHtml, stripHtml, stripText, steady, rowsHtml, rowsNote, newestHtml, newestText, columnsHtml, mapTitle, mapCells, mapKey, mapScale, examples, citation, answer, search, withUnit, type Card, type Place } from '../lib/datacard.ts';
+import { classes, keySteps } from '../lib/breaks.ts';
 import { fmtNum, fmtDate, theName } from '../lib/format.ts';
 import { mine, keepMine } from './mine.ts';
 
@@ -66,7 +66,7 @@ function init(root: HTMLElement) {
     const steps = keySteps(cls);
     const key = $('key');
     key.className = `legend ${m.map.ramp} dl-${m.map.ramp}`;
-    key.innerHTML = `${keyLabels(cls, fmtNum).map((l, i) => `<span class="key"><i class="q${steps[i]}"></i>${l}</span>`).join('')}<span class="key"><i class="q0"></i>${[...cells.values()].some((x) => x.limit) ? 'No figure, or only a limit' : 'No figure'}</span>`;
+    key.innerHTML = `${mapKey(cls).map((l, i) => `<span class="key"><i class="q${steps[i]}"></i>${l}</span>`).join('')}<span class="key"><i class="q0"></i>${[...cells.values()].some((x) => x.limit) ? 'No figure, or only a limit' : 'No figure'}</span>`;
     $('map-title').textContent = mapTitle(c);
   }
   function paintCountry() {

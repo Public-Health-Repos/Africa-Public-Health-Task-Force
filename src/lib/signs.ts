@@ -1,13 +1,22 @@
 /**
- * How the files and the page at /data/ write a figure that is only a limit, such as WHO's "<100".
+ * How the files and the page at /data/ write a small figure, and one that is only a limit, such as WHO's "<100".
  *
- * Which figures these are is decided in atmost.ts alone. Here are only the words: for a column of a CSV file,
+ * Which figures are limits is decided in atmost.ts alone. Here are only the words: for a column of a CSV file,
  * for a cell of an Excel file, for JSON and for the screen. No data in here. Tested in tests/opendata.test.mjs
  * and tests/datacard.test.mjs.
  */
 import { limitOf, sayLimit } from './atmost.ts';
 
 type Figure = number | null | undefined;
+/**
+ * How many decimals a figure is shown with. A small one keeps enough of them to be told apart from nought: 0.12, not 0.
+ * It never gets more than it has, or 0.6 would look more exact than its publisher says it is.
+ */
+export function places(v: number, decimals: number): number {
+  const size = Math.abs(v);
+  const has = String(Number(size.toFixed(4))).split('.')[1]?.length ?? 0;
+  return Math.max(decimals, Math.min(has, size < 1 ? 2 : size < 10 ? 1 : 0));
+}
 const of = (key: string, v: Figure) => (v == null ? undefined : limitOf(key, v));
 
 /** What stands in the column value_is. The number alone would say something else than WHO does. */

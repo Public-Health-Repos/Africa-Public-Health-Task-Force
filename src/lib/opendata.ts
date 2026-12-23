@@ -16,7 +16,7 @@ import {
 import { rangeLevels } from './levels.ts';
 import { targets, read, statusLabel } from './targets';
 import { fitted, chances, gapOfCell } from './outlooks';
-import { gapShort } from './aims.ts';
+import { gapShort, CHANCE_FLOOR } from './aims.ts';
 import { toCsv, type Cell } from './csv.ts';
 import { xlsx, type Format, type Sheet, type XCell } from './xlsx.ts';
 import { zip } from './zip.ts';
@@ -26,7 +26,7 @@ import { otherNames } from './findindex.ts';
 import { topicFor } from './topics';
 import { measureWords, topicWords } from '../data/otherwords.ts';
 import { noticeList, noticeRows } from './feed.ts';
-import { endIs, endSign, valueIs, valueSign, type Sign } from './signs.ts';
+import { endIs, endSign, places, valueIs, valueSign, type Sign } from './signs.ts';
 import { datapackage, type TableFacts, type PackageFacts } from './describe.ts';
 import { GET as whoJson } from '../pages/data/[key].json';
 import { GET as populationJson } from '../pages/data/population.json';
@@ -159,7 +159,8 @@ const rows: Record<string, () => Cell[][]> = {
   // One row for each country and goal. Where nothing is projected the row says why, so that a gap is never taken for a zero.
   outlook_2030: () => countries.flatMap((c) => fitted.map((f) => {
     const x = chances[c.iso3][f.m.key];
-    const tail = (latest?: number) => [region(c.iso3), day(indicatorsFetchedAt), valueIs(f.m.key, latest)];
+    // As on the pages, the chance is never 0 or 100: the method is not that sure of anything. The last column says so.
+    const tail = (latest?: number, p = 0.5) => [region(c.iso3), day(indicatorsFetchedAt), valueIs(f.m.key, latest), p < CHANCE_FLOOR ? 'less than' : p > 1 - CHANCE_FLOOR ? 'more than' : null];
     if (!x) {
       const last = seriesOf(f.m.key, c.iso3).at(-1);
       const why = gapOfCell(f.m.key, c.iso3);
@@ -167,7 +168,9 @@ const rows: Record<string, () => Cell[][]> = {
     }
     const v = (n: number) => +n.toFixed(f.m.decimals + 1);
     const { o, aim } = x;
-    return [c.iso3, c.name, f.m.key, f.label, f.unit, o.base.year, o.base.value, v(aim.value), aim.type === 'max' ? 'at most' : 'at least', x.met ? 'yes' : 'no', v(o.middle.at(-1)!), v(o.low80.at(-1)!), v(o.high80.at(-1)!), v(o.low50.at(-1)!), v(o.high50.at(-1)!), Math.round(x.p * 100), 'projected', ...tail(o.base.value)];
+    // `close`: WHO's range for the latest figure allows both answers.
+    const now = 'close' in x && x.close ? 'too close to call' : x.met ? 'yes' : 'no';
+    return [c.iso3, c.name, f.m.key, f.label, f.unit, o.base.year, o.base.value, v(aim.value), aim.type === 'max' ? 'at most' : 'at least', now, v(o.middle.at(-1)!), v(o.low80.at(-1)!), v(o.high80.at(-1)!), v(o.low50.at(-1)!), v(o.high50.at(-1)!), Math.round(Math.min(1 - CHANCE_FLOOR, Math.max(CHANCE_FLOOR, x.p)) * 100), 'projected', ...tail(o.base.value, x.p)];
   })),
   latest: () => countries.map((c) => [c.iso3, c.name, region(c.iso3), ...[...measures, readiness].flatMap((t) => { const p = t.measure!.series[c.iso3]?.at(-1); return [p?.[1], p?.[0], ...(MEANINGS[t.id]?.limits ? [valueIs(t.id, p?.[1])] : [])]; })]),
   countries: () => countries.map((c) => {
@@ -275,9 +278,17 @@ export const csvOf = (t: Table): string => keep(`${t.id}.csv`, () => toCsv(t.col
 
 const FORMATS = ['whole', 'one', 'two'] as const;
 const numberFormat = (decimals: number) => FORMATS[Math.min(2, decimals)];
-/** A figure that is only a limit shows its sign, as in "<100". The cell holds the number, so sorting and charts still work. */
-const figure = (key: string, v: number | null | undefined, decimals: number): XCell => { const sign = valueSign(key, v); return sign ? { value: v, format: `${sign}${numberFormat(decimals)}` } : v; };
-const end = (key: string, v: number | null | undefined, decimals: number): XCell => { const sign = endSign(key, v); return sign ? { value: v, format: `${sign}${numberFormat(decimals)}` } : v; };
+/**
+ * A cell with a figure. The cell holds the whole number, so sorting and charts still work. What it shows is a matter of format:
+ * a small figure keeps its decimals (0.12, not 0), and one that is only a limit has its sign, as in "<100".
+ */
+const shown = (v: number | null | undefined, decimals: number, sign: Sign): XCell => {
+  if (v == null) return null;
+  const d = sign ? decimals : places(v, decimals);
+  return sign || d !== decimals ? { value: v, format: `${sign}${numberFormat(d)}` } : v;
+};
+const figure = (key: string, v: number | null | undefined, decimals: number): XCell => shown(v, decimals, valueSign(key, v));
+const end = (key: string, v: number | null | undefined, decimals: number): XCell => shown(v, decimals, endSign(key, v));
 const author = site.name;
 
 /** The page of text at the end of every workbook. */
@@ -321,7 +332,9 @@ export const xlsxOf = (t: Table): Buffer => keep(`${t.id}.xlsx`, () => {
     const at = (name: string) => t.columns.findIndex((c) => c.name === name);
     const signs = Boolean(MEANINGS[t.id]?.limits);
     const pick = t.id === 'ihr_spar' ? [1, 0, at('region'), 2, 3] : [1, 0, at('region'), 2, 3, 4, at('low'), at('high'), ...(signs ? [at('value_is')] : [])];
-    const long = t.rows().map((r) => pick.map((i): XCell => (!signs ? r[i] : i === 4 ? figure(t.id, r[i] as number, m.decimals) : i === at('low') || i === at('high') ? end(t.id, r[i] as number | null, m.decimals) : r[i])));
+    const value = at('value');
+    const ends = [at('low'), at('high')];
+    const long = t.rows().map((r) => pick.map((i): XCell => (i === value ? figure(t.id, r[i] as number, m.decimals) : ends.includes(i) && i >= 0 ? end(t.id, r[i] as number | null, m.decimals) : r[i])));
     const cols: Sheet['columns'] = t.id === 'ihr_spar'
       ? [{ title: 'Country', width: 30 }, { title: 'Code', width: 7 }, { title: 'Region', width: 16 }, { title: 'Year', width: 7, format: 'year' }, { title: 'Score', width: 10, format: fmt }]
       : [{ title: 'Country', width: 30 }, { title: 'Code', width: 7 }, { title: 'Region', width: 16 }, { title: 'Year', width: 7, format: 'year' }, { title: 'Sex', width: 8 }, { title: 'Figure', width: 14, format: fmt }, { title: 'Low', width: 14, format: fmt }, { title: 'High', width: 14, format: fmt }, ...(signs ? [{ title: 'Figure is', width: 14 }] : [])];
@@ -390,7 +403,7 @@ export const countryXlsx = (c: Country): Buffer => keep(`country/${c.iso3}.xlsx`
   const years = [...new Set(all.flatMap((t) => t.measure!.series[c.iso3].map(([y]) => y)))].sort((a, b) => a - b);
   const retrieved = all.map((t) => t.retrieved).sort().at(-1)!;
   const foot = `WHO and World Bank. Read on ${fmtDate(retrieved)}. ${full('/data/')}`;
-  const styled = (v: number | undefined | null, d: number, sign: Sign = ''): XCell => (v == null ? null : { value: v, format: `${sign}${numberFormat(d)}` });
+  const styled = (v: number | undefined | null, d: number, sign: Sign = ''): XCell => (v == null ? null : { value: v, format: `${sign}${numberFormat(sign ? d : places(v, d))}` });
   return xlsx([
     {
       name: 'Newest figures', freeze: 1, columns: [{ title: 'Measure', width: 40 }, { title: 'Figure', width: 14, format: 'one' }, { title: 'Unit', width: 44 }, { title: 'Year', width: 7, format: 'year' }, { title: 'Low', width: 12, format: 'one' }, { title: 'High', width: 12, format: 'one' }, { title: 'Kind', width: 15 }, { title: 'Source', width: 12 }, { title: 'Topic', width: 34 }],
