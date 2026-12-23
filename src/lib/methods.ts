@@ -284,7 +284,7 @@ export const methods: Method[] = [
     ],
     limits: [
       'Measures without a WHO range, such as vaccine coverage, show the place alone.',
-      'In the data explorer, a country also stands without a range when WHO gives none for it, or only a limit such as “0.1 or less”.',
+      'In the data explorer, a country has no range when WHO gives none for it, or gives only a limit.',
       'Numbers of cases and deaths get no range of places, also when they are shown for every 100,000 people.',
     ],
     formula: 'each run: xᵢ = vᵢ − |z|·(vᵢ − lowᵢ)/q, or vᵢ + |z|·(highᵢ − vᵢ)/q, each half of the time\nz is drawn from the normal curve; q = 1.96 for a 95% range, 1.64 for 90%, 1.28 for 80%',
