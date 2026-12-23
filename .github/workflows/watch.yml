@@ -1,0 +1,34 @@
+name: Watch the refresh
+
+# A second pair of eyes. The workflow "Refresh data and deploy" raises its own alarm
+# when a step fails, and it cannot do so when it no longer starts: switched off,
+# waiting for ever, or broken by an edit. This one only looks at the age of the last
+# refresh, at other hours, and opens the same issue, "The site is not being refreshed".
+# It never closes that issue; the next good refresh does.
+#
+# When GitHub starts nothing at all, this does not run either. Readers are then told
+# by the bar at the top of every page after three days.
+on:
+  schedule:
+    - cron: '23 4,16 * * *' # 06:23 and 18:23 in Zambia, every day
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: How old is the last refresh?
+        run: node scripts/alarm.mjs watch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

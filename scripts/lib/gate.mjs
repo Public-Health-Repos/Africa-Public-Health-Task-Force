@@ -549,18 +549,20 @@ export function compareSurveys(prev, next, { units = {}, rules = true } = {}) {
 /**
  * Decide what to do with a new version, given what was held before.
  *   held      the record we kept last time: { fingerprint, days: ['2026-12-23', …], reasons, person? }
- *   approved  versions a person has looked at: [{ version, why }], from review-acknowledged.json
+ *   approved  versions a person has looked at: [{ version, why, no? }], from review-acknowledged.json.
+ *             With `no` the person does not accept it, and then it is never let in by waiting.
  */
 export function decide({ refuse, hold, person = [] }, next, held, today, approved = []) {
   if (refuse.length) return { action: 'refuse', reasons: refuse };
   if (!hold.length) return { action: 'accept', reasons: [] };
   const print = fingerprint(next);
-  const yes = approved.find((a) => a.version === print);
-  if (yes) return { action: 'accept', reasons: hold, approved: yes.why };
+  const said = approved.find((a) => a.version === print);
+  if (said && !said.no) return { action: 'accept', reasons: hold, approved: said.why };
   const days = held?.fingerprint === print ? [...new Set([...held.days, today])] : [today];
-  if (days.length >= HOLD_DAYS && !person.length) return { action: 'accept', reasons: hold, afterHold: days.length };
+  if (days.length >= HOLD_DAYS && !person.length && !said) return { action: 'accept', reasons: hold, afterHold: days.length };
   const record = { fingerprint: print, days, reasons: hold };
-  if (person.length) record.person = true;
+  if (person.length || said) record.person = true;
+  if (said) record.refused = said.why;
   return { action: 'hold', reasons: hold, held: record };
 }
 

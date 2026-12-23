@@ -36,8 +36,6 @@ import { describe, diffSeries, missingNotices } from './lib/gate.mjs';
 import { judgeIndicator, judgeMeasure, judgeNotices, judgeRain, judgeReadiness, judgeSurveys } from './lib/judge.mjs';
 import { parseText, readCopy, writeCopy } from './lib/files.mjs';
 
-export { INDICATORS, SUBNATIONAL };
-
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.join(root, 'src/data/generated');
 const load = async (file, fallback) => (await readCopy(path.join(root, file), fallback)).data;
@@ -321,14 +319,17 @@ const fetchRainfall = whole(
   (a, b, c) => judgeRain(a, b, { ...c, cities: countries.length }),
 );
 
-/** The outbreak notices come first: they matter most when time runs out. `minutes` is the longest we wait for a source. */
+/**
+ * The outbreak notices come first: they matter most when time runs out. `minutes` is the longest we wait for a source.
+ * Together they stay below the time that .github/workflows/deploy.yml gives to the whole step.
+ */
 const SOURCES = {
   signals: { fetch: fetchSignals, minutes: 2 },
   rainfall: { fetch: fetchRainfall, minutes: 1 },
-  indicators: { fetch: fetchIndicators, minutes: 5 },
+  indicators: { fetch: fetchIndicators, minutes: 4 },
   ihr: { fetch: fetchIhr, minutes: 1 },
   demographics: { fetch: fetchDemographics, minutes: 2 },
-  subnational: { fetch: fetchSubnational, minutes: 4 },
+  subnational: { fetch: fetchSubnational, minutes: 3 },
 };
 
 // ------------------------------------------------------------------ One refresh
@@ -342,8 +343,8 @@ async function main() {
   const [status, history] = [await readCopy(file('status'), {}), await readCopy(file('history'), { runs: [] })];
   for (const [n, c] of Object.entries({ status, history })) if (c.broken) { console.error(`  ! ${n}.json: ${c.broken}; starting a new one`); run.changes.push(`Our own file ${n}.json was damaged and has been started again`); }
   const past = history.data.runs ?? [];
-  // Versions that a person has looked at: { "accept": "indicators.wash_mortality", "version": "…", "why": "…" }.
-  const accepted = (await load('src/data/review-acknowledged.json', [])).filter((a) => a.accept && a.version);
+  // Versions that a person has looked at: { "accept" or "refuse": "indicators.wash_mortality", "version": "…", "why": "…" }.
+  const judged = (await load('src/data/review-acknowledged.json', [])).filter((a) => (a.accept || a.refuse) && a.version);
   const save = async () => {
     await writeCopy(file('history'), { ...history.data, runs: [{ ...run, changes: run.changes.slice(0, 80) }, ...past].slice(0, 200) }, 1);
     await writeCopy(file('status'), status.data, 2);
@@ -357,7 +358,7 @@ async function main() {
     const copy = await readCopy(file(n));
     // A damaged file of our own is read again from the source. There is nothing to compare it with, so only the rules for impossible figures apply.
     if (copy.broken) { console.error(`  ! ${n}.json: ${copy.broken}`); run.changes.push(`Our own copy of ${n} was damaged; it is read again from the source`); }
-    const mine = accepted.filter((a) => a.accept.split('.')[0] === n).map((a) => ({ part: a.accept.split('.')[1], version: a.version, why: a.why }));
+    const mine = judged.map((a) => { const [source, part] = (a.accept ?? a.refuse).split('.'); return { source, part, version: a.version, why: a.why, ...(a.refuse && { no: true }) }; }).filter((a) => a.source === n);
     try {
       const { data, stopped, why, changes = [], carried = {}, held, fresh = 1 } = await SOURCES[n].fetch(copy.data, { held: before.held, approved: mine });
       const now = new Date().toISOString();
@@ -369,7 +370,7 @@ async function main() {
         if (data && copy.data) await writeCopy(file(n), { fetchedAt: copy.data.fetchedAt, ...data });
         const how = stopped ?? (Object.values(carried).some((c) => c.kind === 'held') ? 'hold' : 'refuse');
         const text = why ?? Object.values(carried).map((c) => c.why)[0];
-        status.data[n] = { ...before, lastAttempt: attempt, ok: false, error: `New version ${how === 'hold' ? 'held back' : 'refused'}: ${text}`.slice(0, 300), carried: some(carried), held: some(held) };
+        status.data[n] = { ...before, lastAttempt: attempt, ok: false, kind: how === 'hold' ? 'held' : 'refused', error: `New version ${how === 'hold' ? 'held back' : 'refused'}: ${text}`.slice(0, 300), carried: some(carried), held: some(held) };
         run.sources[n] = how;
       } else {
         await writeCopy(file(n), { fetchedAt: now, ...data });
@@ -379,7 +380,7 @@ async function main() {
       }
     } catch (err) {
       console.error(`  ✗ ${n} failed, keeping previous snapshot: ${err.message}`);
-      status.data[n] = { ...before, lastAttempt: attempt, ok: false, error: String(err.message).slice(0, 300), ...(err.report && { carried: err.report.carried }) };
+      status.data[n] = { ...before, lastAttempt: attempt, ok: false, kind: 'no-answer', error: String(err.message).slice(0, 300), ...(err.report && { carried: err.report.carried }) };
       run.sources[n] = 'failed';
     }
     // After every source, so that a refresh that is stopped half-way still leaves a true record.
@@ -390,5 +391,4 @@ async function main() {
   if (ok === 0) process.exit(1);
 }
 
-// Only when run directly: the nightly review imports the indicator list from this file.
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

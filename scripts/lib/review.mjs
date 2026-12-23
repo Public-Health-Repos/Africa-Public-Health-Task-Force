@@ -1,0 +1,164 @@
+/**
+ * What the review says about the sources themselves: is everything fresh, is anything kept
+ * back, is something wrong with our own copies. The checks of single figures are in
+ * scripts/review-sources.mjs. No files and no network in here (tests/review.test.mjs).
+ *
+ * A check is { group, level, title, detail, items, tech?, todo? }:
+ *   level   flag = a person should look.  note = known and worth watching.  ok = passed.
+ *   items   one line for each case, in plain words. Shown to everyone on the page "Today's data check".
+ *   tech    what our program wrote down, word for word. Behind a disclosure on that page.
+ *   todo    what a person can do. Only in the issue on GitHub (see scripts/alarm.mjs).
+ */
+import { abovePopulation, missingNotices } from './gate.mjs';
+import { compareSigns } from './signs.mjs';
+
+/** Every source: who publishes it, how we call them at the start of a sentence, and what we take from it. */
+export const SOURCES = {
+  indicators: { publisher: 'WHO Global Health Observatory', who: 'WHO', what: 'Health indicators for every country' },
+  ihr: { publisher: 'WHO e-SPAR', who: 'WHO', what: 'Emergency readiness scores' },
+  signals: { publisher: 'WHO Disease Outbreak News', who: 'WHO', what: 'Outbreak notices' },
+  rainfall: { publisher: 'Open-Meteo', who: 'The weather service', what: 'Rainfall for each capital' },
+  demographics: { publisher: 'World Bank, World Development Indicators', who: 'The World Bank', what: 'Population and age structure' },
+  subnational: { publisher: 'The DHS Program', who: 'The survey programme', what: 'Survey results by province or county' },
+};
+/** A source that has not answered for longer than this is behind. It is asked at least twice a day. */
+export const BEHIND_DAYS = 2;
+
+const DAY = 864e5;
+const one = (n, single, many) => (n === 1 ? single : many);
+const n = (v) => v.toLocaleString('en-GB');
+export const date = (iso) => new Date(`${String(iso).slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const check = (group, level, title, detail, items = [], more = {}) => ({ group, level, title, detail, items, ...more });
+
+/** The state of each source, for the table on the page. */
+export function sourceStates(status, now) {
+  return Object.entries(SOURCES).map(([key, { publisher, what }]) => {
+    const s = status[key] ?? {};
+    const age = s.lastSuccess ? (now - Date.parse(s.lastSuccess)) / DAY : null;
+    return { key, publisher, what, lastSuccess: s.lastSuccess ?? null, ok: s.ok !== false && age != null, ageDays: age == null ? null : Math.floor(age), behind: age == null || age > BEHIND_DAYS, kind: s.ok === false ? s.kind ?? 'no-answer' : null, error: s.error ?? null };
+  });
+}
+
+/**
+ * Checks on the sources.
+ *   status   src/data/generated/status.json
+ *   broken   [{ file, what, why }] our own copies that could not be read
+ *   label    turns a source and a part of it into words: ('indicators', 'dtp3') → 'DTP3 coverage'
+ *   own      how it went with figures from the task force's own data store: 'success', 'failure' or 'skipped'
+ */
+export function sourceChecks({ status, broken = [], label = (_, part) => part, own = 'skipped', now }) {
+  const out = [];
+  const states = sourceStates(status, now);
+  const said = (key, part) => (part === 'all' ? SOURCES[key].what : label(key, part));
+
+  if (broken.length) out.push(check('Sources', 'flag', `${broken.length} of our own data ${one(broken.length, 'files', 'files')} could not be read`,
+    'A damaged file is read again from its source at the next refresh. Until then the site stays as it was.',
+    broken.map((b) => b.what), { tech: broken.map((b) => `${b.file}: ${b.why}`), todo: broken.map((b) => `Bring back the last good copy: \`git log --oneline -- src/data/generated/${b.file}\`, then \`git checkout <commit> -- src/data/generated/${b.file}\``) }));
+
+  // 1. A source that does not answer.
+  const late = states.filter((s) => s.behind);
+  const missed = states.filter((s) => !s.behind && s.kind === 'no-answer');
+  const age = (s) => (s.lastSuccess ? `last read on ${date(s.lastSuccess)}` : 'never read');
+  if (late.length) out.push(check('Sources', 'flag', `${late.length} of ${states.length} sources ${one(late.length, 'is', 'are')} more than two days behind`,
+    'Every source is asked at least twice a day. The site still shows the last good copy, with its date.',
+    late.map((s) => `${s.publisher}: ${age(s)}`), { tech: late.filter((s) => s.error).map((s) => `${s.publisher}: ${s.error}`) }));
+  if (missed.length) out.push(check('Sources', 'note', `${missed.length} of ${states.length} sources did not answer the last time we asked`,
+    'We ask again within hours. The site still shows the last good copy, with its date.',
+    missed.map((s) => `${s.publisher}: ${age(s)}`), { tech: missed.map((s) => `${s.publisher}: ${s.error ?? 'no detail'}`) }));
+  if (!late.length && !missed.length) out.push(check('Sources', 'ok', `All ${states.length} sources were read within the last two days`, 'Every source answered with data in the form we expect.'));
+
+  // 2. New versions that we do not use.
+  const held = Object.entries(status).flatMap(([key, s]) => Object.entries(s?.held ?? {}).map(([part, h]) => ({ key, part, ...h })));
+  const since = (h) => `${said(h.key, h.part)}: kept back since ${date(h.days[0])}`;
+  const line = (h, word) => `\`{ "${word}": "${h.key}${h.part === 'all' ? '' : `.${h.part}`}", "version": "${h.fingerprint}", "why": "…" }\``;
+  const needs = held.filter((h) => h.person && !h.refused), waits = held.filter((h) => !h.person), no = held.filter((h) => h.refused);
+  if (needs.length) out.push(check('Sources', 'flag', `${needs.length} new ${one(needs.length, 'version', 'versions')} will be used only after a person has looked`,
+    'The figures changed so much, or in such a way, that a mistake is more likely than news. The last good figures stay on the site.',
+    needs.map(since), { tech: needs.map((h) => `${said(h.key, h.part)}: ${h.reasons.join('; ')}`), todo: needs.map((h) => `${said(h.key, h.part)}: look at the source. If the new figures are right, add ${line(h, 'accept')} to src/data/review-acknowledged.json. If they are wrong, leave everything as it is.`) }));
+  if (waits.length) out.push(check('Sources', 'flag', `${waits.length} new ${one(waits.length, 'version is', 'versions are')} kept back for up to three days`,
+    'Something changed more than we expect. A slip at the source is usually put right within days, so we use the new figures only when the source gives them again on three different days. The last good figures stay on the site.',
+    waits.map(since), { tech: waits.map((h) => `${said(h.key, h.part)}: ${h.reasons.join('; ')}`), todo: waits.map((h) => `${said(h.key, h.part)}: seen on ${h.days.length} of 3 days. If the new figures are wrong, add ${line(h, 'refuse')} to src/data/review-acknowledged.json, or they will be used on the third day.`) }));
+  if (no.length) out.push(check('Sources', 'note', `${no.length} new ${one(no.length, 'version', 'versions')} looked at by a person and not used`,
+    'The last good figures stay on the site until the source sends other ones.', no.map((h) => `${since(h)}. ${h.refused}`), { tech: no.map((h) => `${said(h.key, h.part)}: ${h.reasons.join('; ')}`) }));
+  if (status.signals?.held?.all) out.push(check('Outbreak notices', 'note', 'WHO’s list of notices looks incomplete, so we take nothing off ours', 'New notices are still added on the day they appear.'));
+
+  // 3. Parts of a source that are older than the rest.
+  const parts = Object.entries(status).flatMap(([key, s]) => (states.find((x) => x.key === key)?.behind ? [] : Object.entries(s?.carried ?? {}).filter(([, c]) => c.kind !== 'held').map(([part, c]) => ({ key, part, refused: c.kind === 'refused', age: c.since ? (now - Date.parse(c.since)) / DAY : 99, ...c }))));
+  const asked = (p) => `${said(p.key, p.part)}: this copy is from ${p.since ? date(p.since) : 'an earlier day'}. ${p.refused ? 'The newer one held figures that cannot exist' : `${SOURCES[p.key].who} did not answer${p.tried ? ` on ${date(p.tried)}` : ''}`}.`;
+  // `since` is a day without an hour, so two full days have passed for certain only on the third.
+  const bad = parts.filter((p) => p.refused || p.age > BEHIND_DAYS + 1);
+  if (parts.length) out.push(check('Sources', bad.length ? 'flag' : 'note', `${parts.length} ${one(parts.length, 'part of our data is', 'parts of our data are')} older than the rest`,
+    'The newest version did not arrive, or it could not be right. The last good copy stays, with its own date.', parts.map(asked), { tech: parts.map((p) => `${said(p.key, p.part)}: ${p.why}`) }));
+
+  // 4. Figures from the task force's own data store (docs/PRIVATE-DATA.md).
+  if (own === 'failure') out.push(check('Sources', 'flag', 'The task force’s own figures could not be read', 'Pages that show them leave them out for now. All other figures are up to date.', [], { todo: ['The token PRIVATE_DATA_TOKEN has probably expired. See docs/PRIVATE-DATA.md.'] }));
+  return out;
+}
+
+/** Notices that need a word: no longer on WHO's list, or dated in the future. */
+export function noticeChecks(signals, now) {
+  const out = [];
+  const gone = missingNotices(signals);
+  const tomorrow = new Date(now + DAY).toISOString().slice(0, 10);
+  const ahead = [...(signals?.items ?? []), ...(signals?.wider ?? [])].filter((s) => s.date > tomorrow);
+  if (gone.length) out.push(check('Outbreak notices', 'note', `${gone.length} ${one(gone.length, 'notice is', 'notices are')} no longer on WHO’s list`, 'WHO may have taken them down, or its list may be incomplete. We keep them for three days and then follow WHO.', gone.map((s) => `${s.title}, ${date(s.date)}: missing since ${date(s.missing)}`)));
+  if (ahead.length) out.push(check('Outbreak notices', 'flag', `${ahead.length} ${one(ahead.length, 'notice carries', 'notices carry')} a date that has not come yet`, 'This is a slip at WHO. The notice is shown with the date WHO gave it.', ahead.map((s) => `${s.title}: ${date(s.date)}`)));
+  return out;
+}
+
+/** Figures that WHO gives only as a limit, such as "under 100". The pages know a fixed list of them (src/lib/atmost.ts). */
+export function limitChecks(indicators, limitOf) {
+  const unknown = [], gone = [];
+  let seen = 0, kept = 0;
+  for (const ind of Object.values(indicators)) {
+    const r = compareSigns(ind.key, ind, limitOf);
+    if (!r) continue;
+    kept++;
+    seen += (ind.signs ?? []).reduce((t, s) => t + s[2], 0);
+    for (const w of r.unknown) unknown.push(`${ind.label}: ${w}`);
+    for (const w of r.gone) gone.push(`${ind.label}: ${w}`);
+  }
+  const out = [];
+  if (unknown.length) out.push(check('Health indicators', 'flag', `WHO gives only a limit for ${unknown.length} ${one(unknown.length, 'value', 'values')} that our pages show as exact`, 'For very small numbers WHO writes, for example, “under 100” in place of a figure. Our pages say so for the values they know. These are new.', unknown, { todo: ['Add these values to the list in src/lib/atmost.ts, and to its test.'] }));
+  if (gone.length) out.push(check('Health indicators', 'flag', `Our pages call ${gone.length} ${one(gone.length, 'value', 'values')} a limit, and WHO no longer does`, 'WHO now gives these as exact figures.', gone, { todo: ['Take these values off the list in src/lib/atmost.ts.'] }));
+  if (kept && !unknown.length && !gone.length) out.push(check('Health indicators', 'ok', `Figures that are only a limit are shown as a limit`, `For very small numbers WHO writes “under 100” or “0.1 or less” in place of a figure. We found ${n(seen)} such figures, and our pages say so for every one.`));
+  return out;
+}
+
+/**
+ * Why a count can be larger than the population, for the measures where the publisher explains it.
+ * Need for treatment: WHO indicator registry, entry 4671. A person who needs treatment for several diseases is counted
+ * once, and the counts are added up from the districts of each country (https://www.who.int/data/gho/indicator-metadata-registry/imr-details/4671).
+ */
+const LARGER = {
+  ntd_interventions: 'WHO counts each person once and takes these numbers from the countries’ own district reports. When a number is higher than the population, the two sources disagree about how many people live there. We show both as published.',
+};
+/** Counts of people that are larger than the whole country. */
+export function peopleChecks(indicators, people, name) {
+  return Object.values(indicators).filter((i) => ['people', 'reported cases', 'estimated deaths'].includes(i.unit)).flatMap((i) => {
+    const items = abovePopulation(i.series, people).map((r) => `${i.label}, ${name(r.iso)}, ${r.year}: ${n(r.value)} people, in a population of ${n(r.people)}`);
+    return items.length ? [check('Health indicators', LARGER[i.key] ? 'note' : 'flag', `${i.label}: ${n(items.length)} ${one(items.length, 'count is', 'counts are')} larger than the population of the country`, LARGER[i.key] ?? 'One of the two figures is wrong or old. We show both as published.', items)] : [];
+  });
+}
+
+/** Surveys whose regions hold more people than the survey asked: some people stand in two regions of the list. */
+export function surveyChecks(subnational, name) {
+  const items = Object.entries(subnational.countries ?? {}).flatMap(([iso, c]) => Object.entries(c.odd ?? {}).map(([id, share]) => `${name(iso)}, ${c.surveys?.[id]?.label ?? id}: the regions add up to ${share}% of the people asked`));
+  return items.length ? [check('Surveys and maps', 'note', `In ${items.length} ${one(items.length, 'survey', 'surveys')} the regions add up to more people than were asked`, 'The survey lists some people under two regions, and does not say which. We show the figures without the number of people asked.', items)] : [];
+}
+
+/** The text of the issue on GitHub. */
+export function summary(checks, today) {
+  const count = (level) => checks.filter((c) => c.level === level).length;
+  const block = (level, heading) => {
+    const list = checks.filter((c) => c.level === level);
+    if (!list.length) return '';
+    return `## ${heading}\n\n${list.map((c) => {
+      const lines = c.items.slice(0, 40).map((i) => `- ${i}`);
+      const more = c.items.length - 40 + (c.more ?? 0);
+      if (more > 0) lines.push(`- and ${n(more)} more`);
+      return `**${c.title}** (${c.group})\n${c.detail}\n${lines.join('\n')}${c.todo?.length ? `\n\nWhat to do:\n${c.todo.map((t) => `- ${t}`).join('\n')}` : ''}${level === 'flag' && c.tech?.length ? `\n\n<details><summary>What the program wrote down</summary>\n\n${c.tech.map((t) => `- ${t}`).join('\n')}\n</details>` : ''}`;
+    }).join('\n\n')}\n\n`;
+  };
+  return `Source review, ${today}: ${count('flag')} ${one(count('flag'), 'flag', 'flags')}, ${count('note')} ${one(count('note'), 'note', 'notes')}, ${count('ok')} passed.\n\n${block('flag', 'Flags: a person should look')}${block('note', 'Notes: known, worth watching')}The full review is on the site at /sources/.\n`;
+}
