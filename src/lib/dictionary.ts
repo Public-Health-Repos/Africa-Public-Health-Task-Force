@@ -227,8 +227,8 @@ export const TABLES: Record<string, TableText> = {
   },
   outbreak_signals: {
     id: 'outbreak_signals', title: 'WHO outbreak notices', topic: 'Emergencies', source: 'news', method: 'events',
-    text: 'Every WHO outbreak notice of the last two years that is about an African country or the African Region: date, disease, countries and link.',
-    note: 'WHO publishes notices about a small share of outbreaks. No notice does not mean no outbreak.',
+    text: 'Every WHO outbreak notice of the last two years that names an African country or is about the African Region: date, disease, countries and link.',
+    note: 'WHO publishes notices about a small share of outbreaks. No notice does not mean no outbreak. A country named only in the text may have had no outbreak at all.',
     page: { href: '/watch/signals/', label: 'See them on the outbreak page' },
     columns: [
       { name: 'date', type: 'date', text: 'The day WHO published the notice, which can be weeks after the first case.' },
@@ -237,7 +237,8 @@ export const TABLES: Record<string, TableText> = {
       { name: 'title', type: 'string', text: 'WHO’s own title.' },
       { name: 'url', type: 'string', text: 'WHO’s notice.' },
       { name: 'regional', type: 'string', text: 'yes when the notice is about the African Region as a whole.' },
-      { name: 'named_in_text_iso3', type: 'string', text: 'In a notice about the whole region: codes of the African countries named in its text.' },
+      { name: 'named_in_text_iso3', type: 'string', text: 'When the title names no African country: codes of those named in the text.' },
+      { name: 'scope', type: 'string', text: 'country: the title names an African country. region: about the African Region as a whole. wider: about other places or the whole world, with African countries named in the text.' },
       { name: 'id', type: 'string', text: 'WHO’s own number for the notice.' },
       RETRIEVED,
     ],

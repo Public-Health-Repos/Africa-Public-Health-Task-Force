@@ -25,7 +25,7 @@ import { countryText, norm } from './match.ts';
 import { otherNames } from './findindex.ts';
 import { topicFor } from './topics';
 import { measureWords, topicWords } from '../data/otherwords.ts';
-import { noticeList } from './feed.ts';
+import { noticeList, noticeRows } from './feed.ts';
 import { endIs, endSign, valueIs, valueSign, type Sign } from './signs.ts';
 import { datapackage, type TableFacts, type PackageFacts } from './describe.ts';
 import { GET as whoJson } from '../pages/data/[key].json';
@@ -150,7 +150,7 @@ const byName = (a: string, b: string) => nameOf(a).localeCompare(nameOf(b));
 const rows: Record<string, () => Cell[][]> = {
   readiness_capacities: () => Object.entries(ihr.countries).sort(([a], [b]) => byName(a, b)).flatMap(([iso, c]) => Object.entries(ihr.capacities).filter(([code]) => c.caps[code] != null)
     .map(([code, name]) => [iso, nameOf(iso), c.capYear, code, name, c.caps[code], region(iso), ihr.sourceUrl, day(ihr.fetchedAt)])),
-  outbreak_signals: () => signals.items.map((s) => [s.date, s.disease, s.countries.join(' '), s.title, s.url, s.regional && !s.countries.length ? 'yes' : 'no', (s.named ?? []).join(' '), s.id, day(signals.fetchedAt)]),
+  outbreak_signals: () => noticeRows(noticeList(signals.items, signals.wider), day(signals.fetchedAt)),
   rain_capitals: () => rainfall.cities.slice().sort((a, b) => byName(a.iso3, b.iso3)).flatMap((c) => c.days.map(([d, mm]) => [c.iso3, nameOf(c.iso3), c.city, d, mm, d < rainfall.today ? 'past' : 'forecast', region(c.iso3), rainfall.sourceUrl, day(rainfall.fetchedAt)])),
   health_targets: () => countries.flatMap((c) => targets.map((t) => {
     const r = read(t, c.iso3);

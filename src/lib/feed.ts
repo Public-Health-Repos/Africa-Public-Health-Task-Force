@@ -31,6 +31,10 @@ export function noticeList(items: Signal[], wider: WiderNotice[]): Notice[] {
   return all.sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id, 'en', { numeric: true })).filter((n) => !seen.has(n.id) && Boolean(seen.add(n.id)));
 }
 
+/** The same list as rows of the table outbreak_signals, so that the CSV file, the JSON file and the feed never differ. */
+export const noticeRows = (notices: Notice[], read: string): string[][] =>
+  notices.map((n) => [n.date, n.disease, n.scope === 'country' ? n.countries.join(' ') : '', n.title, n.url, n.scope === 'region' ? 'yes' : 'no', n.scope === 'country' ? '' : n.countries.join(' '), n.scope, n.id, read]);
+
 /** "Kenya", "Kenya and Uganda", "Kenya, Mali and Uganda". */
 export const listed = (names: string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 /** The one or two sentences under a notice. */

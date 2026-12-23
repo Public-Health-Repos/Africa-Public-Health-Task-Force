@@ -11,7 +11,7 @@ import { zip, crc32 } from '../src/lib/zip.ts';
 import { xlsx, letters } from '../src/lib/xlsx.ts';
 import { MEANINGS, MEASURE_COLUMNS, READINESS, SHELVES, SOURCES, TABLES, latestColumns, whoPage } from '../src/lib/dictionary.ts';
 import { datapackage, catalogue, longText } from '../src/lib/describe.ts';
-import { noticeList, noticeFeed, aboutNotice, listed } from '../src/lib/feed.ts';
+import { noticeList, noticeRows, noticeFeed, aboutNotice, listed } from '../src/lib/feed.ts';
 import { valueIs, endIs, valueSign, endSign, limitFields, sayEnd } from '../src/lib/signs.ts';
 import { limitOf } from '../src/lib/atmost.ts';
 
@@ -251,6 +251,18 @@ test('what is written under a notice says how the countries were found', () => {
   assert.equal(say({ scope: 'region', countries: [] }), 'About the African Region as a whole. WHO’s text names no single country.');
   assert.equal(say({ scope: 'wider', countries: ['MLI', 'ZAF', 'COD'] }), 'The title names no African country. WHO’s text names Mali, South Africa and the Democratic Republic of the Congo.');
   assert.equal(listed([]), '');
+});
+test('the CSV file holds the same notices as the feed, and says where the country was found', () => {
+  const list = noticeList([notice({}), notice({ id: '2026-DON5', countries: [], regional: true, named: ['KEN', 'UGA'] })], [notice({ id: '2026-DON3', countries: undefined, named: ['ZAF'] })]);
+  const head = TABLES.outbreak_signals.columns.map((c) => c.name);
+  const rows = noticeRows(list, '2026-12-23');
+  for (const r of rows) assert.equal(r.length, head.length);
+  const row = (id) => { const r = rows.find((x) => x[head.indexOf('id')] === id); return ['countries_iso3', 'regional', 'named_in_text_iso3', 'scope', 'retrieved'].map((c) => r[head.indexOf(c)]); };
+  assert.deepEqual(row('2026-DON1'), ['MLI', 'no', '', 'country', '2026-12-23']);
+  assert.deepEqual(row('2026-DON5'), ['', 'yes', 'KEN UGA', 'region', '2026-12-23']);
+  assert.deepEqual(row('2026-DON3'), ['', 'no', 'ZAF', 'wider', '2026-12-23']);
+  const real = noticeList(signals.items, signals.wider);
+  assert.deepEqual(noticeRows(real, 'x').map((r) => r[head.indexOf('id')]), real.map((n) => n.id));
 });
 test('the feed keeps the same id for a notice for ever, and dates it as feeds expect', () => {
   const facts = { title: 'T', about: 'A & B', self: 'https://example.org/outbreaks.xml', page: 'https://example.org/', pageLabel: 'See', stylesheet: '/x.css', read: '2026-12-23T09:34:35.000Z', name: (x) => x, date: (d) => d };
