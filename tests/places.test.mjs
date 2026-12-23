@@ -111,7 +111,7 @@ test('a limit is never read as a change of its own', () => {
 test('a small figure is never printed as nought', () => {
   assert.equal(figureText('malaria_incidence', 0.12, 0), '<1');
   assert.equal(figureText('malaria_incidence', 0, 0), '0');
-  assert.equal(figureText('leprosy_cases', null, 0), 'n/a');
+  assert.equal(figureText('leprosy_cases', null, 0), 'No figure');
   assert.equal(exactText(0.12), '0.12');
   assert.equal(exactText(0.004), 'less than 0.01');
   assert.equal(exactText(0), '0');

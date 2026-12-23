@@ -1,14 +1,10 @@
 /* The country profile: header tiles, the map card, the strip of neighbours, notices, trends, the long table,
-   readiness and rain. The picker and the readiness bars are also used by the brief and the readiness page. */
+   readiness and rain. */
 
 /* ---- Header ---- */
 .pr-act { display: flex; flex-wrap: wrap; gap: 0.7rem 1.4rem; align-items: center; margin-top: 0.8rem; }
-.cgo { display: flex; flex-wrap: wrap; gap: 0.3rem 0.7rem; align-items: center; min-width: 0; margin: 0; }
-.cgo label { font-size: 0.9rem; font-weight: 500; }
-.cgo-line { display: flex; gap: 0.5rem; min-width: 0; }
-.cgo select { flex: 0 1 auto; width: auto; min-width: 0; min-height: 44px; padding: 0.45rem 0.7rem; }
-.cgo .btn, .pr-act > .btn { min-height: 44px; flex: none; }
-@media (max-width: 559px) { .cgo, .pr-act > .btn { flex: 1 0 100%; } .cgo-line { flex: 1 0 100%; } .cgo select { flex: 1 1 0; } .pr-act > .btn { justify-content: center; } }
+.pr-act > .btn { min-height: 44px; flex: none; }
+@media (max-width: 559px) { .pr-act > .btn { flex: 1 0 100%; justify-content: center; } }
 .pr-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0.9rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
 .pr-tile { display: grid; align-content: start; gap: 0.25rem; padding: 0.85rem 1rem 0.9rem; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -1px -1px 0; color: var(--ink); text-decoration: none; }
 .pr-tile:hover { background: var(--surface-2); color: var(--ink); }

@@ -173,7 +173,7 @@ const own = (v: number) => (String(v).split('.')[1] ?? '').length;
  * stands right behind the number, such as %.
  */
 export function figureText(key: string, value: number | null | undefined, decimals: number, sign = ''): string {
-  if (value == null || Number.isNaN(value)) return 'n/a';
+  if (value == null || Number.isNaN(value)) return 'No figure';
   if (limitOf(key, value)) return sayLimit(key, value, `${plain(value, own(value))}${sign}`);
   if (value > 0 && Number(value.toFixed(decimals)) === 0) return `<${plain(10 ** -decimals, decimals)}${sign}`;
   return `${plain(value, decimals)}${sign}`;

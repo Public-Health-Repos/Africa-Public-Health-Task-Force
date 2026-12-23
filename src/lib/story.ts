@@ -51,8 +51,8 @@ export function hundreds(iso: string): Hundred[] {
 /** A disease after "for": "cholera", "a cluster of community deaths". */
 const called = (disease: string): string => (/^Cluster\b/.test(disease) ? `a ${inSentence(disease)}` : inSentence(disease));
 
-/** A short reading of one country, as sentences. */
-export function countryStory(iso: string): string[] {
+/** Who lives in a country and how long: its people, life expectancy, and the chances of dying young. */
+export function peopleStory(iso: string): string[] {
   const c = byIso.get(iso)!;
   const who = capital(theName(c.name));
   const out: string[] = [];
@@ -77,6 +77,14 @@ export function countryStory(iso: string): string[] {
   if (u5) out.push(`About 1 child in ${n0(Math.round(1000 / u5.value))} dies before the age of five.`);
   const ncd = latest('ncd_premature', iso);
   if (ncd) out.push(`Of every 100 people aged 30, about ${Math.round(ncd.value)} will die before 70 from heart disease, cancer, diabetes or lung disease if today’s death rates stay as they are.`);
+  return out;
+}
+
+/** A short reading of one country, as sentences: its people, where it ranks best and lowest, and its outbreak notices. */
+export function countryStory(iso: string): string[] {
+  const c = byIso.get(iso)!;
+  const who = capital(theName(c.name));
+  const out = peopleStory(iso);
   const { best, lowest } = extremesOf(iso, 2);
   const say = (xs: typeof best) => listed(xs.map((x) => `${spoken(x.key)} (${placeInside(x.place!)})`));
   if (best.length + lowest.length) {
