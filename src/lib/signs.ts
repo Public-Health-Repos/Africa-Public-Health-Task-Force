@@ -51,9 +51,15 @@ export const sayEnd = (key: string, v: number, text: string): string => (of(key,
  * Whether a reading against a target has to stay open, because WHO gives only a limit ("0.1 or less") for one of its figures.
  * The true newest figure may lie further towards the goal than its limit. So "met" is certain, and anything else is not.
  * The true first figure may be lower than its limit, and the fall smaller. So "not met" is certain, and "met" is not.
- * When both are limits nothing can be said.
+ * When both are limits nothing can be said. A reading that is not rated at all stays as it is.
  */
 export function leavesOpen(key: string, r: { status: string; value?: number; base?: number }): boolean {
+  if (r.status === 'none') return false;
   const newest = Boolean(valueIs(key, r.value)), first = Boolean(valueIs(key, r.base));
   return (newest && first) || (r.status === 'met' ? first : newest);
+}
+/** A chance out of 100, as the pages give it: a whole number, never below 5 or above 95, because the method is not that sure of anything. */
+export function chanceOf(p: number): { value: number; is: 'less than' | 'more than' | null } {
+  const n = Math.round(p * 100);
+  return n < 5 ? { value: 5, is: 'less than' } : n > 95 ? { value: 95, is: 'more than' } : { value: n, is: null };
 }

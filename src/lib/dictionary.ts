@@ -240,6 +240,7 @@ export const TABLES: Record<string, TableText> = {
       { name: 'named_in_text_iso3', type: 'string', text: 'When the title names no African country: codes of those named in the text.' },
       { name: 'scope', type: 'string', text: 'country: the title names an African country. region: about the African Region as a whole. wider: about other places or the whole world, with African countries named in the text.' },
       { name: 'id', type: 'string', text: 'WHO’s own number for the notice.' },
+      { name: 'declared_over_iso3', type: 'string', text: 'Codes of the countries where WHO’s summary says that the outbreak has been declared over. Empty does not mean that an outbreak goes on.' },
       RETRIEVED,
     ],
     key: ['id'],

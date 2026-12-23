@@ -12,7 +12,7 @@ import { xlsx, letters } from '../src/lib/xlsx.ts';
 import { MEANINGS, MEASURE_COLUMNS, READINESS, SHELVES, SOURCES, TABLES, latestColumns, whoPage } from '../src/lib/dictionary.ts';
 import { datapackage, catalogue, longText, WORDS } from '../src/lib/describe.ts';
 import { noticeList, noticeRows, noticeFeed, aboutNotice, listed } from '../src/lib/feed.ts';
-import { leavesOpen, places, trim, valueIs, endIs, valueSign, endSign, limitFields, sayEnd } from '../src/lib/signs.ts';
+import { chanceOf, leavesOpen, places, trim, valueIs, endIs, valueSign, endSign, limitFields, sayEnd } from '../src/lib/signs.ts';
 
 const load = (p) => JSON.parse(readFileSync(new URL(`../src/data/${p}`, import.meta.url), 'utf8'));
 const indicators = load('generated/indicators.json');
@@ -181,6 +181,7 @@ test('a reading stays open when a limit leaves the answer open, and only then', 
   assert.equal(hiv('met', 0.01, 0.1), true, 'both are limits');
   assert.equal(hiv('far', 0.1, 0.1), true, 'both are limits');
   assert.equal(hiv('far', 0.14, 0.43), false, 'neither is a limit');
+  assert.equal(hiv('none', 0.1, 0.1), false, 'not rated before, and not rated now: the page has said why');
   assert.equal(leavesOpen('art_coverage', { status: 'met', value: 98 }), false, 'more than 98% is above the goal of 90%');
   assert.equal(leavesOpen('tb_incidence', { status: 'far', value: 0.1, base: 100 }), false, 'only the four HIV measures have limits');
 });
@@ -190,6 +191,10 @@ test('the lists that repeat such a figure repeat the word for it', () => {
   assert.equal(at('health_targets')[at('health_targets').indexOf('latest_value') + 1], 'latest_value_is');
   assert.equal(at('health_targets')[at('health_targets').indexOf('start_value') + 1], 'start_value_is');
   assert.deepEqual(at('outlook_2030').slice(-2), ['latest_value_is', 'chance_is']);
+});
+test('a chance is a whole number from 5 to 95, and the file says when it is only a limit', () => {
+  const said = [0, 0.044, 0.046, 0.05, 0.5, 0.946, 0.95, 0.954, 0.956, 1].map((p) => { const c = chanceOf(p); return [c.value, c.is]; });
+  assert.deepEqual(said, [[5, 'less than'], [5, 'less than'], [5, null], [5, null], [50, null], [95, null], [95, null], [95, null], [95, 'more than'], [95, 'more than']]);
 });
 test('a small figure keeps enough decimals to be told apart from nought, and gets none it does not have', () => {
   const said = [[0.12, 0], [0.6, 1], [0.6, 0], [1.96, 0], [9.94, 0], [12.34, 0], [5, 0], [0, 0], [0, 2], [-0.16, 1], [0.008308, 0], [267.96, 0]].map(([v, d]) => places(v, d));
@@ -270,23 +275,24 @@ test('a notice is listed once, newest first, and the number decides on the same 
 });
 test('what is written under a notice says how the countries were found', () => {
   const name = (iso) => ({ MLI: 'Mali', ZAF: 'South Africa', COD: 'the Democratic Republic of the Congo' })[iso];
-  const say = (o) => aboutNotice({ ...notice({}), scope: 'country', ...o }, name);
+  const say = (o) => aboutNotice({ ...notice({}), over: [], scope: 'country', ...o }, name);
   assert.equal(say({ countries: ['COD'] }), 'About the Democratic Republic of the Congo.');
   assert.equal(say({ countries: ['MLI', 'ZAF'] }), 'About Mali and South Africa.');
   assert.equal(say({ scope: 'region', countries: ['MLI'] }), 'About the African Region as a whole. WHO’s text names Mali.');
   assert.equal(say({ scope: 'region', countries: [] }), 'About the African Region as a whole. WHO’s text names no single country.');
   assert.equal(say({ scope: 'wider', countries: ['MLI', 'ZAF', 'COD'] }), 'The title names no African country. WHO’s text names Mali, South Africa and the Democratic Republic of the Congo.');
+  assert.equal(say({ countries: ['COD'], over: ['MLI'] }), 'About the Democratic Republic of the Congo. WHO’s summary says that the outbreak in Mali has been declared over.');
   assert.equal(listed([]), '');
 });
 test('the CSV file holds the same notices as the feed, and says where the country was found', () => {
-  const list = noticeList([notice({}), notice({ id: '2026-DON5', countries: [], regional: true, named: ['KEN', 'UGA'] })], [notice({ id: '2026-DON3', countries: undefined, named: ['ZAF'] })]);
+  const list = noticeList([notice({ over: ['MLI', 'ZAF'] }), notice({ id: '2026-DON5', countries: [], regional: true, named: ['KEN', 'UGA'] })], [notice({ id: '2026-DON3', countries: undefined, named: ['ZAF'] })]);
   const head = TABLES.outbreak_signals.columns.map((c) => c.name);
   const rows = noticeRows(list, '2026-12-23');
   for (const r of rows) assert.equal(r.length, head.length);
-  const row = (id) => { const r = rows.find((x) => x[head.indexOf('id')] === id); return ['countries_iso3', 'regional', 'named_in_text_iso3', 'scope', 'retrieved'].map((c) => r[head.indexOf(c)]); };
-  assert.deepEqual(row('2026-DON1'), ['MLI', 'no', '', 'country', '2026-12-23']);
-  assert.deepEqual(row('2026-DON5'), ['', 'yes', 'KEN UGA', 'region', '2026-12-23']);
-  assert.deepEqual(row('2026-DON3'), ['', 'no', 'ZAF', 'wider', '2026-12-23']);
+  const row = (id) => { const r = rows.find((x) => x[head.indexOf('id')] === id); return ['countries_iso3', 'regional', 'named_in_text_iso3', 'scope', 'declared_over_iso3', 'retrieved'].map((c) => r[head.indexOf(c)]); };
+  assert.deepEqual(row('2026-DON1'), ['MLI', 'no', '', 'country', 'MLI ZAF', '2026-12-23']);
+  assert.deepEqual(row('2026-DON5'), ['', 'yes', 'KEN UGA', 'region', '', '2026-12-23']);
+  assert.deepEqual(row('2026-DON3'), ['', 'no', 'ZAF', 'wider', '', '2026-12-23']);
   const real = noticeList(signals.items, signals.wider);
   assert.deepEqual(noticeRows(real, 'x').map((r) => r[head.indexOf('id')]), real.map((n) => n.id));
   const ids = [...signals.items, ...signals.wider.filter((w) => w.named.length)].map((n) => n.id);

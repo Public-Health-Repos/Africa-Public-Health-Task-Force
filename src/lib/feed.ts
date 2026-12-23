@@ -19,13 +19,16 @@ export interface Notice {
   scope: 'country' | 'region' | 'wider';
   /** The African countries it names: in the title, or in the text for region and wider. */
   countries: string[];
+  /** Countries where, by WHO's summary, the outbreak has been declared over. */
+  over: string[];
 }
 
 /** Every notice once, newest first. A notice about the African Region is kept even when it names no single country. */
 export function noticeList(items: Signal[], wider: WiderNotice[]): Notice[] {
+  const over = (s: Signal | WiderNotice) => (s as { over?: string[] }).over ?? [];
   const all: Notice[] = [
-    ...items.map((s): Notice => ({ id: s.id, title: s.title, disease: s.disease, date: s.date, url: s.url, scope: s.countries.length ? 'country' : 'region', countries: s.countries.length ? s.countries : s.named ?? [] })),
-    ...wider.filter((w) => w.named.length).map((w): Notice => ({ id: w.id, title: w.title, disease: w.disease, date: w.date, url: w.url, scope: 'wider', countries: w.named })),
+    ...items.map((s): Notice => ({ id: s.id, title: s.title, disease: s.disease, date: s.date, url: s.url, scope: s.countries.length ? 'country' : 'region', countries: s.countries.length ? s.countries : s.named ?? [], over: over(s) })),
+    ...wider.filter((w) => w.named.length).map((w): Notice => ({ id: w.id, title: w.title, disease: w.disease, date: w.date, url: w.url, scope: 'wider', countries: w.named, over: over(w) })),
   ];
   const seen = new Set<string>();
   return all.sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id, 'en', { numeric: true })).filter((n) => !seen.has(n.id) && Boolean(seen.add(n.id)));
@@ -33,16 +36,17 @@ export function noticeList(items: Signal[], wider: WiderNotice[]): Notice[] {
 
 /** The same list as rows of the table outbreak_signals, so that the CSV file, the JSON file and the feed never differ. */
 export const noticeRows = (notices: Notice[], read: string): string[][] =>
-  notices.map((n) => [n.date, n.disease, n.scope === 'country' ? n.countries.join(' ') : '', n.title, n.url, n.scope === 'region' ? 'yes' : 'no', n.scope === 'country' ? '' : n.countries.join(' '), n.scope, n.id, read]);
+  notices.map((n) => [n.date, n.disease, n.scope === 'country' ? n.countries.join(' ') : '', n.title, n.url, n.scope === 'region' ? 'yes' : 'no', n.scope === 'country' ? '' : n.countries.join(' '), n.scope, n.id, n.over.join(' '), read]);
 
 /** "Kenya", "Kenya and Uganda", "Kenya, Mali and Uganda". */
 export const listed = (names: string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
-/** The one or two sentences under a notice. */
+/** The one to three sentences under a notice. */
 export function aboutNotice(n: Notice, name: (iso: string) => string): string {
   const names = listed(n.countries.map(name));
-  if (n.scope === 'country') return `About ${names}.`;
+  const ended = n.over.length ? ` WHO’s summary says that the outbreak in ${listed(n.over.map(name))} has been declared over.` : '';
+  if (n.scope === 'country') return `About ${names}.${ended}`;
   const where = n.scope === 'region' ? 'About the African Region as a whole.' : 'The title names no African country.';
-  return names ? `${where} WHO’s text names ${names}.` : `${where} WHO’s text names no single country.`;
+  return `${where} WHO’s text names ${names || 'no single country'}.${ended}`;
 }
 
 const xml = (s: string) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

@@ -16,7 +16,7 @@ import {
 import { rangeLevels } from './levels.ts';
 import { targets, read, statusLabel } from './targets';
 import { fitted, chances, gapOfCell } from './outlooks';
-import { gapShort, CHANCE_FLOOR } from './aims.ts';
+import { gapShort } from './aims.ts';
 import { toCsv, type Cell } from './csv.ts';
 import { xlsx, type Format, type Sheet, type XCell } from './xlsx.ts';
 import { zip } from './zip.ts';
@@ -26,7 +26,7 @@ import { otherNames } from './findindex.ts';
 import { topicFor } from './topics';
 import { measureWords, topicWords } from '../data/otherwords.ts';
 import { noticeList, noticeRows } from './feed.ts';
-import { endIs, endSign, leavesOpen, places, trim, valueIs, valueSign, type Sign } from './signs.ts';
+import { chanceOf, endIs, endSign, leavesOpen, places, trim, valueIs, valueSign, type Sign } from './signs.ts';
 import { datapackage, type TableFacts, type PackageFacts } from './describe.ts';
 import { GET as whoJson } from '../pages/data/[key].json';
 import { GET as populationJson } from '../pages/data/population.json';
@@ -157,14 +157,18 @@ const rows: Record<string, () => Cell[][]> = {
     // The status as the pages word it: a reading may say more than its class does, such as "Too low to measure".
     const label = 'label' in r && typeof r.label === 'string' ? r.label : '';
     // Readings with a label know about limits themselves.
-    const unknown = !label && leavesOpen(t.key, r);
-    return [c.iso3, c.name, t.key, t.label, t.goal, t.source, unknown ? 'Too low to measure' : label || statusLabel[r.status] || r.status, unknown ? 'WHO gives only a limit, so we cannot say how far there is to go.' : r.note, r.year, r.value, valueIs(t.key, r.value), r.base == null ? null : t.baseYear, r.base, valueIs(t.key, r.base), unknown || r.need == null ? null : trim(r.need, 3), region(c.iso3), day(indicatorsFetchedAt)];
+    const series = seriesOf(t.key, c.iso3);
+    // A reading may leave its figures out where it cannot rate them. The file gives them all the same. (The workforce is a sum of two measures.)
+    const [year, value] = r.value != null ? [r.year, r.value] : t.key === 'workforce' ? [] : series.at(-1) ?? [];
+    const base = r.base ?? (t.baseYear ? series.find(([y]) => y === t.baseYear)?.[1] : undefined);
+    const unknown = !label && leavesOpen(t.key, { status: r.status, value, base });
+    return [c.iso3, c.name, t.key, t.label, t.goal, t.source, unknown ? 'Too low to measure' : label || statusLabel[r.status] || r.status, unknown ? 'WHO gives only a limit, so we cannot say how far there is to go.' : r.note, year, value, valueIs(t.key, value), base == null ? null : t.baseYear, base, valueIs(t.key, base), unknown || r.need == null ? null : trim(r.need, 3), region(c.iso3), day(indicatorsFetchedAt)];
   })),
   // One row for each country and goal. Where nothing is projected the row says why, so that a gap is never taken for a zero.
   outlook_2030: () => countries.flatMap((c) => fitted.map((f) => {
     const x = chances[c.iso3][f.m.key];
     // As on the pages, the chance is never 0 or 100: the method is not that sure of anything. The last column says so.
-    const tail = (latest?: number, p = 0.5) => [region(c.iso3), day(indicatorsFetchedAt), valueIs(f.m.key, latest), p < CHANCE_FLOOR ? 'less than' : p > 1 - CHANCE_FLOOR ? 'more than' : null];
+    const tail = (latest?: number, p = 0.5) => [region(c.iso3), day(indicatorsFetchedAt), valueIs(f.m.key, latest), chanceOf(p).is];
     if (!x) {
       const last = seriesOf(f.m.key, c.iso3).at(-1);
       const why = gapOfCell(f.m.key, c.iso3);
@@ -174,7 +178,7 @@ const rows: Record<string, () => Cell[][]> = {
     const { o, aim } = x;
     // `close`: WHO's range for the latest figure allows both answers.
     const now = 'close' in x && x.close ? 'too close to call' : x.met ? 'yes' : 'no';
-    return [c.iso3, c.name, f.m.key, f.label, f.unit, o.base.year, o.base.value, v(aim.value), aim.type === 'max' ? 'at most' : 'at least', now, v(o.middle.at(-1)!), v(o.low80.at(-1)!), v(o.high80.at(-1)!), v(o.low50.at(-1)!), v(o.high50.at(-1)!), Math.round(Math.min(1 - CHANCE_FLOOR, Math.max(CHANCE_FLOOR, x.p)) * 100), 'projected', ...tail(o.base.value, x.p)];
+    return [c.iso3, c.name, f.m.key, f.label, f.unit, o.base.year, o.base.value, v(aim.value), aim.type === 'max' ? 'at most' : 'at least', now, v(o.middle.at(-1)!), v(o.low80.at(-1)!), v(o.high80.at(-1)!), v(o.low50.at(-1)!), v(o.high50.at(-1)!), chanceOf(x.p).value, 'projected', ...tail(o.base.value, x.p)];
   })),
   latest: () => countries.map((c) => [c.iso3, c.name, region(c.iso3), ...[...measures, readiness].flatMap((t) => { const p = t.measure!.series[c.iso3]?.at(-1); return [p?.[1], p?.[0], ...(MEANINGS[t.id]?.limits ? [valueIs(t.id, p?.[1])] : [])]; })]),
   countries: () => countries.map((c) => {
@@ -382,12 +386,13 @@ export const bankJson = (t: Table): string => keep(`${t.id}.json`, () => {
   return JSON.stringify({ key: t.id, code: m.code, label: t.title, unit: m.unit, group: t.topic, kind: m.kind, decimals: m.decimals, sex: false, fetchedAt: demographics.fetchedAt, sourceUpdated: m.updated, source: SOURCES.bank.name, series: m.series });
 });
 
+const withNames = (list: string[]) => list.map((iso) => ({ iso3: iso, name: nameOf(iso) }));
 /** WHO's notices for programs: the same list as the feed at /outbreaks.xml. */
 export const outbreaksJson = (): string => keep('outbreaks.json', () => JSON.stringify({
   title: 'WHO outbreak notices that name an African country',
-  about: 'Picked out by software from WHO’s Disease Outbreak News of the last two years. scope says how: country (named in WHO’s title), region (about the African Region as a whole) or wider (about other places, with African countries named in the text). Titles and links are WHO’s.',
+  about: 'Picked out by software from WHO’s Disease Outbreak News of the last two years. scope says how: country (named in WHO’s title), region (about the African Region as a whole) or wider (about other places, with African countries named in the text). declared_over lists countries where WHO’s summary says that the outbreak is over. Titles and links are WHO’s.',
   note: TABLES.outbreak_signals.note, source: SOURCES.news.name, source_url: signals.sourceUrl, terms: SOURCES.news.termsUrl, retrieved: day(signals.fetchedAt), feed: full('/outbreaks.xml'),
-  notices: noticeList(signals.items, signals.wider).map((n) => ({ ...n, countries: n.countries.map((iso) => ({ iso3: iso, name: nameOf(iso) })) })),
+  notices: noticeList(signals.items, signals.wider).map(({ over, ...n }) => ({ ...n, countries: withNames(n.countries), declared_over: withNames(over) })),
 }, null, 1) + '\n');
 /** The text of a table's JSON file, whichever route makes it. */
 export async function jsonOf(t: Table): Promise<string> {
