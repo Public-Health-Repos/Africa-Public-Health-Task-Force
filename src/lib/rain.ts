@@ -1,4 +1,4 @@
-/** Rain in 54 capitals: the sums and shapes behind /watch/climate/. No data in here, so the script and the tests can use it. */
+/** Rain in 54 cities: the sums and shapes behind /watch/climate/. No data in here, so the script and the tests can use it. */
 
 import { fmtNum, listed } from './format.ts';
 
@@ -48,8 +48,8 @@ export function rainSays(cities: RainCity[], view: RainView, day: number, today:
   const first = all.filter((x) => printed(x.mm, view) === printed(most, view)).map((x) => x.c.c);
   const at = view === 'next' ? 50 : view === 'past' ? 200 : 10;
   const n = all.filter((x) => x.mm >= at).length;
-  const who = `${n} of ${all.length} ${all.length === 1 ? 'capital' : 'capitals'}`;
+  const who = `${n} of ${all.length} ${all.length === 1 ? 'city' : 'cities'}`;
   const did = view === 'next' || (view === 'day' && day >= today) ? `may get ${at} mm or more` : `had ${at} mm or more`;
-  const top = most < 1 ? ' Almost no rain anywhere.' : ` The most: ${first.length > 3 ? `${first.length} capitals` : listed(first)}, ${printed(most, view)} mm${first.length > 1 ? ' each' : ''}.`;
+  const top = most < 1 ? ' Almost no rain anywhere.' : ` The most: ${first.length > 3 ? `${first.length} cities` : listed(first)}, ${printed(most, view)} mm${first.length > 1 ? ' each' : ''}.`;
   return `${view === 'day' ? `${dateText}: ` : ''}${who} ${did}.${top}`;
 }
