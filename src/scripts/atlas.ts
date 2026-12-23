@@ -12,7 +12,7 @@ import { classes, keyLabels, keySteps } from '../lib/breaks.ts';
 import { exact } from '../lib/chartwords.ts';
 import { capital, inWords, listed, theName } from '../lib/format.ts';
 import { closeTo, placeOf, ranked, regionId, tone, unpack, type Change, type Found, type SurveyResults, type Why } from '../lib/survey.ts';
-import { areaName, caution, changeWord, kindOf, kindWords, mainKind, sayChanges, sayPlace, sayRegion, sayRegionChange, sayWhole, sayWhy, type Kind, type Measure, type Setting } from '../lib/surveywords.ts';
+import { areaName, caution, changeWord, kindOf, kindWords, mainKind, sayChanges, sayMissing, sayNoSurvey, sayPlace, sayRegion, sayRegionChange, sayWhole, sayWhy, type Kind, type Measure, type Setting } from '../lib/surveywords.ts';
 import { arrows } from './maparrows';
 import { mine } from './mine';
 
@@ -171,15 +171,17 @@ function init(el: HTMLElement) {
     for (const a of order) {
       const own = a.id === state.a;
       const mark = changing(v) ? MARK[find(v, a.id)?.change ?? ''] ?? '' : '';
-      const room = (a.box[2] - a.box[0]) * (own ? 9 : 1.2);
-      const broken = a.name.replace(/[ -](?=[^ -]{3,}$)/, (c) => `${c === '-' ? '-' : ''}\n`).split('\n');
-      const ways = [[`${mark && `${mark} `}${a.name}`], broken.length > 1 ? [`${mark && `${mark} `}${broken[0]}`, broken[1]] : [], mark ? [mark] : []].filter((l) => l.length);
+      const room = (a.box[2] - a.box[0]) * (own ? 9 : 1.35);
+      // On a map of states, "Kano" is enough.
+      const name = a.name.replace(/ (State|Province|Region|County|District|Department|Governorate)$/, '');
+      const broken = name.replace(/[ -](?=[^ -]{3,}$)/, (c) => `${c === '-' ? '-' : ''}\n`).split('\n');
+      const ways = [[`${mark && `${mark} `}${name}`], broken.length > 1 ? [`${mark && `${mark} `}${broken[0]}`, broken[1]] : [], mark ? [mark] : []].filter((l) => l.length);
       for (const lines of ways) {
         const half = Math.max(...lines.map(wide)) / 2;
         const tall = (line * lines.length) / 2;
         if (half * 2 > room || (!own && lines[0] !== mark && tall * 2 > (a.box[3] - a.box[1]) * 1.1)) continue;
         const x = inView(a.c[0], half), y = a.c[1];
-        const box = [x - half - unit, y - tall, x + half + unit, y + tall];
+        const box = [x - half - 3 * unit, y - tall, x + half + 3 * unit, y + tall];
         if (!free(box)) continue;
         taken.push(box);
         const t = gLabels.appendChild(document.createElementNS(NS, 'text'));
@@ -275,8 +277,8 @@ function init(el: HTMLElement) {
   // ---------- the sentence under the map ----------
   const show = (k: string, on: boolean) => { $(k).hidden = !on; };
   /** One short text, read aloud when it changes. */
-  const tell = (lines: string[], quiet = '') => {
-    const html = lines.map((t) => p(t)).join('') + p(quiet, 'small muted');
+  const tell = (lines: string[]) => {
+    const html = lines.map((t) => p(t)).join('');
     if (sayBox.innerHTML !== html) sayBox.innerHTML = html;
   };
   /** What the figures say about the whole country, or about the chosen area. */
@@ -284,7 +286,7 @@ function init(el: HTMLElement) {
     const change = changing(v);
     const r = find(v, id);
     if (!id) return [change ? sayChanges(v.m, v.regions, v.set) : sayWhole(v.m, v.regions, v.set)];
-    if (!r) return [`The ${v.survey.year} survey gives no figure for ${nameOf(id)}.`];
+    if (!r) return [sayMissing(nameOf(id), v.survey.year)];
     return [change ? sayRegionChange(v.m, r, v.set) : sayRegion(v.m, v.regions, r, v.set)];
   };
   const many = (): Kind => kindWords(cur!.data.iso3, cur!.geo.areas.map((a) => a.type));
@@ -296,6 +298,9 @@ function init(el: HTMLElement) {
     show('as-typical', false);
     show('as-surveys', !!v);
     when.hidden = !v?.before;
+    // Where the switch would be, the reason why there is none.
+    show('why', !!v?.why);
+    $('why').textContent = v?.why ? sayWhy(v.why, v.survey.year) : '';
     if (v?.before) {
       const [a, b] = [...when.querySelectorAll('button')];
       a.textContent = `${v.survey.year} survey`;
@@ -303,12 +308,12 @@ function init(el: HTMLElement) {
       a.setAttribute('aria-pressed', String(!changing(v)));
       b.setAttribute('aria-pressed', String(changing(v)));
     }
-    if (v) tell([...sentences(v, state.a), caution(v.m.key, changing(v))].filter(Boolean), v.why && !state.a ? sayWhy(v.why, v.survey.year) : '');
+    if (v) tell([...sentences(v, state.a), caution(v.m.key, changing(v))].filter(Boolean));
     else {
       const k = many();
       tell(state.a
         ? [`${nameOf(state.a)}: our sources have no survey from 2010 or later with figures for it.`]
-        : [`Our sources have no survey from 2010 or later that shows what differs inside ${theName(d.name)}. The map shows its ${geo.areas.length === 1 ? k.one : `${inWords(geo.areas.length)} ${k.many}`}.`]);
+        : [`${sayNoSurvey(theName(d.name))} The map shows its ${geo.areas.length === 1 ? k.one : `${inWords(geo.areas.length)} ${k.many}`}.`]);
     }
     const n = v ? ranked(v.regions).length : 0;
     btnMore.textContent = state.a ? `All figures for ${nameOf(state.a)}` : v ? `Compare the ${inWords(n)} ${v.set.kind.many}` : '';
@@ -365,7 +370,7 @@ function init(el: HTMLElement) {
   const inside = (d: CountryData, geo: Geo) => {
     const v = viewOf(state.m);
     if (!v) {
-      return `<p class="callout">Our sources have no survey from 2010 or later that shows what differs inside ${esc(theName(d.name))}. Briefings can still be tagged to its areas.</p>
+      return `<p class="callout">${esc(sayNoSurvey(theName(d.name)))} Briefings can still be tagged to its areas.</p>
         <div class="atlas-chips">${geo.areas.map((a) => `<button type="button" class="tag" data-act="region" data-v="${a.id}" aria-expanded="false">${esc(a.name)}</button>`).join('')}</div>`;
     }
     const change = changing(v);
@@ -547,7 +552,7 @@ function init(el: HTMLElement) {
     el.classList.remove('zoomed', 'loading');
     home.hidden = false;
     pane.hidden = true;
-    ['area-wrap', 'measure-wrap', 'when', 'acts', 'as-surveys'].forEach((k) => show(k, false));
+    ['area-wrap', 'measure-wrap', 'when', 'why', 'acts', 'as-surveys'].forEach((k) => show(k, false));
     show('layer-wrap', true);
     btnOut.hidden = true;
     selCountry.value = '';
@@ -582,7 +587,7 @@ function init(el: HTMLElement) {
     el.classList.add('zoomed', 'loading');
     home.hidden = true;
     pane.hidden = false;
-    ['layer-wrap', 'area-wrap', 'when', 'acts'].forEach((k) => show(k, false));
+    ['layer-wrap', 'area-wrap', 'when', 'why', 'acts'].forEach((k) => show(k, false));
     btnOut.hidden = false;
     paintBase();
     legend.innerHTML = '';
@@ -610,6 +615,14 @@ function init(el: HTMLElement) {
     }
   };
 
+  /** On a small phone the sentence can lie just below the screen. Then the page moves up a little, never so far that the map leaves it. */
+  const reveal = () => {
+    // The page's own measure of how much the bars at the top cover.
+    const under = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    const need = sayBox.getBoundingClientRect().bottom + 12 - innerHeight;
+    const may = svg.getBoundingClientRect().top - under;
+    if (need > 0 && may > 0) scrollBy({ top: Math.min(need, may), behavior: calm.matches ? 'instant' : 'smooth' });
+  };
   const setArea = (id: string, from?: Element | null) => {
     if (!cur) return;
     state.a = id;
@@ -661,10 +674,11 @@ function init(el: HTMLElement) {
     if (!a || !plain(e)) return;
     e.preventDefault();
     setArea(a.dataset.area === state.a ? '' : a.dataset.area!);
+    reveal();
   });
   gAreas.addEventListener('keydown', (e) => {
     const a = (e.target as Element).closest<SVGAElement>('a[data-area]');
-    if (a && e.key === ' ') { e.preventDefault(); setArea(a.dataset.area === state.a ? '' : a.dataset.area!); }
+    if (a && e.key === ' ') { e.preventDefault(); a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }
   });
   selCountry.addEventListener('change', () => { if (selCountry.value) showCountry(selCountry.value).then(writeUrl); else { showHome(); writeUrl(); } });
   selArea.addEventListener('change', () => setArea(selArea.value));

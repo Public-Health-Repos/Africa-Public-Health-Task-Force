@@ -14,7 +14,7 @@ import { countries, regions, areas, indicators, atYear, fullYear, latestMap, rec
 import { classes, keyLabels, keySteps } from '../lib/breaks';
 import { coverageOf, hasSurvey } from '../lib/coverage';
 import { figure, sayEnds, sayMiddle } from '../lib/diseasewords';
-import { fmtNum, fmtDate, inWords } from '../lib/format';
+import { capital, fmtNum, fmtDate, inWords } from '../lib/format';
 import { sayLimit } from '../lib/atmost';
 import { u } from '../lib/paths';
 import { LIMITS } from '../lib/limits';
@@ -46,7 +46,7 @@ const layers = LAYERS.filter((k) => indicators[k]).map((key) => {
   };
 });
 const notices = [
-  `${recent.length === 0 ? 'No country has' : recent.length === 1 ? 'One country has' : `${recent.length} countries have`} a WHO outbreak notice of ${recent.length > 1 ? 'their' : 'its'} own from the last 120 days${mentioned.length ? `, and ${inWords(mentioned.length)} more ${mentioned.length === 1 ? 'is' : 'are'} named in a notice about the African Region` : ''}.`,
+  `${recent.length ? capital(inWords(recent.length)) : 'No'} ${recent.length > 1 ? 'countries have' : 'country has'} a WHO outbreak notice of ${recent.length > 1 ? 'their' : 'its'} own from the last 120 days${mentioned.length ? `, and ${inWords(mentioned.length)} more ${mentioned.length === 1 ? 'is' : 'are'} named in a notice about the African Region` : ''}.`,
   'No notice does not mean no outbreak.',
 ];
 const lifeMed = median(Object.values(latestMap('life_expectancy').values).map((v) => v.value));
@@ -101,6 +101,7 @@ const small = new Map(tiny);
         <div class="seg" role="group" aria-label="What the colours show" data-a="when" hidden>
           <button type="button" data-v="" aria-pressed="true"></button><button type="button" data-v="change" aria-pressed="false"></button>
         </div>
+        <p class="atlas-why" data-a="why" hidden></p>
       </div>
       <div class="atlas-stage">
         <button type="button" class="btn ghost sm" data-a="out" hidden>All of Africa</button>
@@ -130,7 +131,7 @@ const small = new Map(tiny);
         <div class="atlas-acts" data-a="acts" hidden><button type="button" class="btn sm" data-act="more"></button><button type="button" class="btn ghost sm" data-act="whole">Whole country</button></div>
       </div>
       <div data-a="as-events"><Assumptions id="events" /></div>
-      <div data-a="as-typical" hidden><Assumptions id="typical" /></div>
+      <div data-a="as-typical" hidden><Assumptions id="typical" extra={['All countries in one map have the same year: the newest one in which most countries have a figure.']} /></div>
       <div data-a="as-surveys" hidden><Assumptions id="surveys" /></div>
       <p class="atlas-cap">Boundaries are approximate and do not imply any position on borders or status.</p>
     </div>
@@ -172,7 +173,7 @@ const small = new Map(tiny);
   </div>
   <template data-a="as-figures"><Assumptions id={['verdict', 'typical']} /></template>
   <script type="application/json" data-a="data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')}></script>
-  <noscript><style>.atlas-bar, .atlas-head {`{ display: none; }`}</style></noscript>
+  <noscript><style is:inline>.atlas-bar, .atlas-head { display: none; }</style></noscript>
 </div>
 <script>
   import '../scripts/atlas.ts';

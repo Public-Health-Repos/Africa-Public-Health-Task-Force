@@ -14,6 +14,7 @@
 .atlas-map { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.7rem; }
 .atlas-head { display: grid; gap: 0.6rem 1rem; margin-bottom: 0.6rem; }
 .atlas-head .seg button { min-height: 44px; }
+.atlas-why { margin: 0; font-size: 0.8rem; line-height: 1.4; color: var(--ink-3); }
 .atlas-stage { position: relative; }
 .atlas-stage .btn { position: absolute; left: 0; top: 0; z-index: 1; background: var(--surface); min-height: 44px; }
 .atlas-map svg { aspect-ratio: 1; max-height: 58vh; max-height: 58svh; margin-inline: auto; --px: 1; touch-action: manipulation; }
@@ -138,13 +139,12 @@
 .atlas-chips .tag[aria-expanded='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 
 /* Everything about one area */
-.atlas-area { border: 1px solid var(--line-2); border-left: 3px solid var(--ink); border-radius: var(--radius); padding: 0.9rem 1rem 1rem; margin: 0.4rem 0 1.2rem; background: var(--bg); scroll-margin-top: calc(var(--top, 76px) + 4rem); }
-.atlas-title { scroll-margin-top: calc(var(--top, 76px) + 4rem); }
+.atlas-area { border: 1px solid var(--line-2); border-left: 3px solid var(--ink); border-radius: var(--radius); padding: 0.9rem 1rem 1rem; margin: 0.4rem 0 1.2rem; background: var(--bg); }
 .atlas-area-head { display: flex; justify-content: space-between; align-items: start; gap: 1rem; margin-bottom: 0.4rem; }
 .atlas-area-head p { margin: 0; }
 .atlas-area-head .btn { min-height: 44px; flex: none; }
 .atlas-area h3 { font-size: 1.35rem; margin: 0; outline: none; }
-.atlas-area .atlas-story { margin-bottom: 0.9rem; } .atlas-area .atlas-story p { font-size: 0.98rem; }
+.atlas-area .atlas-story { margin: 0 0 0.9rem; padding: 0; border: 0; } .atlas-area .atlas-story p { font-size: 0.98rem; }
 .atlas-area .atlas-group summary { font-size: 0.95rem; }
 .atlas-area .atlas-rows li.on { background: var(--surface); box-shadow: 0 0 0 0.4rem var(--surface); }
 
@@ -156,10 +156,11 @@
   .atlas-bar select { min-width: 13rem; }
   .atlas-head { display: flex; flex-wrap: wrap; align-items: center; }
   .atlas-head .fgroup { flex: 1 1 18rem; max-width: 30rem; }
+  .atlas-why { flex: 1 1 12rem; }
 }
 @media (min-width: 980px) {
   .atlas-grid { grid-template-columns: minmax(0, 1.4fr) minmax(380px, 1fr); }
-  .atlas-map { position: sticky; top: calc(var(--top, 122px) + 0.6rem); height: calc(100vh - var(--top, 122px) - 1.4rem); min-height: 540px; display: flex; flex-direction: column; }
+  .atlas-map { position: sticky; top: calc(var(--top, 110px) + 0.6rem); height: calc(100vh - var(--top, 110px) - 1.4rem); min-height: 540px; display: flex; flex-direction: column; }
   .atlas-stage { flex: 1 1 auto; min-height: 0; }
   .atlas-map svg { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; max-height: none; }
   .atlas-map > :not(.atlas-stage) { flex: none; }

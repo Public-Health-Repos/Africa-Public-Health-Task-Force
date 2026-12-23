@@ -39,7 +39,7 @@ test('one region: its figure, its place, and the margin of error of both', () =>
   assert.match(sayRegion(net, [...r.regions, { name: 'Kitwe', value: 60, area: null, lo: null, hi: null, n: null, inside: 'Copperbelt' }], { name: 'Kitwe', value: 60, area: null, lo: null, hi: null, n: null, inside: 'Copperbelt' }, setting(4)), /Kitwe is counted in Copperbelt too, so it has no place of its own\.$/);
 });
 
-test('since the earlier survey: only clear changes are named, and grey means that nobody can tell', () => {
+test('since the earlier survey: only clear changes are named, and grey means that the difference can be chance', () => {
   const r = result(net, { Luapula: 90, Lusaka: 45, Eastern: 60, Northern: 20 }, { Luapula: 60, Lusaka: 44, Eastern: 61, Northern: 55 });
   assert.equal(sayChanges(net, r.regions, setting(4, 2014)), 'Since 2014 the figure is clearly better in one of the four provinces (Luapula) and clearly worse in one (Northern). In the other two there is no clear change: the difference can be chance.');
   assert.equal(sayRegionChange(net, r.regions.find((x) => x.name === 'Northern'), setting(4, 2014)), 'In Northern Province, the figure was 55% in the 2014 survey and is 20% in the 2024 survey. That is clearly worse.');
@@ -49,7 +49,7 @@ test('since the earlier survey: only clear changes are named, and grey means tha
   const none = result(net, { Luapula: 50, Lusaka: 50, Eastern: 50 }, { Luapula: 49, Lusaka: 51, Eastern: 50 });
   assert.equal(sayChanges(net, none.regions, setting(3, 2014)), 'Since 2014 there is no clear change in any of the three provinces. The differences can be chance.');
   const bare = result(net, { Luapula: 90, Lusaka: 50, Eastern: 50 }, { Luapula: 10, Lusaka: 51, Eastern: 50 }, null);
-  assert.match(sayChanges(net, bare.regions, setting(3, 2014)), /^The surveys give no margin of error for this figure, so nobody can tell which changes since 2014 are real\.$/);
+  assert.match(sayChanges(net, bare.regions, setting(3, 2014)), /^The surveys give no margin of error for this figure, so we cannot tell which changes since 2014 are real\.$/);
   // HIV prevalence is told as higher or lower, never as better or worse.
   const h = result(hiv, { Luapula: [5, 4, 6], Lusaka: [12, 11, 13], Eastern: [7, 6, 8] }, { Luapula: [9, 8, 10], Lusaka: [12, 11, 13], Eastern: [7, 6, 8] });
   assert.equal(h.why, 'test');

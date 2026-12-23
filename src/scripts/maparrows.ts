@@ -13,17 +13,20 @@ export function arrows(group: SVGElement, pick: string, ring: (a: SVGAElement | 
   const links = () => [...group.querySelectorAll<SVGAElement>(pick)];
   const stop = (on: Element | null | undefined) => links().forEach((a, i) => a.setAttribute('tabindex', a === on || (!on && i === 0) ? '0' : '-1'));
   const middle = (a: SVGAElement) => { const b = a.getBBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  const place = (ev: Event) => { const a = (ev.target as Element).closest<SVGAElement>(pick); return a && group.contains(a) ? a : null; };
+  // The box around the drawing does the listening: a drawing that listens for the focus becomes a stop for the Tab key itself.
+  const box = group.closest('svg')!.parentElement!;
   stop(null);
-  group.addEventListener('focusin', (ev) => {
-    const a = (ev.target as Element).closest<SVGAElement>(pick);
+  box.addEventListener('focusin', (ev) => {
+    const a = place(ev);
     if (!a) return;
     stop(a);
     ring(a.matches(':focus-visible') ? a : null);
   });
-  group.addEventListener('focusout', () => ring(null));
-  group.addEventListener('keydown', (ev) => {
+  box.addEventListener('focusout', (ev) => { if (place(ev)) ring(null); });
+  box.addEventListener('keydown', (ev) => {
     const way = WAY[ev.key];
-    const a = (ev.target as Element).closest<SVGAElement>(pick);
+    const a = place(ev);
     if (!way || !a || ev.altKey || ev.ctrlKey || ev.metaKey) return;
     ev.preventDefault();
     const [x, y] = middle(a);

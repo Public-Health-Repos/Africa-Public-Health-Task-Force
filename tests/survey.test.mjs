@@ -97,7 +97,7 @@ test('a change is coloured only when it is clear, and never without a range or a
   assert.deepEqual(r.regions.map((x) => tone(net, x.change)), ['good', '', 'bad']);
   // HIV prevalence rises when treatment keeps people alive, so it is never better or worse.
   assert.equal(tone(hiv, 'rise'), '');
-  // The old file has no numbers of people: however large the difference, nobody can tell.
+  // The old file has no numbers of people: however large the difference, it cannot be told from chance.
   const bare = (x) => run(x.survey, x.rows.map((y) => y.slice(0, 3)));
   assert.deepEqual(resultOf(net, [bare(now), bare(was)], years).regions.map((x) => x.change), ['none', 'none', 'none']);
 });

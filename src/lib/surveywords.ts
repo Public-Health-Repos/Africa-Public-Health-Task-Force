@@ -7,7 +7,7 @@
  */
 import { exact } from './chartwords.ts';
 import { capital, inWords, listed, ordinal } from './format.ts';
-import { TEN_YEARS, closeTo, commonKind, goodEnd, placeOf, placeSpan, ranked, type Change, type Found, type Region, type Result, type Why } from './survey.ts';
+import { OLDEST, TEN_YEARS, closeTo, commonKind, goodEnd, placeOf, placeSpan, ranked, type Change, type Found, type Region, type Result, type Why } from './survey.ts';
 
 export interface Measure { key: string; label: string; unit: string; dir: string; decimals: number; group?: string }
 
@@ -186,7 +186,7 @@ export function changeWord(m: Measure, c: Change | null): string {
   const good = goodEnd(m);
   return !good ? (c === 'rise' ? 'Clear rise' : 'Clear fall') : (c === 'rise') === (good === 'high') ? 'Clearly better' : 'Clearly worse';
 }
-/** One of the two surveys gives no range and no number of people asked, so nobody can tell a real change from chance. */
+/** One of the two surveys gives no range and no number of people asked, so a real change cannot be told from chance. */
 const blind = (r: Found) => r.was != null && (r.lo == null || r.was.lo == null);
 
 /** How many regions have clearly changed since the earlier survey, and which. */
@@ -204,7 +204,7 @@ export function sayChanges(m: Measure, regions: Found[], s: Setting): string {
   };
   const groups = (good === 'low' ? [group('fall', 'better'), group('rise', 'worse')] : good === 'high' ? [group('rise', 'better'), group('fall', 'worse')] : [group('rise', 'higher'), group('fall', 'lower')]).filter((g) => g.n);
   const none = pairs.length - groups.reduce((n, g) => n + g.n, 0);
-  if (pairs.every(blind)) out.push(`The surveys give no margin of error for this figure, so nobody can tell which changes since ${s.then} are real.`);
+  if (pairs.every(blind)) out.push(`The surveys give no margin of error for this figure, so we cannot tell which changes since ${s.then} are real.`);
   else if (!groups.length) out.push(`Since ${s.then} there is no clear change in any of ${of}. The differences can be chance.`);
   else {
     out.push(`Since ${s.then} the figure is ${groups.map((g, i) => `clearly ${g.word} in ${i ? inWords(g.n) : g.n === pairs.length ? `all of ${of}` : `${inWords(g.n)} of ${of}`}${g.n === pairs.length ? '' : g.names}`).join(' and ')}.`);
@@ -218,7 +218,7 @@ export function sayRegionChange(m: Measure, r: Found, s: Setting): string {
   const at = inPlace(r.name, s.type(r));
   if (!r.was || !r.change) return `In ${at}, ${says(m, r.value)}. There is nothing to compare it with: the borders changed, or the earlier survey has no figure.`;
   const move = `In ${at}, the figure was ${fig(m, r.was.value)} in the ${s.then} survey and is ${fig(m, r.value)} in the ${s.year} survey.`;
-  if (blind(r)) return `${move} The surveys give no margin of error for it, so nobody can tell whether the change is real.`;
+  if (blind(r)) return `${move} The surveys give no margin of error for it, so we cannot tell whether the change is real.`;
   if (r.change === 'none') return r.value === r.was.value ? `In ${at}, the figure is the same in both surveys, ${fig(m, r.value)}.` : `${move} That is no clear change: the difference can be chance.`;
   return `${move} That is ${changeWord(m, r.change).replace(/^Clear /, 'a clear ').replace(/^Clearly/, 'clearly')}.`;
 }
@@ -230,6 +230,11 @@ export function sayWhy(why: Why, year: number): string {
   if (why === 'regions') return 'No change is shown: the earlier surveys divided the country into other regions.';
   return `No change is shown: the ${year} survey is the first in our sources with this figure for each region.`;
 }
+
+/** The survey has no figure for this area: it did not go there, or it divided the country in another way. */
+export const sayMissing = (name: string, year: number): string => `The ${year} survey gives no figure for ${name}.`;
+/** No survey at all, or only old ones. `country` comes with its article: "the Gambia". */
+export const sayNoSurvey = (country: string): string => `Our sources have no survey from ${OLDEST} or later that shows what differs inside ${country}.`;
 
 /** What people get wrong about a figure, said beside it. */
 export function caution(key: string, change: boolean): string {
