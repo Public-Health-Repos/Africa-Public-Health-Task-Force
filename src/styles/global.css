@@ -216,8 +216,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
    What is inside a <form> works without scripts, so it stays. This is the one rule for the whole site; anything else that
    needs a script gets the attribute data-needs-script. */
 /* The same list twice: when you add to one, add to the other. */
-:root[data-js='wait'] :is([data-needs-script], .filterbar, .fgroup, .yearbar, .seg:has(button), .lab .controls, .gloss-side label, label:has(input, select):not(form *), :is(input, select, textarea, button.btn, button.linkish):not(form *, dialog *)) { visibility: hidden; }
-:root[data-js='off'] :is([data-search-open], [data-theme-toggle], [data-needs-script], .filterbar, .fgroup, .yearbar, .seg:has(button), .lab .controls, .gloss-side label, label:has(input, select):not(form *), :is(input, select, textarea, button.btn, button.linkish):not(form *, dialog *)) { display: none !important; }
+:root[data-js='wait'] :is([data-needs-script], .filterbar, .atlas-bar, .fgroup, .yearbar, .seg:has(button), .lab .controls, .gloss-side label, label:has(input, select):not(form *), :is(input, select, textarea, button.btn, button.linkish):not(form *, dialog *)) { visibility: hidden; }
+:root[data-js='off'] :is([data-search-open], [data-theme-toggle], [data-needs-script], .filterbar, .atlas-bar, .fgroup, .yearbar, .seg:has(button), .lab .controls, .gloss-side label, label:has(input, select):not(form *), :is(input, select, textarea, button.btn, button.linkish):not(form *, dialog *)) { display: none !important; }
 
 /* ---- Buttons, tags ---- */
 .btn { display: inline-flex; align-items: center; gap: 0.5em; font: 500 0.95rem/1 var(--font-body); padding: 0.8rem 1.15rem; border-radius: var(--radius); border: 1px solid var(--brand); background: var(--brand); color: var(--on-brand); text-decoration: none; cursor: pointer; transition: background 0.15s, transform 0.15s; }
