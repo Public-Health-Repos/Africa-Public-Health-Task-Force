@@ -285,7 +285,8 @@ export const methods: Method[] = [
       'Redraw the list of countries at random 1,000 times, allowing repeats, and work it out again each time. The middle 95% of the answers is the range.',
       'Put it in words by one rule, whatever the sign. Below 0.3, or with a range that includes 0, there is no clear link. Up to 0.5 the link is weak, up to 0.7 it is clear, and above that it is strong.',
       'Leave out one region at a time, then the six island states, and work it out again. We say so when the link disappears or turns round, or when it moves by 0.1 or more into another word.',
-      'Ask what is left among countries with similar incomes, by taking out what each measure shares with income per person. Then look inside each country with at least eight years of figures, and count where the two rose and fell together.',
+      'For small numbers WHO gives only a limit, such as “under 100 deaths”. The country is then drawn at that limit with an arrow. We work the link out once with the limit and once with zero, and say so when the answer changes.',
+      'Ask what is left among countries with similar incomes, by taking out what each measure shares with income per person. Then look inside each country with at least eight years of figures, and count where the two rose and fell together, and where one rose as the other fell (0.3 or more, either way).',
     ],
     assumes: [
       'Each country counts once, whatever its size.',
@@ -295,9 +296,16 @@ export const methods: Method[] = [
       'The pair was chosen before looking. There are more than 1,000 pairs to try, and some will look linked by chance.',
       'Each figure is taken as exact. WHO’s own uncertainty is shown for a chosen country and is not part of the range.',
     ],
-    limits: ['A pattern between countries need not hold between people inside them.'],
+    limits: [
+      'A pattern between countries need not hold between people inside them.',
+      'Two things that both change steadily over the years nearly always seem to move together, so what happened inside countries is weak proof.',
+    ],
     formula: 'ρ = correlation between the two sets of places (Spearman)\nrange = 2.5th to 97.5th percentile over 1,000 redrawn lists of countries (percentile bootstrap)\nwith similar incomes: (ρxy − ρxz·ρyz) / √((1 − ρxz²)(1 − ρyz²)), where z is income per person (partial rank correlation)',
-    checked: ['The correlation has to match worked examples from R, including tied places.'],
+    checked: [
+      'The correlation has to match worked examples from R, including tied places.',
+      'Four pairs were worked out a second time in Python, straight from WHO’s own rows. The website has to give the same answers.',
+      'No name for a link and no sentence may claim a cause. Every sentence for every pair of measures is read by a test.',
+    ],
     refs: [REF.between],
     used: [COMPARE],
   },

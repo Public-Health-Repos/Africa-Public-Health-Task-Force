@@ -73,6 +73,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
       'Most figures are WHO estimates. Where a country has little data of its own, WHO’s model leans on other countries, and that can make countries look more alike than they are.',
       'There are more than 1,000 pairs to try, and some will look linked by chance. Check a link you find here against other evidence before you use it.',
       'The range tells you how much the answer depends on which countries are on the chart. It leaves out WHO’s own uncertainty about each figure, which you can see by choosing a country.',
+      'For very small numbers of HIV deaths WHO gives only a limit, such as “under 100”. Those countries are drawn at the limit, so a small country can look worse than it is. An arrow marks them.',
     ],
   },
   diseases: {
