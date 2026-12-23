@@ -32,21 +32,24 @@ export const percent = (text: string): string => text.replace(/\d(?=\D*$)/, '$&%
 
 // ------------------------------------------------------------------ Figures that are only a limit (see atmost.ts)
 
+/** The limit in words that a page gives itself (`ChartSpec.limits`): "over 98", "0.1 or less". */
+const worded = (text = ''): Limit | undefined => (/ or less$/.test(text) ? 'or less' : text.startsWith('under ') ? 'under' : text.startsWith('over ') ? 'over' : undefined);
 /** Is this figure only a limit? Worked-out values say so themselves; WHO's own are known by their measure. */
-export function limitAt(spec: Pick<ChartSpec, 'key'>, s: Pick<Series, 'values' | 'limits'>, k: number): Limit | undefined {
+export function limitAt(spec: Pick<ChartSpec, 'key' | 'limits'>, s: Pick<Series, 'values' | 'limits'>, k: number): Limit | undefined {
   const v = s.values[k];
   if (v == null) return undefined;
-  return s.limits ? s.limits[k] ?? undefined : spec.key ? limitOf(spec.key, v) : undefined;
+  return s.limits ? s.limits[k] ?? undefined : spec.key ? limitOf(spec.key, v) : worded(spec.limits?.[v]);
 }
 /** "under 100", "0.1% or less", "over 98%". `text` is the figure as it is printed. */
 export const bounded = (is: Limit | null | undefined, text: string): string => (!is ? text : is === 'or less' ? `${text} or less` : `${is} ${text}`);
 const below = (is: Limit | null | undefined) => is === 'under' || is === 'or less';
 /** A range at one point: "120 to 260", "under 100 to 230". Between two upper limits only the larger one says anything: "under 200". */
-export function rangeText(spec: Pick<ChartSpec, 'key'>, b: Band, k: number, say: (v: number) => string): string {
-  const is = (end: 'lo' | 'hi') => (b.limits ? b.limits[end][k] : spec.key ? limitOf(spec.key, b[end][k]!) : null);
-  const [lo, hi] = [is('lo'), is('hi')];
-  const top = bounded(hi, say(b.hi[k]!));
-  return below(lo) && below(hi) ? top : `${bounded(lo, say(b.lo[k]!))} to ${top}`;
+export function rangeText(spec: Pick<ChartSpec, 'key' | 'limits'>, b: Band, k: number, say: (v: number) => string): string {
+  const own = b.limits || spec.key;
+  const is = (end: 'lo' | 'hi') => (b.limits ? b.limits[end][k] : spec.key ? limitOf(spec.key, b[end][k]!) : worded(spec.limits?.[b[end][k]!]));
+  // The end of a projected range can also be exactly 98, so "over 98" becomes "98 or more" there.
+  const text = (end: 'lo' | 'hi') => (is(end) === 'over' && !own ? `${say(b[end][k]!)} or more` : bounded(is(end), say(b[end][k]!)));
+  return below(is('lo')) && below(is('hi')) ? text('hi') : `${text('lo')} to ${text('hi')}`;
 }
 /** A value of a chart in words, with its percent sign. */
 const sayer = (spec: ChartSpec) => {

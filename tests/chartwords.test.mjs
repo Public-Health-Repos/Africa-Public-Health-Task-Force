@@ -87,6 +87,23 @@ test('limits show in the table, the range, the line and the key', () => {
   assert.equal(chartTable(other).rows[1].cells[0], '500');
 });
 
+test('a page can bring its own words for limits, and its lines keep their style', () => {
+  const spec = { x: [2024, 2025, 2026], xFmt: 'year', decimals: 0, limits: { 98: 'over 98' }, yLabel: '% of people living with HIV',
+    series: [{ name: 'Botswana', values: [95, 98, null], slot: 1 }, { name: 'Middle path', values: [null, 98, 99], slot: 1, dashed: true }],
+    bands: [{ name: '8 in 10 futures', lo: [null, 98, 97], hi: [null, 98, 99] }] };
+  assert.match(chartLabel(spec), /Botswana: 95% in 2024, over 98% in 2025\./);
+  assert.deepEqual(chartTable(spec).rows[1].cells, ['over 98', 'over 98', '98 or more to 98 or more']);
+  assert.doesNotMatch(renderLineChart(spec), /lc-limit/);
+  assert.doesNotMatch(legendHTML(spec), /Only a limit/);
+});
+
+test('the words of a goal move below its line when figures run above it', () => {
+  const y = (values) => Number(/lc-targetlabel" x="[\d.]+" y="([\d.]+)"/.exec(renderLineChart({ x: [2000, 2001, 2002, 2003, 2004], xFmt: 'year', yMax: 100, series: [{ name: 'A', values }], target: { y: 50, label: 'Goal: 50 or less' } }))[1]);
+  const line = Number(/lc-target" x1="[\d.]+" x2="[\d.]+" y1="([\d.]+)"/.exec(renderLineChart({ x: [2000, 2001], xFmt: 'year', yMax: 100, series: [{ name: 'A', values: [90, 90] }], target: { y: 50, label: 'x' } }))[1]);
+  assert.ok(y([90, 90, 90, 90, 90]) < line, 'above when there is room');
+  assert.ok(y([53, 53, 53, 53, 53]) > line, 'below when the line of figures runs just above the goal');
+});
+
 test('a percent sign stands behind the number, not behind the words', () => {
   assert.equal(percent('0.1 or less'), '0.1% or less');
   assert.equal(percent('over 98'), 'over 98%');

@@ -65,6 +65,8 @@ export interface ChartSpec {
   ahead?: { x: number; label: string };
   /** First year of a new method: no line is drawn from the years before it. */
   breakAt?: number;
+  /** Words for a figure that is only a limit, wherever the read-out would print it: { 98: "over 98" }. */
+  limits?: Record<string, string>;
   /** The key of the measure, when the chart shows WHO's own figures. A figure that is only a limit then says so, in words and in the line (src/lib/atmost.ts). */
   key?: string;
   /** Estimated numbers of people: a sentence gives three figures of them. The table keeps them all. */
@@ -199,7 +201,6 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
   if (spec.target) {
     const y = sy(spec.target.y);
     out.push(`<line class="lc-target" x1="${L.l}" x2="${L.w - L.r}" y1="${f(y)}" y2="${f(y)}"/>`);
-    out.push(`<text class="lc-targetlabel" x="${L.l + 4}" y="${f(y < L.t + 18 ? y + 15 : y - 6)}">${esc(spec.target.label)}</text>`);
   }
 
   for (const m of spec.marks ?? []) {
@@ -212,6 +213,8 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
 
   const ends: { x: number; y: number; text: string }[] = [];
   const crosses = (from: number, to: number) => spec.breakAt != null && from < spec.breakAt && to >= spec.breakAt;
+  // A chart that only brings the words for its limits (`limits`) keeps its own line styles.
+  const open = (s: Series, k: number) => !!limitAt({ key: spec.key }, s, k);
   spec.series.forEach((s, i) => {
     const slot = s.slot ?? ((i % 4) + 1);
     if (s.kind === 'bar') {
@@ -236,7 +239,7 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
         if (v == null) return void (pen = false);
         if (k && crosses(spec.x[k - 1], spec.x[k])) pen = false;
         const p: [number, number] = [sx(spec.x[k]), sy(Math.min(v, L.yTop))];
-        const loose = pen && !!(limitAt(spec, s, k) || limitAt(spec, s, k - 1));
+        const loose = pen && (open(s, k) || open(s, k - 1));
         // One path for neighbouring years, so that the dots stay evenly spaced.
         if (loose) dots += `${dotting ? '' : `M${f(last![0])},${f(last![1])}`}L${f(p[0])},${f(p[1])}`;
         dotting = loose;
@@ -269,6 +272,20 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
     }
   });
 
+  // The goal's words stand above its line, or below it where a line of figures would run through them.
+  if (spec.target) {
+    const y = sy(spec.target.y), from = L.l + 4, to = from + spec.target.label.length * 6.3;
+    const crossed = (base: number) => spec.series.reduce((n, s) => n + s.values.reduce((m: number, v, k) => {
+      const next = s.values[k + 1];
+      if (v == null || next == null || s.kind === 'bar') return m;
+      return m + Array.from({ length: 13 }, (_, i) => i / 12).filter((t) => { const x = sx(spec.x[k] + (spec.x[k + 1] - spec.x[k]) * t), at = sy(Math.min(v + (next - v) * t, L.yTop)); return x >= from && x <= to && at > base - 12 && at < base + 4; }).length;
+    }, 0), 0);
+    const above = y - 6, below = y + 15;
+    const room = { above: above - 11 > L.t, below: below < sy(0) - 3 };
+    const base = !room.above ? below : room.below && crossed(below) < crossed(above) ? below : above;
+    out.push(`<text class="lc-targetlabel" x="${from}" y="${f(base)}">${esc(spec.target.label)}</text>`);
+  }
+
   // Labels at the line ends keep a line of text apart, so two close results stay readable.
   ends.sort((a, b) => a.y - b.y).forEach((e, i) => { if (i) e.y = Math.max(e.y, ends[i - 1].y + 15); });
   for (const e of ends) out.push(`<text class="lc-endlabel" x="${f(e.x)}" y="${f(e.y)}">${esc(e.text)}</text>`);
@@ -279,7 +296,7 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
 }
 
 export function legendHTML(spec: ChartSpec): string {
-  const loose = spec.series.some((s) => s.values.some((_, k) => limitAt(spec, s, k)));
+  const loose = spec.series.some((s) => s.values.some((_, k) => limitAt({ key: spec.key }, s, k)));
   if (spec.series.length < 2 && !spec.bands?.length && !spec.ghosts?.length && !loose && !spec.series.some((s) => s.flags?.length)) return '';
   const items = spec.series.map((s, i) => {
     const slot = s.slot ?? ((i % 4) + 1);
