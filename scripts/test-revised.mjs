@@ -4,6 +4,7 @@
  *   npm run test:revised            six copies
  *   npm run test:revised -- 12      twelve copies
  *   npm run test:revised -- 1 9     one copy, number 9 (the same number gives the same copy)
+ *   npm run test:revised -- 1 9 build   the same copy, and its pages are built and read as well (about a minute more)
  *
  * A test in tests/ that fails stops all publishing. Most of these tests read our real data, so a test can be right
  * today and wrong after the next refresh: "Morocco is at 99%", "nobody is above 100". This script makes copies of
@@ -17,7 +18,9 @@
  *   - it rains differently in every city;
  *   - the World Bank adds a year that goes on as the last one did, and WHO a year of readiness scores;
  *   - up to three countries have a new survey of the same regions;
- *   - the record of refreshes goes on, so its oldest ones drop out, sometimes in the middle of a day.
+ *   - the record of refreshes goes on, so its oldest ones drop out, sometimes in the middle of a day;
+ *   - in every second copy it is a bad day: two versions are held back, a source is silent and the review found something.
+ * The last one, and a measure that is a year ahead of the others, show only when the pages are built.
  * The changed data are made up. They never touch src/data, and nothing is published from here.
  *
  * It is not part of publishing. Run it after you write or change a test, or a rule in src/lib.
@@ -30,9 +33,9 @@ import { fileURLToPath } from 'node:url';
 import { limitOf } from '../src/lib/atmost.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), data = 'src/data/generated';
-const [copies = 6, first = 1] = process.argv.slice(2).map(Number);
+const [copies = 6, first = 1] = process.argv.slice(2).filter((x) => /^\d+$/.test(x)).map(Number), build = process.argv.includes('build');
 const read = (f) => JSON.parse(readFileSync(join(root, f), 'utf8'));
-const real = Object.fromEntries(['indicators', 'signals', 'rainfall', 'demographics', 'ihr', 'subnational', 'history'].map((f) => [f, read(`${data}/${f}.json`)]));
+const real = Object.fromEntries(['indicators', 'signals', 'rainfall', 'demographics', 'ihr', 'subnational', 'history', 'status', 'review'].map((f) => [f, read(`${data}/${f}.json`)]));
 const countries = read('src/data/countries.json').map((c) => c.iso3);
 const DAY = 86_400_000, day = (ms) => new Date(ms).toISOString().slice(0, 10);
 
@@ -104,20 +107,40 @@ function revised(number) {
   const { runs } = d.history, now = Date.parse(runs[0].at);
   runs.unshift(...[2, 1].map((i) => ({ at: new Date(now + i * DAY / 2).toISOString(), sources: runs[0].sources, changes: [] })));
   runs.splice(2 + Math.ceil(r() * (runs.length - 2)));
+
+  const read = Date.parse(runs[0].at), ago = (days) => new Date(read - days * DAY).toISOString();
+  for (const s of Object.values(d.status)) Object.assign(s, { lastSuccess: ago(0), lastAttempt: ago(0) });
+  if (number % 2) return d;
+  const carried = (kind, days) => ({ since: ago(days).slice(0, 10), tried: ago(0).slice(0, 10), kind, why: 'made up' });
+  Object.assign(d.status.indicators, {
+    held: { dtp3: { days: [ago(1).slice(0, 10)], reasons: ['made up'] }, malaria_deaths: { person: true, days: [ago(2).slice(0, 10)], reasons: ['made up'] } },
+    carried: { dtp3: carried('held', 2), malaria_deaths: carried('held', 3), tb_incidence: carried('no-answer', 1) },
+  });
+  Object.assign(d.status.rainfall, { lastSuccess: ago(4), ok: false, kind: 'no-answer', error: 'made up' });
+  d.review.checks[0].level = 'flag';
+  for (const level of ['flag', 'note', 'ok']) d.review.totals[level] = d.review.checks.filter((c) => c.level === level).length;
   return d;
 }
 
-/** Runs all tests on one copy and gives back the names of those that failed, each with its reason. */
+/** Runs all tests on one copy, builds it when asked, and gives back what failed, each with its reason. */
 async function trial(number) {
   const dir = mkdtempSync(join(tmpdir(), 'revised-'));
   try {
     for (const f of readdirSync(root)) if (!['node_modules', '.git', '.astro', 'dist'].includes(f)) cpSync(join(root, f), join(dir, f), { recursive: true });
     symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'));
     for (const [f, v] of Object.entries(revised(number))) writeFileSync(join(dir, data, `${f}.json`), JSON.stringify(v));
+    const run = (...args) => new Promise((done) => execFile(process.execPath, args, { cwd: dir, maxBuffer: 2 ** 26 }, (err, text, more) => done({ ok: !err, text: `${text}${more}` })));
     const tests = readdirSync(join(dir, 'tests')).filter((f) => f.endsWith('.test.mjs')).map((f) => `tests/${f}`);
-    const out = await new Promise((done) => execFile(process.execPath, ['--test', '--test-concurrency=2', '--test-reporter=tap', ...tests], { cwd: dir, maxBuffer: 2 ** 26 }, (_, text) => done(text)));
+    const { text: out } = await run('--test', '--test-concurrency=2', '--test-reporter=tap', ...tests);
     if (!/^# pass [1-9]/m.test(out)) return ['the tests did not run'];
-    return [...out.matchAll(/^not ok \d+ - ([^\n]*)\n[\s\S]*?error: ([\s\S]{0,300})/gm)].map(([, name, why]) => `${name}\n      ${why.replace(/^[|>]-?/, '').replace(/\s+/g, ' ').trim()}`);
+    const pages = [];
+    if (build) {
+      const made = await run(join(root, 'node_modules/astro/bin/astro.mjs'), 'build');
+      const seen = made.ok && (await run('scripts/check-site.mjs', 'dist'));
+      if (!made.ok) pages.push(`the pages could not be built\n      ${made.text.match(/\[ERROR\] \[build\][^\n]*/)?.[0] ?? made.text.trim().split('\n').at(-1)}`);
+      else if (!seen.ok) pages.push(`the finished pages did not pass\n      ${seen.text.split('\n').filter((l) => /^STOP/.test(l)).slice(0, 5).join('\n      ')}`);
+    }
+    return [...pages, ...[...out.matchAll(/^not ok \d+ - ([^\n]*)\n[\s\S]*?error: ([\s\S]{0,300})/gm)].map(([, name, why]) => `${name}\n      ${why.replace(/^[|>]-?/, '').replace(/\s+/g, ' ').trim()}`)];
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
