@@ -2,28 +2,33 @@
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import ContactForm from '../../components/ContactForm.astro';
+import SickNow from '../../components/SickNow.astro';
 import { help } from '../../lib/forms';
 import { getCollection } from 'astro:content';
 import { u } from '../../lib/paths';
-import { membersInWords } from '../../lib/format';
+import { capital, inWords, membersInWords } from '../../lib/format';
 const team = (await getCollection('people')).length;
 const services = [
-  { k: 'Outbreak analytics', t: 'Rapid analysis during an outbreak', d: 'Line-list cleaning, epidemic curves, attack rates, transmission estimates and a clear situation report, by a date we agree with you.' },
+  { k: 'Outbreak analytics', t: 'Rapid analysis during an outbreak', d: 'Help with your line list, epidemic curves, attack rates, estimates of spread and a clear situation report, by a date we agree with you.' },
   { k: 'Scenario modelling', t: 'What happens if we act now, later or differently?', d: 'Transmission models fitted to your setting and your data, with uncertainty stated and assumptions agreed with your team.' },
-  { k: 'Surveillance review', t: 'Is our system catching what it should?', d: 'Assessment of data quality, timeliness, thresholds and reporting flow, with a short, costed list of improvements.' },
-  { k: 'Preparedness planning', t: 'From capacity scores to an action plan', d: 'Support to translate IHR and evaluation findings into prioritised, practical steps for a district, province or programme.' },
-  { k: 'Digital health', t: 'Software that fits your system', d: 'Design, adaptation and piloting of surveillance, case-management and facility-records tools, built to interoperate with national platforms.' },
+  { k: 'Surveillance review', t: 'Is our system catching what it should?', d: 'We look at how complete and how early your reports are, at your alert levels and at how reports travel. You get a short list of improvements, with costs.' },
+  { k: 'Preparedness planning', t: 'From capacity scores to an action plan', d: 'We help turn readiness scores and evaluation findings into practical steps for a district, province or programme, the most urgent first.' },
+  { k: 'Digital health', t: 'Software that fits your system', d: 'We help design, adapt and try out tools for surveillance, case management and facility records that can exchange data with your national system.' },
   { k: 'Training', t: 'Skills that stay after we leave', d: 'Short courses for health staff in outbreak analysis, data quality, R and Python for surveillance, and reading models critically.' },
 ];
 ---
-<Base title="Ask for help" description="Independent public health advisory for ministries of health, public health institutes and partners: outbreak analytics, modelling, surveillance review, preparedness and digital health.">
-  <PageHero eyebrow="Ask for help · For ministries, institutes and partners" title="Independent help before, during and after an emergency" lede="When a ministry of health, a national public health institute, a district office or a partner needs analysis, modelling or software, you can ask us. We tell you first whether we can do it, who would do it, and by when.">
-    <p class="callout mt2" style="max-width:68ch"><strong>Where we are today.</strong> The task force is newly founded and building its bench. We are open to first engagements now, sized honestly to the team we have, and we will say so plainly when a request is beyond us.</p>
+<Base title="Ask for help" description="For ministries of health, public health institutes, districts and partners: ask us for outbreak analysis, a model, a review of surveillance, a plan or training.">
+  <PageHero eyebrow="Ask for help · For ministries, institutes and partners" title="Independent help before, during and after an emergency" lede="Ask us for analysis, a model or software. We tell you first whether we can do it, who would do it, and by when.">
+    <div class="ask-first">
+      <SickNow />
+      <div class="btn-row"><a class="btn" href="#request">Write to us</a></div>
+      <p class="small muted mb0"><strong>Where we are today.</strong> The task force is new, and its team is still small. We take on first projects now, and only what the team can do. When a request is beyond us, we say so.</p>
+    </div>
   </PageHero>
 
   <section class="section">
     <div class="wrap">
-      <div class="section-head"><div><p class="eyebrow">What we offer</p><h2>Six ways we can help</h2></div></div>
+      <div class="section-head"><div><p class="eyebrow">What we offer</p><h2>{capital(inWords(services.length))} ways we can help</h2></div></div>
       <div class="grid g3">
         {services.map((s) => <div class="card"><span class="kicker">{s.k}</span><h3>{s.t}</h3><p>{s.d}</p></div>)}
       </div>
@@ -35,7 +40,7 @@ const services = [
       <div>
         <p class="eyebrow">How an engagement works</p>
         <h2>Clear questions, named people, public methods</h2>
-        <p>We work alongside national authorities and regional bodies. We do not replace them, and we never publish a partner's data without written agreement.</p>
+        <p>We work alongside national authorities and regional bodies. We do not replace them. We never publish a partner’s data without written agreement.</p>
       </div>
       <ol class="steps">
         <li><div><strong>You bring a question</strong><span>A short call to understand the decision you face and the time you have.</span></div></li>
@@ -53,7 +58,7 @@ const services = [
         <h2>Our commitments to partners</h2>
         <ul class="checks">
           <li><strong>Independence.</strong> Findings are not adjusted to suit the funder or the client.</li>
-          <li><strong>Data protection.</strong> Data stays under your control, is used only for the agreed purpose, and is handled under your national law.</li>
+          <li><strong>Data protection.</strong> This site holds no patient records. If we help with a line list, it stays under your control and is never published. We use your data only for the agreed purpose, and under your national law.</li>
           <li><strong>Humility about uncertainty.</strong> Every estimate comes with its range and its assumptions.</li>
           <li><strong>Capacity left behind.</strong> Code, methods and training are handed over so the work can continue without us.</li>
           <li><strong>Declared interests.</strong> Funding and interests are stated on every briefing, model and method we publish.</li>
@@ -63,8 +68,14 @@ const services = [
       <div class="card" id="request">
         <h2 class="mb0">Request a consultation</h2>
         <p>Tell us what you are facing. We reply to every request.</p>
+        <SickNow />
         <ContactForm {...help} />
       </div>
     </div>
   </section>
 </Base>
+<style>
+  /* The warning and the button come first, so that a phone shows both without scrolling. */
+  .ask-first { max-width: 68ch; margin-top: 1.1rem; }
+  .ask-first .btn-row { margin: 1rem 0; }
+</style>
