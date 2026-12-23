@@ -120,7 +120,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
   breakthroughs: {
     id: 'breakthroughs', name: 'Breakthroughs', href: '/breakthroughs/',
     limits: [
-      'Every model and method here is on trial. Results so far come from our own tests, most of them on simulated data, which cannot show how a method will do on real reports.',
+      'Every method here is on trial. All results so far come from our own tests on simulated data, which cannot show how a method will do on real reports. The models are for teaching and have not been checked against a real outbreak.',
       'A result holds for the conditions stated with it. Different reporting habits, diseases or outbreak shapes may give different results.',
       'A model is confirmed only when a body outside the task force has tested it and says so. None of the confirmations is ours to give.',
     ],

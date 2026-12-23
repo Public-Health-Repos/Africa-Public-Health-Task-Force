@@ -21,6 +21,11 @@ export function fmtCompact(v: number | null | undefined): string {
   return String(Math.round(v * 10) / 10);
 }
 
+const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+/** Small numbers as words, for use inside sentences. */
+export const inWords = (n: number): string => NUMBER_WORDS[n] ?? String(n);
+/** "one member", "14 members": used wherever a page describes the team, so that no page describes a bigger one than the member list shows. */
+export const membersInWords = (n: number): string => `${inWords(n)} ${n === 1 ? 'member' : 'members'}`;
 /** Country names as they read in a sentence: "in the Gambia", "in Zambia". */
 export const theName = (name: string): string => (/^(Gambia|Comoros|Central African Republic|Democratic Republic of the Congo)$/.test(name) ? `the ${name}` : name);
 export const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -38,3 +43,5 @@ export function isoWeek(d: string | Date): { week: number; year: number } {
   const start = Date.UTC(day.getUTCFullYear(), 0, 1);
   return { week: Math.ceil(((day.getTime() - start) / 86_400_000 + 1) / 7), year: day.getUTCFullYear() };
 }
+/** A disease name inside a sentence: "cholera", but "Ebola disease" and "Rift Valley fever". */
+export const inSentence = (disease: string) => (/^(Ebola|Marburg|Rift|Lassa|Crimean|Guinea|Sudan|Bundibugyo|Oropouche|West|Zika|Nipah|Middle|MERS|COVID|[A-Z]{2,})/.test(disease) ? disease : disease[0].toLowerCase() + disease.slice(1));

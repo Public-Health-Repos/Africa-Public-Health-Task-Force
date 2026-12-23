@@ -31,7 +31,7 @@ const tally = REVIEW_LEVELS.map((l) => ({ ...l, n: pieces.filter((x) => x.level 
     <div class="wrap split">
       <div><h2>Editorial standards</h2><p class="muted">For every briefing, dashboard and model.</p></div>
       <ol class="steps">
-        <li><div><strong>Named authors</strong><span>Everything is signed. Authors declare relevant funding and interests.</span></div></li>
+        <li><div><strong>Named authors</strong><span>Everything is signed. Funding and interests are stated on every briefing, model and method.</span></div></li>
         <li><div><strong>Review by a second discipline</strong><span>We ask a member from a different working group, or a named expert outside the task force, to review each piece. Every briefing, model and method shows its review status, and the site works that status out for itself. <a href="#review">How review works</a>.</span></div></li>
         <li><div><strong>Sources and dates on every number</strong><span>Each chart shows where its data came from and when it was retrieved, with a download link.</span></div></li>
         <li><div><strong>Estimates are labelled as estimates</strong><span>We distinguish modelled estimates from reported counts, and say when a figure is self-assessed.</span></div></li>
@@ -81,7 +81,7 @@ const tally = REVIEW_LEVELS.map((l) => ({ ...l, n: pieces.filter((x) => x.level 
       <div>
         <h2>Model standards</h2>
         <ul class="checks">
-          <li>Every model and method carries a stamp: <strong>On trial</strong> while we test it with partners, and <strong>Confirmed</strong> only when a body outside the task force has confirmed it, named on the page. See <a href={u('/breakthroughs/')}>Breakthroughs</a>.</li>
+          <li>Every model and method carries a stamp: <strong>On trial</strong> while only we have tested it, so far on simulated reports, and <strong>Confirmed</strong> only when a body outside the task force has tested it and is named on the page. See <a href={u('/breakthroughs/')}>Breakthroughs</a>.</li>
           <li>Assumptions and limitations are listed beside the model, not in a footnote.</li>
           <li>Equations and code for every model in the Model Lab are public and versioned.</li>
           <li>If a method is kept confidential, it is labelled as such and published with its test record: what it was tested against, over what period, and how often it was wrong.</li>

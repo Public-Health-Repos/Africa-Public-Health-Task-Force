@@ -10,8 +10,9 @@ export const GET: APIRoute = ({ params }) => {
   const key = params.key!;
   const lines: string[] = [];
   if (key === 'outbreak_signals') {
-    lines.push('date,disease,countries_iso3,title,url');
-    for (const s of signals.items) lines.push([s.date, q(s.disease), q(s.countries.join(' ')), q(s.title), s.url].join(','));
+    // regional: the notice is about the African Region as a whole. Its countries are named in the text, not the title.
+    lines.push('date,disease,countries_iso3,title,url,regional,named_in_text_iso3');
+    for (const s of signals.items) lines.push([s.date, q(s.disease), q(s.countries.join(' ')), q(s.title), s.url, s.regional && !s.countries.length ? 'yes' : 'no', q((s.named ?? []).join(' '))].join(','));
   } else if (key === 'ihr_spar') {
     lines.push('iso3,country,year,ihr_spar_average_score');
     for (const [iso, c] of Object.entries(ihr.countries)) for (const [y, v] of c.total) lines.push([iso, q(byIso.get(iso)?.name), y, v].join(','));

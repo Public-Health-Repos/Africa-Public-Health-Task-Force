@@ -10,7 +10,7 @@ import { getCollection } from 'astro:content';
 import { site, groups } from '../site';
 import { u } from '../lib/paths';
 import { fmtDate, fmtNum } from '../lib/format';
-import { ihr, ihrLatest, median, signals, outbreakEvents, countries, indicators, catalogue, families, continental, sparkPath, recentEvents, recentCountries, rainSummary } from '../lib/data';
+import { ihr, ihrLatest, median, signals, outbreakEvents, countries, indicators, catalogue, families, continental, sparkPath, recentEvents, recentCountries, recentRegional, rainSummary } from '../lib/data';
 import { topics, topicFor } from '../lib/topics';
 import { models as engines, defaults } from '../models/registry';
 
@@ -39,15 +39,18 @@ const teaser = {
 };
 const episphere = software.find((x) => x.id === 'episphere');
 const tryUrl = episphere?.data.try ?? u('/software/#episphere');
-const delay = Math.round(num(late.readouts[1].value) / num(early.readouts[1].value));
+const infected = { early: num(early.readouts[1].value), late: num(late.readouts[1].value) };
+const near = (v: number) => fmtNum(Math.round(v / 1000) * 1000);
+const tryIt = '/models/seir-response-timing/?contact=30&vaccination=0.5&start=60';
 const who = [
   { tag: 'District and provincial health teams', pain: 'You hold the weekly counts, but nobody on the team has the hours to analyse them.', give: 'Free tools that read your own data and show what needs a call this week, with the reason in plain words.', href: tryUrl, go: 'Try EpiSphere on your own data', out: true },
-  { tag: 'Ministries, institutes and partners', pain: 'You have to decide quickly, and you need analysis you can check.', give: 'Outbreak analytics, scenario models and surveillance reviews from practitioners, with methods and limits stated.', href: u('/advisory/#request'), go: 'Request a consultation', out: false },
+  { tag: 'Ministries, institutes and partners', pain: 'You have to decide quickly, and you need analysis you can check.', give: 'Outbreak analytics, scenario models and surveillance reviews, scoped with you in writing, with methods and limits stated.', href: u('/advisory/#request'), go: 'Request a consultation', out: false },
   { tag: 'Practitioners and students', pain: 'You have the skills, and want them used on real problems with your name on the work.', give: 'A working group, a few hours a week, and public credit for what you build and publish.', href: u('/join/'), go: 'Join the task force', out: false },
 ];
 const programmes = (await getCollection('programmes')).sort((a, b) => a.data.order - b.data.order);
 const recentEv = recentEvents(120);
 const affected = recentCountries(120);
+const regional = recentRegional(120);
 // What is falling and what is rising: change in the African median since 2000, straight from the data.
 const mover = (key: string) => {
   const ind = indicators[key];
@@ -58,6 +61,9 @@ const mover = (key: string) => {
   return { key, ind, cont, y0, y1, v0, v1, pct, good: (pct < 0) === (ind.dir === 'worse'), topic: topicFor(key) };
 };
 const infectious = ['under5_mortality', 'malaria_incidence', 'hiv_incidence', 'tb_incidence', 'maternal_mortality'].map(mover);
+// Malaria fell and then stalled. Say so for as long as the figures do.
+const malaria = (y: number) => infectious[1].cont.find(([yy]) => yy === y)?.[1];
+const stalled = (malaria(2010) ?? Infinity) <= infectious[1].v1;
 const chronic = ['obesity', 'diabetes', 'hypertension', 'ncd_premature', 'road_deaths'].map(mover);
 const wk = isoWeek(signals.fetchedAt);
 const heavyRain = rainSummary().filter((r) => r.next7 >= 50).length;
@@ -75,7 +81,7 @@ const sc = { met: scRows.reduce((n, r) => n + r.met, 0), pairs: scRows.reduce((n
       <div>
         <p class="eyebrow"><span class="dot"></span>Independent · Practitioner-led · Tested in the open</p>
         <h1>See the outbreak sooner. <em>Act the same week.</em></h1>
-        <p class="lede mt2">The numbers that warn of an outbreak are usually already on a form. We give Africa's district and national health teams free tools that read them in time, models to test a response before it is needed, and practitioners to call on. Every method is tested in public before we ask anyone to trust it.</p>
+        <p class="lede mt2">The numbers that warn of an outbreak are usually already on a form. We build free tools that read them in time, and models that test a response before it is needed. Anyone can try them today. Every method is tested in public before we ask anyone to trust it.</p>
         <div class="btn-row mt2">
           <a class="btn" href={tryUrl} rel="noopener">Try EpiSphere on your own data</a>
           <a class="btn ghost" href={u('/watch/')}>Open the surveillance desk</a>
@@ -84,10 +90,10 @@ const sc = { met: scRows.reduce((n, r) => n + r.met, 0), pairs: scRows.reduce((n
       </div>
       <div class="situation">
         <div class="situation-map">
-          <AfricaMap highlight={affected} pulse legend={false} highlightLabel="Named in a recent WHO notice" label="Map of African countries named in recent WHO outbreak notices" />
+          <AfricaMap highlight={affected} mention={regional} pulse legend={false} highlightLabel="Named in a recent WHO notice" label="Map of African countries named in recent WHO outbreak notices" />
           <div>
             <div class="big">{recentEv.length}</div>
-            <p><strong>outbreak {recentEv.length === 1 ? 'event' : 'events'}</strong> in {affected.length} {affected.length === 1 ? 'country' : 'countries'} reported by WHO in the last 120 days.</p>
+            <p><strong>outbreak {recentEv.length === 1 ? 'event' : 'events'}</strong> in WHO notices in the last 120 days, naming {affected.length + regional.length} {affected.length + regional.length === 1 ? 'country' : 'countries'}{regional.length > 0 && `, ${regional.length} of them only in a notice about the region`}.</p>
             <p class="updated">Read {fmtDate(signals.fetchedAt)}</p>
           </div>
         </div>
@@ -100,12 +106,12 @@ const sc = { met: scRows.reduce((n, r) => n + r.met, 0), pairs: scRows.reduce((n
     <div class="wrap">
       <div class="section-head"><div><p class="eyebrow"><span class="dot alert"></span>Why this cannot wait</p><h2>An outbreak does not wait for a report to be read</h2><p>The data to see most outbreaks early already exist. What is missing in many districts is someone, or something, that reads them in time.</p></div></div>
       <div class="whynow">
-        <div><b>{outbreakEvents().length}</b><p>outbreak events in Africa have had a WHO notice since {fmtDate(signals.items.at(-1)!.date)}. Every one began as a handful of cases in one place.</p><a href={u('/watch/')}>Our surveillance desk, from WHO notices</a></div>
+        <div><b>{outbreakEvents().length}</b><p>outbreak events in Africa have had a WHO notice since {fmtDate(signals.items.at(-1)!.date)}. Most outbreaks begin small, in one place.</p><a href={u('/watch/')}>Our surveillance desk, from WHO notices</a></div>
         <div><b>Over 100</b><p>public health emergencies are recorded in the WHO African Region every year. Most of them are disease outbreaks.</p><a href="https://afro.who.int/health-topics/emergencies" rel="noopener">WHO Regional Office for Africa</a></div>
         <div><b>7 days</b><p>is the target for detecting a suspected outbreak. In a study of 41 events in five countries, 54% met it. Nearly half did not.</p><a href="https://resolvetosavelives.org/epidemic-prevention/7-1-7" rel="noopener">Resolve to Save Lives, 7-1-7 target</a></div>
         <div><b>{below} of {scores.length}</b><p>African countries score below 60 out of 100 on their own assessment of readiness for a health emergency.</p><a href={u('/watch/readiness/')}>WHO self-assessments, {ihr.latestYear}</a></div>
       </div>
-      <p class="cost"><strong>What the delay costs.</strong> In our simple model of a city, an identical response started on day 60 instead of day 14 ends with about {delay} times as many people infected. <a href={u('/models/seir-response-timing/')}>Try the model</a>. It is a teaching model, not a forecast.</p>
+      <p class="cost"><strong>What the delay costs.</strong> In our simple model of a city of {fmtNum(scenario.population)} people, a response that cuts spread by {scenario.contact}% and has a vaccine ready ends with about {near(infected.early)} people infected if it starts on day 14, and about {near(infected.late)} if it starts on day 60. <a href={u(tryIt)}>Try the model</a>. It is a teaching model, not a forecast.</p>
     </div>
   </section>
 
@@ -177,9 +183,9 @@ const sc = { met: scRows.reduce((n, r) => n + r.met, 0), pairs: scRows.reduce((n
 
   <section class="section">
     <div class="wrap">
-      <div class="section-head"><div><h2>Infections are falling. Chronic disease is rising.</h2><p>Change in the African median since {infectious[0].y0}, for the middle country on each measure. Africa's health systems now have to finish one job while starting another.</p></div><a class="more" href={u('/watch/explorer/')}>Explore all {catalogue.length} indicators</a></div>
+      <div class="section-head"><div><h2>Far fewer children die than in {infectious[0].y0}. Obesity and diabetes are rising.</h2><p>Change since {infectious[0].y0} for the middle country on each measure.{stalled && ` Malaria fell until about 2010 and has not improved since: ${fmtNum(malaria(2010)!, 0)} cases per 1,000 people at risk in 2010, ${fmtNum(infectious[1].v1, 0)} in ${infectious[1].y1}.`} Africa's health systems now have to finish one job while starting another.</p></div><a class="more" href={u('/watch/explorer/')}>Explore all {catalogue.length} indicators</a></div>
       <div class="movers">
-        {[{ title: 'Infectious disease and child survival', list: infectious }, { title: 'Chronic disease and injuries', list: chronic }].map((col) => (
+        {[{ title: 'Infections, and deaths of mothers and children', list: infectious }, { title: 'Chronic disease, its risks, and injury', list: chronic }].map((col) => (
           <div class="figure">
             <h3>{col.title}</h3>
             <p class="sub">African median, first to latest year of WHO estimates</p>
@@ -187,7 +193,7 @@ const sc = { met: scRows.reduce((n, r) => n + r.met, 0), pairs: scRows.reduce((n
               {col.list.map((m) => (
                 <a class="mover" href={u(`/watch/explorer/?i=${m.key}`)}>
                   <span><span class="m-name">{m.ind.label}</span><small>{fmtNum(m.v0, m.ind.decimals)} in {m.y0} → {fmtNum(m.v1, m.ind.decimals)} in {m.y1}</small></span>
-                  <svg class="spark" viewBox="0 0 96 30" role="img" aria-label={`Trend from ${m.y0} to ${m.y1}`}><path class={m.good ? 'good' : 'bad'} d={sparkPath(m.cont, 96, 30)} /></svg>
+                  <svg class="spark" viewBox="0 0 96 30" role="img" aria-label={`Trend from ${m.y0} to ${m.y1}`}><path class={m.good ? 'good' : 'bad'} d={sparkPath(m.cont, 96, 30, undefined, true)} /></svg>
                   <span class={`pct ${m.good ? 'good' : 'bad'}`}>{m.pct > 0 ? '+' : ''}{fmtNum(m.pct, 0)}%</span>
                 </a>
               ))}
@@ -258,9 +264,9 @@ const sc = { met: scRows.reduce((n, r) => n + r.met, 0), pairs: scRows.reduce((n
     <div class="wrap split even" style="align-items:center">
       <div>
         <h2>Forty-six days. Same outbreak, same response.</h2>
-        <p class="lede">In this simple model of a city of {fmtNum(scenario.population)}, an identical response started on day 60 ends with {fmtNum(num(late.readouts[1].value))} people infected. Started on day 14, it ends with {fmtNum(num(early.readouts[1].value))}. Early detection is the intervention.</p>
-        <div class="btn-row mt2"><a class="btn on-deep" href={u('/models/seir-response-timing/')}>Try it yourself</a><a class="btn ghost on-deep" href={u('/models/')}>All {modelList.length} models</a></div>
-        <p class="small mt2">On trial: a teaching model with illustrative parameters. Not a forecast.</p>
+        <p class="lede">In this simple model of a city of {fmtNum(scenario.population)}, the response cuts spread by {scenario.contact}% and has a vaccine ready. Started on day 60, it ends with about {near(infected.late)} people infected. Started on day 14, with about {near(infected.early)}. Take the vaccine away and a {scenario.contact}% cut is too weak: starting early then makes almost no difference.</p>
+        <div class="btn-row mt2"><a class="btn on-deep" href={u(tryIt)}>Try it yourself</a><a class="btn ghost on-deep" href={u('/models/')}>All {modelList.length} models</a></div>
+        <p class="small mt2">On trial: a teaching model with example settings. Not a forecast.</p>
       </div>
       <div class="figure">
         <h3>People infectious at the same time</h3>
@@ -311,7 +317,7 @@ const sc = { met: scRows.reduce((n, r) => n + r.met, 0), pairs: scRows.reduce((n
         <p class="eyebrow"><span class="dot alert"></span>Recruiting the founding team</p>
         <h2>{seats.length} open seats across six working groups</h2>
         <p class="lede">Doctors, pharmacists, laboratory scientists, field epidemiologists, modellers, environmental health practitioners, climate analysts, veterinarians, engineers, communicators and policy analysts. Volunteer, credited, and a few hours a week.</p>
-        <div class="btn-row mt2"><a class="btn" href={u('/join/')}>Join the task force</a><a class="btn ghost" href={u('/task-force/')}>Meet the team</a></div>
+        <div class="btn-row mt2"><a class="btn" href={u('/join/')}>Join the task force</a><a class="btn ghost" href={u('/task-force/')}>About the task force</a></div>
       </div>
       <div class="rows">
         {groups.map((g) => {

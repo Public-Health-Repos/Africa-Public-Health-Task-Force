@@ -20,6 +20,8 @@ interface Props {
   /** Highlight mode: paint these countries in the alert colour instead of a ramp. */
   highlight?: string[];
   highlightLabel?: string;
+  /** Highlight mode: a second, lighter colour for countries named only in the text of a regional notice. */
+  mention?: string[];
   /** Pulse a marker on highlighted countries (home page situation map). */
   pulse?: boolean;
   /** Give the map an id so a page script can recolour it. */
@@ -27,7 +29,7 @@ interface Props {
   legend?: boolean;
   label: string;
 }
-const { values = {}, ramp = 'burden', unit = '', decimals = 0, highlight, highlightLabel, pulse = false, id, legend = true, label } = Astro.props;
+const { values = {}, ramp = 'burden', unit = '', decimals = 0, highlight, highlightLabel, mention = [], pulse = false, id, legend = true, label } = Astro.props;
 
 const W = 560;
 const H = 600;
@@ -55,11 +57,11 @@ const centre = (c: (typeof countries)[number]) => projection([c.lon, c.lat])!;
 const bin = (v: number) => 1 + breaks.filter((b) => v >= b).length;
 const cls = (iso?: string) => {
   if (!iso) return 'q0';
-  if (highlight) return highlight.includes(iso) ? 'hl' : 'ctx';
+  if (highlight) return highlight.includes(iso) ? 'hl' : mention.includes(iso) ? 'hm' : 'ctx';
   return values[iso] ? `q${bin(values[iso].value)}` : 'q0';
 };
 const tipFor = (c: (typeof countries)[number]) => {
-  if (highlight) return `${c.name}|${highlight.includes(c.iso3) ? highlightLabel ?? 'Affected' : 'No recent notice'}`;
+  if (highlight) return `${c.name}|${highlight.includes(c.iso3) ? highlightLabel ?? 'Affected' : mention.includes(c.iso3) ? 'Named in a recent regional notice' : 'No recent notice'}`;
   const v = values[c.iso3];
   return v ? `${c.name}|${fmtNum(v.value, decimals)} ${unit}|${v.year}` : `${c.name}|No recent data`;
 };
@@ -95,6 +97,7 @@ const ranges = breaks.length
   {!legend ? null : highlight ? (
     <div class="legend">
       <span class="key"><i class="hl"></i>{highlightLabel}</span>
+      {mention.length > 0 && <span class="key"><i class="hm"></i>Named in a regional notice</span>}
       <span class="key"><i class="q0"></i>No recent notice</span>
     </div>
   ) : (
@@ -103,4 +106,5 @@ const ranges = breaks.length
       <span class="key"><i class="q0"></i>No data</span>
     </div>
   )}
+  {legend && <p class="touch-note">Tap a country for its {highlight ? 'status' : 'figure'}. Tap again to open its profile.</p>}
 </div>

@@ -43,7 +43,7 @@ const spec = { x: cont.map(([y]) => y), xFmt: 'year' as const, decimals: initial
             {families.map((f) => <button type="button" data-value={f.id} aria-pressed="false"><i class={`fam f${f.slot}`}></i>{f.short} <small>{catalogue.filter((c) => c.group === f.id).length}</small></button>)}
           </div>
         </div>
-        <label class="fgroup wide"><span class="flabel">Indicator</span>
+        <label class="fgroup wide keep"><span class="flabel">Indicator</span>
           <select data-x="indicator">
             {families.map((f) => (
               <optgroup label={f.id}>{catalogue.filter((c) => c.group === f.id).map((c) => <option value={c.key} selected={c.key === START}>{c.label}</option>)}</optgroup>
@@ -98,7 +98,8 @@ const spec = { x: cont.map(([y]) => y), xFmt: 'year' as const, decimals: initial
             </div>
           </div>
           <input type="search" class="search" placeholder="Find a country" aria-label="Find a country in the ranking" data-x="search" />
-          <div class="rank" data-x="rank"></div>
+          <div class="rank short" data-x="rank"></div>
+          <button type="button" class="btn ghost sm rank-all" data-x="rank-all">Show all countries</button>
           <p class="small muted mt1 mb0" data-x="rank-note"></p>
         </div>
       </div>
@@ -124,7 +125,7 @@ const spec = { x: cont.map(([y]) => y), xFmt: 'year' as const, decimals: initial
         <summary data-x="table-summary">Show the data table</summary>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Country</th><th>Region</th><th class="num">Value</th><th class="num">Rank</th></tr></thead>
+            <thead><tr><th>Country</th><th class="col-region">Region</th><th class="num">Value</th><th class="num">Rank</th></tr></thead>
             <tbody data-x="table"></tbody>
           </table>
         </div>

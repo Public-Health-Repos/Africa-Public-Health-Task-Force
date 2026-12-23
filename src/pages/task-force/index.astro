@@ -5,13 +5,17 @@ import FilterScript from '../../components/FilterScript.astro';
 import { getCollection, render } from 'astro:content';
 import { groups, site, purpose } from '../../site';
 import { u } from '../../lib/paths';
+import { capital, inWords, membersInWords } from '../../lib/format';
 const people = (await getCollection('people')).sort((a, b) => a.data.order - b.data.order).map((p) => ({ p }));
 const seats = (await getCollection('seats', (s) => s.data.open)).sort((a, b) => a.data.order - b.data.order);
 const lead = people.find(({ p }) => /managing director/i.test(p.data.role))?.p;
+const empty = groups.filter((g) => !people.some(({ p }) => p.data.group === g.id)).length;
+const start = people.length === 1 ? `one member, ${lead?.data.discipline === 'Epidemiology and Biostatistics' ? 'an epidemiologist and biostatistician' : `whose field is ${lead?.data.discipline.toLowerCase()}`}` : membersInWords(people.length);
+const declared = people.filter(({ p }) => p.data.declares);
 const initials = (n: string) => n.split(' ').map((w) => w[0]).slice(0, 2).join('');
 ---
-<Base title="The task force" description="Who we are: an independent, multidisciplinary African public health task force, its working groups, its people and its open seats.">
-  <PageHero eyebrow="Task force" title="One team for the whole chain, from signal to response" lede="Epidemiologists, biostatisticians, doctors, pharmacists, laboratory scientists, environmental health practitioners and engineers, organised into six working groups that publish, model, advise and build together." crumbs={[{ href: '/task-force/', label: 'Task Force' }]} />
+<Base title="The task force" description="Who we are: an independent African public health task force at its founding stage, with its working groups, its people and its open seats.">
+  <PageHero eyebrow="Task force" title="The team we are building, from signal to response" lede={`We are at the start: ${start}, and ${seats.length} open seats. ${capital(inWords(groups.length))} working groups will bring in doctors, pharmacists, laboratory scientists, environmental health practitioners, engineers and others.`} crumbs={[{ href: '/task-force/', label: 'Task Force' }]} />
 
   <section class="section" id="mission">
     <div class="wrap">
@@ -40,7 +44,7 @@ const initials = (n: string) => n.split(' ').map((w) => w[0]).slice(0, 2).join('
 
   <section class="section">
     <div class="wrap">
-      <div class="section-head"><div><h2>Six working groups, one pipeline</h2><p>A signal is spotted, understood, treated, traced to its causes, built into tools and turned into advice. Each step has its own group.</p></div><a class="more" href="#open-seats">Open seats</a></div>
+      <div class="section-head"><div><h2>Six working groups, one pipeline</h2><p>A signal is spotted, understood, treated, traced to its causes, built into tools and turned into advice. Each step has its own group{empty > 0 && `, and ${inWords(empty)} of the ${inWords(groups.length)} ${empty === 1 ? 'is' : 'are'} still looking for ${empty === 1 ? 'its' : 'their'} first member`}.</p></div><a class="more" href="#open-seats">Open seats</a></div>
       <div class="rows groups-rows">
         {groups.map((g) => {
           const n = people.filter(({ p }) => p.data.group === g.id).length;
@@ -76,7 +80,7 @@ const initials = (n: string) => n.split(' ').map((w) => w[0]).slice(0, 2).join('
       <div class="plain-cols mt3">
         <div><h3>Who can publish</h3><p>Members keep their own profiles, projects and notes. Only admins can change data pages, briefings, models and the research register, and every change is recorded in a public history.</p></div>
         <div><h3>Corrections</h3><p>When we get something wrong, we correct the page, date the correction and say what changed. Report an error through the contact on the <a href={u('/advisory/')}>advisory page</a>.</p></div>
-        <div><h3>Funding and interests</h3><p>Funders and any conflicts of interest will be listed on this page. None are listed at present. The task force is not a government body and does not speak for one.</p></div>
+        <div><h3>Funding and interests</h3><p>We have no outside funder. Any funder we accept will be named here. {declared.length > 0 ? <>Interests declared by members: {declared.map(({ p }, i) => <>{i > 0 && '; '}{p.data.name} {p.data.declares}</>)}.</> : 'No member has declared an interest.'} The task force is not a government body and does not speak for one.</p></div>
       </div>
     </div>
   </section>

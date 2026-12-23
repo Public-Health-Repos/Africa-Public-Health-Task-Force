@@ -1,7 +1,7 @@
 /**
  * Keeps filter bars small. On a phone, a bar with several controls shows only
- * its first control plus a "Filters" button; the rest open on demand, and the
- * button says how many are in use. Rows of choices scroll sideways instead of
+ * its first control (or the one marked `keep`) plus a "Filters" button; the rest
+ * open on demand, and the button says how many are in use. Rows of choices scroll sideways instead of
  * stacking. On wide screens the bar is unchanged.
  */
 const isOn = (g: Element) => {
@@ -14,15 +14,16 @@ const isOn = (g: Element) => {
 document.querySelectorAll<HTMLElement>('.filterbar').forEach((bar, n) => {
   const groups = [...bar.querySelectorAll<HTMLElement>(':scope > .fgroup')];
   if (groups.length < 3) return;
-  groups[0].classList.add('keep');
-  const rest = groups.slice(1);
+  const keep = groups.find((g) => g.classList.contains('keep')) ?? groups[0];
+  keep.classList.add('keep');
+  const rest = groups.filter((g) => g !== keep);
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'filter-toggle';
   btn.setAttribute('aria-expanded', 'false');
   bar.id ||= `filters-${n}`;
   btn.setAttribute('aria-controls', bar.id);
-  groups[0].after(btn);
+  keep.after(btn);
   bar.classList.add('collapsible');
   const label = () => {
     const on = rest.filter(isOn).length;

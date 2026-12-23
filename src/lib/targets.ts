@@ -5,7 +5,8 @@
  *   max  met when the value is at or below the threshold; "close" within 1.5 times of it
  *   min  met when the value is at or above the threshold; "close" within 90% of it
  *   cut  met when the value has fallen by the required share since the baseline year;
- *        "close" when at least half of the required fall has been achieved
+ *        "close" when at least half of the required fall has been achieved;
+ *        met as well when there was none to begin with and there is none now
  *
  * Every figure here is one that a single country can be held to. The maternal goal of
  * 70 is for the world; the matching limit for one country is twice that (WHO).
@@ -58,7 +59,11 @@ export function read(t: Target, iso: string): Reading {
     if (l) ((value = l.value), (year = l.year));
   }
   if (value == null) return { status: 'none', note: t.key === 'malaria_incidence' ? 'No malaria transmission reported, or no estimate' : 'No data' };
-  const f = (v: number) => v.toLocaleString('en-GB', { minimumFractionDigits: t.decimals, maximumFractionDigits: t.decimals });
+  // A small figure keeps enough decimals to be told apart from nought: 0.12, not 0.
+  const f = (v: number) => {
+    const d = v === 0 ? 0 : Math.max(t.decimals, v < 1 ? 2 : v < 10 ? 1 : 0);
+    return v.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
+  };
   if (t.kind === 'max') {
     const status = value <= t.threshold! ? 'met' : value <= t.threshold! * 1.5 ? 'near' : 'far';
     return { status, value, year, need: t.threshold, note: `${f(value)} in ${year}; target ${f(t.threshold!)} or less` };
@@ -68,11 +73,12 @@ export function read(t: Target, iso: string): Reading {
     return { status, value, year, need: t.threshold, note: `${f(value)} in ${year}; target ${f(t.threshold!)} or more` };
   }
   const base = indicators[t.key].series[iso]?.find(([y]) => y === t.baseYear)?.[1];
-  if (base == null || base === 0) return { status: 'none', note: `No ${t.baseYear} baseline` };
+  if (base === 0 && value === 0) return { status: 'met', value, year, base, need: 0, note: `0 in ${t.baseYear} and 0 in ${year}: there was none to reduce` };
+  if (base == null || base === 0) return { status: 'none', note: `No ${t.baseYear} figure to compare with` };
   const fall = (base - value) / base;
   const status = fall >= t.cut! ? 'met' : fall >= t.cut! / 2 ? 'near' : 'far';
   const pct = Math.round(Math.abs(fall) * 100);
-  return { status, value, year, base, need: base * (1 - t.cut!), note: `${f(value)} in ${year}, ${pct}% ${fall >= 0 ? 'lower' : 'higher'} than ${f(base)} in ${t.baseYear}; target ${Math.round(t.cut! * 100)}% lower` };
+  return { status, value, year, base, need: base * (1 - t.cut!), note: `${f(value)} in ${year}, ${fall < -1 ? `${(value / base).toLocaleString('en-GB', { maximumFractionDigits: 0 })} times the` : `${pct}% ${fall >= 0 ? 'lower' : 'higher'} than`} ${f(base)} in ${t.baseYear}; target ${Math.round(t.cut! * 100)}% lower` };
 }
 
 export const statusLabel: Record<Status, string> = { met: 'Target met', near: 'Close', far: 'Off track', none: 'No data' };

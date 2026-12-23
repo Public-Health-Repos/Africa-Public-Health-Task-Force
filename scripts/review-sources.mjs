@@ -19,6 +19,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sharedJumps } from './lib/jumps.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const gen = path.join(root, 'src/data/generated');
@@ -36,6 +37,7 @@ const [indicatorsRaw, ihr, signals, rainfall, demographics, subnational, status,
 // Flags a person has already looked at, with the reason. They are reported as notes.
 const acknowledged = await load(path.join(root, 'src/data/review-acknowledged.json'), []);
 const looked = (item) => acknowledged.find((a) => item.startsWith(a.starts));
+const methodChanges = await load(path.join(root, 'src/data/method-changes.json'), {});
 const indicators = indicatorsRaw.indicators;
 const name = Object.fromEntries(countries.map((c) => [c.iso3, c.name]));
 const N = countries.length;
@@ -78,7 +80,7 @@ if (!failing.length && !stale.length) add('Sources', 'ok', `All ${sources.length
 // ------------------------------------------------------------- 2. Indicators
 const keys = Object.keys(indicators);
 const coverage = {};
-const lagging = [], thin = [], dropped = [], odd = [], jumps = [];
+const lagging = [], thin = [], dropped = [], odd = [], jumps = [], everywhere = [], knownChange = [];
 for (const k of keys) {
   const ind = indicators[k];
   const series = ind.series ?? {};
@@ -93,14 +95,21 @@ for (const k of keys) {
     for (const [y, v] of series[iso]) {
       if (v < 0 || (isPct && v > 100.5) || (k === 'life_expectancy' && (v < 30 || v > 90))) odd.push(`${ind.label}, ${name[iso]}, ${y}: ${v}`);
     }
-    // A sudden move between the last two years is usually a revision or a real shock; either way worth a look.
+    // A sudden move between the last two published years, however far apart, is usually a revision or a real shock; either way worth a look.
     const s = series[iso];
     if (ind.kind === 'estimate' && s.length >= 2) {
       const [y1, a] = s.at(-2), [y2, b] = s.at(-1);
-      if (y2 - y1 === 1 && a > 0 && Math.abs(b - a) / a > 0.5 && Math.abs(b - a) > (isPct ? 5 : 0)) jumps.push(`${ind.label}, ${name[iso]}: ${a} in ${y1} to ${b} in ${y2}`);
+      if (a > 0 && Math.abs(b - a) / a > 0.5 && Math.abs(b - a) > (isPct ? 5 : 0)) jumps.push(`${ind.label}, ${name[iso]}: ${a} in ${y1} to ${b} in ${y2}`);
     }
   }
+  for (const j of sharedJumps(ind)) {
+    const line = `${ind.label}: ${j.share}% of ${j.n} countries ${j.up ? 'rose' : 'fell'} by more than 40% between ${j.from} and ${j.to}`;
+    if (methodChanges[k]?.from === j.to) knownChange.push(line);
+    else everywhere.push(line);
+  }
 }
+// The other way round: a listed measure whose jump is gone has probably been revised by WHO, and its years may be comparable again.
+const settled = Object.entries(methodChanges).filter(([k, m]) => indicators[k] && !sharedJumps(indicators[k]).some((j) => j.to === m.from)).map(([k, m]) => `${indicators[k].label}: listed from ${m.from}`);
 const oddSeen = odd.filter(looked);
 const oddOpen = odd.filter((o) => !looked(o));
 if (oddSeen.length) add('Health indicators', 'note', `${oddSeen.length} out-of-range ${oddSeen.length === 1 ? 'value has' : 'values have'} been looked at and explained`, [...new Set(oddSeen.map((o) => looked(o).why))].join(' '), oddSeen);
@@ -110,7 +119,10 @@ else add('Health indicators', 'ok', `${oddSeen.length ? 'All other values' : 'Al
 if (dropped.length) add('Health indicators', 'flag', `${dropped.length} ${dropped.length === 1 ? 'indicator has' : 'indicators have'} lost countries since the last review`, 'WHO may have withdrawn figures, or our fetch may be missing part of the data.', dropped);
 if (lagging.length) add('Health indicators', 'note', `${lagging.length} of ${keys.length} indicators have no figure newer than five years`, 'WHO has not published a newer year. Pages that use these say which year they show.', lagging);
 if (thin.length) add('Health indicators', 'note', `${thin.length} estimated ${thin.length === 1 ? 'indicator covers' : 'indicators cover'} fewer than 40 countries`, 'Continental medians for these rest on a subset of countries.', thin);
-if (jumps.length) add('Health indicators', 'note', `${jumps.length} ${jumps.length === 1 ? 'figure' : 'figures'} moved by more than half in a single year`, 'Often a revision of the method rather than a change on the ground. Check before quoting.', jumps);
+if (everywhere.length) add('Health indicators', 'flag', `${everywhere.length} ${everywhere.length === 1 ? 'estimate' : 'estimates'} jumped in most countries at once`, 'Health does not change that fast everywhere. A new method is far more likely, so the years on either side should not be compared. If so, add the measure to src/data/method-changes.json.', everywhere);
+if (knownChange.length) add('Health indicators', 'note', `${knownChange.length} ${knownChange.length === 1 ? 'estimate has' : 'estimates have'} changed method, and the site does not compare the years on either side`, 'Pages that show the measure say so.', knownChange);
+if (settled.length) add('Health indicators', 'flag', `${settled.length} ${settled.length === 1 ? 'measure is' : 'measures are'} listed as having changed method, but no jump is left in the figures`, 'WHO has probably recalculated the earlier years. If so, take the measure off src/data/method-changes.json, so that the site compares its years again.', settled);
+if (jumps.length) add('Health indicators', 'note', `${jumps.length} ${jumps.length === 1 ? 'figure' : 'figures'} moved by more than half between the last two published years`, 'Often a revision of the method rather than a change on the ground. Check before quoting.', jumps);
 
 // ----------------------------------------------------------- 3. Demographics
 const pop = demographics.measures?.population?.series ?? {};

@@ -1,14 +1,14 @@
 ---
 import Reading from '../../components/Reading.astro';
 import { LIMITS } from '../../lib/limits';
-import { saySignals } from '../../lib/insights';
+import { saySignals, earlierText } from '../../lib/insights';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import AfricaMap from '../../components/AfricaMap.astro';
 import Stamp from '../../components/Stamp.astro';
 import WatchNav from '../../components/WatchNav.astro';
 import FilterScript from '../../components/FilterScript.astro';
-import { signals, outbreakEvents, widerEvents, recentEvents, recentCountries, byIso, regions, countries } from '../../lib/data';
+import { signals, outbreakEvents, everNamed, widerEvents, recentEvents, recentCountries, recentRegional, byIso, regions, countries } from '../../lib/data';
 import { fmtDate } from '../../lib/format';
 import { u } from '../../lib/paths';
 
@@ -16,23 +16,26 @@ const events = outbreakEvents();
 const recent = recentEvents(120);
 const recentKeys = new Set(recent.map((e) => e.key));
 const affected = recentCountries(120);
+const mentioned = recentRegional(120);
 const where = (cs: string[], regional: boolean) => (cs.length ? cs.map((c) => byIso.get(c)?.name).join(', ') : regional ? 'WHO African Region' : '');
 
 const wider = widerEvents();
 const nameList = (isos: string[]) => isos.map((c) => byIso.get(c)?.name).filter(Boolean).sort().join(', ');
 const inText = (e: (typeof events)[number]) => (e.countries.length ? [] : [...new Set(e.notices.flatMap((n) => n.named ?? []))]);
+// Everyone a reader may look for: in the title of any notice, or in the text of a regional one.
+const findable = (e: (typeof events)[number]) => [...new Set([...everNamed(e), ...inText(e)])];
 
 const countryCount = new Map<string, number>();
-for (const e of events) for (const c of e.countries) countryCount.set(c, (countryCount.get(c) ?? 0) + 1);
+for (const e of events) for (const c of everNamed(e)) countryCount.set(c, (countryCount.get(c) ?? 0) + 1);
 const diseaseList = [...new Set(events.map((e) => e.disease))].sort();
-const eventCountries = countries.filter((c) => countryCount.has(c.iso3));
+const eventCountries = countries.filter((c) => events.some((e) => findable(e).includes(c.iso3)));
 const yearsList = [...new Set(events.map((e) => e.latest.date.slice(0, 4)))];
 const topCountries = [...countryCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
 ---
 <Base wide title="Outbreak signals in Africa" description="WHO Disease Outbreak News notices about African countries, grouped into events and refreshed daily.">
   <PageHero compact eyebrow="Watch · Updated daily" title="Outbreak signals" lede="Every WHO Disease Outbreak News notice about an African country, read automatically and grouped into events." crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/signals/', label: 'Signals' }]} />
   <WatchNav />
-  <Reading says={saySignals()} how="Each card is one event, made of every notice WHO published about it. Red countries on the map were named in the last 120 days." limits={LIMITS.signals} />
+  <Reading says={saySignals()} how="Each card is one event, made of every notice WHO published about it. It shows the countries named in the latest notice, then any named only in earlier ones. On the map, red countries have a notice of their own from the last 120 days. Paler ones are named in a regional notice." limits={LIMITS.signals} />
 
   <section class="section tight">
     <div class="wrap grid g2">
@@ -45,7 +48,7 @@ const topCountries = [...countryCount.entries()].sort((a, b) => b[1] - a[1]).sli
             <article class="card">
               <div class="tags"><span class="tag alert">Recent</span>{e.notices.length > 1 && <span class="tag">{e.notices.length} notices</span>}</div>
               <h3>{e.disease}</h3>
-              <p><strong>{where(e.countries, e.regional)}</strong>{inText(e).length > 0 && <><br /><span class="small muted">Named in the text: {nameList(inText(e))}</span></>}</p>
+              <p><strong>{where(e.countries, e.regional)}</strong>{inText(e).length > 0 && <><br /><span class="small muted">Named in the text: {nameList(inText(e))}</span></>}{e.earlier.length > 0 && <><br /><span class="small muted">Named only in earlier notices: {earlierText(e)}</span></>}</p>
               <p>{e.latest.summary}</p>
               <div class="foot">
                 <span>First notice {fmtDate(e.first)} · latest {fmtDate(e.latest.date)}</span>
@@ -59,11 +62,11 @@ const topCountries = [...countryCount.entries()].sort((a, b) => b[1] - a[1]).sli
         <div class="figure">
           <h3>Countries named in recent notices</h3>
           <p class="sub">Last 120 days</p>
-          <AfricaMap highlight={affected} pulse highlightLabel="Named in a recent notice" label="Map of African countries named in recent WHO outbreak notices" />
+          <AfricaMap highlight={affected} mention={mentioned} pulse highlightLabel="Named in a recent notice" label="Map of African countries named in recent WHO outbreak notices" />
         </div>
         <div class="figure">
           <h3>Countries with the most events in the last two years</h3>
-          <p class="sub">Since {fmtDate(signals.items.at(-1)!.date)}</p>
+          <p class="sub">Since {fmtDate(signals.items.at(-1)!.date)}. Regional notices are not counted.</p>
           <table>
             <tbody>{topCountries.map(([iso, n]) => <tr><td><a href={u(`/watch/countries/${byIso.get(iso)!.slug}/`)}>{byIso.get(iso)!.name}</a></td><td class="num">{n}</td></tr>)}</tbody>
           </table>
@@ -108,13 +111,13 @@ const topCountries = [...countryCount.entries()].sort((a, b) => b[1] - a[1]).sli
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th data-sort="text">Latest notice</th><th data-sort="text">Event</th><th data-sort="text">Where</th><th class="num" data-sort="num">Notices</th><th data-sort="text">First notice</th></tr></thead>
+          <thead><tr><th data-sort="text">Latest notice</th><th data-sort="text">Event</th><th data-sort="text">Named in the latest notice</th><th class="num" data-sort="num">Notices</th><th data-sort="text">First notice</th></tr></thead>
           <tbody>
             {events.map((e) => (
-              <tr data-f-item data-disease={e.disease} data-country={e.countries.join('|')} data-region={[...new Set(e.countries.map((c) => byIso.get(c)?.region))].join('|')} data-year={e.latest.date.slice(0, 4)} data-status={recentKeys.has(e.key) ? 'recent' : ''} data-text={`${e.disease} ${where(e.countries, e.regional)}`}>
+              <tr data-f-item data-disease={e.disease} data-country={findable(e).join('|')} data-region={[...new Set(findable(e).map((c) => byIso.get(c)?.region))].join('|')} data-year={e.latest.date.slice(0, 4)} data-status={recentKeys.has(e.key) ? 'recent' : ''} data-text={`${e.disease} ${where(findable(e), e.regional)}`}>
                 <td data-v={e.latest.date} style="white-space:nowrap">{fmtDate(e.latest.date)}</td>
                 <td><a href={e.latest.url} rel="noopener">{e.disease}</a>{recentKeys.has(e.key) && <> <span class="tag alert">Recent</span></>}</td>
-                <td>{where(e.countries, e.regional)}</td>
+                <td>{where(e.countries, e.regional)}{inText(e).length > 0 && <><br /><small class="muted">Named in the text: {nameList(inText(e))}</small></>}{e.earlier.length > 0 && <><br /><small class="muted">Earlier: {nameList(e.earlier.map((x) => x.iso))}</small></>}</td>
                 <td class="num">{e.notices.length}</td>
                 <td data-v={e.first} style="white-space:nowrap">{fmtDate(e.first)}</td>
               </tr>

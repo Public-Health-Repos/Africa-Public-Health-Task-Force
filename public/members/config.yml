@@ -42,6 +42,7 @@ collections:
       - { name: languages, label: Languages, widget: list, required: false }
       - { name: openTo, label: Open to, widget: list, required: false, hint: "For example Research collaboration, Consulting, Speaking, Mentoring." }
       - { name: orcid, label: ORCID iD, widget: string, required: false, hint: "For example 0000-0002-1825-0097" }
+      - { name: declares, label: Interests to declare, widget: string, required: false, hint: "Written to follow your name, for example: founded the company that sells this test. Shown on everything you sign." }
       - name: links
         label: Links
         widget: list

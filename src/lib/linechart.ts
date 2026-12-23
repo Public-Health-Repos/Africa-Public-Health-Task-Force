@@ -49,6 +49,8 @@ export interface ChartSpec {
   target?: { y: number; label: string };
   /** From this x on the figure is a projection or a simulation: shaded, and labelled on the figure itself. */
   ahead?: { x: number; label: string };
+  /** First year of a new method: no line is drawn from the years before it. */
+  breakAt?: number;
 }
 
 export function niceTicks(min: number, max: number, count = 5): number[] {
@@ -188,6 +190,7 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
   }
 
   const ends: { x: number; y: number; text: string }[] = [];
+  const crosses = (from: number, to: number) => spec.breakAt != null && from < spec.breakAt && to >= spec.breakAt;
   spec.series.forEach((s, i) => {
     const slot = s.slot ?? ((i % 4) + 1);
     if (s.kind === 'bar') {
@@ -207,6 +210,7 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
       let last: [number, number] | null = null;
       s.values.forEach((v, k) => {
         if (v == null) return void (pen = false);
+        if (k && crosses(spec.x[k - 1], spec.x[k])) pen = false;
         const p: [number, number] = [sx(spec.x[k]), sy(Math.min(v, L.yTop))];
         d += `${pen ? 'L' : 'M'}${f(p[0])},${f(p[1])}`;
         pen = true;
@@ -218,11 +222,16 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
         out.push(`<path class="lc-area lc-f${slot}" d="${d}L${f((last as [number, number])[0])},${f(sy(0))}L${f((first as [number, number])[0])},${f(sy(0))}z"/>`);
       }
       out.push(`<path class="lc-line lc-s${slot}${s.dashed ? ' lc-dash' : ''}" d="${d}"/>`);
-      // A lone point would otherwise be invisible.
-      if ((s.values.filter((v) => v != null).length === 1 || s.endLabel) && last) {
-        out.push(`<circle class="lc-dot lc-f${slot}" cx="${f((last as [number, number])[0])}" cy="${f((last as [number, number])[1])}" r="4"/>`);
-      }
+      if (s.endLabel && last) out.push(`<circle class="lc-dot lc-f${slot}" cx="${f((last as [number, number])[0])}" cy="${f((last as [number, number])[1])}" r="4"/>`);
       if (s.endLabel && last) ends.push({ x: (last as [number, number])[0] + 9, y: (last as [number, number])[1] + 4, text: s.endLabel });
+      // Years without a figure: join the figures on either side with a faint line, except across a new method.
+      const known = s.values.flatMap((v, k) => (v == null ? [] : [k]));
+      const at = (k: number) => `${f(sx(spec.x[k]))},${f(sy(Math.min(s.values[k]!, L.yTop)))}`;
+      const joins = known.slice(1).flatMap((k, j) => (k - known[j] > 1 && !crosses(spec.x[known[j]], spec.x[k]) ? [`M${at(known[j])}L${at(k)}`] : []));
+      if (joins.length) out.push(`<path class="lc-line lc-gap lc-s${slot}" d="${joins.join('')}"/>`);
+      // A point with no neighbour on either side would otherwise be invisible.
+      const alone = (k: number, n: number) => s.values[n] == null || crosses(spec.x[Math.min(k, n)], spec.x[Math.max(k, n)]);
+      for (const k of known) if (alone(k, k - 1) && alone(k, k + 1) && !(s.endLabel && k === known.at(-1))) out.push(`<circle class="lc-dot lc-f${slot}" cx="${at(k).replace(',', '" cy="')}" r="4"/>`);
     }
     for (const k of s.flags ?? []) {
       const v = s.values[k];

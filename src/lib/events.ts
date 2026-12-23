@@ -1,0 +1,108 @@
+/**
+ * Outbreak notices grouped into outbreaks. No data in here, so tests can check the rules
+ * on notices they make up themselves (tests/events.test.mjs).
+ */
+export interface Signal {
+  id: string;
+  title: string;
+  disease: string;
+  date: string;
+  url: string;
+  countries: string[];
+  regional: boolean;
+  summary: string;
+  /** Countries named in the text of a regional notice, for reading only. They are not counted. */
+  named?: string[];
+}
+/** A notice about several parts of the world that names African countries in its text. Shown with WHO's own sentence, never counted. */
+export interface WiderNotice {
+  id: string;
+  title: string;
+  disease: string;
+  date: string;
+  url: string;
+  named: string[];
+  quotes: { text: string; countries: string[] }[];
+}
+export interface OutbreakEvent {
+  key: string;
+  disease: string;
+  /**
+   * Countries named in the LATEST notice, and only those. A country must never be shown
+   * beside a notice, or the date of a notice, that does not name it.
+   */
+  countries: string[];
+  /** Countries named only in earlier notices of the same outbreak, with the last day each was named. */
+  earlier: { iso: string; last: string }[];
+  /** The latest notice is about the African Region as a whole. */
+  regional: boolean;
+  first: string;
+  latest: Signal;
+  notices: Signal[];
+}
+
+/** Disease names are already in one spelling (scripts/lib/parse.mjs). */
+export const eventKey = (d: string) => d.toLowerCase().trim();
+
+/**
+ * Group notices into events: same disease, with no gap longer than 120 days
+ * between consecutive notices. Newest first.
+ */
+export function groupNotices(items: Signal[]): OutbreakEvent[] {
+  const events: OutbreakEvent[] = [];
+  const open = new Map<string, OutbreakEvent>();
+  for (const s of items) {
+    const key = eventKey(s.disease);
+    const ev = open.get(key);
+    const gap = ev ? (new Date(ev.first).getTime() - new Date(s.date).getTime()) / 86_400_000 : Infinity;
+    if (ev && gap <= 120) {
+      ev.notices.push(s);
+      ev.first = s.date;
+      for (const iso of s.countries) if (!ev.countries.includes(iso) && !ev.earlier.some((x) => x.iso === iso)) ev.earlier.push({ iso, last: s.date });
+    } else {
+      const fresh: OutbreakEvent = { key: `${key}-${s.date}`, disease: s.disease, countries: [...s.countries], earlier: [], regional: s.regional, first: s.date, latest: s, notices: [s] };
+      events.push(fresh);
+      open.set(key, fresh);
+    }
+  }
+  return events;
+}
+
+/** Every country an outbreak's notices have named, now or earlier. */
+export const everNamed = (e: OutbreakEvent): string[] => [...e.countries, ...e.earlier.map((x) => x.iso)];
+
+export interface CountryEvent extends OutbreakEvent {
+  /** Notices about the outbreak in all, whoever they name. */
+  total: number;
+  /** Notices published after the last one that named this country. */
+  since: number;
+}
+/** The outbreaks that named one country, each cut down to the notices that named it: its own dates, count and link. */
+export function eventsNaming(iso: string, events: OutbreakEvent[]): CountryEvent[] {
+  return events
+    .flatMap((e) => {
+      const mine = e.notices.filter((n) => n.countries.includes(iso));
+      if (!mine.length) return [];
+      return [{ ...e, notices: mine, latest: mine[0], first: mine.at(-1)!.date, total: e.notices.length, since: e.notices.filter((n) => n.date > mine[0].date).length }];
+    })
+    .sort((a, b) => b.latest.date.localeCompare(a.latest.date));
+}
+
+export interface CountryNotices {
+  /** Outbreaks with a notice about this country itself. */
+  own: CountryEvent[];
+  /** Outbreaks in notices about the African Region as a whole that name this country in the text. */
+  regional: OutbreakEvent[];
+  /** Notices about several parts of the world that name it. */
+  wider: WiderNotice[];
+}
+/** Everywhere WHO has named one country. A page may say "no notice" only when all three lists are empty. */
+export function noticesNaming(iso: string, events: OutbreakEvent[], items: Signal[], wider: WiderNotice[]): CountryNotices {
+  return {
+    own: eventsNaming(iso, events),
+    regional: groupNotices(items.filter((s) => s.regional && !s.countries.includes(iso) && s.named?.includes(iso))),
+    wider: wider.filter((w) => w.named.includes(iso)),
+  };
+}
+/** Is there a notice of any kind that names the country? */
+export const isNamed = (n: CountryNotices): boolean => n.own.length + n.regional.length + n.wider.length > 0;

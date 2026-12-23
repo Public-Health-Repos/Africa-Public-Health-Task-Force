@@ -9,7 +9,7 @@ import Bars from '../../../components/Bars.astro';
 import LineChart from '../../../components/LineChart.astro';
 import Stamp from '../../../components/Stamp.astro';
 import { topics } from '../../../lib/topics';
-import { indicators, atYear, fullYear, continental, countries, byIso, median, isCount, familyOf, regions } from '../../../lib/data';
+import { fullYears, indicators, atYear, fullYear, continental, countries, byIso, median, isCount, familyOf, regions, comparable, newMethod } from '../../../lib/data';
 import { fmtNum, fmtCompact } from '../../../lib/format';
 import { u } from '../../../lib/paths';
 import type { ChartSpec } from '../../../lib/linechart';
@@ -33,17 +33,36 @@ const panels = t.indicators.map((key) => {
     .sort((a, b) => (worse ? b[1].value - a[1].value : a[1].value - b[1].value))
     .slice(0, 10)
     .map(([iso, v]) => ({ name: byIso.get(iso)!.name, value: v.value, href: `/watch/countries/${byIso.get(iso)!.slug}/`, note: String(year) }));
-  const cont = continental(key, count ? 'sum' : 'median', count ? Math.round(Object.keys(ind.series).length * 0.8) : 20);
+  const full = new Set(fullYears(key));
+  const cont = continental(key, count ? 'sum' : 'median', count ? 1 : 20).filter(([y]) => (!count && ind.kind === 'estimate') || full.has(y));
   const now = cont.find(([y]) => y === year)?.[1] ?? (count ? vals.reduce((a, b) => a + b, 0) : median(vals));
   const start = cont[0];
-  const change = start && start[0] !== year && start[1] ? ((now - start[1]) / start[1]) * 100 : null;
+  // A percentage only between estimates made with one method. Reported figures jump from year to year, and so does the list of countries that report.
+  const change = start && start[0] !== year && start[1] && ind.kind === 'estimate' && comparable(key, start[0], year) ? ((now - start[1]) / start[1]) * 100 : null;
+  const method = newMethod(key);
   const byRegion = regions.map((r) => {
     const rv = countries.filter((c) => c.region === r && values[c.iso3]).map((c) => values[c.iso3].value);
     return { name: `${r} Africa`, value: rv.length ? (count ? rv.reduce((a, b) => a + b, 0) : median(rv)) : null, n: rv.length };
   }).filter((r): r is { name: string; value: number; n: number } => r.value != null);
-  const spec: ChartSpec = { x: cont.map(([y]) => y), xFmt: 'year', yLabel: short(ind.unit), decimals: ind.decimals, height: 300, series: [{ name: count ? 'Africa total' : 'African median', values: cont.map(([, v]) => v), slot: 'muted' }] };
+  const line = count ? 'Africa total' : 'African median';
+  // Every year from first to last, so that a missing year shows as a gap.
+  const x = cont.length ? Array.from({ length: cont.at(-1)![0] - cont[0][0] + 1 }, (_, i) => cont[0][0] + i) : [];
+  const of = new Map(cont);
+  const between = (from: number, to: number) => x.map((y) => (y >= from && y < to ? of.get(y) ?? null : null));
+  const spec: ChartSpec = {
+    x, xFmt: 'year', yLabel: short(ind.unit), decimals: ind.decimals, height: 300, breakAt: method?.from,
+    series: method
+      ? [
+          { name: `${line}, earlier method`, values: between(0, method.from), slot: 'muted' },
+          { name: `${line}, method used since ${method.from}`, values: between(method.from, 9999), slot: 4 },
+        ]
+      : [{ name: line, values: between(0, 9999), slot: 'muted' }],
+  };
+  // Reported counts are read beside their lowest and highest years of the ten before, instead of a percentage.
+  const recent = cont.filter(([y]) => y < year && y >= year - 10);
+  const swing = count && ind.kind === 'reported' && recent.length > 2 ? { lo: recent.reduce((a, b) => (b[1] < a[1] ? b : a)), hi: recent.reduce((a, b) => (b[1] > a[1] ? b : a)) } : null;
   const hi = Object.entries(values).sort((a, b) => b[1].value - a[1].value);
-  return { key, ind, year, values, vals, count, worse, ranked, cont, now, start, change, byRegion, spec, hi };
+  return { key, ind, year, values, vals, count, worse, ranked, cont, now, start, change, byRegion, spec, hi, swing };
 });
 const table = countries.filter((c) => panels.some((p) => p.values[c.iso3]));
 // The reading that goes with the charts, written from the same numbers.
@@ -53,7 +72,7 @@ const says = panels.slice(0, 2).flatMap((p) => {
   const trend = p.change != null && Math.abs(p.change) >= 1 ? `, ${p.change < 0 ? 'down' : 'up'} ${fmtNum(Math.abs(p.change), 0)}% since ${p.start![0]}` : '';
   const top = p.hi[0], low = p.hi.at(-1)!;
   return [
-    `${p.ind.label}: the ${p.count ? 'African total' : 'figure for the typical African country'} was ${f(p.now)}${unit} in ${p.year}${trend}.`,
+    `${p.ind.label}: the ${p.count ? 'African total' : 'figure for the typical African country'} was ${f(p.now)}${unit} in ${p.year}${trend}.${p.swing ? ` In the ten years before, the lowest yearly total was ${f(p.swing.lo[1])} (${p.swing.lo[0]}) and the highest ${f(p.swing.hi[1])} (${p.swing.hi[0]}).` : ''}${newMethod(p.key) ? ` ${newMethod(p.key)!.note}` : ''}`,
     `The highest is ${byIso.get(top[0])!.name} (${f(top[1].value)}) and the lowest is ${byIso.get(low[0])!.name} (${f(low[1].value)}). ${p.vals.length} of ${countries.length} countries have a figure.`,
   ];
 }).slice(0, 3);
@@ -99,6 +118,7 @@ const topicLimits = { ...LIMITS.diseases, limits: [...(t.caveats ?? []), ...LIMI
             <div class="stat"><div class="label">Highest</div><div class="value">{fmtCompact(p.hi[0][1].value)}</div><div class="note">{byIso.get(p.hi[0][0])!.name}</div></div>
             <div class="stat"><div class="label">Lowest</div><div class="value">{fmtCompact(p.hi.at(-1)![1].value)}</div><div class="note">{byIso.get(p.hi.at(-1)![0])!.name}</div></div>
             {p.change != null && <div class={`stat ${(p.change < 0) === p.worse ? 'good' : 'bad'}`}><div class="label">Change since {p.start[0]}</div><div class="value">{p.change > 0 ? '+' : ''}{fmtNum(p.change, Math.abs(p.change) < 10 ? 1 : 0)}%</div><div class="note">{p.count ? 'Total' : 'Median'} {p.change < 0 ? 'fell' : 'rose'} from {fmtCompact(p.start[1])} to {fmtCompact(p.now)}</div></div>}
+            {p.swing && <div class="stat"><div class="label">Ten years before</div><div class="value">{fmtCompact(p.swing.lo[1])} <small style="font-size:0.5em;color:var(--ink-3)">to</small> {fmtCompact(p.swing.hi[1])}</div><div class="note">Lowest in {p.swing.lo[0]}, highest in {p.swing.hi[0]}</div></div>}
             <div class="stat"><div class="label">Countries with data</div><div class="value">{p.vals.length}</div><div class="note">of 54, for {p.year}</div></div>
           </div>
           <div class="grid x-main mt1">
@@ -170,11 +190,11 @@ const topicLimits = { ...LIMITS.diseases, limits: [...(t.caveats ?? []), ...LIMI
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th data-sort="text">Country</th><th data-sort="text">Region</th>{panels.map((p) => <th class="num" data-sort="num">{p.ind.label} ({p.year})</th>)}</tr></thead>
+          <thead><tr><th data-sort="text">Country</th><th data-sort="text" class="col-region">Region</th>{panels.map((p) => <th class="num" data-sort="num">{p.ind.label} ({p.year})</th>)}</tr></thead>
           <tbody>
             {table.map((c) => (
               <tr data-f-item data-region={c.region} data-text={c.name}>
-                <td><a href={u(`/watch/countries/${c.slug}/`)}><strong>{c.name}</strong></a></td><td>{c.region}</td>
+                <td><a href={u(`/watch/countries/${c.slug}/`)}><strong>{c.name}</strong></a></td><td class="col-region">{c.region}</td>
                 {panels.map((p) => <td class="num" data-v={p.values[c.iso3]?.value ?? ''}>{p.values[c.iso3] ? fmtNum(p.values[c.iso3].value, p.ind.decimals) : 'n/a'}</td>)}
               </tr>
             ))}
@@ -219,9 +239,9 @@ const topicLimits = { ...LIMITS.diseases, limits: [...(t.caveats ?? []), ...LIMI
         const m = new Map(data!.series[p.iso]);
         return { name: p.name, slot: p.slot, values: base.x.map((y: number) => m.get(y) ?? null) };
       });
-      const summary = { ...base.series[0], dashed: chosen.length > 0 };
-      const isTotal = /total/.test(summary.name);
-      chart.update({ ...base, series: isTotal && chosen.length ? series : [...series, summary] });
+      const summary = base.series.map((s: { name: string }) => ({ ...s, dashed: chosen.length > 0 }));
+      const isTotal = /total/.test(summary[0].name);
+      chart.update({ ...base, series: isTotal && chosen.length ? series : [...series, ...summary] });
     };
     picks.forEach((p) => p.addEventListener('change', draw));
   });

@@ -4,13 +4,14 @@ import PageHero from '../../components/PageHero.astro';
 import { getCollection, render } from 'astro:content';
 import { u } from '../../lib/paths';
 const items = await Promise.all((await getCollection('software')).sort((a, b) => a.data.order - b.data.order).map(async (s) => ({ s, Content: (await render(s)).Content })));
+const usable = items.filter(({ s }) => s.data.stage !== 'Concept').map(({ s }) => s.data.name);
 const stageTag: Record<string, string> = { Concept: 'tag', Prototype: 'tag warn', Pilot: 'tag brand', 'In use': 'tag solid' };
 import Logo from '../../components/Logo.astro';
 import { site } from '../../site';
 import ContactForm from '../../components/ContactForm.astro';
 ---
 <Base title="Software" description="Disease surveillance, outbreak management and facility records software built by the Africa Public Health Task Force for low-bandwidth, real-world health systems.">
-  <PageHero eyebrow="Software" title="Tools that make good public health the easy path" lede="We build software for surveillance, outbreak response and facility records, for the connectivity and power health workers really have. Each tool below says why it is needed now, and what is at stake." crumbs={[{ href: '/software/', label: 'Software' }]} />
+  <PageHero eyebrow="Software" title="Tools that make good public health the easy path" lede={`Software for the connectivity and power health workers really have. ${usable.join(' and ')} can be tried today. The others are ideas, marked Concept, that we want to design with the people who would use them.`} crumbs={[{ href: '/software/', label: 'Software' }]} />
   <section class="section tight">
     <div class="wrap stack">
       {items.map(({ s, Content }) => (
@@ -42,8 +43,8 @@ import ContactForm from '../../components/ContactForm.astro';
               )}
             </div>
             <div class="stack">
-              <div><span class="kicker">Built for</span><p class="mb0">{s.data.users}</p></div>
-              <div><span class="kicker">What it does</span><ul class="checks mt1">{s.data.features.map((f) => <li>{f}</li>)}</ul></div>
+              <div><span class="kicker">{s.data.stage === 'Concept' ? 'Meant for' : 'Built for'}</span><p class="mb0">{s.data.users}</p></div>
+              <div><span class="kicker">{s.data.stage === 'Concept' ? 'What it would do' : 'What it does'}</span><ul class="checks mt1">{s.data.features.map((f) => <li>{f}</li>)}</ul></div>
               {s.data.stack.length > 0 && <div class="tags">{s.data.stack.map((t) => <span class="tag">{t}</span>)}</div>}
             </div>
           </div>

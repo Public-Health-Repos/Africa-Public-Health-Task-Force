@@ -4,12 +4,12 @@ export const site = {
   short: 'APHTF',
   tagline: 'So the next pandemic finds Africa ready.',
   description:
-    'An independent, multidisciplinary task force of epidemiologists, biostatisticians, doctors, pharmacists, environmental health practitioners and engineers building outbreak intelligence, models and open-source health software for Africa, across infectious disease, chronic disease and the climate that shapes both.',
+    'The Africa Public Health Task Force, founded in Zambia in 2026, publishes open health data on 54 African countries, disease models anyone can run and free software for finding outbreaks. It is recruiting its founding team.',
   repo: 'https://github.com/Public-Health-Repos/Africa-Public-Health-Task-Force',
   /**
    * Public contact address for enquiries, applications and consultation requests.
-   * Leave empty until the task force has its own mailbox: forms then fall back to
-   * the GitHub channel below instead of exposing a personal address.
+   * The founder chose this address for use on the website. Replace it here once the task
+   * force has its own mailbox. If it is empty, forms fall back to the GitHub channel below.
    */
   contactEmail: 'chisunkamoses69@gmail.com',
   /** Optional form backend (for example a Formspree endpoint). Empty = forms open the visitor's email app. */
@@ -34,7 +34,7 @@ export const purpose = {
     { lead: 'At the start of each week, a district surveillance officer opens the reports.', text: 'Dozens of health units, each with counts of malaria, diarrhoea, measles and more. Somewhere in those numbers there may be the start of an outbreak: a few more cases than usual, or a clinic that has gone quiet.' },
     { lead: 'The data are not missing. The time to read them is.', text: 'Fixed thresholds raise so many alarms that they are ignored. A slow rise looks normal until it is not. A unit that sends no report looks like a unit with no cases. In one study of 41 outbreak events in five countries, nearly half were not detected within seven days.' },
     { lead: 'And the pressure is growing.', text: 'Floods bring cholera. Heat strains hearts and kidneys. Drought moves people away from their clinics. Climate change, infectious disease and chronic disease now arrive together, while most programmes still fund them one at a time.' },
-    { lead: 'We started the task force to close that gap.', text: 'Practitioners from different disciplines, based in the Copperbelt of Zambia, building free, open tools that read the data a district already has, models that test a response before it is needed, and courses that leave the skills behind.' },
+    { lead: 'We started the task force to close that gap.', text: 'It is new, it is based in the Copperbelt of Zambia, and its founding team is still being recruited. We are building free, open tools that read the data a district already has, models that test a response before it is needed, and courses that leave the skills behind.' },
     { lead: 'We do not ask anyone to take our word for it.', text: 'Every method is tested in trials whose rules are written down before the results are seen, and every result is published, including the ones that went against us. The next step is the hardest: testing on real district reports, with partners.' },
   ],
   /** The future the story points to. */
@@ -43,7 +43,7 @@ export const purpose = {
     { name: 'Evidence before opinion', text: 'We follow the data, show our sources and methods, and say plainly what we do not know. When we are wrong, we correct it in public.' },
     { name: 'Independence', text: 'We answer to the evidence and to the people it affects. Our advice is not for sale, and our funding will always be declared.' },
     { name: 'Openness', text: 'Our data and our published analysis are public, with sources named, so that any ministry, student or journalist can check our numbers and build on them. Where we keep a method to ourselves, we publish the evidence that it works: how it was tested, against what, and how often it was wrong.' },
-    { name: 'One team, many disciplines', text: 'Epidemiologists, clinicians, environmental specialists and engineers work side by side. We ask someone from another discipline to try to break each piece of work, and every piece shows whether that has happened yet.' },
+    { name: 'One team, many disciplines', text: 'An outbreak is never the problem of one profession. We are recruiting epidemiologists, clinicians, environmental specialists and engineers to work side by side, and every piece of work shows whether someone from another discipline has reviewed it yet.' },
     { name: 'Usefulness on the ground', text: 'We measure ourselves by whether a health worker or a decision-maker could act on what we produced this week.' },
     { name: 'Equity', text: 'Every country and every district counts. We pay most attention where the burden is heaviest and the data are thinnest.' },
   ],

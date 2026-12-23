@@ -18,7 +18,7 @@ const confirmed = all.length - onTrial;
 <Base wide title="Breakthroughs" description="Models and methods the task force has built or improved, each with the published model it starts from, what we changed and the evidence. Every one is on trial until an outside body confirms it.">
   <PageHero compact eyebrow="Breakthroughs" title="Better ways to find outbreaks and contain them, tested in the open" lede="Each breakthrough starts from a published model, credited by name. We say exactly what we changed, how we tested it against the model it improves on, and how often it was wrong." crumbs={[{ href: '/breakthroughs/', label: 'Breakthroughs' }]} />
   <Reading says={[
-    `${all.length} models and methods are listed here. ${onTrial === all.length ? 'All of them are on trial' : `${onTrial} are on trial and ${confirmed} confirmed`}: we are still testing them.`,
+    `${methods.length} methods and ${models.length} teaching models are listed here. ${onTrial === all.length ? 'All of them are on trial' : `${onTrial} are on trial and ${confirmed} confirmed`}. Only we have tested the methods, so far on simulated reports.`,
     'A breakthrough here means a measured improvement over a named, published method, under conditions we state. It becomes confirmed only when a body outside the task force has tested it on real data and says so.',
   ]} how="Each card names the published model it builds on, what we changed and the headline result. Open one for the full evidence, the protocol and the code." limits={LIMITS.breakthroughs} />
 

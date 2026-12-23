@@ -20,3 +20,19 @@ const on = (t: (typeof tabs)[number]) => (t.exact ? path.replace(import.meta.env
     {tabs.map((t) => <a href={u(t.href)} aria-current={on(t) ? 'page' : undefined}>{t.label}</a>)}
   </div>
 </nav>
+<script>
+  // On a phone the row of tabs is wider than the screen: start at the current tab, and fade the side that has more.
+  document.querySelectorAll<HTMLElement>('.subnav .wrap').forEach((row) => {
+    const tab = row.querySelector<HTMLElement>('[aria-current]');
+    const paint = () => {
+      const left = row.scrollLeft > 4;
+      const right = row.scrollLeft < row.scrollWidth - row.clientWidth - 4;
+      if (left || right) row.dataset.more = left && right ? 'both' : left ? 'start' : 'end';
+      else delete row.dataset.more;
+    };
+    if (tab) row.scrollLeft = tab.offsetLeft - row.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+    paint();
+    row.addEventListener('scroll', paint, { passive: true });
+    addEventListener('resize', paint);
+  });
+</script>

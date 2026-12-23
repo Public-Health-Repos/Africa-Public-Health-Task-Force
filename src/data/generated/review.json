@@ -1,9 +1,9 @@
 {
- "checkedAt": "2026-12-23T08:28:28.625Z",
+ "checkedAt": "2026-12-23T09:09:08.788Z",
  "fullCheckedAt": "2026-12-23T08:18:44.352Z",
  "totals": {
   "flag": 0,
-  "note": 9,
+  "note": 10,
   "ok": 10
  },
  "sources": [
@@ -11,7 +11,7 @@
    "key": "indicators",
    "publisher": "WHO Global Health Observatory",
    "what": "Health indicators for every country",
-   "lastSuccess": "2026-12-23T08:28:17.213Z",
+   "lastSuccess": "2026-12-23T09:08:52.943Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -20,7 +20,7 @@
    "key": "ihr",
    "publisher": "WHO e-SPAR",
    "what": "Emergency readiness scores",
-   "lastSuccess": "2026-12-23T08:28:21.606Z",
+   "lastSuccess": "2026-12-23T09:08:56.778Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -29,7 +29,7 @@
    "key": "signals",
    "publisher": "WHO Disease Outbreak News",
    "what": "Outbreak notices",
-   "lastSuccess": "2026-12-23T08:28:22.903Z",
+   "lastSuccess": "2026-12-23T09:08:59.370Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -38,7 +38,7 @@
    "key": "rainfall",
    "publisher": "Open-Meteo",
    "what": "Rainfall for each capital",
-   "lastSuccess": "2026-12-23T08:28:23.923Z",
+   "lastSuccess": "2026-12-23T09:08:59.568Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -47,7 +47,7 @@
    "key": "demographics",
    "publisher": "World Bank World Development Indicators",
    "what": "Population and age structure",
-   "lastSuccess": "2026-12-23T08:28:24.580Z",
+   "lastSuccess": "2026-12-23T09:09:00.924Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -56,7 +56,7 @@
    "key": "subnational",
    "publisher": "The DHS Program",
    "what": "Survey results by province and county",
-   "lastSuccess": "2026-12-23T08:28:28.485Z",
+   "lastSuccess": "2026-12-23T09:09:08.667Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -93,7 +93,18 @@
    "id": "Health indicators-5",
    "group": "Health indicators",
    "level": "note",
-   "title": "34 figures moved by more than half in a single year",
+   "title": "1 estimate has changed method, and the site does not compare the years on either side",
+   "detail": "Pages that show the measure say so.",
+   "items": [
+    "Deaths from air pollution: 94% of 53 countries rose by more than 40% between 2021 and 2023"
+   ],
+   "more": 0
+  },
+  {
+   "id": "Health indicators-6",
+   "group": "Health indicators",
+   "level": "note",
+   "title": "82 figures moved by more than half between the last two published years",
    "detail": "Often a revision of the method rather than a change on the ground. Check before quoting.",
    "items": [
     "Malaria incidence, Botswana: 0.2 in 2024 to 1.96 in 2025",
@@ -125,6 +136,54 @@
     "Measles vaccine coverage (second dose), Equatorial Guinea: 31 in 2024 to 53 in 2025",
     "DTP3 vaccine coverage, Sudan: 39 in 2024 to 71 in 2025",
     "Hepatitis B vaccine coverage (third dose), Sudan: 39 in 2024 to 71 in 2025",
+    "Deaths from air pollution, Kenya: 113.45 in 2021 to 229.38 in 2023",
+    "Deaths from air pollution, Liberia: 161.74 in 2021 to 372.3 in 2023",
+    "Deaths from air pollution, Lesotho: 209.86 in 2021 to 413.25 in 2023",
+    "Deaths from air pollution, Morocco: 64.53 in 2021 to 103.62 in 2023",
+    "Deaths from air pollution, Madagascar: 201.35 in 2021 to 320.26 in 2023",
+    "Deaths from air pollution, Mali: 172.72 in 2021 to 347.56 in 2023",
+    "Deaths from air pollution, Mozambique: 175.9 in 2021 to 338.51 in 2023",
+    "Deaths from air pollution, Mauritania: 136.4 in 2021 to 257.56 in 2023",
+    "Deaths from air pollution, Mauritius: 31.63 in 2021 to 56.54 in 2023",
+    "Deaths from air pollution, Malawi: 169.49 in 2021 to 299.53 in 2023",
+    "Deaths from air pollution, Namibia: 106.26 in 2021 to 257.01 in 2023",
+    "Deaths from air pollution, Niger: 206.5 in 2021 to 406.63 in 2023",
+    "Deaths from air pollution, Nigeria: 156.79 in 2021 to 323.42 in 2023",
+    "Deaths from air pollution, Rwanda: 164.9 in 2021 to 313.04 in 2023",
+    "Deaths from air pollution, Sudan: 130.72 in 2021 to 337.1 in 2023",
+    "Deaths from air pollution, Senegal: 152.8 in 2021 to 315.96 in 2023",
+    "Deaths from air pollution, Sierra Leone: 237.55 in 2021 to 374.71 in 2023",
+    "Deaths from air pollution, Somalia: 227.57 in 2021 to 459.2 in 2023",
+    "Deaths from air pollution, São Tomé and Príncipe: 177.11 in 2021 to 323.85 in 2023",
+    "Deaths from air pollution, Eswatini: 154.1 in 2021 to 289.85 in 2023",
+    "Deaths from air pollution, Seychelles: 23.56 in 2021 to 47.17 in 2023",
+    "Deaths from air pollution, Chad: 221.03 in 2021 to 430.31 in 2023",
+    "Deaths from air pollution, Togo: 227.21 in 2021 to 567.28 in 2023",
+    "Deaths from air pollution, Tunisia: 43.52 in 2021 to 67.18 in 2023",
+    "Deaths from air pollution, Tanzania: 130.58 in 2021 to 257.07 in 2023",
+    "Deaths from air pollution, Uganda: 147.82 in 2021 to 285.44 in 2023",
+    "Deaths from air pollution, South Africa: 59.97 in 2021 to 117.52 in 2023",
+    "Deaths from air pollution, Zambia: 152.9 in 2021 to 271.25 in 2023",
+    "Deaths from air pollution, Zimbabwe: 191.42 in 2021 to 347.55 in 2023",
+    "Deaths from air pollution, Angola: 150.31 in 2021 to 261.16 in 2023",
+    "Deaths from air pollution, Burundi: 197.52 in 2021 to 331.53 in 2023",
+    "Deaths from air pollution, Benin: 183.2 in 2021 to 354.74 in 2023",
+    "Deaths from air pollution, Burkina Faso: 182.56 in 2021 to 297.46 in 2023",
+    "Deaths from air pollution, Botswana: 80.7 in 2021 to 161.14 in 2023",
+    "Deaths from air pollution, Central African Republic: 263.94 in 2021 to 708.56 in 2023",
+    "Deaths from air pollution, Côte d'Ivoire: 157.82 in 2021 to 326.39 in 2023",
+    "Deaths from air pollution, Cameroon: 184.62 in 2021 to 342.81 in 2023",
+    "Deaths from air pollution, Democratic Republic of the Congo: 220.11 in 2021 to 386.99 in 2023",
+    "Deaths from air pollution, Congo: 152.95 in 2021 to 342.46 in 2023",
+    "Deaths from air pollution, Comoros: 143.02 in 2021 to 267.04 in 2023",
+    "Deaths from air pollution, Egypt: 104.17 in 2021 to 233.16 in 2023",
+    "Deaths from air pollution, Ethiopia: 120.64 in 2021 to 230.41 in 2023",
+    "Deaths from air pollution, Gabon: 59.71 in 2021 to 152.04 in 2023",
+    "Deaths from air pollution, Ghana: 160.14 in 2021 to 322.95 in 2023",
+    "Deaths from air pollution, Guinea: 225.04 in 2021 to 447.47 in 2023",
+    "Deaths from air pollution, Gambia: 219.87 in 2021 to 454.32 in 2023",
+    "Deaths from air pollution, Guinea-Bissau: 221.24 in 2021 to 507.65 in 2023",
+    "Deaths from air pollution, Equatorial Guinea: 151.1 in 2021 to 314.77 in 2023",
     "Maternal mortality, Tanzania: 151.65 in 2022 to 275.84 in 2023",
     "Maternal mortality, Seychelles: 88.59 in 2022 to 41.89 in 2023",
     "Under-five mortality, Libya: 31.7 in 2023 to 9.76 in 2024",
@@ -134,7 +193,7 @@
    "more": 0
   },
   {
-   "id": "Readiness-9",
+   "id": "Readiness-10",
    "group": "Readiness",
    "level": "note",
    "title": "WHO's ready-made score for one capacity disagrees with its own questions in 42 countries",
@@ -145,7 +204,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-12",
+   "id": "Surveys and maps-13",
    "group": "Surveys and maps",
    "level": "note",
    "title": "In 9 countries fewer than 7 in 10 survey regions match the map",
@@ -164,7 +223,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-13",
+   "id": "Surveys and maps-14",
    "group": "Surveys and maps",
    "level": "note",
    "title": "The newest survey is more than six years old in 20 countries",
@@ -194,7 +253,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-14",
+   "id": "Surveys and maps-15",
    "group": "Surveys and maps",
    "level": "note",
    "title": "11 countries have no survey results below national level",
@@ -215,7 +274,7 @@
    "more": 0
   },
   {
-   "id": "Cross-checks-16",
+   "id": "Cross-checks-17",
    "group": "Cross-checks",
    "level": "note",
    "title": "1 national figure sits outside the range of that country's own provinces",
@@ -264,7 +323,7 @@
    "more": 0
   },
   {
-   "id": "Demographics-6",
+   "id": "Demographics-7",
    "group": "Demographics",
    "level": "ok",
    "title": "Population figures are for 2025",
@@ -273,7 +332,7 @@
    "more": 0
   },
   {
-   "id": "Readiness-7",
+   "id": "Readiness-8",
    "group": "Readiness",
    "level": "ok",
    "title": "Readiness scores are for 2025",
@@ -282,7 +341,7 @@
    "more": 0
   },
   {
-   "id": "Readiness-8",
+   "id": "Readiness-9",
    "group": "Readiness",
    "level": "ok",
    "title": "The fifteen capacities add up to WHO's published score in every country",
@@ -291,7 +350,7 @@
    "more": 0
   },
   {
-   "id": "Outbreak notices-10",
+   "id": "Outbreak notices-11",
    "group": "Outbreak notices",
    "level": "ok",
    "title": "Newest notice is 5 days old",
@@ -300,7 +359,7 @@
    "more": 0
   },
   {
-   "id": "Rainfall-11",
+   "id": "Rainfall-12",
    "group": "Rainfall",
    "level": "ok",
    "title": "All 54 capitals have rainfall for the last 30 days and a forecast",
@@ -309,7 +368,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-15",
+   "id": "Surveys and maps-16",
    "group": "Surveys and maps",
    "level": "ok",
    "title": "Survey regions and map areas are in step for 43 countries",

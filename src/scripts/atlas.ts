@@ -12,7 +12,7 @@ interface CountryData {
   iso3: string; slug: string; name: string; region: string; capital: string; profile: string; brief: string; areaCount: number;
   story: string[]; hundred: { key: string; n: number; exact: number; of: string; text: string; tone: string; year: number }[];
   demog: Figure[]; figures: { group: string; items: Figure[] }[];
-  notices: { disease: string; date: string; first: string; n: number; url: string; shared: boolean }[];
+  notices: { disease: string; date: string; first: string; n: number; url: string; shared: boolean; scope: 'country' | 'region' | 'world' }[];
   writing: { t: string; h: string; date: string; kind: string; by: string; areas: string[]; names: string[] }[];
   africaWide: number; limits: string[];
   sub: null | { first?: string; surveys: Record<string, { year: number; label: string }>; catalogue: SubMeasure[]; measures: Record<string, { survey: string; rows: Row[] }[]> };
@@ -26,7 +26,7 @@ if (root) init(root);
 
 function init(el: HTMLElement) {
   const $ = <T extends Element = HTMLElement>(k: string) => el.querySelector<T>(`[data-a="${k}"]`)!;
-  const cfg = JSON.parse($('data').textContent!) as { root: string; countries: Meta[]; recent: string[]; layers: { key: string; label: string; ramp: string; ranges: string[]; v: Record<string, [number, string, number]> }[] };
+  const cfg = JSON.parse($('data').textContent!) as { root: string; countries: Meta[]; recent: string[]; mentioned: string[]; layers: { key: string; label: string; ramp: string; ranges: string[]; v: Record<string, [number, string, number]> }[] };
   const svg = $<SVGSVGElement>('svg');
   const gBase = $<SVGGElement>('base');
   const gAreas = $<SVGGElement>('areas');
@@ -124,10 +124,11 @@ function init(el: HTMLElement) {
       const shape = a.firstElementChild!;
       const c = byIso.get(iso)!;
       let cls = 'ctx';
-      let note = cfg.recent.includes(iso) ? 'Recent outbreak notice' : 'Select to open';
+      let note = cfg.recent.includes(iso) ? 'Recent outbreak notice' : cfg.mentioned.includes(iso) ? 'Named in a recent regional notice' : 'Select to open';
       if (!state.c) {
         if (layer) { const v = layer.v[iso]; cls = v ? `q${v[0]}` : 'q0'; note = v ? `${v[1]}|${v[2]}` : 'No recent data'; }
         else if (cfg.recent.includes(iso)) cls = 'hl';
+        else if (cfg.mentioned.includes(iso)) cls = 'hm';
       }
       shape.setAttribute('class', cls);
       a.classList.toggle('here', !!state.c && c.slug === state.c);
@@ -214,9 +215,14 @@ function init(el: HTMLElement) {
     ? `<ul class="atlas-list">${items.map((w) => `<li><a href="${esc(w.h)}">${esc(w.t)}</a><span>${esc(w.kind)} · ${day(w.date)}${w.by ? ` · ${esc(w.by)}` : ''}${w.names.length ? ` · ${esc(w.names.join(', '))}` : ''}</span></li>`).join('')}</ul>`
     : '';
 
-  /** Where one area sits among the areas surveyed, for one measure. */
+  /**
+   * Where one area sits among the areas on this map, for one measure. Surveys also report
+   * larger regions, such as Kenya's old provinces beside its counties. Those contain the
+   * areas they would be ranked against, so only areas on the map are compared.
+   */
+  const onMap = (rows: Row[]) => rows.filter((r) => r[2]);
   const placeOf = (rows: Row[], id: string) => {
-    const sorted = rows.slice().sort((x, y) => y[1] - x[1]);
+    const sorted = onMap(rows).sort((x, y) => y[1] - x[1]);
     const i = sorted.findIndex((x) => x[2] === id);
     return i < 0 ? null : { pos: i + 1, n: sorted.length, row: sorted[i] };
   };
@@ -231,7 +237,7 @@ function init(el: HTMLElement) {
     let lead = '';
     if (sel) {
       const pl = placeOf(d.sub!.measures[sel.key][0].rows, a.id);
-      if (pl) lead = `${esc(a.name)} has ${placeWords(pl.pos, pl.n)} figure for ${esc(soften(sel.label))} among the ${pl.n} areas surveyed in ${esc(d.name)}: ${num(pl.row[1], sel.decimals)}${sel.unit.startsWith('%') ? `% (${oneIn(pl.row[1] / 100)})` : ` ${esc(sel.unit)}`}.`;
+      if (pl) lead = `${esc(a.name)} has ${placeWords(pl.pos, pl.n)} figure for ${esc(soften(sel.label))} among the ${pl.n} areas of ${esc(d.name)} on this map: ${num(pl.row[1], sel.decimals)}${sel.unit.startsWith('%') ? `% (${oneIn(pl.row[1] / 100)})` : ` ${esc(sel.unit)}`}.`;
     }
     const top: string[] = [], bottom: string[] = [];
     const byGroup = new Map<string, string[]>();
@@ -242,7 +248,7 @@ function init(el: HTMLElement) {
       const r = pl.row;
       if (pl.n >= 4 && pl.pos === 1) top.push(soften(m.label));
       if (pl.n >= 4 && pl.pos === pl.n) bottom.push(soften(m.label));
-      const all = runs[0].rows.map((x) => x[1]);
+      const all = onMap(runs[0].rows).map((x) => x[1]);
       const lo = Math.min(...all), hi = Math.max(...all);
       const pos = hi === lo ? 50 : ((r[1] - lo) / (hi - lo)) * 100;
       const prev = runs[1]?.rows.find((x) => x[0] === r[0]);
@@ -262,8 +268,8 @@ function init(el: HTMLElement) {
     const say = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
     return `<section class="atlas-area">
       <div class="atlas-area-head"><div><p class="kicker">${esc(a.type)} of ${esc(d.name)} · about ${num(a.km2)} sq km</p><h3>${esc(a.name)}</h3></div><button type="button" class="btn ghost sm" data-act="area" data-v="">Whole country</button></div>
-      ${lead || top.length || bottom.length ? `<div class="atlas-story">${lead ? `<p>${lead}</p>` : ''}${top.length ? `<p>Highest in ${esc(d.name)} for ${esc(say(top.slice(0, 4)))}.</p>` : ''}${bottom.length ? `<p>Lowest in ${esc(d.name)} for ${esc(say(bottom.slice(0, 4)))}.</p>` : ''}</div>` : ''}
-      ${rows.length ? `${grouped}<p class="small muted">The marker shows where ${esc(a.name)} sits between the lowest and highest area in ${esc(d.name)}. Small numbers under a value are the range the survey is confident of. Source: ${esc(d.sources.sub)}.</p>` : `<p class="callout">No survey results in our sources line up with ${esc(a.name)} on this map.</p>`}
+      ${lead || top.length || bottom.length ? `<div class="atlas-story">${lead ? `<p>${lead}</p>` : ''}${top.length ? `<p>Highest on this map for ${esc(say(top.slice(0, 4)))}.</p>` : ''}${bottom.length ? `<p>Lowest on this map for ${esc(say(bottom.slice(0, 4)))}.</p>` : ''}</div>` : ''}
+      ${rows.length ? `${grouped}<p class="small muted">The marker shows where ${esc(a.name)} sits between the lowest and highest area on this map. Small numbers under a value are the range the survey is confident of. Source: ${esc(d.sources.sub)}.</p>` : `<p class="callout">No survey results in our sources line up with ${esc(a.name)} on this map.</p>`}
       <h4 class="atlas-h">Writing about ${esc(a.name)}</h4>
       ${writingList(tagged) || `<p class="small muted">Nothing has been tagged to ${esc(a.name)} yet.</p>`}
     </section>`;
@@ -281,7 +287,13 @@ function init(el: HTMLElement) {
     const rows = run.rows.slice().sort((a, b) => b[1] - a[1]);
     const max = Math.max(...rows.map((r) => r[1]), 0.0001);
     const groups = [...new Set(d.sub.catalogue.map((x) => x.group))];
-    const unmatched = rows.filter((r) => !r[2]).length;
+    const bar = (r: Row) => {
+      const body = `<span class="name">${esc(r[0])}</span><span class="bar-track"><span class="bar-fill ${m.dir === 'better' ? 'cover' : ''}" style="width:${((r[1] / max) * 100).toFixed(1)}%"></span></span><span class="val">${num(r[1], m.decimals)}</span>`;
+      return r[2] ? `<button type="button" class="bar-row ${r[2] === state.a ? 'on' : ''}" data-act="area" data-v="${r[2]}">${body}</button>` : `<div class="bar-row off">${body}</div>`;
+    };
+    // Regions with no shape on this map: larger groupings, or areas drawn differently today. Listed apart, never ranked with the rest.
+    const others = rows.filter((r) => !r[2]);
+    const mapped = onMap(rows);
     return `
       <label class="fgroup atlas-measure"><span class="flabel">Compare areas on</span>
         <select data-act="measure">${groups.map((g) => `<optgroup label="${esc(g)}">${d.sub!.catalogue.filter((x) => x.group === g).map((x) => `<option value="${x.key}" ${x.key === m.key ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</optgroup>`).join('')}</select>
@@ -289,11 +301,9 @@ function init(el: HTMLElement) {
       ${areaCard(d, geo)}
       <h3 class="atlas-h">${esc(m.label)}</h3>
       <p class="small muted">${esc(m.unit)} · ${esc(survey.label)} survey${survey.year < new Date().getFullYear() - 6 ? ' · <strong>this survey is more than six years old</strong>' : ''}</p>
-      <div class="bars atlas-bars">${rows.map((r) => {
-        const body = `<span class="name">${esc(r[0])}</span><span class="bar-track"><span class="bar-fill ${m.dir === 'better' ? 'cover' : ''}" style="width:${((r[1] / max) * 100).toFixed(1)}%"></span></span><span class="val">${num(r[1], m.decimals)}</span>`;
-        return r[2] ? `<button type="button" class="bar-row ${r[2] === state.a ? 'on' : ''}" data-act="area" data-v="${r[2]}">${body}</button>` : `<div class="bar-row off">${body}</div>`;
-      }).join('')}</div>
-      <p class="small muted">${unmatched ? `${unmatched} survey ${unmatched === 1 ? 'region does' : 'regions do'} not line up with an area on this map and ${unmatched === 1 ? 'is' : 'are'} listed without shading. ` : ''}Survey estimates carry a margin of error, and small differences between areas may not be real. Source: ${esc(d.sources.sub)}.</p>`;
+      ${mapped.length ? `<div class="bars atlas-bars">${mapped.map(bar).join('')}</div>` : ''}
+      ${others.length ? `${mapped.length ? '<h4 class="atlas-h">Survey regions not on this map</h4><p class="small muted">Larger regions, or areas whose borders differ from the ones drawn here.</p>' : '<p class="small muted">This survey used regions that differ from the areas drawn here, so the map is not shaded.</p>'}<div class="bars atlas-bars">${others.map(bar).join('')}</div>` : ''}
+      <p class="small muted">Survey estimates carry a margin of error, and small differences between areas may not be real. Source: ${esc(d.sources.sub)}.</p>`;
   };
 
   const news = (d: CountryData) => {
@@ -301,7 +311,7 @@ function init(el: HTMLElement) {
     const items = a ? d.writing.filter((w) => w.areas.includes(a.id)) : d.writing;
     return `
       <h3 class="atlas-h">WHO outbreak notices naming ${esc(d.name)}</h3>
-      ${d.notices.length ? `<ul class="atlas-list">${d.notices.map((n) => `<li><a href="${esc(n.url)}" rel="noopener">${esc(n.disease)}</a><span>${n.n > 1 ? `${n.n} notices, ${day(n.first)} to ${day(n.date)}` : day(n.date)}${n.shared ? ' · with other countries' : ''}</span></li>`).join('')}</ul>` : `<p class="small muted">No WHO Disease Outbreak News notice names ${esc(d.name)} in the last two years. That is not the same as no outbreaks.</p>`}
+      ${d.notices.length ? `<ul class="atlas-list">${d.notices.map((n) => `<li><a href="${esc(n.url)}" rel="noopener">${esc(n.disease)}</a><span>${n.n > 1 ? `${n.n} notices, ${day(n.first)} to ${day(n.date)}` : day(n.date)}${n.scope === 'region' ? ' · named in a notice about the African Region' : n.scope === 'world' ? ' · named in a notice about several parts of the world' : n.shared ? ' · with other countries' : ''}</span></li>`).join('')}</ul>` : `<p class="small muted">We found no WHO outbreak notice about ${esc(d.name)} in the last two years. That is not the same as no outbreaks.</p>`}
       <h3 class="atlas-h">Our writing about ${esc(a ? `${a.name}, ${d.name}` : d.name)}</h3>
       ${writingList(items) || `<p class="small muted">No briefing or member note is tagged to ${esc(a ? a.name : d.name)} yet.</p>`}
       <p class="small"><a href="${cfg.root}briefings/?country=${d.iso3}">All briefings about ${esc(d.name)}</a> · <a href="${cfg.root}briefings/?country=AFRICA">${d.africaWide} Africa-wide ${d.africaWide === 1 ? 'briefing' : 'briefings'}</a></p>`;
