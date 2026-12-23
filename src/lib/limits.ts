@@ -137,7 +137,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
     limits: [
       'Every method here is on trial. All results so far come from our own tests on simulated reports. They cannot show how a method will do on real reports.',
       'A result holds for the conditions stated with it. Other reporting habits, diseases or outbreaks may give other results.',
-      'A method is confirmed only when a body outside the task force has tested it and says so. None of the confirmations is ours to give.',
+      'A method is confirmed only when a body outside the task force has tested it and says so. We cannot confirm our own work.',
     ],
   },
   review: {
