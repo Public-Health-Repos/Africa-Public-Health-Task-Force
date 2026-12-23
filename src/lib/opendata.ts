@@ -249,9 +249,14 @@ export function credit(t: Table): string {
     case 'news': return `WHO, Disease Outbreak News, ${signals.sourceUrl}, ${read}. ${ours}`;
     case 'bank': return `World Bank, World Development Indicators, ${t.measure!.official}, CC BY 4.0, ${read}. ${ours}`;
     case 'rain': return `Weather data by Open-Meteo.com, CC BY 4.0, ${read}. ${ours}`;
-    case 'mixed': return `WHO, Global Health Observatory, and World Bank, World Development Indicators, ${read}. Underlying data provided by the countries shown. ${ours}`;
+    case 'mixed': return creditAll(page);
     default: return `${site.name}, ${t.title}, ${year}, CC BY 4.0${t.basis ? `, ${t.basis}` : ''}. ${page}`;
   }
+}
+
+/** The credit for a file that holds many measures. */
+export function creditAll(page = full('/data/')): string {
+  return `WHO, Global Health Observatory, and World Bank, World Development Indicators, accessed ${fmtDate(newest())}. Underlying data provided by the countries shown. Table: ${site.name}, ${page}`;
 }
 
 // ---------------------------------------------------------------- Files
@@ -513,6 +518,7 @@ export function readMe(): string {
     'WHAT IS IN HERE', '', line('all.csv', `Every measure, country and year in one table: ${fmtNum(allRows().length)} rows`), ...PACKED.map((id) => line(`${id}.csv`, tableOf.get(id)!.title)), line('datapackage.json', 'The same list for programs (Frictionless Data Package)'), '',
     'OPENING THE FILES', '', 'Excel may put a CSV file into one column when it is set to French or Portuguese. Then use Data, From Text/CSV and choose the comma,', `or take the Excel files from ${full('/data/')}.`, '',
     'READING THE FIGURES', '', 'A year without a figure has no row. It never means zero.', 'Keep only the rows where sex is "both", unless you want to compare women and men.', 'Most figures are estimates. The columns low and high give WHO’s range where there is one.', 'Where value_is says "less than", "this or less" or "more than", the figure is only a limit. WHO gives no exact one.', '',
+    'CREDIT TO GIVE', '', `${creditAll()}. Add the day you downloaded it.`, '',
     'TERMS OF USE', '', ...termsText().map((x) => `${x.who}: ${x.text}`), '',
     'NAMES OF COUNTRIES', '', 'The French and Portuguese names come from Unicode CLDR 48. Its licence asks us to give you this notice with them:', '', ...namesLicence.trim().split('\n'), '',
   ].join('\r\n');

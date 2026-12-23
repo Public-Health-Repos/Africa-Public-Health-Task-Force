@@ -9,7 +9,7 @@ import AfricaMap from '../../components/AfricaMap.astro';
 import DatasetMeta from '../../components/DatasetMeta.astro';
 import '../../styles/data.css';
 import { countries } from '../../lib/data';
-import { tables, tableOf, measures, topics, summary, cardOf, csvOf, xlsxOf, jsonOf, fileOf, countryCsv, countryXlsx, allCsv, allZip, allRows, packageJson, outbreaksJson, size, bytesOf, full, searchText, placeText, termsText, newest, type Table } from '../../lib/opendata';
+import { tables, tableOf, measures, topics, summary, cardOf, csvOf, xlsxOf, jsonOf, fileOf, countryCsv, countryXlsx, allCsv, allZip, allRows, packageJson, outbreaksJson, size, bytesOf, full, searchText, placeText, termsText, creditAll, newest, type Table } from '../../lib/opendata';
 import { MEASURE_COLUMNS } from '../../lib/dictionary';
 import { filesHtml, factsHtml, stripHtml, stripText, steady, rowsHtml, rowsNote, newestHtml, mapTitle, examples, citation, COUNTRIES } from '../../lib/datacard';
 import { classes, keyLabels, keySteps } from '../../lib/breaks';
@@ -57,7 +57,7 @@ const machine = [
 ];
 const jump = [
   { id: 'choose', label: 'Choose a measure' }, { id: 'all', label: 'Everything, or one country' }, { id: 'files', label: 'Every file' }, { id: 'columns', label: 'Read the columns' },
-  { id: 'use', label: 'R, Python and sheets' }, { id: 'changes', label: 'What may change' }, { id: 'terms', label: 'Terms and credit' }, { id: 'follow', label: 'Follow outbreaks' },
+  { id: 'use', label: 'R, Python and sheets' }, { id: 'changes', label: 'What may change' }, { id: 'credit', label: 'How to give credit' }, { id: 'terms', label: 'Terms' }, { id: 'follow', label: 'Follow outbreaks' },
 ];
 const ways = ['The map shows each country’s newest figure, if it is at most three years older than the newest one in the file. Older figures are in the table below the map.', 'Numbers of people, cases and deaths are divided by the country’s population in the same year, so that large countries do not look worse only because they are large.', 'The shades split the countries into groups. The key with the map says which figures each shade stands for.'];
 ---
@@ -297,14 +297,20 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
           <li><b>Mistakes are corrected in public,</b> on the page of <a href={u('/corrections/')}>corrections</a> and in <a href={u('/data/corrections.json')}>corrections.json</a>.</li>
           <li><b>We keep no old versions online.</b> Save the file you used, with its date.</li>
         </ul>
+        <div id="credit">
+          <h2>How to give credit</h2>
+          <p>Copy the credit line under the measure you used. It has everything WHO asks for: its name, the title, the year, the day the figures were taken, and thanks to the countries that provided the data.</p>
+          <p>If you used a file with many measures, copy this one.</p>
+          <p class="dl-line" id="dl-cite-all">{creditAll()}, downloaded <span data-d="day">{fmtDate(today)}</span>.</p>
+          <p><button type="button" class="btn ghost sm" data-copy="#dl-cite-all">Copy this credit</button></p>
+        </div>
       </div>
       <div id="terms">
-        <h2>Terms and credit</h2>
+        <h2>Terms</h2>
         <dl class="dl-terms">
           {termsText().map((x) => <div><dt>{x.who}</dt><dd>{x.text} <a href={x.url.replace(full('/'), u('/'))} rel="noopener">Read the {x.url.includes('copyright-notice') ? 'notice' : 'terms'}<span class="visually-hidden">: {x.who}</span></a></dd></div>)}
           <div><dt>What we changed</dt><dd>We kept the {COUNTRIES} African countries and the years from 2000 on, rounded figures to at most two decimals, left out any range that does not contain its own figure, and added columns of our own. The readiness scores for the 15 areas are averages we worked out from WHO’s questions. Every other figure is as published.</dd></div>
         </dl>
-        <p>The credit line under each measure has everything WHO asks for: its name, the title, the year, the day the figures were taken, and thanks to the countries that provided the data.</p>
       </div>
     </div>
   </section>

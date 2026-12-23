@@ -4,7 +4,7 @@
  */
 import { filesHtml, factsHtml, stripHtml, stripText, steady, rowsHtml, rowsNote, newestHtml, newestText, columnsHtml, mapTitle, mapCells, mapScale, examples, citation, answer, search, withUnit, type Card, type Place } from '../lib/datacard.ts';
 import { classes, keyLabels, keySteps } from '../lib/breaks.ts';
-import { fmtNum, theName } from '../lib/format.ts';
+import { fmtNum, fmtDate, theName } from '../lib/format.ts';
 import { mine, keepMine } from './mine.ts';
 
 interface Cfg { places: Place[]; packs: Record<string, [string, string]>; start: Card; base: string; units: Record<string, [string, number]> }
@@ -339,6 +339,7 @@ function init(root: HTMLElement) {
   history.replaceState({ m: st.m, c: st.c }, '');
   pick('excel');
   $('cite').textContent = citation(card, today);
+  $('day').textContent = fmtDate(today);
   if (st.c) { el.pack.value = st.c; paintPack(); }
   paintMap(card);
   paintCountry();
