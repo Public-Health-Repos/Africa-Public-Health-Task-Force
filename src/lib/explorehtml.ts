@@ -54,6 +54,8 @@ export const trendNote = (v: View, chosen: number): string => [
 /** The class that gives a chosen country its colour. */
 const slot = (chosen: (string | null)[], iso: string): string => { const k = chosen.indexOf(iso); return k < 0 ? '' : ` on s${k + 1}`; };
 
+/** In the row of a chosen country, on a screen with one column (explorer.css): what the choice adds is out of sight there. */
+const WHERE = 'Chosen. Its figures are above this list and its line is below.';
 export function listHtml(v: View, sort: Sort, chosen: (string | null)[], places: Map<string, Place>, sure: Places | null, tips = true): string {
   const from = fromOf(sort);
   const top = Math.max(0, ...v.rows.filter((r) => r.high).map((r) => r.v)) || 1;
@@ -65,7 +67,7 @@ export function listHtml(v: View, sort: Sort, chosen: (string | null)[], places:
     const bar = r.high && !r.edge && r.v > 0 ? `<i style="width:${Math.max(0.6, (r.v / top) * 100).toFixed(1)}%"></i>` : '';
     return `<li class="ex-li${slot(chosen, r.iso)}"><button type="button" class="ex-row" data-iso="${r.iso}" aria-pressed="${chosen.includes(r.iso)}"${tips ? ` data-tip="${esc(tipOf(v, places.get(r.iso)!, from, range))}"` : ''}>`
       + `<span class="p">${r[from] || ''}</span> <span class="n">${esc(r.name)}${r.over ? ` <span aria-hidden="true">†</span>${heard(' (more than its whole population)')}` : ''}</span> <span class="bar">${bar}</span> `
-      + `<span class="v">${esc(brief(v, r))}${heard(unitAfter(v, r))}</span> <span class="r">${!range ? '' : range[0] === range[1] ? heard('almost surely ') + range[0] : `${heard('could be ')}${range[0]} to ${range[1]}`}</span></button></li>`;
+      + `<span class="v">${esc(brief(v, r))}${heard(unitAfter(v, r))}</span> <span class="r">${!range ? '' : range[0] === range[1] ? heard('almost surely ') + range[0] : `${heard('could be ')}${range[0]} to ${range[1]}`}</span>${chosen.includes(r.iso) ? ` <span class="w">${WHERE}</span>` : ''}</button></li>`;
   };
   return inOrder(v, sort).map(line).join('');
 }

@@ -60,7 +60,7 @@ export function read(t: Target, iso: string): Reading {
     const l = latest(t.key, iso);
     if (l) ((value = l.value), (year = l.year));
   }
-  if (value == null) return { status: 'none', note: t.key === 'malaria_incidence' ? 'No malaria transmission reported, or no estimate' : 'No data' };
+  if (value == null) return { status: 'none', note: t.key === 'malaria_incidence' ? 'No malaria transmission reported, or no estimate' : 'No figure' };
   // A small figure keeps enough decimals to be told apart from nought: 0.12, not 0.
   const f = (v: number) => {
     const d = v === 0 ? 0 : Math.max(t.decimals, v < 1 ? 2 : v < 10 ? 1 : 0);

@@ -1,6 +1,7 @@
 /**
  * Passing a view on. On a phone the button opens the phone's own list of apps, and the finding goes along as a sentence
- * beside the link: in a chat it arrives as words, not as a bare address. Elsewhere it copies the link.
+ * beside the link: in a chat it arrives as words, not as a bare address. Elsewhere it copies the link. A button with
+ * `data-words` is a question for somebody else, and copies its words together with the link.
  * The site itself sends nothing, and no other company's button or code is loaded.
  */
 /** Does this device have such a list of apps, and is it a phone or a tablet? */
@@ -27,8 +28,9 @@ export function shareButton(b: HTMLButtonElement, says: () => string, before?: (
       try { await navigator.share({ text: says(), url }); return; }
       catch (e) { if ((e as Error).name === 'AbortError') return; }
     }
-    let done = 'Link copied';
-    try { await navigator.clipboard.writeText(url); } catch { done = 'The link is in the address bar'; }
+    const words = b.dataset.words != null;
+    let done = words ? 'Copied. Paste it in a message' : 'Link copied';
+    try { await navigator.clipboard.writeText(words ? `${says()} ${url}` : url); } catch { done = 'The link is in the address bar'; }
     face(b, done); tell(done);
     clearTimeout(later);
     later = window.setTimeout(() => { face(b, name); if (voice) voice.textContent = ''; }, 2500);

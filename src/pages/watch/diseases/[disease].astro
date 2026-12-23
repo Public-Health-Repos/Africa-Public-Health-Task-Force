@@ -103,7 +103,7 @@ const off = (as: As) => as === 'number';
             <div class="tags">
               <span class="tag">{m.estimate ? 'Modelled estimate' : 'Reported by countries'}</span>
               {m.neutral ? <span class="tag">Neither better nor worse</span> : !m.count && <span class={`tag ${m.worse ? 'warn' : 'brand'}`}>{m.worse ? 'Higher is worse' : 'Higher is better'}</span>}
-              <a class="tag link" href={u(`/watch/explorer/?i=${m.key}`)}>Other years, regions and sexes in the explorer</a>
+              <a class="tag link" href={u(`/watch/explorer/?i=${m.key}`)} data-explorer>Other years, regions and sexes in the explorer</a>
             </div>
           </div>
           {m.count && (
@@ -208,7 +208,7 @@ const off = (as: As) => as === 'number';
         {t.model && <li><a href={u(`/models/${t.model.slug}/`)}><b>Model Lab: {t.model.label}</b><span>A model you can run yourself. It is on trial.</span></a></li>}
         {notice && <li><a href={noticesHref}><b>Outbreak notices: {notice.disease}</b><span>The last one from WHO: {lastNotice}.</span></a></li>}
         <li><a href={u('/watch/countries/')}><b>Countries</b><span>These figures beside every other one we have for a country.</span></a></li>
-        <li><a href={u(`/watch/explorer/?i=${measures[0].key}`)}><b>Data explorer</b><span>Every year on the map, and a file to download.</span></a></li>
+        <li><a href={u(`/watch/explorer/?i=${measures[0].key}`)} data-explorer><b>Data explorer</b><span>Every year on the map, and a file to download.</span></a></li>
       </ul>
     </div>
   </section>

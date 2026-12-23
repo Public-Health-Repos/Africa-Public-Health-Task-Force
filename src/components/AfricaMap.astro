@@ -7,7 +7,7 @@
  * points at that drawing with <use>. For this to work a country's colour and border are set on its link
  * and inherited by the shape: a shape with a colour of its own would carry it into every other map.
  * A map with an id is painted by the script of its page, often shape by shape. So it has its own outlines and lends them to none.
- * Such a script asks its box for the first <svg>, so the map comes before the small drawing with the stripes for "no data".
+ * Such a script asks its box for the first <svg>, so the map comes before the small drawing with the stripes for "no figure".
  */
 import { geoAzimuthalEqualArea, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
@@ -103,7 +103,7 @@ const NONE = 'No recent notice of its own';
 const tipFor = (c: (typeof countries)[number]) => {
   if (highlight) return `${c.name}|${highlight.includes(c.iso3) ? highlightLabel ?? 'Affected' : mention.includes(c.iso3) ? 'Named in a recent regional notice' : NONE}`;
   const v = values[c.iso3];
-  if (!v) return `${c.name}|No recent data`;
+  if (!v) return `${c.name}|No recent figure`;
   const text = (n: number) => (unit === '%' ? percent(say(n)) : say(n));
   // "range 119 to 268%" needs one sign, "range 0.1% or less to 0.2%" two.
   const from = v.range && (/[a-z]/.test(say(v.range[0])) ? text(v.range[0]) : say(v.range[0]));
@@ -116,7 +116,7 @@ const steps = keySteps(scale);
 <div class={`map ${ramp}`} id={id} data-keys={!id || keys ? '' : undefined}>
   <svg viewBox={VIEW} role="group" aria-label={label}>
     {drawn.map(({ c, d }) => <a {...link(c)}>{draws ? <path id={lends ? `c-${c.iso3}` : undefined} d={d} /> : <use href={`#c-${c.iso3}`} />}</a>)}
-    <g class={cls()} data-tip={`Western Sahara|${highlight ? NONE : 'No data'}`}>{draws ? <path id={lends ? 'c-ESH' : undefined} d={extra} /> : <use href="#c-ESH" />}</g>
+    <g class={cls()} data-tip={`Western Sahara|${highlight ? NONE : 'No figure'}`}>{draws ? <path id={lends ? 'c-ESH' : undefined} d={extra} /> : <use href="#c-ESH" />}</g>
     {islands.map((c) => <a {...link(c)}><circle cx={spot(c)[0]} cy={spot(c)[1]} r="6" /><circle class="hit" cx={spot(c)[0]} cy={spot(c)[1]} r={far(c) ? 22 : 14} /></a>)}
     {pulse && highlight && countries.filter((c) => highlight.includes(c.iso3)).map((c, i) => (
       <g class="ping" transform={`translate(${spot(c).join(' ')})`} style={`--d:${(i % 5) * 0.45}s`}>
@@ -134,7 +134,7 @@ const steps = keySteps(scale);
   ) : (
     <div class={`legend ${ramp}`}>
       {keyLabels(scale, (v, d) => fmtNum(v, d)).map((r, i) => <span class="key"><i class={`q${steps[i]}`}></i>{r}</span>)}
-      <span class="key"><i class="q0"></i>{Object.values(values).some(open) ? 'No data, or only an upper limit' : 'No data'}</span>
+      <span class="key"><i class="q0"></i>{Object.values(values).some(open) ? 'No figure, or only an upper limit' : 'No figure'}</span>
     </div>
   )}
   {legend && <p class="touch-note">Tap a country for its {highlight ? 'status' : 'figure'}. Tap again to open its profile.</p>}
