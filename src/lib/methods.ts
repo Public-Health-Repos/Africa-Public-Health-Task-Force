@@ -77,13 +77,14 @@ export const methods: Method[] = [
     line: 'The middle country. Every country counts once, whatever its size.',
     steps: [
       'Take each country’s latest figure, leaving out any that is more than three years older than the newest.',
+      'The data explorer takes one year for all countries instead. It opens on the newest year that at least 80% of the usual countries have, and you can choose another.',
       'Line the countries up from lowest to highest.',
       'The one in the middle is the typical country. With an even number of countries, it is halfway between the middle two.',
     ],
     assumes: [
       'Every country counts once, so the Comoros weighs as much as Nigeria. This is the typical country, not what the typical person in Africa lives with.',
       'Countries with no recent figure are left out. They may be worse off than the ones that report.',
-      'Figures up to three years apart can stand side by side.',
+      'Outside the data explorer, figures up to three years apart can stand side by side.',
     ],
     limits: ['It hides how far apart countries are. The map and the ranking show that.'],
     formula: 'M = the middle value of x₁ … xₙ, one x for each country',
@@ -97,11 +98,13 @@ export const methods: Method[] = [
     steps: [
       'Used only for counts: reported cases, estimated deaths and people. Rates and percentages are never added up.',
       'Add every country’s figure for the year.',
+      'For a rate, divide the total by everyone who lives in the countries that have a figure. The population is the World Bank’s, for the same year.',
       'A year counts only when at least 80% of the countries that usually report have done so. Years with fewer are left out of the line, or marked.',
     ],
     assumes: [
       'A country with no figure adds nothing to the total. That is not the same as having no cases.',
       'Countries count in the same way. In practice, one that tests more finds more.',
+      'Where WHO gives only a limit, such as “under 500 deaths”, we add the limit itself. A total with many limits can be a little too high.',
     ],
     checked: ['Totals are worked out from the same table you can download, so anyone can add them up again.'],
     used: [EXPLORER, DISEASES],
@@ -268,17 +271,22 @@ export const methods: Method[] = [
     asks: 'Is 5th really better than 9th?',
     line: 'Places are uncertain. The range holds 9 in 10 of the places a country could take.',
     steps: [
+      'Put the countries in the order of their figures. Countries with the same figure share a place.',
       'Draw one believable value for every country from the range WHO published for it.',
       'Rank the countries on those values and note each one’s place.',
       'Do it 1,000 times.',
-      'The range is the middle 90% of the places a country took.',
+      'The range is the middle 90% of the places a country took. It always holds the place that the published figures give.',
     ],
     assumes: [
       'The true value is as likely to be above WHO’s figure as below it, and WHO’s range says how far away it could be.',
       'An error for one country says nothing about the error for another. WHO uses shared models, so errors partly move together, and our ranges are probably a little too wide.',
       'A country without a published range is treated as exact, so its own range looks too narrow.',
     ],
-    limits: ['Measures without a WHO range, such as vaccine coverage, show the place alone.'],
+    limits: [
+      'Measures without a WHO range, such as vaccine coverage, show the place alone.',
+      'In the data explorer, a country also stands without a range when WHO gives none for it, or only a limit such as “0.1 or less”.',
+      'Numbers of cases and deaths get no range of places, also when they are shown for every 100,000 people.',
+    ],
     formula: 'each run: xᵢ = vᵢ − |z|·(vᵢ − lowᵢ)/q, or vᵢ + |z|·(highᵢ − vᵢ)/q, each half of the time\nz is drawn from the normal curve; q = 1.96 for a 95% range, 1.64 for 90%, 1.28 for 80%',
     checked: [
       'Forty thousand draws from a made-up range have to leave the right share outside each end, for 80%, 90% and 95% ranges.',
