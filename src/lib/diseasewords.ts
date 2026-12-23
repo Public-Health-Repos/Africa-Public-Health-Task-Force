@@ -1,0 +1,166 @@
+/**
+ * The sentences on the disease pages.
+ *
+ * Each measure has its own way of saying one figure, so that a reader who does not read charts still
+ * learns what the number means. Everything else (ties, countries without a figure, what changed) follows
+ * one set of rules. No data and no page code in here: tests/diseasewords.test.mjs checks the rules, and
+ * that every measure on a disease page has its own words.
+ */
+import { alike, exact, inText } from './chartwords.ts';
+import { rateText } from './percapita.ts';
+import { capital, inWords, theName } from './format.ts';
+
+/**
+ * One figure in words. `{v}` is the figure, with its percent sign where it has one, and `{year}` the year.
+ * Without `{year}` the year is added at the end.
+ */
+const FIGURE: Record<string, string> = {
+  malaria_incidence: 'there were {v} cases of malaria for every 1,000 people at risk',
+  tb_incidence: '{v} people in every 100,000 fell ill with TB',
+  tb_deaths: 'TB killed {v} people in every 100,000 in {year}, not counting people with HIV',
+  tb_treatment: '{v} of the people who fell ill with TB were found and treated',
+  hiv_prevalence: '{v} of adults aged 15 to 49 were living with HIV',
+  hiv_incidence: 'there were {v} new HIV infections for every 1,000 people without HIV',
+  art_coverage: '{v} of people living with HIV were on treatment',
+  hepb_under5: '{v} of children under 5 were infected with hepatitis B',
+  hepb3: '{v} of one-year-olds had received three doses of hepatitis B vaccine',
+  wash_mortality: 'unsafe water, sanitation and hygiene killed {v} people in every 100,000',
+  water_basic: '{v} of people had basic drinking water',
+  sanitation_basic: '{v} of people had basic sanitation',
+  mcv1: '{v} of one-year-olds had received a first dose of measles vaccine',
+  dtp3: '{v} of one-year-olds had received three doses of the vaccine against diphtheria, tetanus and whooping cough',
+  ncd_premature: 'an adult aged 30 in {year} had a {v} chance of dying before 70 from heart disease, cancer, diabetes or lung disease',
+  hypertension: '{v} of adults aged 30 to 79 had high blood pressure',
+  hypertension_diagnosed: '{v} of adults with high blood pressure had been diagnosed',
+  hypertension_controlled: '{v} of adults with high blood pressure had it under control',
+  diabetes: '{v} of adults had diabetes',
+  obesity: '{v} of adults were living with obesity',
+  suicide: '{v} people in every 100,000 died by suicide',
+  alcohol: 'adults drank an average of {v} litres of pure alcohol each',
+  air_pollution_deaths: 'air pollution killed {v} people in every 100,000',
+  tobacco: '{v} of people aged 15 and over used tobacco',
+  road_deaths: 'road crashes killed {v} people in every 100,000',
+  maternal_mortality: '{v} women died of pregnancy or childbirth for every 100,000 live births',
+  anaemia_women: '{v} of women aged 15 to 49 had anaemia',
+  under5_mortality: '{v} of every 1,000 children born alive died before the age of five',
+  neonatal_mortality: '{v} of every 1,000 babies born alive died in their first 28 days',
+  stunting: '{v} of children under 5 were too short for their age',
+  life_expectancy: 'a baby born in {year} could expect to live {v} years',
+  healthy_life_expectancy: 'a baby born in {year} could expect to live {v} years in good health',
+  uhc_index: 'the index of essential health services stood at {v} out of 100',
+  doctors: 'there were {v} doctors for every 10,000 people',
+  nurses: 'there were {v} nurses and midwives for every 10,000 people',
+  health_spending: 'spending on health came to {v} of the economy',
+  out_of_pocket: 'households paid {v} of all health spending from their own pockets',
+};
+/** Counts, for Africa as a whole. `{n}` is the number. `of` is what is counted, for "of these cases". */
+const COUNT: Record<string, { say: string; of: string }> = {
+  malaria_deaths: { say: 'Malaria killed {n} people in Africa', of: 'deaths' },
+  hiv_deaths: { say: 'Illness caused by HIV killed {n} people in Africa', of: 'deaths' },
+  ntd_interventions: { say: '{n} people in Africa needed treatment for at least one neglected tropical disease', of: 'people needing treatment' },
+  leprosy_cases: { say: 'African countries reported {n} new cases of leprosy', of: 'cases' },
+  sleeping_sickness: { say: 'African countries reported {n} new cases of the gambiense form of sleeping sickness', of: 'cases' },
+  measles_cases: { say: 'African countries reported {n} cases of measles', of: 'cases' },
+  rubella_cases: { say: 'African countries reported {n} cases of rubella', of: 'cases' },
+  diphtheria_cases: { say: 'African countries reported {n} cases of diphtheria', of: 'cases' },
+  neonatal_tetanus_cases: { say: 'African countries reported {n} cases of tetanus in newborn babies', of: 'cases' },
+  yellow_fever_cases: { say: 'African countries reported {n} cases of yellow fever', of: 'cases' },
+};
+/** For the test: has this measure words of its own? */
+export const hasWords = (key: string): boolean => key in FIGURE || key in COUNT;
+/** What a count counts: "cases", "deaths" or "people needing treatment". */
+export const counted = (key: string): string => COUNT[key]?.of ?? 'cases';
+
+export const list = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
+/** "579,000", "529 million": three figures are enough for an estimate. Reported numbers are written in full up to a million. */
+export const bigSay = (n: number, estimate = false): string => inText(estimate && n >= 1000 ? Number(n.toPrecision(3)) : Math.round(n));
+
+/** What a figure is measured in, as far as words need it. */
+export interface Unit { decimals: number; unit: string }
+export const isPercent = (u: Unit): boolean => u.unit.startsWith('%');
+/** A figure as it stands in a sentence: "1.3%", "under 0.1%", "192". */
+export const figure = (v: number, u: Unit): string => `${exact(v, u.decimals)}${isPercent(u) ? '%' : ''}`;
+
+/** The first and the last year of one line, when they may be compared. */
+export interface Move { from: number; was: number; now: number }
+/** "down from 2.1% in 2000", "up from 53.1 in 2000", "about the same as in 2000 (37.7%)". One rule with the sentence under the chart. */
+export function moved(m: Move, u: Unit): string {
+  const was = figure(m.was, u);
+  if (was === figure(m.now, u)) return `the same as in ${m.from}`;
+  if (alike(m.was, m.now, isPercent(u), u.decimals)) return `about the same as in ${m.from} (${was})`;
+  return `${m.now < m.was ? 'down' : 'up'} from ${was} in ${m.from}`;
+}
+
+/** "In the middle African country, 1.3% of adults aged 15 to 49 were living with HIV in 2025, down from 2.1% in 2000." */
+export function sayMiddle(key: string, label: string, u: Unit, year: number, v: number, move: Move | null): string {
+  const own = FIGURE[key];
+  const text = own ? own.replace('{v}', figure(v, u)).replace('{year}', String(year)) : `the figure for ${label} was ${figure(v, u)}${isPercent(u) ? '' : ` ${u.unit}`}`;
+  return `In the middle African country, ${text}${own?.includes('{year}') ? '' : ` in ${year}`}${move ? `, ${moved(move, u)}` : ''}.`;
+}
+
+/** Africa taken together, for a count. `was` only for estimates: reported numbers jump from year to year, and so does the list of countries that report. */
+export interface Total { year: number; n: number; rate: number | null; was?: { year: number; n: number; rate: number | null } | null }
+export function sayTotal(key: string, label: string, estimate: boolean, t: Total): string {
+  const n = `${estimate ? 'about ' : ''}${bigSay(t.n, estimate)}`;
+  const say = COUNT[key]?.say ?? `${label}: {n}`;
+  // From 1 in 100 people up, "35 in every 100" says more than "34,984 for every 100,000".
+  const rate = (r: number | null) => (r == null ? '' : r >= 1000 ? `, which is ${Math.round(r / 1000)} in every 100 people` : `, which is ${rateText(r)} for every 100,000 people`);
+  const first = `${capital(say.replace('{n}', n))} in ${t.year}${rate(t.rate)}.`;
+  if (!t.was) return first;
+  return `${first} In ${t.was.year} it was about ${bigSay(t.was.n, true)}${t.was.rate == null ? '' : `, or ${rateText(t.was.rate)} for every 100,000`}.`;
+}
+
+export interface Place {
+  name: string;
+  value: number;
+  /** WHO gives only an upper limit here: the true figure is somewhere below `value` (see atmost.ts). */
+  under?: boolean;
+}
+/** A figure as it is printed: "under 100" where only a limit is known. */
+export const printed = (p: Pick<Place, 'value' | 'under'>, say: (v: number) => string): string => `${p.under ? 'under ' : ''}${say(p.value)}`;
+/** Everyone who shares an end of the list, judged by what is printed: two countries that both read 0.1% are level. An upper limit is never the highest. */
+export function ends(items: Place[], say: (v: number) => string): { high: Place[]; low: Place[] } {
+  const s = items.slice().sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
+  const text = (x: Place) => printed(x, say);
+  const top = s.find((x) => !x.under) ?? s[0];
+  return top ? { high: s.filter((x) => text(x) === text(top)), low: s.filter((x) => text(x) === text(s.at(-1)!)) } : { high: [], low: [] };
+}
+const names = (xs: Place[]) => list(xs.map((x) => theName(x.name)));
+const many = (n: number) => (n <= 12 ? inWords(n) : String(n));
+const at = (xs: Place[]) => `in ${xs.length <= 3 ? names(xs) : `${many(xs.length)} countries`}`;
+/** "The highest is 353 cases per 1,000 people at risk, in Burkina Faso, and the lowest is 0, in Algeria, Egypt and Morocco." */
+export function sayEnds(items: Place[], say: (v: number) => string, unit = ''): string {
+  if (!items.length) return '';
+  const { high, low } = ends(items, say);
+  const first = `${printed(high[0], say)}${unit && ` ${unit}`}`;
+  if (high.length === items.length) return `Every country has the same figure, ${first}.`;
+  return `The highest is ${first}, ${at(high)}, and the lowest is ${printed(low[0], say)}, ${at(low)}.`;
+}
+/** The same for rates when WHO gives only an upper limit for some numbers: which of those countries is lowest cannot be said. */
+export function sayEndsOpen(items: Place[], say: (v: number) => string, unit: string, limited: number, limit: number, of: string): string {
+  const { high } = ends(items, say);
+  return `The highest is ${printed(high[0], say)} ${unit}, ${at(high)}. For ${many(limited)} ${limited === 1 ? 'country' : 'countries'} WHO gives only an upper limit, such as “fewer than ${exact(limit)} ${of}”, so the lowest rate is not known.`;
+}
+/** Who has no figure: by name when there are few. */
+export function sayMissing(missing: string[], all: number, year: number): string {
+  if (!missing.length) return `All ${all} countries have a figure for ${year}.`;
+  if (missing.length <= 6) return `${capital(list(missing.map(theName)))} ${missing.length === 1 ? 'has' : 'have'} no figure for ${year}.`;
+  return `${missing.length} of ${all} countries have no figure for ${year}.`;
+}
+/** "In the ten years before, the yearly number ran from 29,104 (2021) to 333,021 (2019)." */
+export const saySwing = (lo: [number, number], hi: [number, number], of: string): string => `In the ten years before, the number of ${of} in a year ran from ${bigSay(lo[1])} (${lo[0]}) to ${bigSay(hi[1])} (${hi[0]}).`;
+
+/**
+ * A change between two figures as people say it: points for a percentage, a percentage for everything else.
+ * Points are the difference between the two figures as they are printed, so a reader who subtracts gets the same answer.
+ */
+export function change(was: number, now: number, u: Unit): string {
+  const signed = (d: number, end: string) => {
+    const size = Math.abs(d);
+    const n = exact(size, size < 10 ? 1 : 0);
+    return size < 0.05 ? 'No change' : `${d > 0 ? '+' : '−'}${n}${end === ' points' && n === '1' ? ' point' : end}`;
+  };
+  const printed = (v: number) => Number(v.toFixed(u.decimals));
+  if (isPercent(u)) return signed(printed(now) - printed(was), ' points');
+  return was ? signed(((now - was) / was) * 100, '%') : '';
+}

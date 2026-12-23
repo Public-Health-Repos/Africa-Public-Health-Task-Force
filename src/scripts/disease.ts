@@ -1,0 +1,185 @@
+/**
+ * The disease pages: choose a measure, the number or the rate per 100,000 people, and up to three countries.
+ *
+ * Every choice is in the address (?m=…&as=number&c=ZMB,KEN#trend), so a view can be shared and Back undoes
+ * the last choice. The page is complete before this runs. It opens on the first measure, and without
+ * JavaScript it shows them all.
+ */
+import { mountChart } from './charts';
+import type { ChartSpec, Band } from '../lib/linechart';
+import { per100k, rateDecimals, rateSeries, type Points } from '../lib/percapita';
+import { possessive } from '../lib/format';
+
+interface Cfg {
+  measures: { key: string; label: string; count: boolean; src: string; range: string | null }[];
+  countries: [string, string][];
+  population: string | null;
+}
+interface Table { series: Record<string, Points>; range?: Record<string, [number, number, number][]> }
+
+const cfg: Cfg = JSON.parse(document.getElementById('dz-data')!.textContent!);
+const nameOf = new Map(cfg.countries);
+const start = cfg.measures[0].key;
+const live = document.getElementById('dz-live')!;
+const all = <T extends Element>(sel: string, root: ParentNode = document) => [...root.querySelectorAll<T>(sel)];
+
+const read = () => {
+  const q = new URLSearchParams(location.search);
+  const m = q.get('m') ?? '';
+  return {
+    m: cfg.measures.some((x) => x.key === m) ? m : start,
+    as: q.get('as') === 'number' ? 'number' : 'rate',
+    // The place in this list is the colour of the country.
+    c: [...new Set((q.get('c') ?? '').toUpperCase().split(','))].filter((i) => nameOf.has(i)).slice(0, 3),
+  };
+};
+let st = read();
+
+/** A new entry in the history for every choice. A chosen country is seen in the chart, so the address points there. */
+function remember() {
+  const q = new URLSearchParams(location.search);
+  const put = (key: string, value: string) => (value ? q.set(key, value) : q.delete(key));
+  put('m', st.m === start ? '' : st.m);
+  put('as', st.as === 'number' ? 'number' : '');
+  put('c', st.c.filter(Boolean).join(','));
+  const s = q.toString().replace(/%2C/g, ',');
+  const hash = st.c.some(Boolean) ? '#trend' : location.hash === '#trend' ? '' : location.hash;
+  history.pushState(null, '', `${location.pathname}${s ? `?${s}` : ''}${hash}`);
+}
+
+const loaded = new Map<string, Promise<Table>>();
+function load(src: string): Promise<Table> {
+  if (!loaded.has(src)) {
+    const job = fetch(src).then((r) => (r.ok ? (r.json() as Promise<Table>) : Promise.reject(new Error(String(r.status)))));
+    // A failed download is tried again the next time it is asked for.
+    job.catch(() => loaded.delete(src));
+    loaded.set(src, job);
+  }
+  return loaded.get(src)!;
+}
+
+/** The country lists are made when a chart is first shown. They work only with this script, so the page does not carry them. */
+function pickers(box: HTMLElement): HTMLSelectElement[] {
+  const host = box.querySelector<HTMLElement>('[data-picks]')!;
+  if (!host.childElementCount) {
+    ['Compare with a country', 'Second country', 'Third country'].forEach((text, n) => {
+      const label = host.appendChild(document.createElement('label'));
+      const head = label.appendChild(document.createElement('span'));
+      head.append(Object.assign(document.createElement('i'), { className: `lc-sw lc-b${n + 1}` }), text);
+      const select = label.appendChild(document.createElement('select'));
+      select.add(new Option(n ? 'None' : 'Choose a country', ''));
+      for (const [iso, name] of cfg.countries) select.add(new Option(name, iso));
+      select.addEventListener('change', () => {
+        st.c = all<HTMLSelectElement>('select', host).map((s) => s.value);
+        remember();
+        render();
+      });
+    });
+  }
+  const selects = all<HTMLSelectElement>('select', host);
+  selects.forEach((s, n) => {
+    s.value = st.c[n] ?? '';
+    for (const o of s.options) o.disabled = !!o.value && o.value !== s.value && st.c.includes(o.value);
+  });
+  return selects;
+}
+
+const charts = new WeakMap<HTMLElement, { base: ChartSpec; update: (s: ChartSpec) => void; shows: string }>();
+let turn = 0;
+/** The line of the chosen measure, with the chosen countries. */
+async function draw(box: HTMLElement, m: Cfg['measures'][number]) {
+  const mine = ++turn;
+  const el = box.querySelector<HTMLElement>(m.count ? `[data-as="${st.as}"] .lc` : '.lc')!;
+  const fail = box.querySelector<HTMLElement>('.dz-fail')!;
+  const ranges = box.querySelector<HTMLElement>('[data-ranges]');
+  const picked = st.c.flatMap((iso, n) => (iso ? [{ iso, name: nameOf.get(iso)!, slot: n + 1 }] : []));
+  const rate = m.count && st.as === 'rate';
+  if (!charts.has(el) && !picked.length) {
+    if (ranges) ranges.hidden = true;
+    fail.hidden = true;
+    return;
+  }
+  let data: Table | null = null;
+  let people: Table | null = null;
+  if (picked.length) {
+    box.setAttribute('aria-busy', 'true');
+    try {
+      [data, people] = await Promise.all([load(m.src), rate ? load(cfg.population!) : null]);
+    } catch {
+      if (mine === turn) {
+        fail.textContent = 'The figures of the chosen countries could not be loaded. Check your connection, then choose a country again.';
+        fail.hidden = false;
+      }
+      return;
+    } finally {
+      if (mine === turn) box.removeAttribute('aria-busy');
+    }
+    // Something else was chosen while this was loading.
+    if (mine !== turn) return;
+  }
+  fail.hidden = true;
+  let c = charts.get(el);
+  if (!c) {
+    const base: ChartSpec = JSON.parse(el.dataset.spec!);
+    charts.set(el, (c = { base, update: mountChart(el, base).update, shows: '' }));
+  }
+  const shows = picked.map((p) => `${p.slot}${p.iso}`).join();
+  const { base } = c;
+  const onto = (pts: Points) => {
+    const of = new Map(pts);
+    return base.x.map((y) => of.get(y) ?? null);
+  };
+  const series = picked.map((p) => ({ name: p.name, slot: p.slot, values: onto(rate ? rateSeries(data!.series[p.iso] ?? [], people!.series[p.iso]) : data!.series[p.iso] ?? []) }));
+  // WHO's range is drawn for one country. Two or three would lie on top of each other.
+  const one = picked.length === 1 ? data!.range?.[picked[0].iso] : undefined;
+  const folk = new Map(rate && one ? people!.series[picked[0].iso] : []);
+  const scale = (y: number, v: number) => (rate ? per100k(v, folk.get(y)) : v);
+  const bands: Band[] = one && m.range
+    ? [{ name: `${m.range} for ${picked[0].name}`, slot: 1, tone: 'narrow', lo: base.x.map((y) => { const r = one.find((x) => x[0] === y); return r ? scale(y, r[1]) : null; }), hi: base.x.map((y) => { const r = one.find((x) => x[0] === y); return r ? scale(y, r[2]) : null; }) }]
+    : [];
+  if (ranges) ranges.hidden = !bands.length;
+  if (c.shows === shows) return;
+  c.shows = shows;
+  // The African total is so much larger than one country that beside it every country would lie flat on the axis.
+  const africa = picked.length && m.count && !rate ? [] : base.series.map((s) => ({ ...s, dashed: picked.length > 0, says: picked.length ? '' : s.says }));
+  const tops = [...series, ...africa].map((s) => Math.max(0, ...s.values.map((v) => v ?? 0))).filter((v) => v > 0);
+  c.update({ ...base, series: [...series, ...africa], bands, decimals: rate ? Math.max(0, ...tops.map(rateDecimals)) : base.decimals });
+}
+
+function render() {
+  const m = cfg.measures.find((x) => x.key === st.m)!;
+  for (const p of all<HTMLElement>('[data-part]')) p.hidden = p.dataset.part !== st.m;
+  for (const b of all('[data-measure]')) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.measure === st.m));
+  for (const p of all<HTMLElement>('[data-as]')) p.hidden = p.dataset.as !== st.as;
+  for (const b of all('[data-as-set]')) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.asSet === st.as));
+  const box = document.querySelector<HTMLElement>(`[data-trend="${st.m}"]`);
+  if (!box) return;
+  pickers(box);
+  void draw(box, m);
+}
+/** The button that was pressed stays under the finger, whatever changes above it. */
+function holding(el: Element, run: () => void) {
+  const y = el.getBoundingClientRect().top;
+  run();
+  const moved = el.getBoundingClientRect().top - y;
+  if (Math.abs(moved) > 1) scrollBy({ top: moved, behavior: 'instant' });
+}
+
+document.addEventListener('click', (ev) => {
+  const b = (ev.target as Element).closest<HTMLElement>('[data-measure], [data-as-set]');
+  if (!b || b.getAttribute('aria-pressed') === 'true') return;
+  if (b.dataset.measure) st.m = b.dataset.measure;
+  else st.as = b.dataset.asSet!;
+  remember();
+  holding(b, render);
+  const label = cfg.measures.find((x) => x.key === st.m)!.label;
+  live.textContent = b.dataset.measure ? `Now showing ${label}.` : `${possessive(label)} map, lists and line now show ${st.as === 'rate' ? 'the rate per 100,000 people' : 'the number'}.`;
+});
+addEventListener('popstate', () => {
+  st = read();
+  render();
+});
+
+render();
+// The measure in the address can be longer or shorter than the first one, which moves the place the link points at.
+if (location.hash.length > 1 && (st.m !== start || st.as === 'number')) document.getElementById(location.hash.slice(1))?.scrollIntoView();

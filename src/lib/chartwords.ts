@@ -18,6 +18,13 @@ export function exact(v: number, decimals = 0, fixed = false): string {
   return (Object.is(v, -0) ? 0 : v).toLocaleString('en-GB', { minimumFractionDigits: fixed ? decimals : 0, maximumFractionDigits: decimals });
 }
 
+/** The same number inside a sentence: from a million up in words, "529 million", because nobody reads nine digits. */
+export function inText(v: number, decimals = 0): string {
+  const size = Math.abs(v);
+  if (size >= 1e9) return `${exact(v / 1e9, 2)} billion`;
+  return size >= 1e6 ? `${exact(v / 1e6, size >= 1e8 ? 0 : 1)} million` : exact(v, decimals);
+}
+
 export function fmtX(v: number, f: ChartSpec['xFmt']): string {
   if (f === 'day') return `Day ${v}`;
   if (f === 'week') return `Week ${v}`;
@@ -34,7 +41,7 @@ const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** The label of the picture: what it shows, and where each line starts and ends. */
 export function chartLabel(spec: ChartSpec): string {
   const unit = isShare(spec) ? '%' : '';
-  const say = (v: number) => `${exact(v, spec.decimals)}${unit}`;
+  const say = (v: number) => `${inText(v, spec.decimals)}${unit}`;
   const parts = [`${upper(spec.yLabel ?? 'Value')} by ${spec.xLabel ? lower(spec.xLabel) : spec.xFmt === 'year' ? 'year' : 'time'}`];
   for (const s of spec.series.slice(0, 6)) {
     const k = known(s);
@@ -66,7 +73,7 @@ export function chartLabel(spec: ChartSpec): string {
 }
 
 /** Two values so close that calling it a rise or a fall would say too much. */
-function alike(a: number, b: number, share: boolean, decimals: number): boolean {
+export function alike(a: number, b: number, share: boolean, decimals: number): boolean {
   if (exact(a, decimals) === exact(b, decimals)) return true;
   const gap = Math.abs(b - a);
   const part = gap / Math.max(Math.abs(a), Math.abs(b));
@@ -78,7 +85,7 @@ const years = (l: number[]) => (l.length === 1 ? `in ${l[0]}` : l.length === 2 ?
 function lineWords(spec: ChartSpec, s: Series, subject: string, brief: boolean): string {
   const share = isShare(spec);
   const d = spec.decimals ?? 0;
-  const say = (v: number) => `${exact(v, d)}${share ? '%' : ''}`;
+  const say = (v: number) => `${inText(v, d)}${share ? '%' : ''}`;
   const all = known(s);
   // Figures from before a new method are never compared with figures after it.
   const since = spec.breakAt == null ? all : all.filter((i) => spec.x[i] >= spec.breakAt!);

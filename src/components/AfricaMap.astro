@@ -16,14 +16,21 @@ import { classes, keyLabels, keySteps, SPREAD, type Classes } from '../lib/break
 import { sentOnce } from '../lib/once';
 import { u } from '../lib/paths';
 import { fmtNum } from '../lib/format';
+import { exact } from '../lib/chartwords';
 
 interface Props {
-  /** `range` is WHO's published range, shown in the read-out where there is one. */
-  values?: Record<string, { year: number; value: number; range?: [number, number] }>;
+  /**
+   * `range` is WHO's published range, shown in the read-out where there is one.
+   * `under`: only an upper limit is known. The country is coloured when the limit lies in the lowest class, because then
+   * the class is certain. In any other class it is hatched like a country without data.
+   */
+  values?: Record<string, { year: number; value: number; range?: [number, number]; under?: boolean }>;
   /** 'burden' = higher is worse (warm ramp); 'cover' = higher is better (green ramp). */
   ramp?: 'burden' | 'cover';
   unit?: string;
   decimals?: number;
+  /** How a figure is written in the read-out. By default with `decimals`, and never as 0 when it is above zero. */
+  say?: (v: number) => string;
   /** Fixed lower edges of the classes, for scores that already have named levels. */
   breaks?: number[];
   /** The values are numbers of people or cases, so the classes are whole numbers and "none" has its own. */
@@ -68,20 +75,22 @@ const islands = countries.filter((c) => !drawn.some((s) => s.c === c));
 const far = (c: (typeof countries)[number]) => c.lon < -20 || c.lon > 50;
 const spot = (c: (typeof countries)[number]) => projection([c.lon, c.lat])!.map((n) => n.toFixed(1));
 
-const nums = Object.values(values).map((v) => v.value);
+const nums = Object.values(values).filter((v) => !v.under).map((v) => v.value);
 const given = Astro.props.breaks;
 const scale: Classes = given
   ? { breaks: given, floor: false, whole: false, min: Math.min(...nums), max: Math.max(...nums), step: (v) => SPREAD[given.length + 1][given.filter((b) => v >= b).length] }
   : classes(nums, counts);
+/** An upper limit above the lowest class: the true figure could be in any class below it. */
+const open = (v: { value: number; under?: boolean }) => !!v.under && scale.breaks.length > 0 && v.value > scale.breaks[0];
 const cls = (iso?: string) => {
   if (highlight) return iso && highlight.includes(iso) ? 'hl' : iso && mention.includes(iso) ? 'hm' : 'ctx';
-  return iso && values[iso] ? `q${scale.step(values[iso].value)}` : 'q0';
+  return iso && values[iso] && !open(values[iso]) ? `q${scale.step(values[iso].value)}` : 'q0';
 };
-const say = (v: number) => (v > 0 && v < 0.5 / 10 ** decimals ? `under ${(1 / 10 ** decimals).toFixed(decimals)}` : fmtNum(v, decimals));
+const say = Astro.props.say ?? ((v: number) => exact(v, decimals, true));
 const tipFor = (c: (typeof countries)[number]) => {
   if (highlight) return `${c.name}|${highlight.includes(c.iso3) ? highlightLabel ?? 'Affected' : mention.includes(c.iso3) ? 'Named in a recent regional notice' : 'No recent notice'}`;
   const v = values[c.iso3];
-  return v ? `${c.name}|${`${say(v.value)} ${unit}`.trim().replace(' %', '%')}|${v.range ? `range ${say(v.range[0])} to ${say(v.range[1])}|` : ''}${v.year}` : `${c.name}|No recent data`;
+  return v ? `${c.name}|${`${v.under ? 'under ' : ''}${say(v.value)} ${unit}`.trim().replace(' %', '%')}|${v.under ? 'WHO gives only this upper limit|' : v.range ? `range ${say(v.range[0])} to ${say(v.range[1])}${unit === '%' ? '%' : ''}|` : ''}${v.year}` : `${c.name}|No recent data`;
 };
 const link = (c: (typeof countries)[number]) => ({ href: u(`/watch/countries/${c.slug}/`), class: cls(c.iso3), 'aria-label': tipFor(c).replaceAll('|', ', '), 'data-tip': tipFor(c), 'data-iso': c.iso3 });
 const steps = keySteps(scale);
@@ -107,7 +116,7 @@ const steps = keySteps(scale);
   ) : (
     <div class={`legend ${ramp}`}>
       {keyLabels(scale, (v, d) => fmtNum(v, d)).map((r, i) => <span class="key"><i class={`q${steps[i]}`}></i>{r}</span>)}
-      <span class="key"><i class="q0"></i>No data</span>
+      <span class="key"><i class="q0"></i>{Object.values(values).some(open) ? 'No data, or only an upper limit' : 'No data'}</span>
     </div>
   )}
   {legend && <p class="touch-note">Tap a country for its {highlight ? 'status' : 'figure'}. Tap again to open its profile.</p>}

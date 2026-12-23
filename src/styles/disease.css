@@ -1,0 +1,32 @@
+/* The disease pages (/watch/diseases/…). Everything shared with other pages is in global.css. */
+.dz-notice { display: flex; gap: 0.3rem 1.2rem; flex-wrap: wrap; align-items: center; margin: 0.9rem 0 0; }
+.dz-notice span { flex: 1 1 20rem; }
+.dz-notice a { padding-block: 0.4rem; font-weight: 500; }
+.dz-head { margin-top: 0; }
+.dz-switch { margin-bottom: 0.9rem; }
+.dz-switch button { min-height: 2.75rem; }
+.dz-detail { margin: 1rem 0 0; max-width: 62rem; }
+.dz-detail p { margin: 0 0 0.35rem; color: var(--ink-2); }
+.dz-mapnote { margin: 0.7rem 0 0; }
+.dz-trendhead h2 { font: 600 1.15rem/1.3 var(--font-body); letter-spacing: 0; margin: 0; }
+.dz-trendhead .dz-switch { margin: 0; }
+.dz-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem 1rem; margin: 0.4rem 0 1.1rem; }
+.dz-picks:empty { display: none; }
+.dz-picks label { display: grid; gap: 0.3rem; margin: 0; font-size: 0.85rem; min-width: 0; }
+.dz-picks label > span { display: flex; align-items: center; gap: 0.45rem; }
+.dz-picks select { min-height: 2.75rem; padding-block: 0.5rem; }
+.dz-fail { margin: 0.6rem 0 0; color: var(--alert); font-weight: 500; }
+.dz-h { font: 600 1.15rem/1.3 var(--font-body); letter-spacing: 0; margin: 0 0 0.8rem; }
+.dz-links { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 0.7rem; }
+.dz-links a { display: grid; gap: 0.2rem; height: 100%; align-content: start; padding: 0.85rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: inherit; text-decoration: none; }
+.dz-links a:hover { border-color: var(--brand); }
+.dz-links a:hover b { text-decoration: underline; }
+.dz-links b { font-weight: 600; }
+.dz-links span { font-size: 0.88rem; color: var(--ink-2); }
+@media (max-width: 640px) {
+  .dz-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dz-picks label:first-child { grid-column: 1 / -1; }
+}
+@media print {
+  .dz-bar, .dz-switch, .dz-picks, .dz-links, .dz-notice a { display: none; }
+}
