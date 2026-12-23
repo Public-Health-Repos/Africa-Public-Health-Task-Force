@@ -52,6 +52,8 @@
 .h-goals li b { text-align: right; font-variant-numeric: tabular-nums; }
 .h-goals .btn-row { margin-top: auto; padding-top: 0.9rem; }
 @media (max-width: 480px) { .h-goals li a { grid-template-columns: 9.2rem minmax(0, 1fr) 1.4rem; gap: 0.6rem; } .h-goals .btn { width: 100%; justify-content: center; } }
+/* Counted in em, so that it also holds for readers who enlarge their text: the bar goes under its name. */
+@media (max-width: 20.5em) { .h-goals li a { grid-template-columns: minmax(0, 1fr) auto; } .h-goals .bar { grid-row: 2; grid-column: 1 / -1; } }
 
 /* What has changed */
 .movers { display: grid; gap: clamp(16px, 2.4vw, 28px); grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }

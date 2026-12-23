@@ -95,7 +95,7 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
         <p class="lede">Health figures and outbreak notices for all {countries.length} countries of Africa, and disease models anyone can run. Free, with our sources, methods and mistakes in the open.</p>
         <div class="h-find">
           <CountryPick id="home-country" label="Start with your country" button="Show me" stay />
-          <p class="h-or">or <button type="button" class="linkish" data-search-open>search for a disease, a word or a page</button></p>
+          <p class="h-or" data-needs-script>or <button type="button" class="linkish" data-search-open>search for a disease, a word or a page</button></p>
         </div>
         <div class="h-answer" data-answer aria-live="polite" data-base={u('/')} hidden></div>
         <ul class="h-doors">

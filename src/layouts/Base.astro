@@ -5,6 +5,7 @@ import '../styles/menu.css';
 import '../styles/search.css';
 import '../styles/terms.css';
 import '../styles/print.css';
+import '../styles/contrast.css';
 import { site, sections, trustPages } from '../site';
 import Logo from '../components/Logo.astro';
 import SiteMenu from '../components/SiteMenu.astro';
@@ -58,10 +59,13 @@ const built = new Date().toISOString();
       (() => {
         let t = 'light';
         try { t = localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'; } catch {}
+        // With "high contrast" switched on, the computer chooses the background: use the chart colours that fit it.
+        if (matchMedia('(forced-colors: active)').matches) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         document.documentElement.dataset.theme = t;
         document.documentElement.dataset.themeChoice = t;
       })();
     </script>
+    <noscript><style is:inline>[data-search-open], [data-theme-toggle], [data-needs-script] { display: none !important; }</style></noscript>
   </head>
   <body class:list={[wide && 'wide']}>
     <a class="skip" href="#main">Skip to content</a>

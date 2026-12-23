@@ -26,7 +26,7 @@ const start = ['/watch/signals/', '/watch/countries/', '/watch/explorer/', '/mod
     <ul class="lost-list" data-lost-list hidden></ul>
     <div class="lost-ways">
       <CountryPick id="lost-country" label="Open a country" />
-      <div><p class="lost-label">Or look for something else</p><button type="button" class="btn ghost" data-search-open>Search the site</button></div>
+      <div data-needs-script><p class="lost-label">Or look for something else</p><button type="button" class="btn ghost" data-search-open>Search the site</button></div>
     </div>
     <p class="lost-start">Or start here: {start.map((p) => <a href={u(p.href)}>{p.label}</a>)}</p>
     <p class="small muted">Did a link on this site bring you here? <a href={u('/corrections/#report')}>Tell us which one</a>.</p>

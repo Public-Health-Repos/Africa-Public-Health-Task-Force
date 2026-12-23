@@ -56,14 +56,15 @@
 .ol-range { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.9rem; align-items: center; margin-bottom: 0.7rem; }
 .ol-range output { font: 600 1.05rem var(--font-mono); font-variant-numeric: tabular-nums; min-width: 8.5ch; text-align: right; }
 .ol-pace .seg button { gap: 0.45rem; }
+@media (max-width: 20.5em) { .ol-pace .seg button, .ol-best small { white-space: normal; } }
 .ol-pace .seg button small { font: 500 0.74rem var(--font-mono); opacity: 1; }
 .ol-pace .readouts { margin: 0.9rem 0 0.6rem; }
 .ol-more .assume-more { font-size: 0.86rem; }
 .ol-empty { font-size: 1.02rem; max-width: 62ch; margin: 1rem 0 0.4rem; }
 .ol-none .ol-goal, .ol-none .ol-view, .ol-none .ol-more, .ol-none .ol-tools, .ol-none .ol-stage > .assume, .ol-none .ol-stage > .stamp { display: none; }
 /* has anyone done it */
-.ol-best { list-style: none; margin: 0.9rem 0 0; padding: 0; display: grid; gap: 0.55rem; }
-.ol-best li { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 0.6rem; font-size: 0.86rem; }
+.ol-best { list-style: none; margin: 0.9rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
+.ol-best li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.6rem; font-size: 0.86rem; }
 .ol-best small { font: 400 0.72rem var(--font-mono); color: var(--ink-3); margin-left: 0.35rem; white-space: nowrap; }
 .ol-best b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .ol-best .br { grid-column: 1 / -1; position: relative; height: 9px; background: var(--surface-2); border-radius: 0 4px 4px 0; }

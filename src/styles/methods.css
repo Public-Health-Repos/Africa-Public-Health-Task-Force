@@ -68,8 +68,8 @@
 .m-try p { margin: 0; font-size: 0.9rem; color: var(--ink-2); max-width: 80ch; }
 .m-try svg { display: block; width: 100%; max-width: 760px; height: auto; margin: 0.6rem 0 0.2rem; overflow: visible; }
 .m-try .m-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-top: 0.7rem; font-size: 0.9rem; }
-.m-try .m-ctl label { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 500; }
-.m-try input[type='range'] { width: min(20rem, 60vw); accent-color: var(--brand); min-height: 28px; }
+.m-try .m-ctl label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; max-width: 100%; font-weight: 500; }
+.m-try input[type='range'] { width: min(20rem, 60vw); max-width: 100%; accent-color: var(--brand); min-height: 28px; }
 .m-try select { min-height: 40px; }
 .m-say { margin-top: 0.6rem !important; color: var(--ink) !important; font-variant-numeric: tabular-nums; min-height: 2.9em; }
 .m-try .dots circle { fill: var(--quiet); stroke: var(--bg); stroke-width: 1; } .m-try .dots .far { fill: var(--s2); }

@@ -105,7 +105,7 @@ if (places) {
   select.addEventListener('change', reset);
   // Start from the country this browser remembers.
   const saved = (() => { try { return localStorage.getItem('country') ?? ''; } catch { return ''; } })();
-  const mine = cfg.items.find((x) => x[3] === saved);
+  const mine = cfg.items.find((x) => x[3] === saved.toLowerCase());
   if (mine) select.value = mine[0];
   reset();
 }

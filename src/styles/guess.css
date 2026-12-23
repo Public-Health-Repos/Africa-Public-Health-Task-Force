@@ -27,7 +27,8 @@
 @media (max-width: 560px) { .g-end { grid-template-columns: 1fr; width: 100%; } .g-bar .btn { flex: 1 1 auto; justify-content: center; } }
 /* The page: progress through the questions */
 .g-pick { display: flex; flex-wrap: wrap; gap: 0.8rem 1.6rem; align-items: end; justify-content: space-between; margin-bottom: 1rem; }
-.g-pick select { min-width: 15rem; font-weight: 600; }
+.g-pick label { min-width: 0; max-width: 100%; }
+.g-pick select { min-width: min(15rem, 100%); font-weight: 600; }
 .g-dots { display: flex; flex-wrap: wrap; gap: 0.35rem; list-style: none; margin: 0; padding: 0; }
 .g-dots button { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--line-2); background: var(--surface); color: var(--ink-2); font: 600 0.85rem var(--font-body); cursor: pointer; }
 .g-dots button:hover { border-color: var(--ink); }

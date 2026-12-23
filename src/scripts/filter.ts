@@ -62,10 +62,20 @@ function setup(root: HTMLElement) {
     history.replaceState(null, '', `${location.pathname}${q.size ? `?${q}` : ''}${location.hash}`);
   };
 
+  // On a phone a row of choices scrolls sideways: keep the chosen one in sight, also when a folded filter opens.
+  const inSight = (g: HTMLElement) => {
+    const on = g.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!on || g.scrollWidth <= g.clientWidth + 1) return;
+    const a = g.getBoundingClientRect(), b = on.getBoundingClientRect();
+    if (b.left < a.left || b.right > a.right) g.scrollLeft += b.left - a.left - (a.width - b.width) / 2;
+  };
+  const watcher = new ResizeObserver((seen) => seen.forEach((s) => inSight(s.target as HTMLElement)));
+
   for (const g of groups) {
     const key = g.dataset.fKey!;
     state[key] = params.get(prefix + key) ?? '';
     paintGroup(g);
+    if (!(g instanceof HTMLSelectElement)) watcher.observe(g);
     if (g instanceof HTMLSelectElement) g.addEventListener('change', () => ((state[key] = g.value), apply()));
     else
       g.addEventListener('click', (e) => {
@@ -73,6 +83,7 @@ function setup(root: HTMLElement) {
         if (!b) return;
         state[key] = b.dataset.value!;
         paintGroup(g);
+        inSight(g);
         apply();
       });
   }

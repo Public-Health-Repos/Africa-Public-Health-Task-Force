@@ -28,4 +28,6 @@
   .numbers, .stats { grid-template-columns: repeat(auto-fit, minmax(31mm, 1fr)); }
 
   :is(main, .site-footer) a[href^='http']:not(#_)::after, .board-row[href^='http'] strong::after, .ways a[href^='http'] b::after { padding: 0; background: none; -webkit-mask: none; mask: none; opacity: 1; }
+  /* In an article the address itself is printed after the link. */
+  main .prose a[href^='http']:not(#_)::after { content: ' (' attr(href) ')'; font-size: 0.8em; color: #555; overflow-wrap: anywhere; }
 }
