@@ -19,7 +19,7 @@ const to = new Date().toISOString().slice(0, 10);
 const pct = (d: string) => +((daysBetween(from, d) / Math.max(1, daysBetween(from, to))) * 100).toFixed(1);
 ---
 <Base title="Corrections: every error we have found on this site" description="What was wrong on this site, for how long, how we found it and what now stops it happening again.">
-  <PageHero compact title="Corrections" lede="When we get something wrong we fix it, and we say so here: what was wrong, for how long, and what now stops it happening again. Nothing on this page is ever deleted.">
+  <PageHero compact title="Corrections" lede="When we get something wrong, we fix it and say so here. Each entry says what was wrong, for how long, and what now stops it happening again. Nothing on this page is ever deleted.">
     <div class="numbers">
       <div><b>{corrections.length}</b><span>mistakes on record since the site opened</span></div>
       <div><b>{ours}</b><span>were ours, in whole or in part. The rest came from a source</span></div>

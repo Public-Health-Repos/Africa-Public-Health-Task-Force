@@ -157,7 +157,7 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
         <div><Guess rounds={guess} single /></div>
         <div class="figure h-goals">
           <h3>Which 2030 goals are in reach?</h3>
-          <p class="sub">Each bar is all {countries.length} countries. If change goes on as it has, {likely} of {pairs} country goals are likely to be met in 2030: {there} are met today, {likely - there} would be new.</p>
+          <p class="sub">Each bar is all {countries.length} countries. If change goes on as it has, {likely} of {pairs} country goals are likely to be met in 2030. Of these, {there} are met today and {likely - there} would be new.</p>
           <p class="h-key">{parts.map(([k, l]) => <span><i class={k}></i>{l}</span>)}</p>
           <ul>
             {goals.filter((g) => !nobody.includes(g)).map((g) => (

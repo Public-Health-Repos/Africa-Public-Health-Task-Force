@@ -1,7 +1,7 @@
 ---
 title: "Reading late reports correctly"
 summary: "A report that follows silent weeks is compared with what is usual for all of those weeks together. The method does not use such reports when it learns what a single week looks like."
-problem: "When a clinic misses a week and sends both weeks' cases together, most methods read the catch-up report as an outbreak, or learn it as normal."
+problem: "A clinic misses a week, then sends both weeks' cases together. Most methods read the catch-up report as an outbreak, or learn it as normal."
 status: On trial
 product: { name: "EpiSphere", url: "https://public-health-repos.github.io/EpiSphere/" }
 builtOn:

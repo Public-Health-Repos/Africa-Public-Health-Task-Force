@@ -1,6 +1,6 @@
 ---
 name: "EpiSphere"
-summary: "Open-source software for district disease surveillance. Each week it shows which reported counts are above what is usual, and which health units sent no report, so an officer knows who to call."
+summary: "Open-source software for district disease surveillance. Each week it shows which reported counts are above what is usual. It also shows which health units sent no report, so an officer knows who to call."
 category: Disease surveillance
 stage: Prototype
 users: "District and national surveillance officers, public health institutes"
@@ -26,7 +26,7 @@ order: 1
 ---
 EpiSphere is where the task force's surveillance thinking becomes software. It does one job: each week it shows a district surveillance officer which counts need a call.
 
-Try it on your own data. It runs inside your browser, there is nothing to install, and your reports stay on your computer: nothing is sent to us or to anyone else. Then tell us whether it worked and what we can improve, using the form at the bottom of this page.
+Try it on your own data. It runs inside your browser, and there is nothing to install. Your reports stay on your computer: nothing is sent to us or to anyone else. Then tell us whether it worked and what we can improve, using the form at the bottom of this page.
 
 Its method has been tested on simulated reports. There it found 85% to 92% of outbreaks, at about two to three false alarms a week across a district. It is on trial: the next step is a test on real reports, with partners, whose [rules are fixed before any data are seen](https://public-health-repos.github.io/EpiSphere/evidence/partner-trial/). What we improved over the published methods, and the trials behind each claim, are on our [Breakthroughs](/breakthroughs/) page. Every assumption, and the test for it, is in its [methods](https://public-health-repos.github.io/EpiSphere/evidence/methods/).
 

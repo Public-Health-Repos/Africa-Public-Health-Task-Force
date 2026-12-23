@@ -18,7 +18,7 @@ Take insecticide-treated nets. A survey asks whether the household owns a net an
 
 **A torn net is still better than no net. Keep sleeping under it until you get a new one.** That is also [WHO's advice](https://www.who.int/publications/i/item/guidelines-for-malaria). The point here is about what surveys count, not about throwing nets away.
 
-Epidemiologists call the corrected quantity **effective coverage**: the share of people who need an intervention, receive it, *and* get the benefit it was meant to deliver. For nets, a simple version is usage multiplied by the share of nets that are still intact.
+Epidemiologists call the corrected quantity **effective coverage**. It is the share of people who need an intervention, receive it, *and* get the benefit it was meant to deliver. For nets, a simple version is usage multiplied by the share of nets that are still intact.
 
 The same logic applies well beyond malaria. A vaccine dose that sat outside the cold chain. A water point that is improved on paper and dry in the hot season. A surveillance form that was submitted with the date of onset left blank. In each case the coverage indicator is satisfied and the purpose is not.
 
