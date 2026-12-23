@@ -153,6 +153,8 @@ Scheduled jobs run only from the repository's default branch.
 
 ## The last look at the finished pages
 
+After every refresh, `scripts/save-forecasts.mjs` puts new 2030 projections on the record: one file per goal and day in `src/data/generated/forecasts/`. Never edit or delete one. They are what the site is marked on when WHO publishes later figures ([/methods/#on-record](https://public-health-repos.github.io/Africa-Public-Health-Task-Force/methods/#on-record)). If you change how a projection is made, change `METHOD` in `src/lib/forecast.ts` to the day of the change, and the new projections are saved beside the old ones.
+
 After every build, and before anything goes online, `scripts/check-site.mjs` reads every finished page and every download. The rules and their tests are in `scripts/lib/pagecheck.mjs` and `tests/pagecheck.test.mjs`.
 
 - It **stops the publishing** for things nobody should ever read: a missing number or name printed as text, a private address or key, a download that does not open, a country or menu page that was not made, or so many wrong links that something under all pages must have broken. The last good version stays online, and GitHub sends an email about the failed run.

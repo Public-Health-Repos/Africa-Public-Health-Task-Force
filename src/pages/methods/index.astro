@@ -11,11 +11,12 @@ import PageHero from '../../components/PageHero.astro';
 import OnThisPage from '../../components/OnThisPage.astro';
 import MethodPicture from '../../components/MethodPicture.astro';
 import Calibration from '../../components/Calibration.astro';
+import OnRecord from '../../components/OnRecord.astro';
 import { methods as every, methodGroups } from '../../lib/methods';
 import { isOpen, downloads } from '../../site';
 import { rangeLevels } from '../../lib/levels';
 import { fitted, pastForecasts, separateChecks, tooSureText } from '../../lib/outlooks';
-import { weights } from '../../lib/forecast';
+import { weights, SETTINGS } from '../../lib/forecast';
 import versions from '../../data/projection-versions.json';
 import { pc, missText } from '../../lib/outlookview';
 import { indicators, countries, latestMap, median } from '../../lib/data';
@@ -223,6 +224,7 @@ const sectionsHere = [
           </tbody>
         </table>
       </div>
+      <OnRecord />
       <div class="rec-more">
         <div class="figure">
           <h3>When it said 30 in 100, did it happen 30 times in 100?</h3>
@@ -241,11 +243,35 @@ const sectionsHere = [
           <p class="mt2"><a class="btn sm" href={u('/watch/outlook/')}>Play 100 futures for a country</a></p>
         </div>
       </div>
-      <details class="data mt2" id="versions">
+      <details class="data mt2" id="settings">
+        <summary>The settings for each goal, so that anyone can repeat it</summary>
+        <p class="small mt1">A blend gives the country’s own pace and the middle African pace a weight of 0, ¼, ½, ¾ or 1 each, together never more than 1. Both paces are measured over 3 years or over 5. That makes 29 blends. The best is the one with the smallest average miss on past years, in the measure’s own unit, looking as far ahead as 2030 is now. The blends that are not clearly worse than the best are used with it, and each counts the same. The first year we stand in is {fitted[0].model.years[0] + 5}, because a pace needs five years behind it.</p>
+        <div class="table-wrap">
+          <table class="proof pairs">
+            <caption class="visually-hidden">What the method chose for each goal</caption>
+            <thead><tr><th scope="col">Goal</th><th scope="col">WHO figures used</th><th scope="col">Years ahead</th><th scope="col">Past cases</th><th scope="col">Blends in use, of {SETTINGS.length}</th><th scope="col">Pace over</th><th scope="col">Range stretched by</th></tr></thead>
+            <tbody>
+              {fitted.map(({ m, model: x }) => (
+                <tr>
+                  <th scope="row">{m.short}</th>
+                  <td data-label="WHO figures used">{x.years[0]} to {x.last}</td>
+                  <td data-label="Years ahead">{x.horizon}</td>
+                  <td data-label="Past cases">{x.paths.length.toLocaleString('en-GB')}</td>
+                  <td data-label={`Blends in use, of ${SETTINGS.length}`}>{x.blends.length}</td>
+                  <td data-label="Pace over">{[3, 5].filter((k) => x.blends.some((b) => b.years === k)).join(' and ')} years</td>
+                  <td data-label="Range stretched by">{x.widen === 1 ? 'Not stretched' : `${x.widen.toFixed(1)} times`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="small muted"><a href={u('/data/projection_settings.csv')}>Download every blend in use, with its weights (CSV)</a></p>
+      </details>
+      <details class="data mt1" id="versions">
         <summary>We tried nine versions of this method. See how each one did</summary>
         <p class="small mt1">We wrote down how we would choose before we saw any result. A version is out if its futures lie further from what happened than those of version 1, the simplest. Next we look at how often its ranges held and how good its chances at the real goals were. Of those left, we use the simplest one that eases two faults an independent reviewer had found: only one blend was used although others did about as well, and “likely” came true too rarely at the vaccine goals. That is version {versions.versions.indexOf(inUse) + 1}. No version is best at everything.</p>
         <div class="table-wrap">
-          <table class="proof">
+          <table class="proof pairs">
             <caption class="visually-hidden">Nine versions of the projection method, tested on past years</caption>
             <thead><tr><th scope="col">Version</th><th scope="col">Blends of pace used</th><th scope="col">Past cases used</th><th scope="col">Distance from what happened</th><th scope="col">Range held, times in 100</th><th scope="col">Score of its chances</th><th scope="col">“Likely” at a vaccine goal</th></tr></thead>
             <tbody>

@@ -89,6 +89,12 @@ jobs:
         run: npm run data
         continue-on-error: true
 
+      # Every 2030 projection is saved on the day it first appears on the site, in a file that is
+      # never changed afterwards, so that WHO's later figures can prove it right or wrong.
+      - name: Put new projections on the record
+        run: node scripts/save-forecasts.mjs
+        continue-on-error: true
+
       # A source may add a range or a score that our words do not cover yet. That is a job for
       # a person, not a reason to stop: it shows as a warning on the run.
       - name: See whether our words still fit today's data

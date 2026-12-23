@@ -90,7 +90,16 @@
 .rec .meter > i::after { content: ''; position: absolute; left: 80%; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
 .rec .meter.low > i::before { background: var(--s2); }
 .rec .meter b { font: 500 0.82rem var(--font-mono); color: var(--ink); }
-#versions tr.in-use > * { background: color-mix(in srgb, var(--brand) 9%, transparent); font-weight: 600; }
+#versions tr.in-use > * { font-weight: 600; }
+#versions tr.in-use { background: color-mix(in srgb, var(--brand) 9%, transparent); }
+.on-record { margin-top: clamp(14px, 2vw, 24px); scroll-margin-top: calc(var(--top) + 1rem); }
+.figure.on-record > h3 { margin-bottom: 0.4rem; }
+.on-record > p { max-width: 68ch; }
+.on-record dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.9rem 1.6rem; margin: 1.1rem 0 1rem; }
+.on-record dl > div { border-top: 2px solid var(--ink); padding-top: 0.5rem; }
+.on-record dt { font-size: 0.9rem; color: var(--ink-2); }
+.on-record dd { margin: 0; }
+.on-record dt + dd { font: 560 1.7rem/1.25 var(--font-display); }
 .rec-more { display: grid; gap: clamp(14px, 2vw, 24px); grid-template-columns: minmax(0, 1fr); margin-top: clamp(14px, 2vw, 24px); }
 @media (min-width: 860px) { .rec-more { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .levels { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }

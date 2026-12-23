@@ -135,6 +135,8 @@ export interface Path { iso: string; from: number; level: number; own: [number, 
 
 /** The version in use, chosen on 23 December 2026 by the test published on /methods/#track-record (scripts/compare-projections.mjs). */
 export const DEFAULTS = { near: 2, part: 0.5 };
+/** The day that version was chosen. Change it together with the method: the projections are then saved anew (src/lib/record.ts). */
+export const METHOD = '2026-12-23';
 /** How the method is set up. */
 export interface Setup {
   goal?: number;

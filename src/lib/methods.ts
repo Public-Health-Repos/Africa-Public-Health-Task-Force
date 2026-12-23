@@ -333,6 +333,7 @@ export const methods: Method[] = [
       'We tried nine versions of the method on past years and publish how each one did.',
       'A second version, written separately in Python, has to give the same results.',
       'We publish how often it was right for each measure, including the ones where it does no better than assuming nothing changes.',
+      'Every projection is saved on the day it first appears here, never changed, and marked when WHO publishes the answer.',
     ],
     refs: [REF.testing, REF.bestSet, REF.scoring],
     used: [OUTLOOK],
