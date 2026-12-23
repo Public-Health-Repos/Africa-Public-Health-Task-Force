@@ -1,0 +1,138 @@
+/* Measles in one school (/models/measles-school/) */
+
+/* One colour for each kind of child, everywhere on the page. Each has a shape of its own as well. */
+.k-two { fill: var(--cover-5); } .k-one { fill: var(--cover-3); } .k-open { fill: var(--ink-3); } .k-ill { fill: var(--alert); } .k-been { fill: var(--burden-3); }
+.ms-sw { width: 1.15rem; height: 1.15rem; flex: none; vertical-align: -0.25em; }
+
+.ms-stage { --ms-floor: var(--surface-2); --ms-gap: 0.75rem; }
+.ms-pick select { font: 600 1.05rem var(--font-body); padding: 0.6rem 0.8rem; min-height: 46px; }
+.ms-says { margin: 0.7rem 0 0; }
+.ms-says p { margin: 0; line-height: 1.4; }
+.ms-says p:first-child { font-size: 1.02rem; font-weight: 500; }
+.ms-stage .ms-note { font-size: 0.82rem; line-height: 1.45; color: var(--ink-2); margin: 0.2rem 0 0; }
+
+/* The two schools */
+.ms-schools { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ms-gap); justify-items: center; }
+.ms-one { width: 100%; max-width: max(9rem, calc((100vh - 15rem) * 0.9)); max-width: max(9rem, calc((100svh - 15rem) * 0.9)); min-width: 0; }
+.ms-name { margin: 0 0 0.25rem; font-size: 0.8rem; line-height: 1.3; color: var(--ink-2); display: grid; }
+.ms-name b { font-size: 0.98rem; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-name span { font-variant-numeric: tabular-nums; }
+.ms-field { position: relative; cursor: pointer; touch-action: manipulation; border-radius: 6px; -webkit-tap-highlight-color: transparent; }
+.ms-field svg { display: block; width: 100%; height: auto; }
+.ms-field canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ms-room { fill: var(--ms-floor); }
+.ms-wall { fill: none; stroke: var(--line-2); stroke-width: 2; stroke-linecap: round; }
+.ms-count { display: flex; align-items: center; gap: 0.5rem; margin: 0.15rem 0 0; font-size: 0.8rem; line-height: 1.25; color: var(--ink-2); }
+.ms-count b { font: 560 2.1rem/1 var(--font-display); letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ms-count small { font-size: 0.75rem; color: var(--ink-3); }
+.ms-tip { position: absolute; z-index: 3; width: min(17rem, 78%); background: var(--ink); color: var(--bg); border-radius: 6px; padding: 0.55rem 0.7rem; font-size: 0.8rem; line-height: 1.4; pointer-events: none; }
+.ms-tip p { margin: 0; } .ms-tip p + p { margin-top: 0.35rem; } .ms-tip b { font-weight: 600; }
+
+/* Play, and step by step */
+.ms-drive { display: flex; gap: 0.35rem; align-items: center; margin-top: 0.6rem; }
+.ms-drive button { width: 44px; height: 46px; flex: none; display: inline-grid; place-items: center; border: 1px solid var(--line-2); border-radius: var(--radius); background: transparent; color: var(--ink); cursor: pointer; padding: 0; touch-action: manipulation; }
+.ms-drive button:hover { border-color: var(--ink); }
+.ms-drive button[aria-disabled] { color: var(--ink-3); opacity: 0.55; cursor: default; border-color: var(--line); }
+.ms-drive svg { width: 1.3rem; height: 1.3rem; fill: currentcolor; }
+.ms-drive .ms-play { flex: 1 1 9rem; max-width: 16rem; width: auto; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; background: var(--brand); border-color: var(--brand); color: var(--on-brand); font: 600 1.05rem/1 var(--font-body); }
+.ms-drive .ms-play:hover { background: var(--brand-2); border-color: var(--brand-2); }
+
+/* What happened, in words */
+.ms-answer { margin-top: 0.6rem; min-height: 9.9rem; }
+.ms-answer p { margin: 0; }
+.ms-day { font: 560 1.45rem/1.15 var(--font-display); letter-spacing: -0.015em; font-variant-numeric: tabular-nums; }
+.ms-story { font-size: 0.98rem; line-height: 1.45; }
+.ms-story b { font-weight: 600; }
+.ms-answer .ms-run { font-size: 0.8rem; color: var(--ink-3); margin-top: 0.25rem; }
+
+.ms-key { margin-top: 0.7rem; font-size: 0.82rem; color: var(--ink-2); }
+.ms-key ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; padding: 0; }
+.ms-key li { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; }
+.ms-key p { margin: 0.3rem 0 0; line-height: 1.4; }
+
+/* Moving the coverage */
+.ms-tune { display: grid; gap: 1rem clamp(1.2rem, 2.6vw, 2.4rem); margin-top: 1.1rem; padding-top: 1.1rem; border-top: 1px solid var(--line); }
+.ms-slides { display: grid; gap: 0.5rem clamp(1.2rem, 2.6vw, 2.4rem); }
+.ms-slide { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem; align-items: baseline; font-size: 0.92rem; }
+.ms-slide label { font-weight: 500; }
+.ms-slide output { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.ms-slide input { grid-column: 1 / -1; height: 44px; margin: 0; touch-action: pan-y; }
+.ms-slide p { grid-column: 1 / -1; margin: 0; font-size: 0.8rem; line-height: 1.45; color: var(--ink-2); }
+.ms-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.ms-chips button { min-height: 44px; min-width: 52px; padding: 0.4rem 0.85rem; border: 1px solid var(--line-2); border-radius: var(--radius); background: transparent; color: var(--ink); font: 500 0.88rem/1.2 var(--font-body); cursor: pointer; }
+.ms-chips button:hover { border-color: var(--ink); }
+.ms-chips button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.ms-more { margin-top: 0.8rem; }
+.ms-more > summary { cursor: pointer; font: 500 0.8rem var(--font-mono); color: var(--ink-2); padding: 0.7rem 0; width: max-content; }
+.ms-fixes { display: grid; gap: 1.1rem clamp(1.2rem, 2.6vw, 2.4rem); padding-top: 0.3rem; }
+.ms-fixes .ms-slide:not(.fixed) output { font-weight: 400; color: var(--ink-2); }
+.ms-stage > .assume { margin-top: 0.7rem; }
+
+@media (max-width: 899px) {
+  .ms-stage { padding-top: 0.75rem; }
+  .ms-pick .flabel { display: none; }
+  /* The schools stay in sight while the reader moves the coverage under them. */
+  .ms-schools { position: sticky; top: 110px; z-index: 5; background: var(--surface); padding: 0.6rem 0 0.35rem; }
+  .ms-schools::after { content: ''; position: absolute; inset: auto calc(-1 * clamp(1rem, 2vw, 1.5rem)) 0; border-bottom: 1px solid var(--line); opacity: 0; }
+  .ms-schools[data-size='400'] { position: relative; top: 0; z-index: auto; grid-template-columns: minmax(0, 1fr); }
+  .ms-schools[data-size='400'] .ms-one { max-width: 34rem; }
+  .ms-tune :is(input, button), .ms-more :is(input, summary, a) { scroll-margin-top: 26rem; }
+}
+@media (max-width: 899px) and (max-height: 480px) { .ms-schools { top: 0; } .ms-tune :is(input, button), .ms-more :is(input, summary, a) { scroll-margin-top: 15rem; } }
+
+@media (min-width: 600px) { .ms-slides { grid-template-columns: 1fr 1fr; } .ms-tune { grid-template-columns: 1fr auto; } .ms-slides { grid-column: 1 / -1; } }
+@media (min-width: 900px) {
+  .ms-live { display: contents; }
+  .ms-stage { display: grid; grid-template-columns: minmax(18rem, 23rem) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: clamp(1.4rem, 3vw, 3rem); grid-template-areas: 'pick schools' 'says schools' 'drive schools' 'answer schools' 'key key' 'tune tune' 'more more'; --ms-gap: clamp(1rem, 2.4vw, 2.2rem); }
+  .ms-pick { grid-area: pick; } .ms-says { grid-area: says; } .ms-schools { grid-area: schools; } .ms-drive { grid-area: drive; margin-top: 1rem; } .ms-answer { grid-area: answer; margin-top: 0.9rem; min-height: 11.5rem; } .ms-key { grid-area: key; } .ms-tune { grid-area: tune; } .ms-more { grid-area: more; }
+  .ms-stage > .assume, .ms-stage > .stamp { grid-column: 1 / -1; }
+  .ms-schools { align-self: start; }
+  .ms-one { max-width: max(13rem, calc((100vh - 26rem) * 0.91)); }
+  .ms-key { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 2rem; } .ms-key p { margin: 0; }
+  .ms-story { font-size: 1.05rem; }
+  .ms-count b { font-size: 2.6rem; } .ms-count { font-size: 0.88rem; } .ms-count small { font-size: 0.8rem; }
+  .ms-name { font-size: 0.86rem; } .ms-name b { font-size: 1.1rem; }
+  .ms-fixes { grid-template-columns: repeat(3, 1fr); }
+}
+@media (min-width: 1100px) { .ms-tune { grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; } .ms-slides { grid-column: auto; } }
+
+/* All the runs, and the curve */
+.ms-below { display: grid; gap: clamp(14px, 1.8vw, 22px); margin-top: clamp(14px, 1.8vw, 22px); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1100px) { .ms-below { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: stretch; } }
+.ms-title { font: 600 1.15rem/1.3 var(--font-body); letter-spacing: 0; margin: 0; }
+.ms-sub { font-size: 0.88rem; line-height: 1.5; color: var(--ink-2); margin: 0.35rem 0 0; max-width: 78ch; }
+.ms-row { margin-top: 1.1rem; }
+.ms-row .ms-name { display: flex; flex-wrap: wrap; gap: 0 0.7rem; align-items: baseline; }
+.ms-facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 0 clamp(1rem, 3vw, 2.4rem); margin: 0.1rem 0 0.3rem; }
+.ms-facts div { min-width: 0; } .ms-facts dt { font-size: 0.76rem; color: var(--ink-3); line-height: 1.3; } .ms-facts dd { margin: 0; font-weight: 600; font-size: 0.95rem; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.ms-bars svg { display: block; overflow: visible; }
+.ms-bar { fill: var(--s1); } .ms-bar.on { fill: var(--ink); }
+.ms-range { fill: var(--surface-2); }
+.ms-hit { fill: transparent; cursor: pointer; } .ms-hit[aria-disabled] { cursor: default; } .ms-hit:hover:not([aria-disabled]) { fill: color-mix(in srgb, var(--ink) 9%, transparent); }
+.ms-hit:focus-visible { outline: none; stroke: var(--accent); stroke-width: 2; }
+.ms-mid { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 4 3; } .ms-this { stroke: var(--burden-3); stroke-width: 1.5; }
+.ms-mid, .ms-this, .ms-flag, .ms-bars .k-been { pointer-events: none; }
+.ms-flag { font: 500 12px var(--font-body); fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.ms-axis { font: 400 0.74rem var(--font-mono); color: var(--ink-2); text-align: center; margin: 0.2rem 0 0; }
+.ms-picked { font-size: 0.88rem; color: var(--ink-2); margin: 0.6rem 0 0; min-height: 2.9em; }
+.ms-legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; font-size: 0.82rem; color: var(--ink-2); margin: 0.4rem 0 0; }
+.ms-legend span { display: inline-flex; align-items: center; gap: 0.4rem; } .ms-legend .ms-sw { width: 0.95rem; height: 0.95rem; }
+.ms-legend i { width: 12px; height: 12px; border-radius: 2px; flex: none; }
+.ms-l-bar { background: var(--s1); } .ms-l-range { background: var(--surface-2); border: 1px solid var(--line-2); } i.ms-l-mid { width: 0; height: 14px; border-left: 2px dashed var(--ink-2); border-radius: 0; }
+.ms-curve .lc { margin-top: 0.7rem; }
+.ms-rounds { margin-top: 0.8rem; }
+
+/* Real schools */
+.ms-real { display: grid; gap: clamp(14px, 1.8vw, 22px); }
+@media (min-width: 900px) { .ms-real { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); } }
+.ms-real p { font-size: 0.95rem; line-height: 1.55; margin: 0.4rem 0 0; } .ms-real .ms-sub { font-size: 0.86rem; } .ms-real .ms-legend { font-size: 0.82rem; }
+.ms-strip { position: relative; height: 74px; margin: 0.9rem 0 0; }
+.ms-strip::after { content: ''; position: absolute; left: 0; right: 0; top: 48px; border-top: 1px solid var(--line-2); }
+.ms-strip-range { position: absolute; top: 34px; height: 14px; background: var(--s1); opacity: 0.35; border-radius: 2px; }
+.ms-strip-mid { position: absolute; top: 30px; height: 18px; border-left: 2px dashed var(--ink-2); }
+.ms-strip-real { position: absolute; top: 0; display: flex; align-items: center; gap: 0.3rem; font-size: 0.86rem; white-space: nowrap; transform: translateX(-0.58rem); padding-bottom: 28px; }
+.ms-strip-real::after { content: ''; position: absolute; left: 0.52rem; top: 1.2rem; bottom: 0; border-left: 1.5px solid var(--burden-3); }
+.ms-strip-a, .ms-strip-b { position: absolute; top: 52px; font: 400 0.74rem var(--font-mono); color: var(--ink-3); } .ms-strip-b { right: 0; }
+.ms-links { padding-left: 1.1rem; }
+
+@media print { .ms-pick, .ms-drive, .ms-tune, .ms-more, .ms-picked { display: none; } }

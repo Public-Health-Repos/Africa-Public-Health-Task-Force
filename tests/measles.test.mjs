@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rng } from '../src/lib/stats.ts';
-import { RUNS, SOURCES, atWho, classroom, doses, exactFinalSize, exactSchool, largeFrom, outbreaks, schoolYears, study, studyNow, summary, upTo, yearsAverage } from '../src/lib/measles.ts';
+import { RUNS, SOURCES, atWho, classroom, doses, exactFinalSize, exactSchool, largeFrom, middleRun, outbreaks, schoolYears, study, studyNow, summary, upTo, yearsAverage } from '../src/lib/measles.ts';
 
 const near = (a, b, tol, what = '') => assert.ok(Math.abs(a - b) <= tol, `${what} got ${a}, wanted ${b}`);
 const meanOf = (p) => p.reduce((a, q, k) => a + q * k, 0);
@@ -188,7 +188,17 @@ test('a school of children aged 6 to 11 takes the coverage of the years in which
 });
 
 test('a real outbreak, France 2023, falls inside what the model expects', () => {
-  // 643 students: 601 with two doses, 7 with one, 35 with none or not known. 49 of them caught measles.
-  const o = outbreaks({ size: 643, dose1: 608 / 643, dose2: 601 / 643 });
+  // 643 students: 601 with two doses, 7 with one, 14 with none, and 21 with no record. None of those 21 fell ill, so they are
+  // counted with the vaccinated. 49 students caught measles (Benet and others, 2025, doi 10.2807/1560-7917.ES.2025.30.46.2500130).
+  const o = outbreaks({ size: 643, dose1: 629 / 643, dose2: 622 / 643 });
   assert.ok(o.low <= 49 && o.high >= 49, `9 in 10 runs: ${o.low} to ${o.high}`);
+});
+
+test('the page opens with a run that ended in the middle', () => {
+  for (const setup of [ZAMBIA, CHAD, { size: 400, dose1: 0.63, dose2: 0.25 }, { size: 40, dose1: 0.99, dose2: 0.99 }]) {
+    const { here, who } = studyNow(setup, { who: true });
+    const run = middleRun(here, who);
+    assert.equal(classroom(setup, run).total, here.middle);
+    assert.ok(Math.abs(classroom(atWho(setup), run).total - who.middle) <= Math.max(3, setup.size / 40));
+  }
 });

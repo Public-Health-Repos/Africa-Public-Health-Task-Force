@@ -279,6 +279,16 @@ export function* study(s: Setup, parts: { who?: boolean; curve?: boolean } = {},
   const curve = parts.curve ? stops.slice(0, 101).map((n) => (still -= n) / runs) : [];
   return { here: summary(here, s.size), who: summary(there, s.size), curve };
 }
+/** The run the page opens with: one that ended in the middle, and in the other school as near the middle as such runs come. */
+export function middleRun(here: Outcomes, who: Outcomes): number {
+  let best = 1;
+  let far = Infinity;
+  here.totals.forEach((t, i) => {
+    const d = Math.abs(who.totals[i] - who.middle);
+    if (t === here.middle && d < far) { far = d; best = i + 1; }
+  });
+  return best;
+}
 const finish = <T>(g: Generator<unknown, T>): T => { for (;;) { const step = g.next(); if (step.done) return step.value; } };
 export const studyNow = (s: Setup, parts: { who?: boolean; curve?: boolean } = {}, runs = RUNS, first = 1): Study => finish(study(s, parts, runs, first));
 export const outbreaks = (s: Setup, runs = RUNS, first = 1): Outcomes => studyNow(s, {}, runs, first).here;
