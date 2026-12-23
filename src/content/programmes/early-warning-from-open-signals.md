@@ -12,6 +12,6 @@ links:
   - { label: "Methods note: how the signals board works", href: "/briefings/how-the-signals-board-works/" }
   - { label: "Model: outbreak detection sandbox", href: "/models/outbreak-detection-sandbox/" }
 ---
-We read WHO Disease Outbreak News automatically and group notices into events. The next steps are to measure how long formal notices lag the first public report of an event, and to test whether adding other open sources shortens that delay without flooding the board with false alarms.
+We read WHO Disease Outbreak News automatically and group notices into events. There are two next steps. One is to measure how long formal notices lag behind the first public report of an event. The other is to test whether other open sources shorten that delay without flooding the board with false alarms.
 
 **Looking for:** field epidemiologists who have worked in event-based surveillance, and data engineers.

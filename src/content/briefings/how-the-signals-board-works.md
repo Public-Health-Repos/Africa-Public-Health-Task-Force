@@ -11,7 +11,7 @@ The [outbreak notices board](/watch/signals/) is the most visible live part of t
 
 ## What it does
 
-Twice a day, an automated job asks the World Health Organization's Disease Outbreak News (DON) service for its most recent notices. Our pipeline keeps the ones from the last two years whose headline names an African country or the African region, groups consecutive notices about the same disease into a single event, and publishes the result. No person edits the feed. Each entry links back to the original WHO notice, which is always the authority.
+Twice a day, an automated job asks the World Health Organization's Disease Outbreak News (DON) service for its most recent notices. Our pipeline keeps the notices from the last two years that concern Africa. Notices about the same disease count as one event until 120 days pass without a new one. Notices about a whole region, or about several parts of the world, are listed apart with the countries they mention. No person edits the feed. Each entry links back to the original WHO notice, which is always the authority.
 
 ## What it cannot see
 

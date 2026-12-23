@@ -28,7 +28,7 @@ const pieces = [
 const tally = REVIEW_LEVELS.map((l) => ({ ...l, n: pieces.filter((x) => x.level === l.id).length }));
 ---
 <Base title="Can I trust these numbers? Our rules" description="How the Africa Public Health Task Force sources data, reviews its work, labels models, corrects errors and protects privacy.">
-  <PageHero eyebrow="Our rules" title="Can I trust these numbers?" lede="Do not take our word for it. These are the rules we work by, and the four tabs beside them show the evidence: how each number is worked out, what it cannot tell you, what today’s check of the data found, and every mistake we have made." />
+  <PageHero eyebrow="Our rules" title="Can I trust these numbers?" lede="Do not take our word for it. These are the rules we work by. The four tabs beside them show the evidence: how each number is worked out, what it cannot tell you, what today’s check found, and every mistake we have made." />
   <SectionTabs group="trust" />
   <div class="wrap"><OnThisPage items={[{ id: 'editorial', label: 'How we publish' }, { id: 'review', label: 'How review works' }, { id: 'data', label: 'Our sources' }, { id: 'models', label: 'Models' }, { id: 'privacy', label: 'Privacy' }, { id: 'access', label: 'Slow connections' }, { id: 'licence', label: 'Licence' }, { id: 'brand', label: 'Our seal' }]} /></div>
   <section class="section tight" id="editorial">
@@ -85,10 +85,10 @@ const tally = REVIEW_LEVELS.map((l) => ({ ...l, n: pieces.filter((x) => x.level 
       <div>
         <h2 id="models">Models</h2>
         <ul class="checks">
-          <li>Every model and method carries a stamp: <strong>On trial</strong> while only we have tested it, so far on simulated reports, and <strong>Confirmed</strong> only when a body outside the task force has tested it and is named on the page. See <a href={u('/breakthroughs/')}>Breakthroughs</a>.</li>
+          <li>Every model and method carries a stamp. <strong>On trial</strong> means that only we have tested it, so far on simulated reports. <strong>Confirmed</strong> means that a body outside the task force has tested it, and the page names that body. See <a href={u('/breakthroughs/')}>Breakthroughs</a>.</li>
           <li>Assumptions and limitations are listed beside the model, not in a footnote.</li>
           <li>Equations and code for every model in the Model Lab are public and versioned.</li>
-          <li>If a method is kept confidential, it is labelled as such and published with its test record: what it was tested against, over what period, and how often it was wrong.</li>
+          <li>If a method is kept confidential, the page says so. We still publish its test record: what it was tested against, over what period, and how often it was wrong.</li>
           <li>Illustrative parameters are labelled as illustrative. Fitted models report their data and uncertainty.</li>
           <li>No model output on this site is a forecast unless it says so and names who is accountable for it.</li>
         </ul>
@@ -114,7 +114,7 @@ const tally = REVIEW_LEVELS.map((l) => ({ ...l, n: pieces.filter((x) => x.level 
       </div>
       <div>
         <h2 id="licence">Licence</h2>
-        <p class="muted">Our text, charts and templates are published under Creative Commons Attribution 4.0: reuse them freely with credit. Our code is public so that anyone can read it and check our work, but it is not open source: all rights are reserved, and no part of the code or the site's design may be copied, reused or changed without written permission. The full terms, and how to ask, are in the <a href={`${site.repo}/blob/main/LICENSE`}>licence</a>. Third-party data keep their own licences, shown above.</p>
+        <p class="muted">Our text, charts and templates are published under Creative Commons Attribution 4.0: reuse them freely with credit. Our code is public, so that anyone can read it and check our work. It is not open source. All rights are reserved: you may not copy, reuse or change any part of the code or the site’s design without written permission. The full terms, and how to ask, are in the <a href={`${site.repo}/blob/main/LICENSE`}>licence</a>. Third-party data keep their own licences, shown above.</p>
       </div>
     </div>
   </section>

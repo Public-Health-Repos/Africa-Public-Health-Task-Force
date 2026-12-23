@@ -12,8 +12,20 @@ export interface Topic {
   indicators: string[];
   reading: string[];
   caveats: string[];
+  /** The WHO fact sheets that the notes above were checked against: the last part of each sheet's address. */
+  facts: string[];
   model?: { slug: string; label: string };
 }
+
+const FACT_NAMES: Record<string, string> = {
+  'hiv-aids': 'HIV',
+  'hepatitis-b': 'Hepatitis B',
+  'trypanosomiasis-human-african-(sleeping-sickness)': 'Sleeping sickness',
+  'household-air-pollution-and-health': 'Household air pollution',
+  'ambient-(outdoor)-air-quality-and-health': 'Outdoor air pollution',
+  'universal-health-coverage-(uhc)': 'Universal health coverage',
+};
+export const factSheet = (id: string) => ({ name: FACT_NAMES[id] ?? id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, ' '), href: `https://www.who.int/news-room/fact-sheets/detail/${id}` });
 
 const EST = 'These are modelled estimates, not counts. WHO and its partners revise the whole series as methods and data improve, so past values can change.';
 const NAT = 'National figures hide large differences between districts, and between rich and poor households.';
@@ -25,21 +37,22 @@ export const topics: Topic[] = [
     slug: 'malaria',
     name: 'Malaria',
     family: 'Infectious diseases',
-    lede: 'Estimated incidence and deaths for every African country with malaria transmission.',
+    lede: 'How many people catch malaria, and how many die of it, in every African country that WHO makes estimates for.',
     indicators: ['malaria_incidence', 'malaria_deaths'],
     reading: [
       'Incidence is expressed per 1,000 people at risk, so countries can be compared whatever their size.',
       'Deaths are absolute numbers, so large populations dominate the ranking.',
-      'A flat line after years of decline is the pattern to worry about: it usually means interventions are no longer gaining ground.',
+      'Watch for a flat line after years of decline. It means the fight against malaria has stopped gaining ground.',
     ],
-    caveats: [EST, 'Countries certified malaria-free or without transmission are shown as no data.', NAT],
+    caveats: [EST, 'Countries that WHO lists as free of malaria, such as Algeria, Cabo Verde and Egypt, are shown as 0 or close to 0, or have no figure.', NAT],
+    facts: ['malaria'],
     model: { slug: 'malaria-effective-coverage', label: 'Coverage is not protection' },
   },
   {
     slug: 'tuberculosis',
     name: 'Tuberculosis',
     family: 'Infectious diseases',
-    lede: 'Incidence, deaths and treatment coverage. A slow epidemic that outlasts every emergency around it.',
+    lede: 'How many people fall ill with tuberculosis, how many die, and how many are found and treated.',
     indicators: ['tb_incidence', 'tb_deaths', 'tb_treatment'],
     reading: [
       'Incidence counts new and relapse cases arising each year, whether or not they were diagnosed.',
@@ -47,32 +60,35 @@ export const topics: Topic[] = [
       'Tuberculosis changes slowly, so a sustained fall of a few percent a year is real progress. High incidence in southern Africa is closely tied to HIV.',
     ],
     caveats: [EST, 'The death rate shown excludes people living with HIV, whose tuberculosis deaths are counted as HIV deaths.', NAT],
+    facts: ['tuberculosis'],
   },
   {
     slug: 'hiv',
     name: 'HIV',
     family: 'Infectious diseases',
-    lede: 'New infections, prevalence, deaths and treatment coverage: an epidemic that became a chronic condition wherever treatment arrived.',
+    lede: 'New infections, people living with HIV, deaths and treatment. With treatment, HIV has become a condition people can live with for a long time.',
     indicators: ['hiv_prevalence', 'hiv_incidence', 'hiv_deaths', 'art_coverage'],
     reading: [
       'Prevalence stays high when treatment works, because people with HIV live longer. Read it together with new infections and deaths.',
-      'New infections per 1,000 uninfected people is the measure of whether the epidemic is still growing.',
-      'Antiretroviral coverage is the share of people living with HIV who receive treatment. New infections can be compared for women and men.',
+      'New infections per 1,000 uninfected people show how fast HIV is still spreading.',
+      'Antiretroviral coverage is the share of people living with HIV who receive treatment. New infections can be compared for women and men in the explorer.',
     ],
     caveats: [EST, 'Estimates come from UNAIDS and WHO models fitted to surveys and programme data. A few countries have no published estimate.', NAT],
+    facts: ['hiv-aids'],
   },
   {
     slug: 'hepatitis-b',
     name: 'Hepatitis B',
     family: 'Infectious diseases',
-    lede: 'Infection in young children and the vaccine that prevents it. Most liver cancer in Africa starts here.',
+    lede: 'Infection in young children, and the vaccine that prevents it. Long-term infection is a major cause of liver cancer.',
     indicators: ['hepb_under5', 'hepb3'],
     reading: [
       'Infection in children under five shows whether transmission from mother to child and in early childhood has been interrupted.',
-      'Three doses of vaccine in infancy protect for life. A dose within 24 hours of birth protects babies of infected mothers.',
-      'The global target is prevalence below 0.1% in children under five.',
+      'Three doses of vaccine in infancy protect for at least 20 years, and probably for life. A dose within 24 hours of birth protects babies of infected mothers.',
+      'The world’s goal for 2030 is that no more than 0.1% of children under five are infected.',
     ],
     caveats: [EST, 'Prevalence in children is modelled from a small number of surveys in many countries.', NAT],
+    facts: ['hepatitis-b'],
   },
   {
     slug: 'neglected-tropical-diseases',
@@ -82,10 +98,11 @@ export const topics: Topic[] = [
     indicators: ['ntd_interventions', 'leprosy_cases', 'sleeping_sickness'],
     reading: [
       'The headline number counts people who need mass or individual treatment for at least one neglected tropical disease.',
-      'It is an absolute number, so it follows population size. Falling numbers usually mean a disease has been eliminated from districts.',
-      'Sleeping sickness has fallen to a few hundred reported cases a year, one of the quiet successes of African public health.',
+      'It is a count of people, so large countries have large numbers. It falls when a disease has been stopped in a district and treatment there is no longer needed.',
+      'Sleeping sickness has fallen from more than 26,000 reported cases in 2001 to a few hundred a year, one of the quiet successes of African public health.',
     ],
-    caveats: ['People needing treatment is compiled by WHO from country programme reports.', REP, 'Sleeping sickness is reported only by countries where the gambiense form occurs.'],
+    caveats: ['People needing treatment is compiled by WHO from country programme reports.', REP, 'The sleeping sickness figures cover the gambiense form, which is found in 24 countries of West and Central Africa.'],
+    facts: ['lymphatic-filariasis', 'schistosomiasis', 'onchocerciasis', 'trachoma', 'leprosy', 'trypanosomiasis-human-african-(sleeping-sickness)'],
   },
   {
     slug: 'water-sanitation-and-diarrhoeal-disease',
@@ -96,9 +113,10 @@ export const topics: Topic[] = [
     reading: [
       'The mortality rate counts deaths from diarrhoea, intestinal worms and related causes that safe water and sanitation would have prevented.',
       'Basic drinking water means an improved source within a 30-minute round trip. Basic sanitation means an improved toilet not shared with other households.',
-      'Where both are low, a flood can bring cholera back.',
+      'Cholera spreads through dirty water. Where both are low, a flood can start an outbreak.',
     ],
-    caveats: ['The mortality estimate is available for 2019 only.', EST, 'Current cholera case counts are not published as open, machine-readable data, so they are not shown here.'],
+    caveats: ['The deaths are estimates for people of all ages, not counts from death certificates.', EST, 'Current cholera case counts are not published as open, machine-readable data, so they are not shown here.'],
+    facts: ['drinking-water', 'sanitation', 'diarrhoeal-disease', 'cholera'],
     model: { slug: 'cholera-water-and-flood', label: 'Cholera, water and flood' },
   },
   // ---- Vaccine-preventable diseases
@@ -106,14 +124,15 @@ export const topics: Topic[] = [
     slug: 'measles',
     name: 'Measles and rubella',
     family: 'Vaccine-preventable diseases',
-    lede: 'First-dose measles vaccine coverage with reported measles and rubella cases. Measles is the early warning for every other gap in immunisation.',
+    lede: 'Measles vaccine coverage, with reported measles and rubella cases. A measles outbreak is often the first sign of gaps in routine vaccination.',
     indicators: ['mcv1', 'measles_cases', 'rubella_cases'],
     reading: [
-      'Measles is so contagious that about 95% of people need to be immune to prevent outbreaks. The map shows how far each country is from that.',
+      'Measles spreads so easily that at least 95% of children need two doses of vaccine to stop it. The map shows the first dose only, so the real gap is wider.',
       'Reported cases reflect both real outbreaks and the strength of surveillance. A country that finds many cases may simply be looking harder.',
-      'Watch for coverage dips: an outbreak typically follows one by two to four years, once enough unvaccinated children have accumulated.',
+      'Watch for dips in coverage. An outbreak often comes a few years later, once enough unvaccinated children have built up.',
     ],
     caveats: ['Coverage figures are WHO and UNICEF estimates, revised every year.', REP],
+    facts: ['measles', 'rubella', 'immunization-coverage'],
     model: { slug: 'seir-response-timing', label: 'When the response starts (try the measles-like scenario)' },
   },
   {
@@ -124,10 +143,11 @@ export const topics: Topic[] = [
     indicators: ['dtp3', 'diphtheria_cases', 'neonatal_tetanus_cases'],
     reading: [
       'Three doses of this vaccine by a child\'s first birthday is the standard measure of whether routine immunisation is reaching children.',
-      'Diphtheria returns where coverage has been low for years. Large outbreaks in West Africa since 2023 followed exactly that pattern.',
-      'Neonatal tetanus reflects whether mothers were vaccinated and births were clean.',
+      'Diphtheria returns where too few children have been vaccinated for years.',
+      'Tetanus in newborn babies happens when the mother was not vaccinated and the birth, or the cutting of the cord, was not clean.',
     ],
     caveats: ['Coverage figures are WHO and UNICEF estimates, revised every year.', REP],
+    facts: ['diphtheria', 'tetanus', 'immunization-coverage'],
   },
   {
     slug: 'yellow-fever',
@@ -136,25 +156,27 @@ export const topics: Topic[] = [
     lede: 'Reported yellow fever cases. One dose of vaccine protects for life, yet outbreaks still reach cities.',
     indicators: ['yellow_fever_cases'],
     reading: [
-      'Yellow fever is spread by mosquitoes and occurs in a belt across West, Central and East Africa.',
+      'Yellow fever is spread by mosquitoes. Most of Africa’s reported cases are in West and Central Africa, with some in the east.',
       'Most years show few reported cases, with sharp spikes during outbreaks.',
       'A zero can mean no cases, or no laboratory able to confirm them.',
     ],
-    caveats: [REP, 'Many infections are mild and never tested, so reported cases are a floor, not a count.'],
+    caveats: [REP, 'Many infections are mild and never tested, so the true number is higher than the number reported.'],
+    facts: ['yellow-fever'],
   },
   // ---- Chronic diseases
   {
     slug: 'heart-disease-cancer-diabetes-lung-disease',
     name: 'Heart disease, cancer and lung disease',
     family: 'Chronic diseases',
-    lede: 'The chance of dying between the ages of 30 and 70 from the four main chronic diseases. The single best summary of the chronic disease burden.',
+    lede: 'The chance that a person of 30 dies before 70 from heart disease, stroke, cancer, diabetes or lung disease.',
     indicators: ['ncd_premature'],
     reading: [
       'The measure is the probability that a 30-year-old dies before 70 from cardiovascular disease, cancer, diabetes or chronic respiratory disease.',
       'It can be compared between countries because it does not depend on how old the population is.',
-      'The global goal is to cut it by a third between 2015 and 2030. Compare women and men with the sex filter.',
+      'The world’s goal is to cut it by a third between 2015 and 2030. In the explorer you can compare women and men.',
     ],
     caveats: [EST, 'Many African countries have no complete death registration, so these figures lean heavily on models.', NAT],
+    facts: ['noncommunicable-diseases'],
   },
   {
     slug: 'hypertension',
@@ -163,37 +185,40 @@ export const topics: Topic[] = [
     lede: 'How common high blood pressure is among adults, how many know they have it, and how many have it under control.',
     indicators: ['hypertension', 'hypertension_diagnosed', 'hypertension_controlled'],
     reading: [
-      'Read the three measures as a cascade: of adults with hypertension, some are diagnosed, fewer are treated, fewer still are controlled.',
-      'Hypertension is the leading cause of stroke and heart failure, and it is cheap to treat.',
-      'A country can have average prevalence and still have almost nobody under control.',
+      'Read the three together. Of adults with hypertension, some know they have it, and fewer have it under control. We do not show how many are treated.',
+      'Untreated, hypertension leads to stroke, heart disease and kidney disease. Many people have no symptoms.',
+      'A country can be in the middle for how common hypertension is, and still have fewer than one in ten of those adults under control.',
     ],
     caveats: ['Estimates cover adults aged 30 to 79 and currently end in 2019.', EST, NAT],
+    facts: ['hypertension'],
   },
   {
     slug: 'diabetes-and-obesity',
     name: 'Diabetes and obesity',
     family: 'Chronic diseases',
-    lede: 'Adult diabetes prevalence and obesity, rising in almost every African country.',
+    lede: 'How many adults live with diabetes and with obesity. Since 2000, obesity has risen in every African country and diabetes in most.',
     indicators: ['diabetes', 'obesity'],
     reading: [
       'Both measures are age-standardised, so countries with young and old populations can be compared.',
-      'Obesity is a body mass index of 30 or more. It is rising fastest in cities and among women.',
-      'North and southern Africa are furthest along, but the direction is the same everywhere.',
+      'Obesity is a body mass index of 30 or more. In almost every African country it is more common among women than men.',
+      'Obesity is most common in North Africa and southern Africa, but it is rising everywhere.',
     ],
-    caveats: [EST, 'Estimates are pooled from surveys that are sparse or old in some countries.', NAT],
+    caveats: [EST, 'Estimates are pooled from surveys that are few or old in some countries.', NAT],
+    facts: ['diabetes', 'obesity-and-overweight'],
   },
   {
     slug: 'mental-health-and-alcohol',
     name: 'Mental health and alcohol',
     family: 'Chronic diseases',
-    lede: 'Suicide rates and alcohol consumption. The measurable edge of a burden that is mostly uncounted.',
+    lede: 'Suicide rates and how much alcohol people drink. Most mental illness is never counted, so this is only the edge of it.',
     indicators: ['suicide', 'alcohol'],
     reading: [
-      'Suicide is the only mental health outcome with estimates for every country. It is a narrow window onto a much larger burden.',
-      'Rates are far higher among men than women in most countries. Use the sex filter to see it.',
+      'Suicide is the only mental health outcome we show, because WHO estimates it for every country. It is a narrow window onto a much larger burden.',
+      'In every African country the rate among men is at least twice the rate among women. The explorer shows both.',
       'Alcohol consumption is recorded and unrecorded alcohol per adult. A low average can hide heavy drinking among those who drink.',
     ],
     caveats: [EST, 'Suicide is under-recorded wherever it carries legal or social stigma, and few African countries register causes of death completely.', NAT],
+    facts: ['suicide', 'alcohol'],
   },
   // ---- Risk factors and environment
   {
@@ -204,23 +229,25 @@ export const topics: Topic[] = [
     indicators: ['air_pollution_deaths', 'tobacco'],
     reading: [
       'Deaths from air pollution combine smoke from cooking with solid fuels and outdoor pollution. In much of Africa the kitchen is the larger source.',
-      'Tobacco use is still low in much of Africa compared with other regions, which is why the industry sees it as a growth market.',
-      'Tobacco use differs sharply between men and women. Use the sex filter.',
+      'In every country with a figure, far more men than women use tobacco. The explorer shows both.',
+      'Tobacco use has fallen in most African countries since 2000.',
     ],
-    caveats: [EST, 'Tobacco estimates are published for every fifth year and are not available for every country.', NAT],
+    caveats: [EST, 'Tobacco estimates exist for a few years only, and some countries have none.', NAT],
+    facts: ['household-air-pollution-and-health', 'ambient-(outdoor)-air-quality-and-health', 'tobacco'],
   },
   {
     slug: 'road-injuries',
     name: 'Road traffic injuries',
     family: 'Risk factors and environment',
-    lede: 'Estimated road traffic deaths per 100,000 people. Africa has the fewest vehicles and the highest death rates.',
+    lede: 'Estimated road traffic deaths for every 100,000 people.',
     indicators: ['road_deaths'],
     reading: [
       'Rates are per 100,000 population, not per vehicle, so they understate the risk of each journey.',
-      'Pedestrians, motorcyclists and passengers in informal transport make up most deaths.',
-      'Road deaths are a leading killer of people aged 5 to 29.',
+      'Worldwide, more than half of those killed were walking, cycling or on a motorcycle.',
+      'Worldwide, road crashes are the leading cause of death for people aged 5 to 29.',
     ],
     caveats: [EST, 'Police records capture a fraction of road deaths in many countries, so WHO models the total.', NAT],
+    facts: ['road-traffic-injuries'],
   },
   // ---- Mothers, children and nutrition
   {
@@ -231,10 +258,11 @@ export const topics: Topic[] = [
     indicators: ['maternal_mortality', 'anaemia_women'],
     reading: [
       'The maternal mortality ratio is the risk attached to each birth. The goal for the world is below 70 per 100,000 live births, and for any one country no more than twice that.',
-      'Most maternal deaths follow bleeding, infection, high blood pressure or obstructed labour, and most are preventable with skilled care.',
+      'Most maternal deaths follow severe bleeding, infection, high blood pressure, a difficult birth or an unsafe abortion. Skilled care can prevent most of them.',
       'Anaemia raises the risk of dying from bleeding in childbirth.',
     ],
     caveats: [EST, 'Maternal deaths are among the hardest events to count. Uncertainty around these figures is wide.', NAT],
+    facts: ['maternal-mortality', 'anaemia'],
   },
   {
     slug: 'child-survival-and-nutrition',
@@ -243,11 +271,12 @@ export const topics: Topic[] = [
     lede: 'Under-five and neonatal mortality, and stunting among children under five.',
     indicators: ['under5_mortality', 'neonatal_mortality', 'stunting'],
     reading: [
-      'Under-five mortality has fallen faster than almost any other measure on this site. Neonatal mortality, deaths in the first 28 days, has fallen more slowly.',
-      'As infections are controlled, a growing share of child deaths happen in the first month of life.',
+      'In the middle African country, deaths before the age of five have more than halved since 2000. Deaths in the first 28 days have fallen more slowly.',
+      'So a growing share of child deaths happen in the first month of life.',
       'Stunting is low height for age: a marker of long-term undernutrition and repeated infection.',
     ],
     caveats: [EST, 'Mortality estimates come from the UN Inter-agency Group for Child Mortality Estimation, drawing on surveys and censuses.', NAT],
+    facts: ['newborn-mortality', 'malnutrition'],
   },
   // ---- Life expectancy and health systems
   {
@@ -262,6 +291,7 @@ export const topics: Topic[] = [
       'Look for the dip around 2020 and 2021, and for the long shadow of HIV before treatment in southern Africa.',
     ],
     caveats: [EST, 'Where deaths are not registered, life expectancy is modelled from surveys and censuses.', NAT],
+    facts: ['the-top-10-causes-of-death'],
   },
   {
     slug: 'health-systems',
@@ -271,10 +301,11 @@ export const topics: Topic[] = [
     indicators: ['uhc_index', 'doctors', 'nurses', 'health_spending', 'out_of_pocket'],
     reading: [
       'The universal health coverage index summarises access to essential services on a scale of 0 to 100.',
-      'WHO estimates that about 44.5 doctors, nurses and midwives per 10,000 people are needed to deliver essential services.',
+      'A WHO study used 44.5 doctors, nurses and midwives per 10,000 people as a rough guide to the number a country needs. WHO says there is no gold standard.',
       'A high out-of-pocket share means illness is paid for by households at the moment they can least afford it.',
     ],
     caveats: ['Health worker numbers are reported by countries, at different intervals and with different definitions.', 'Spending figures come from national health accounts compiled by WHO.', NAT],
+    facts: ['universal-health-coverage-(uhc)'],
   },
 ];
 

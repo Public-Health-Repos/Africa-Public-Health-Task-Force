@@ -136,7 +136,7 @@ export const corrections: Correction[] = [
   {
     id: 'sudan-virus', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',
     title: 'Sudan was listed in four outbreak notices about Uganda',
-    wrong: 'In early 2025 WHO published four notices about Sudan virus disease, a form of Ebola disease, in Uganda. Our software read the name of the virus as the name of a country, so Sudan appeared on the map and in its own profile for an outbreak it did not have.',
+    wrong: 'In early 2025 WHO published four notices about Sudan virus disease, a form of Ebola disease, in Uganda. Our software read the name of the virus as the name of a country. So Sudan appeared on the map, and in its own profile, for an outbreak it did not have.',
     found: 'In the same audit, by reading every notice of the last two years against the countries we had drawn from it.',
     fix: 'Diseases, places and organisations that contain a country’s name (Sudan virus, Guinea worm, Congo Basin, Papua New Guinea and others) are now set aside before we look for countries. A test with real WHO notices runs before every update of the site.',
     where: [{ label: 'Outbreak notices', href: '/watch/signals/' }, { label: 'Sudan', href: '/watch/countries/sdn/' }],

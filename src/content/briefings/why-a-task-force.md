@@ -11,7 +11,7 @@ featured: true
 ---
 Reviews after large outbreaks often say the same thing: *we should have been organised sooner*. The analysts who could read the epidemic curve were in one place. The clinicians who knew the disease at the bedside were in another. The engineers who could have built the data system were not in the conversation at all.
 
-The Africa Public Health Task Force exists to fix that one problem. We are putting epidemiologists, biostatisticians, doctors, laboratory scientists, environmental health specialists and software engineers into one standing team, with shared tools and shared habits, before the next emergency rather than during it.
+The Africa Public Health Task Force exists to fix that one problem. We are bringing epidemiologists, biostatisticians, doctors, laboratory scientists, environmental health specialists and software engineers into one standing team. They will share tools and habits before the next emergency, not during it.
 
 ## What a task force does that a blog cannot
 
@@ -24,7 +24,7 @@ A website can publish opinions. A task force has to be useful on a bad day. So w
 
 ## Why African, and why independent
 
-The continent has strong institutions for public health emergencies, and nothing here competes with them. What is missing is a layer underneath: a practitioner-led bench that a ministry, a national public health institute or a regional body can call on for analysis, modelling and software without a procurement cycle.
+The continent has strong institutions for public health emergencies, and nothing here competes with them. What is missing is a layer underneath: a bench of practitioners. A ministry, a national public health institute or a regional body could call on it for analysis, modelling and software, without a procurement cycle.
 
 Independence matters for the same reason. We publish our data sources, our analysis and how each method was tested, including the few methods we keep in-house. When we are wrong, the correction will be public. Trust in public health advice is built that way, and it is very hard to build during a crisis.
 

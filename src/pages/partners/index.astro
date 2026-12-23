@@ -26,14 +26,14 @@ const sources = [
   { id: 'mora', label: 'Mora C, et al. (2022). Over half of known human pathogenic diseases can be aggravated by climate change. Nature Climate Change 12: 869–875.', url: 'https://www.nature.com/articles/s41558-022-01426-1' },
   { id: 'heat', label: 'Siddiqui A, et al. (2025). Heat and cardiovascular, respiratory and metabolic disease in low- and middle-income countries: a systematic review and meta-analysis. Environmental Research.', url: 'https://researchonline.lshtm.ac.uk/id/eprint/4676246' },
   { id: 'dmtb', label: 'Jeon CY, Murray MB (2008). Diabetes mellitus increases the risk of active tuberculosis. PLoS Medicine 5(7): e152.', url: 'https://doi.org/10.1371/journal.pmed.0050152' },
-  { id: '717', label: 'Resolve to Save Lives. The 7-1-7 target for epidemic preparedness.', url: 'https://resolvetosavelives.org/epidemic-prevention/7-1-7' },
+  { id: '717', label: 'Bochner AF, et al. (2023). Implementation of the 7-1-7 target for detection, notification, and response to public health threats in five countries. Lancet Global Health 11(6): e871–e879.', url: 'https://doi.org/10.1016/S2214-109X(23)00133-X' },
 ];
 const n = (id: string) => sources.findIndex((s) => s.id === id) + 1;
 const cite = (...ids: string[]) => ids.map((id) => `<a class="cite-n" href="#src-${n(id)}" aria-label="Source ${n(id)}">${n(id)}</a>`).join('');
 
 const problem = [
   { k: 'Climate', c: 'p-cl', t: 'The threat multiplier', d: `The World Health Organization calls climate change the single biggest health threat facing humanity.${cite('who')} Africa has warmed by about 0.3 °C a decade since 1991, slightly faster than the world as a whole.${cite('wmo')}` },
-  { k: 'Infectious disease', c: 'p-in', t: 'Outbreaks that move with the weather', d: `58% of known human infectious diseases have at some point been made worse by a climate hazard such as flood, drought or heat.${cite('mora')} Many outbreaks are still found late: in a study of 41 events in five countries, nearly half were not detected within 7 days.${cite('717')}` },
+  { k: 'Infectious disease', c: 'p-in', t: 'Outbreaks that move with the weather', d: `58% of known human infectious diseases have at some point been made worse by a climate hazard such as flood, drought or heat.${cite('mora')} Many outbreaks are still found late: in a study of 41 public health events in five countries, nearly half were not detected within 7 days.${cite('717')}` },
   { k: 'Chronic disease', c: 'p-ch', t: 'The burden that makes everything worse', d: `Heat raises deaths from heart disease: in low- and middle-income countries, about 2% more for each 1 °C.${cite('heat')} Diabetes roughly triples the risk of active tuberculosis.${cite('dmtb')} People live with all three problems at once, but most programmes fund one at a time.` },
 ];
 
