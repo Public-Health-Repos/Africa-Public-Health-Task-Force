@@ -561,7 +561,7 @@ v = -ln(1 - coverage × effectiveness) / 14 for the 14 days of the campaign, the
       short: `About ${people(resp.total)} infected`,
       main: `${near(resp.total)} infected`,
       readouts: [
-        { label: 'People infected', value: near(resp.total), note: `${outOf100(resp.total / N)} in a year; most have no symptoms` },
+        { label: 'People infected', value: near(resp.total), note: `${outOf100(resp.total / N)} in a year; many have no symptoms` },
         { label: 'Most new infections in a day', value: near(peak), note: `on day ${resp.curve.indexOf(peak)}` },
         { label: 'Infections avoided', value: near(saved), note: `${outOf100(saved / base.total)} of those with no response` },
         ...(what ? [{ label: 'If it starts a week later', value: near(resp.total + later), note: `people infected, ${Math.round(later) < 0 ? `${near(-later)} fewer: the flood finds fewer people still at risk` : `${near(later)} more`}` }] : []),
@@ -755,10 +755,11 @@ Effective coverage = people under a net × nets intact`,
     inputs: (p) => [
       { id: 'b', label: 'Chance that an infectious bite infects a person', lo: 20, hi: 50, unit: '%', basis: 'published' },
       { id: 'tau', label: 'Time the parasite needs in the mosquito', lo: 5, hi: 15, unit: ' days', basis: 'published' },
+      { id: 'c', label: 'Chance that a bite on an infected person infects the mosquito', lo: 24, hi: 36, unit: '%', basis: 'example' },
       ...['biting', 'lifespan', 'recovery', 'kill'].filter((id) => p[id] > 0).map((id) => fifth(NETS, p, id)),
     ],
     one(p, drawn) {
-      const q = { ...p, ...drawn, b: drawn.b / 100 };
+      const q = { ...p, ...drawn, b: drawn.b / 100, c: drawn.c / 100 };
       const real = malariaPath(q, (p.usage / 100) * (p.intact / 100)).share;
       const paper = malariaPath(q, p.usage / 100).share;
       return { curve: real.map((v) => v * 100), main: real.at(-1)!, hit: real.at(-1)! - paper.at(-1)! >= 0.01 };

@@ -46,15 +46,20 @@ export function keptRun(def: ModelDef, p: P): Kept {
 }
 
 /** Makes the figures in a sentence stand out: 20,900 and 19 in 100. */
-export const strong = (say: string): string => esc(say).replace(/\b\d{1,3}(?:,\d{3})+\b|(?:fewer than |more than )?\b\d+ in 100\b/g, '<b>$&</b>');
+export const strong = (say: string): string =>
+  esc(say)
+    .replace(/\b\d{1,3}(?:,\d{3})+\b|(?:fewer than |more than )?\b\d+ in 100\b/g, '<b>$&</b>')
+    .replace(/\bbetween (\d+) and (\d+\b)?/, (_, low, high) => `between <b>${low}</b> and ${high ? `<b>${high}</b>` : ''}`);
 
-/** The chart of this run, with the kept runs behind it and the doubt around it. */
+/** The chart of this run, with the kept runs behind it and the doubt around it. The axis has room for all of them. */
 export function fullSpec(def: ModelDef, res: ModelResult, kept: Kept[], doubt?: DoubtResult): ChartSpec {
-  return {
-    ...res.spec,
-    series: [...kept.map((k, i) => ({ name: `Run ${LETTERS[i]}`, values: k.values, slot: 'muted' as const })), ...res.spec.series],
-    bands: doubt ? [{ name: '9 runs in 10', lo: doubt.lo, hi: doubt.hi, slot: def.doubt.slot }] : [],
-  };
+  const series = [...kept.map((k, i) => ({ name: `Run ${LETTERS[i]}`, values: k.values, slot: 'muted' as const })), ...res.spec.series];
+  const bands = doubt ? [{ name: '9 runs in 10', lo: doubt.lo, hi: doubt.hi, slot: def.doubt.slot }] : [];
+  let top = 0;
+  for (const v of [...series.flatMap((s) => s.values), ...bands.flatMap((b) => b.hi)]) if (v != null && v > top) top = v;
+  // People come whole: on an axis shorter than 4 the same number would be printed twice.
+  const yMax = res.spec.yMax != null ? Math.max(res.spec.yMax, Math.ceil(top / 10) * 10) : top < 4 ? 4 : undefined;
+  return { ...res.spec, series, bands, yMax };
 }
 
 export function keyHTML(res: ModelResult, kept: Kept[] = [], band?: ChartSpec['bands']): string {

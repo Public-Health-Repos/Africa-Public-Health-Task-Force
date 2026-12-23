@@ -50,6 +50,7 @@ const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
       <TrialStamp status={status} confirmedBy={confirmedBy} says="A teaching model with example settings. It is not a forecast, and nobody has checked it against a real outbreak yet." />
       <Assumptions list={assumptions} href={href} />
     </div>
+    <dl class="readouts" data-l="readouts" data-no-terms set:html={readoutsHTML(res.readouts)} />
   </div>
   <form class="controls" aria-label="Change the settings">
     {groups.map((g, i) => (
@@ -84,7 +85,6 @@ const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
   </form>
   <div class="lab-results">
     <p class="lab-print" data-l="print">{settingsSay(def, p)}</p>
-    <dl class="readouts" data-l="readouts" data-no-terms set:html={readoutsHTML(res.readouts)} />
     <div class="lab-compare table-wrap" data-l="compare" tabindex="0" role="region" aria-label="Kept runs compared" hidden></div>
     <details class="lab-more" data-l="numbers">
       <summary>Show the numbers</summary>
