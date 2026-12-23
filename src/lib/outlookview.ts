@@ -7,7 +7,7 @@ import type { ChartSpec } from './linechart.ts';
 import { outlook, chance, reached, yearlyCut, gapOf, whatIf, recentCuts, precedent, type Outlook, type Aim, type Slim } from './forecast.ts';
 import { aimFor, peopleOf, verdict, type OutlookMeasure } from './aims.ts';
 import { quantile, median } from './stats.ts';
-import { theName, capital, possessive } from './format.ts';
+import { theName, capital, possessive, soften } from './format.ts';
 
 export interface Place { iso: string; name: string; births: number; population: number }
 export type Goal = OutlookMeasure & { label: string; unit: string };
@@ -90,7 +90,7 @@ export function chartOf(v: View, d: Data, { pace = null, full = false, playing =
 const moves = (cut: number) => (cut >= 0 ? `fell ${pc(cut)} a year` : `rose ${pc(cut)} a year`);
 
 /** What the goal is, and what it means for this country. */
-export const goalText = (v: View): string => `${v.goal.goal.charAt(0).toLowerCase()}${v.goal.goal.slice(1)}.${v.goal.aim.type === 'cut' ? ` For ${v.who} that means ${fmtV(v.goal, v.aim.value)} or less.` : ''}`;
+export const goalText = (v: View): string => `${soften(v.goal.goal)}.${v.goal.aim.type === 'cut' ? ` For ${v.who} that means ${fmtV(v.goal, v.aim.value)} or less.` : ''}`;
 /** What it would take. */
 export function needText(v: View): string {
   const recent = Number.isFinite(v.own) ? ` Over the last ${BACK} years it ${moves(v.own)}.` : '';

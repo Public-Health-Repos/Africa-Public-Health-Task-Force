@@ -63,7 +63,13 @@ export interface PageLink {
   exact?: boolean;
 }
 export interface Section { id: 'data' | 'outbreaks' | 'models' | 'learn' | 'about'; label: string; blurb: string; pages: PageLink[] }
-export const sections: Section[] = [
+/** Pages still being built. They stay out of the menu, the footer, search and every list until their line here goes. */
+const soon: string[] = ['/watch/compare/', '/data/'];
+export const isOpen = (href: string): boolean => !soon.includes(href);
+/** Where the files are: on a page of their own once it is open, until then in the library. */
+export const downloads = isOpen('/data/') ? '/data/' : '/library/#open-data';
+
+const every: Section[] = [
   {
     id: 'data', label: 'Data', blurb: 'Figures for every country and disease',
     pages: [
@@ -73,7 +79,7 @@ export const sections: Section[] = [
       { href: '/watch/compare/', label: 'Compare two measures', hint: 'Put two on one chart and see whether they move together' },
       { href: '/watch/scorecard/', label: 'Health targets', hint: 'Which of 13 targets each country has met' },
       { href: '/watch/readiness/', label: 'Emergency readiness', hint: 'How ready each government says it is' },
-      { href: '/data/', label: 'Download data', hint: 'Every table as a file, with a guide to its columns' },
+      { href: downloads, label: 'Download data', hint: isOpen('/data/') ? 'Every table as a file, with a guide to its columns' : 'Every table behind the charts, as a file' },
     ],
   },
   {
@@ -124,6 +130,7 @@ export const sections: Section[] = [
     ],
   },
 ];
+export const sections: Section[] = every.map((s) => ({ ...s, pages: s.pages.filter((p) => isOpen(p.href)) }));
 /** The page of the menu an address belongs to. Addresses nest (/watch/explorer/ is below /watch/), so the longest match wins. */
 export function pageAt(path: string): { section: Section; page: PageLink } | undefined {
   return sections.flatMap((section) => section.pages.map((page) => ({ section, page })))

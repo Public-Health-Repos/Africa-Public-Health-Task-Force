@@ -6,7 +6,7 @@ import '../styles/search.css';
 import '../styles/terms.css';
 import '../styles/print.css';
 import '../styles/contrast.css';
-import { site, sections, trustPages } from '../site';
+import { site, sections, trustPages, downloads } from '../site';
 import Logo from '../components/Logo.astro';
 import SiteMenu from '../components/SiteMenu.astro';
 import { u } from '../lib/paths';
@@ -127,7 +127,7 @@ const built = new Date().toISOString();
             <ul>
               <li><a href={u('/watch/countries/')}>Countries</a></li>
               {sections.map((s) => <li><a href={u({ data: '/watch/explorer/', outbreaks: '/watch/', models: '/models/', learn: '/glossary/', about: '/task-force/' }[s.id])}>{{ data: 'Data explorer', outbreaks: 'Outbreaks today', models: 'Model Lab', learn: 'Words explained', about: 'Who we are' }[s.id]}</a></li>)}
-              <li><a href={u('/data/')}>Download data</a></li>
+              <li><a href={u(downloads)}>Download data</a></li>
             </ul>
           </nav>
           <nav aria-label="Check our work">

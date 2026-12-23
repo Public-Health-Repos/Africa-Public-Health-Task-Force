@@ -4,7 +4,7 @@ import { sampleFutures, reached, type Future } from '../lib/forecast';
 import { chanceText, chanceShort, gapShort, gapText, type Gap } from '../lib/aims';
 import { viewOf, chartOf, goalText, needText, paceFacts, jumpText, precedentText, chanceLine, trackText, betterText, pc, fmtV, possessive, type Goal, type Data, type Place, type View } from '../lib/outlookview';
 import { methodOf } from '../lib/methods';
-import { theName } from '../lib/format';
+import { theName, soften } from '../lib/format';
 import { keepMine, mine } from './mine';
 
 interface Cfg { goals: (Goal & { key: string })[]; places: (Place & { slug: string })[]; matrix: Record<string, ([number, number] | Gap)[]>; start: { iso: string; key: string }; data: string }
@@ -261,14 +261,14 @@ function init(root: HTMLElement) {
     const g = goal.get(key)!;
     const p = place.get(iso)!;
     const next = viewOf(g, p, data);
-    $('title').textContent = `${p.name}: ${/^(HIV|TB|DTP3)/.test(g.short) ? g.short : g.short.charAt(0).toLowerCase() + g.short.slice(1)}`;
+    $('title').textContent = `${p.name}: ${soften(g.short)}`;
     $('sub').textContent = g.unit.charAt(0).toUpperCase() + g.unit.slice(1);
     root.classList.toggle('ol-none', !next);
     $('empty').hidden = !!next;
     if (!next) {
       // Nothing to draw: take the last country's picture away, so it is never read as this one's.
       stop();
-      const others = cfg.goals.filter((_, i) => typeof cfg.matrix[iso][i] !== 'string').slice(0, 2).map((x) => x.short.charAt(0).toLowerCase() + x.short.slice(1));
+      const others = cfg.goals.filter((_, i) => typeof cfg.matrix[iso][i] !== 'string').slice(0, 2).map((x) => soften(x.short));
       $('empty').textContent = `${gapText(g, theName(p.name), g.unit, data.limits?.[iso] ? [data.limits[iso]] : data.series[iso])} Pick another goal above, such as ${others.join(' or ')}.`;
       if (!first) save();
       return;

@@ -5,7 +5,7 @@
  * src/lib/drawcard.ts draws it, and src/pages/share/ writes the files.
  */
 import { atYear, countries, demographics, fullYear, indicators, indicatorsFetchedAt, isCount, latest, latestMap, median, type Country } from './data';
-import { capital, fmtDate, fmtNum, theName } from './format';
+import { capital, fmtDate, fmtNum, soften, theName } from './format';
 import { topics, type Topic } from './topics';
 import { pageAt, sections, site, trustPages } from '../site';
 
@@ -53,7 +53,7 @@ export function topicCard(t: Topic): Card {
     file: `/share/diseases/${t.slug}.png`, look: 'paper', kicker: 'Disease data · Africa', title: t.name,
     figure: { value, what: `${ind.label}, ${year}`, beside },
     map: { values: shade, ramp: ind.dir === 'better' ? 'cover' : 'burden', key: ['Lowest', count ? 'Highest per 100,000 people' : 'Highest'] }, foot: read,
-    alt: `Map of Africa shaded by ${ind.label.charAt(0).toLowerCase()}${ind.label.slice(1)}${count ? ' for every 100,000 people' : ''}, ${year}: ${value} ${beside}.`,
+    alt: `Map of Africa shaded by ${soften(ind.label)}${count ? ' for every 100,000 people' : ''}, ${year}: ${value} ${beside}.`,
   };
 }
 

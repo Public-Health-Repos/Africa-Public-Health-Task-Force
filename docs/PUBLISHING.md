@@ -144,4 +144,6 @@ After every build, and before anything goes online, `scripts/check-site.mjs` rea
 - It **stops the publishing** for things nobody should ever read: a missing number or name printed as text, a private address or key, a download that does not open, a country or menu page that was not made, or so many wrong links that something under all pages must have broken. The last good version stays online, and GitHub sends an email about the failed run.
 - It **lists** smaller faults and publishes anyway: one wrong link, a lost picture, "1 countries". They are in the summary of the run and in `/data/page-check.json`.
 
-Run it yourself after `npm run build` with `npm run check:site`. If it stops a version, put the fault right; do not switch the check off.
+The tests in `tests/` run before every refresh and stop the publishing if one fails, so they must hold for any data a source could honestly send. A check that a source may break by adding something new belongs in `tests/today/`: it only raises a warning on the run.
+
+Run the last look yourself after `npm run build` with `npm run check:site`. If it stops a version, put the fault right; do not switch the check off.

@@ -5,6 +5,7 @@
 import { countries } from './data';
 import { topics } from './topics';
 import { norm } from './match.ts';
+import { isOpen } from '../site';
 
 export interface Shortcut { short: string; to: string; name: string }
 
@@ -54,7 +55,7 @@ const words: Record<string, string[]> = {
 };
 
 const all: Shortcut[] = [
-  ...Object.entries(pages).map(([short, [to, name]]) => ({ short, to, name })),
+  ...Object.entries(pages).filter(([, [to]]) => isOpen(to)).map(([short, [to, name]]) => ({ short, to, name })),
   ...topics.flatMap((t) => [t.slug, ...(words[t.slug] ?? [])].map((short) => ({ short, to: `/watch/diseases/${t.slug}/`, name: t.name }))),
   ...countries.flatMap((c) => {
     const to = `/watch/countries/${c.slug}/`;

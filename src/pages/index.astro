@@ -13,7 +13,7 @@ import DelayModel from '../components/DelayModel.astro';
 import Assumptions from '../components/Assumptions.astro';
 import Stamp from '../components/Stamp.astro';
 import { getCollection } from 'astro:content';
-import { groups } from '../site';
+import { groups, downloads } from '../site';
 import { u } from '../lib/paths';
 import { fmtDate, fmtNum, inWords } from '../lib/format';
 import { signals, countries, indicators, catalogue, continental, sparkPath, recentEvents, recentCountries, recentRegional } from '../lib/data';
@@ -102,7 +102,7 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
           <li><a href={u('/watch/signals/')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 13h4l2.5-7 4.5 13 3-8 1.2 2h3.8" /></svg><b>Outbreaks now</b><span>{recentEv.length} reported by WHO in 120 days</span></a></li>
           <li><a href={u('/watch/diseases/')}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5.2" /><path d="M12 2.5v4.3M12 17.2v4.3M2.5 12h4.3M17.2 12h4.3M5.3 5.3l3 3M15.7 15.7l3 3M18.7 5.3l-3 3M8.3 15.7l-3 3" /></svg><b>Diseases</b><span>{topics.length} pages, from malaria to diabetes</span></a></li>
           <li><a href={u('/models/')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18" /><path d="M5.5 18c4.5 0 4-11 7-11s2.8 11 8 11" /></svg><b>Run a model</b><span>Change a setting, see what follows</span></a></li>
-          <li><a href={u('/data/')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11.5M7.5 10.5 12 15l4.5-4.5M4 20.5h16" /></svg><b>Download data</b><span>{catalogue.length} measures, as spreadsheets</span></a></li>
+          <li><a href={u(downloads)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11.5M7.5 10.5 12 15l4.5-4.5M4 20.5h16" /></svg><b>Download data</b><span>{catalogue.length} measures, as spreadsheets</span></a></li>
         </ul>
       </div>
       <div class="situation">

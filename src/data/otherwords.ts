@@ -55,6 +55,7 @@ export const pageWords: Record<string, string> = {
   '/watch/scorecard/': 'scorecard SDG goals progress',
   '/watch/readiness/': 'IHR SPAR preparedness capacity international health regulations pandemic score',
   '/data/': 'csv excel xlsx json api dataset datasets open data spreadsheet tables files raw data',
+  '/library/#open-data': 'csv excel xlsx json api dataset datasets open data spreadsheet tables files raw data',
   '/watch/': 'latest dashboard now current surveillance',
   '/watch/signals/': 'outbreak outbreaks alerts epidemic epidemics disease outbreak news near me',
   '/watch/bulletin/': 'situation report sitrep newsletter pdf week',

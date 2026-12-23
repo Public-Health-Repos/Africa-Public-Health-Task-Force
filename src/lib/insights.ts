@@ -5,11 +5,10 @@
  */
 import { countries, byIso, ihr, ihrLatest, median, outbreakEvents, everNamed, recentEvents, recentNamed, rainSummary, signals, africaPopulation, latestMap, type OutbreakEvent } from './data';
 import { targets, scorecard } from './targets';
-import { fmtNum, fmtDate, theName, inSentence } from './format';
+import { fmtNum, fmtDate, theName, inSentence, soften as lower } from './format';
 import { oneIn } from './story';
 
 const list = (names: string[]) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
-const lower = (s: string) => s[0].toLowerCase() + s.slice(1);
 const nameOf = (iso: string) => theName(byIso.get(iso)?.name ?? iso);
 /** "Kenya and Nigeria (last on 20 Nov 2026) and Uganda (last on 17 Jul 2026)", or '' when there are none. */
 export function earlierText(e: OutbreakEvent): string {

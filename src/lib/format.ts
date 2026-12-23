@@ -45,6 +45,8 @@ export function isoWeek(d: string | Date): { week: number; year: number } {
 }
 /** A disease name inside a sentence: "cholera", but "Ebola disease" and "Rift Valley fever". */
 export const inSentence = (disease: string) => (/^(Ebola|Marburg|Rift|Lassa|Crimean|Guinea|Sudan|Bundibugyo|Oropouche|West|Zika|Nipah|Middle|MERS|COVID|[A-Z]{2,})/.test(disease) ? disease : disease[0].toLowerCase() + disease.slice(1));
+/** A label inside a sentence: "Measles cases" → "measles cases", while "HIV prevalence" and "DTP3 vaccine" keep their capitals. */
+export const soften = (s: string): string => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 /** "malaria, TB and HIV" */
 export const listed = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 /** 1st, 2nd, 3rd, 11th, 22nd. */

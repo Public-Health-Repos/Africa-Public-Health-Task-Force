@@ -8,7 +8,7 @@ import { closest, countryText, slips } from '../src/lib/match.ts';
 import { groupNotices, noticesNaming } from '../src/lib/events.ts';
 import { topics } from '../src/lib/topics.ts';
 import { glossary } from '../src/data/glossary.ts';
-import { sections, trustPages } from '../src/site.ts';
+import { sections, trustPages, downloads } from '../src/site.ts';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../src/data/${f}`, import.meta.url), 'utf8'));
 const countries = read('countries.json').sort((a, b) => a.name.localeCompare(b.name));
@@ -47,7 +47,7 @@ const FIRST = {
   Zambie: '/watch/countries/zmb/', Misri: '/watch/countries/egy/', 'África do Sul': '/watch/countries/zaf/', 'الجزائر': '/watch/countries/dza/', ZMB: '/watch/countries/zmb/', 'south sudan': '/watch/countries/ssd/', kigali: '/watch/countries/rwa/', 'the gambia': '/watch/countries/gmb/',
   'zambia brief': '/watch/countries/zmb/brief/', 'pdf kenya': '/watch/countries/ken/brief/', 'map of nigeria': '/watch/countries/?c=nga', 'kenya 2030 goals': '/watch/outlook/?c=ken', 'zambia provinces': '/watch/countries/?c=zmb',
   // Pages
-  'compare countries': '/watch/explorer/', 'download data': '/data/', dataset: '/data/', csv: '/data/', excel: '/data/', 'IHR readiness': '/watch/readiness/', seir: '/models/', 'run a model': '/models/', contact: '/contact/', 'about us': '/task-force/', partner: '/partners/', donate: '/partners/', volunteer: '/join/', latest: /^\/(watch|new)\/$/,
+  'compare countries': '/watch/explorer/', 'download data': downloads, dataset: downloads, csv: downloads, excel: downloads, 'IHR readiness': '/watch/readiness/', seir: '/models/', 'run a model': '/models/', contact: '/contact/', 'about us': '/task-force/', partner: '/partners/', donate: '/partners/', volunteer: '/join/', latest: /^\/(watch|new)\/$/,
   quiz: '/watch/guess/', glossary: '/glossary/', 'who are you': '/task-force/', corrections: '/corrections/', 'report a mistake': /^\/(contact|corrections)\/$/, rain: '/watch/climate/', forecast: /^\/watch\/(outlook|climate)\/$/, methodology: '/methods/', 'climate change': '/climate/', 'can i trust these numbers': '/standards/', videos: '/videos/',
   // Words
   'what is incidence': '/glossary/#incidence', 'what does prevalence mean': '/glossary/#prevalence', median: '/glossary/#median', R0: '/glossary/#basic-reproduction-number', 'case fatality': '/glossary/#case-fatality-ratio',

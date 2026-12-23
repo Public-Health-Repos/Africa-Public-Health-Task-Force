@@ -12,7 +12,8 @@ import SectionTabs from '../../components/SectionTabs.astro';
 import OnThisPage from '../../components/OnThisPage.astro';
 import MethodPicture from '../../components/MethodPicture.astro';
 import Calibration from '../../components/Calibration.astro';
-import { methods, methodGroups } from '../../lib/methods';
+import { methods as every, methodGroups } from '../../lib/methods';
+import { isOpen, downloads } from '../../site';
 import { rangeLevels } from '../../lib/levels';
 import { fitted, allTests } from '../../lib/outlooks';
 import { pc, missText } from '../../lib/outlookview';
@@ -22,9 +23,11 @@ import { listed, theName, fmtNum, ordinal } from '../../lib/format';
 import { models as engines } from '../../models/registry';
 import { u } from '../../lib/paths';
 
+// A method is listed once a page that uses it is open.
+const methods = every.map((m) => ({ ...m, used: m.used.filter((x) => isOpen(x.href)) })).filter((m) => m.used.length);
 const lab = (await getCollection('models')).sort((a, b) => (a.data.order ?? 9) - (b.data.order ?? 9));
 // Every automatic test in the repository. deploy.yml runs them first and stops if one fails.
-const testFiles = import.meta.glob('/tests/*.test.mjs', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const testFiles = import.meta.glob('/tests/**/*.test.mjs', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const tests = Object.values(testFiles).reduce((n, t) => n + (t.match(/^test\(/gm)?.length ?? 0), 0);
 const assumptions = methods.reduce((n, m) => n + m.assumes.length, 0) + lab.reduce((n, m) => n + m.data.assumptions.length, 0);
 const lower = (s: string) => s.replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase());
@@ -253,7 +256,7 @@ const sectionsHere = [
           </table>
         </div>
       </details>
-      <div class="callout info mt2"><strong>Think one of these is wrong?</strong> We would like to know. <a href={u('/corrections/#report')}>Tell us</a>, and if you are right we will fix it and say so in public. To check the sums yourself, <a href={u('/data/')}>download every table</a>.</div>
+      <div class="callout info mt2"><strong>Think one of these is wrong?</strong> We would like to know. <a href={u('/corrections/#report')}>Tell us</a>, and if you are right we will fix it and say so in public. To check the sums yourself, <a href={u(downloads)}>download every table</a>.</div>
     </div>
   </section>
   <script>import '../../scripts/methods.ts';</script>
