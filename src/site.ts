@@ -66,6 +66,90 @@ export const nav: { href: string; label: string; hint: string; more?: boolean }[
   { href: '/library/', label: 'Library', hint: 'Files, data and media', more: true },
 ];
 
+/**
+ * Every page of the site, in five groups. The one place where a page gets its name: the menu, the tabs
+ * under the header, the breadcrumbs, the footer and search all read it from here, so a page is never
+ * called two things. A page belongs to one group only.
+ */
+export interface PageLink {
+  href: string;
+  label: string;
+  /** One line under the name in the menu. */
+  hint: string;
+  /** Current only at this exact address, because other pages sit below it. */
+  exact?: boolean;
+}
+export interface Section { id: 'data' | 'outbreaks' | 'models' | 'learn' | 'about'; label: string; blurb: string; pages: PageLink[] }
+export const sections: Section[] = [
+  {
+    id: 'data', label: 'Data', blurb: 'Figures for every country and disease',
+    pages: [
+      { href: '/watch/countries/', label: 'Countries', hint: 'Choose a country: its figures, provinces and a two-page brief' },
+      { href: '/watch/diseases/', label: 'Diseases', hint: 'Malaria, HIV, TB, diabetes and more, one page each' },
+      { href: '/watch/explorer/', label: 'Data explorer', hint: 'Map, rank and chart any of 48 measures' },
+      { href: '/watch/compare/', label: 'Compare two measures', hint: 'Put two on one chart and see whether they move together' },
+      { href: '/watch/scorecard/', label: 'Health targets', hint: 'Which of 13 targets each country has met' },
+      { href: '/watch/readiness/', label: 'Emergency readiness', hint: 'How ready each government says it is' },
+      { href: '/data/', label: 'Download data', hint: 'Every table as a file, with a guide to its columns' },
+    ],
+  },
+  {
+    id: 'outbreaks', label: 'Outbreaks', blurb: 'What WHO has reported, and what to watch this week',
+    pages: [
+      { href: '/watch/', label: 'Today at a glance', hint: 'Outbreaks, readiness and rain on one page', exact: true },
+      { href: '/watch/signals/', label: 'Outbreak notices', hint: 'Every WHO notice that names an African country' },
+      { href: '/watch/bulletin/', label: 'Weekly bulletin', hint: 'One dated page to print or share' },
+      { href: '/watch/climate/', label: 'Rain watch', hint: 'Rain in 54 capitals: the last 30 days and the next 7' },
+    ],
+  },
+  {
+    id: 'models', label: 'Models', blurb: 'Try what happens if',
+    pages: [
+      { href: '/models/', label: 'Model Lab', hint: 'Disease models you can run yourself', exact: true },
+      { href: '/models/measles-school/', label: 'Measles in one school', hint: 'Watch one case spread, with your country’s vaccine coverage' },
+      { href: '/watch/outlook/', label: 'Road to 2030', hint: 'Will a country reach its goal? Play 100 possible futures' },
+      { href: '/breakthroughs/', label: 'Breakthroughs', hint: 'New methods on trial, with their test results' },
+      { href: '/software/', label: 'Software', hint: 'EpiSphere and other tools for districts' },
+    ],
+  },
+  {
+    id: 'learn', label: 'Learn', blurb: 'Words, methods and reading',
+    pages: [
+      { href: '/watch/guess/', label: 'Draw your guess', hint: 'Draw the line first, then see what happened' },
+      { href: '/glossary/', label: 'Words explained', hint: 'Health and statistics words in plain language' },
+      { href: '/methods/', label: 'How we work it out', hint: 'Every method, with its assumptions and tests' },
+      { href: '/standards/', label: 'Can I trust these numbers?', hint: 'Our rules, the limits, today’s check and our mistakes' },
+      { href: '/briefings/', label: 'Briefings', hint: 'Short analysis and field notes' },
+      { href: '/climate/', label: 'Climate and health', hint: 'How heat, floods and drought change disease' },
+      { href: '/research/', label: 'Research', hint: 'Our questions and publications' },
+      { href: '/library/', label: 'Templates and files', hint: 'Forms for line lists and situation reports' },
+      { href: '/videos/', label: 'Videos', hint: 'Watch and share' },
+      { href: '/courses/', label: 'Courses', hint: 'Learn with us on iLearnZed' },
+    ],
+  },
+  {
+    id: 'about', label: 'About us', blurb: 'People, partners and contact',
+    pages: [
+      { href: '/task-force/', label: 'Who we are', hint: 'Our people, mission and how we are run' },
+      { href: '/partners/', label: 'Partner with us', hint: 'For NGOs, funders and donors' },
+      { href: '/advisory/', label: 'Ask for help', hint: 'For ministries and health institutes' },
+      { href: '/join/', label: 'Join us', hint: 'Open seats in six working groups' },
+      { href: '/new/', label: 'What is new', hint: 'Everything published or corrected, newest first' },
+      { href: '/press/', label: 'Press', hint: 'Facts, approved wording and our seal' },
+      { href: '/roadmap/', label: 'Roadmap', hint: 'What comes next' },
+      { href: '/contact/', label: 'Contact', hint: 'Write to us or report a mistake' },
+    ],
+  },
+];
+/** The pages behind "Can I trust these numbers?", which share one row of tabs. */
+export const trustPages: PageLink[] = [
+  { href: '/standards/', label: 'Our rules', hint: 'How we work, and what we will not do' },
+  { href: '/methods/', label: 'How we work it out', hint: 'Every method, with its assumptions and tests' },
+  { href: '/limitations/', label: 'Limits', hint: 'What each page cannot tell you' },
+  { href: '/sources/', label: 'Today’s data check', hint: 'What passed, what was held back, and when each source answered' },
+  { href: '/corrections/', label: 'Corrections', hint: 'What we got wrong, for how long, and what stops it now' },
+];
+
 export const groups = [
   { id: 'surveillance', name: 'Surveillance and Epidemic Intelligence', short: 'Surveillance', blurb: 'Signal detection, outbreak investigation support, line-list analysis and the weekly reading of what is moving on the continent.' },
   { id: 'modelling', name: 'Modelling and Biostatistics', short: 'Modelling', blurb: 'Transmission models, forecasting, study design, sample-size and analysis plans that hold up to scrutiny.' },

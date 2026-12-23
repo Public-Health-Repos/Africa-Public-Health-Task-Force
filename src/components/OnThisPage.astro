@@ -1,0 +1,41 @@
+---
+/**
+ * A contents list for a long page. On a phone it is one closed line, "On this page (7)";
+ * on a wide screen it is a row under the title. Every item is an anchor on the page.
+ */
+interface Props { items: { id: string; label: string }[]; class?: string }
+const { items, class: cls } = Astro.props;
+---
+<nav class:list={['onpage', cls]} aria-label="On this page">
+  <details>
+    <summary>On this page <b>{items.length}</b></summary>
+    <ul>{items.map((i) => <li><a href={`#${i.id}`}>{i.label}</a></li>)}</ul>
+  </details>
+</nav>
+<script>
+  // Open as a row on wide screens, closed on phones, and closed again once something is chosen on a phone.
+  const wide = matchMedia('(min-width: 760px)');
+  document.querySelectorAll<HTMLDetailsElement>('.onpage details').forEach((d) => {
+    const set = () => { d.open = wide.matches; };
+    set();
+    wide.addEventListener('change', set);
+    d.addEventListener('click', (e) => { if (!wide.matches && (e.target as Element).closest('a')) d.open = false; });
+  });
+</script>
+<style>
+  .onpage { border-block: 1px solid var(--line); margin-block: 1rem; }
+  summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; min-height: 44px; font-weight: 500; font-size: 0.92rem; }
+  summary::-webkit-details-marker { display: none; }
+  summary b { font: 500 0.75rem var(--font-mono); color: var(--ink-3); }
+  summary::after { content: ''; margin-left: auto; width: 0.45em; height: 0.45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+  details[open] summary::after { transform: translateY(1px) rotate(-135deg); }
+  ul { list-style: none; margin: 0; padding: 0 0 0.6rem; }
+  a { display: block; padding: 0.55rem 0; color: var(--ink); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  @media (min-width: 760px) {
+    summary { display: none; }
+    ul { display: flex; flex-wrap: wrap; gap: 0 1.4rem; padding: 0; }
+    a { padding: 0.65rem 0; font-size: 0.9rem; color: var(--ink-2); }
+  }
+  @media print { .onpage { display: none; } }
+</style>
