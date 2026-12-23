@@ -39,8 +39,9 @@
 .card.tr-lab { flex-flow: row wrap; gap: 0.8rem 1.6rem; align-items: center; justify-content: space-between; margin-top: 1.4rem; }
 .tr-about .card h2 { font: 600 1.02rem/1.3 var(--font-body); letter-spacing: 0; margin: 0; }
 .tr-made { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.35rem 1rem; font-size: 0.92rem; }
-.tr-made dt { color: var(--ink-3); } .tr-made dd { margin: 0; }
-/* Very large text: one column, and the badge may wrap. */
-@media (max-width: 20.5em) { .tr-made { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; } .tr-made dd { margin-bottom: 0.5rem; } .tr-made .rv { white-space: normal; line-height: 1.3; } }
+.tr-made dt { color: var(--ink-3); } .tr-made dd { margin: 0; } .tr-made .rv { white-space: normal; line-height: 1.3; }
+/* A narrow card or very large letters: one column. */
+.tr-about .card { container-type: inline-size; }
+@container (max-width: 15rem) { .tr-made { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; } .tr-made dd { margin-bottom: 0.5rem; } }
 .checks + .tr-gap { margin-top: 1.1rem; }
 .tr-rest.bt-figures span { line-height: 1.45; } .tr-rest.bt-figures div > span { display: block; margin-top: 0.15rem; }

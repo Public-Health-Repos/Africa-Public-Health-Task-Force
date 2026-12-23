@@ -122,10 +122,10 @@
 .tw-tip strong { font-weight: 600; }
 
 /* Years */
-.tw-time { display: flex; align-items: center; gap: 0.9rem; margin-top: 0.45rem; }
+.tw-time { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin-top: 0.45rem; }
 .tw-time[hidden] { display: none; }
-.tw-time input { flex: 1; min-width: 0; min-height: 32px; }
-.tw-time output { font: 560 1.45rem/1 var(--font-display); font-variant-numeric: tabular-nums; min-width: 3.4rem; text-align: right; }
+.tw-time input { flex: 1 1 4rem; min-width: 0; min-height: 32px; }
+.tw-time output { margin-left: auto; font: 560 1.45rem/1 var(--font-display); font-variant-numeric: tabular-nums; min-width: 3.4rem; text-align: right; }
 .tw-play { min-width: 6.2rem; justify-content: center; }
 .tw-play svg { width: 0.8em; height: 0.8em; fill: currentColor; }
 .tw-play .stop, .tw-play.going .go { display: none; } .tw-play.going .stop { display: inline; }

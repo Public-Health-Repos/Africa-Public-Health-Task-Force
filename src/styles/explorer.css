@@ -54,9 +54,9 @@
 .ex-tone, .ex-only { margin: 0.4rem 0 0; font-size: 0.84rem; color: var(--ink-2); }
 .ex-only { margin: 0 0 0.4rem; }
 .on-dark, :root[data-theme='dark'] .on-light { display: none; } :root[data-theme='dark'] .on-dark { display: inline; }
-.ex-year { display: flex; align-items: center; gap: 0.9rem; margin-bottom: 0.5rem; }
-.ex-year input { flex: 1; min-width: 0; min-height: 32px; }
-.ex-year output { min-width: 3.4rem; text-align: right; font: 560 1.55rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.ex-year { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin-bottom: 0.5rem; }
+.ex-year input { flex: 1 1 4rem; min-width: 0; min-height: 32px; }
+.ex-year output { margin-left: auto; min-width: 3.4rem; text-align: right; font: 560 1.55rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .ex-play { min-width: 6.2rem; justify-content: center; }
 .ex-play svg { width: 0.8em; height: 0.8em; fill: currentColor; }
 .ex-play .stop, .ex-play.going .go { display: none; } .ex-play.going .stop { display: inline; }

@@ -64,7 +64,7 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 .dl-file[data-kind='xlsx'] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
 .dl-file[data-kind='xlsx'] small { color: inherit; opacity: 0.92; }
 .dl-file[data-kind='xlsx']:hover { background: var(--brand-2); border-color: var(--brand-2); color: var(--on-brand); }
-@media (max-width: 619px) { .dl-files { grid-template-columns: 1fr 1fr; } .dl-file[data-kind='xlsx'] { grid-column: 1 / -1; } }
+@media (max-width: 619px) { .dl-files { grid-template-columns: repeat(auto-fit, minmax(min(7.6rem, 100%), 1fr)); } .dl-file[data-kind='xlsx'] { grid-column: 1 / -1; } }
 .dl-next { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1.6rem; margin: 0; }
 .dl-next > * { min-height: 44px; display: inline-flex; align-items: center; } .dl-next [hidden] { display: none; } .dl-next .more::after { white-space: pre; }
 .dl-next .linkish { font-size: 0.88rem; overflow-wrap: anywhere; text-align: left; }
@@ -178,7 +178,8 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 @media (max-width: 560px) { .dl-code { flex-direction: column; } .dl-code pre { width: 100%; font-size: 0.78rem; } }
 
 /* ---- Changes, terms, follow ---- */
-#changes .checks code { white-space: nowrap; }
+/* In one piece where it fits on a line. */
+#changes .checks code { display: inline-block; max-width: 100%; }
 .dl-two { display: grid; gap: clamp(28px, 4vw, 60px); }
 @media (min-width: 900px) { .dl-two { grid-template-columns: 1fr 1fr; } }
 .dl-two > * { min-width: 0; } .dl-two h2 { font-size: clamp(1.4rem, 2.4vw, 1.8rem); }

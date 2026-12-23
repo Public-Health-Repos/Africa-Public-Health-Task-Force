@@ -52,7 +52,7 @@
 .ms-answer { margin-top: 0.6rem; min-height: 11.9rem; }
 @media (max-width: 379px) { .ms-answer { min-height: 13.4rem; } } @media (max-width: 339px) { .ms-answer { min-height: 14.8rem; } } @media (min-width: 600px) { .ms-answer { min-height: 7.8rem; } }
 .ms-answer p { margin: 0; }
-.ms-top { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
+.ms-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.2rem 0.75rem; }
 .ms-share { min-height: 44px; margin: -0.45rem 0; padding: 0; border: 0; background: none; color: var(--brand); font: 500 0.88rem var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
 .ms-day { font: 560 1.45rem/1.15 var(--font-display); letter-spacing: -0.015em; font-variant-numeric: tabular-nums; }
 .ms-story { font-size: 0.98rem; line-height: 1.45; }
