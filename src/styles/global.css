@@ -1219,6 +1219,7 @@ body.wide .section.tight { padding-block: clamp(1rem, 2.2vw, 1.5rem); }
 .trial-stamp .trial-mark { font: 600 0.72rem/1 var(--font-mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent-ink); border: 1.5px solid var(--accent); border-radius: 3px; padding: 0.35rem 0.5rem; transform: rotate(-2deg); white-space: nowrap; }
 .trial-stamp.confirmed { border-style: solid; border-color: var(--brand); background: color-mix(in srgb, var(--brand) 7%, transparent); }
 .trial-stamp.confirmed .trial-mark { color: var(--brand); border-color: var(--brand); }
+.made > * { margin: 0 0 0.7rem; } .made > :last-child { margin: 0; }
 .trial-stamp.compact { display: inline-flex; padding: 0; border: 0; background: none; }
 .bt-grid { display: grid; gap: 1.2rem; }
 .bt-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }

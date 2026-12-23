@@ -73,7 +73,7 @@ The build stops if a reviewer is not a member, or is also an author. If the piec
 3. If it works something out, describe the method in `src/lib/methods.ts`: what it does, what it assumes, where it comes from. The `Assumptions` control beside the result reads it from there, and so does `/methods/`.
 4. Put anything that calculates in a file under `src/lib/` that reads no data, and test it in `tests/`.
 5. Add it to `src/data/launches.ts`, so that it appears on `/new/`.
-6. If it needs the reader's country, use `mine()` and `keepMine()` from `src/scripts/mine.ts`. The site may keep only two things on a reader's device, the country and light or dark, and `/standards/` says so.
+6. If it needs the reader's country, use `mine()` and `keepMine()` from `src/scripts/mine.ts`. The site may keep only three things on a reader's device: copies of the pages they opened (`public/sw.js`), the country, and light or dark, and `/standards/` says so.
 
 ## Adding a health measure
 
