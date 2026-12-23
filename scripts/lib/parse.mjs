@@ -135,6 +135,9 @@ export function sentences(text) {
     .filter(Boolean);
 }
 
+/** The sentences of a page. A heading or a list item ends where its block ends, so "Chad" above a paragraph never runs into it. */
+const statements = (html) => String(html ?? '').split(/<\/(?:p|li|h\d|div|tr|td|th)>|<br\s*\/?>/i).map(stripHtml).filter(Boolean).flatMap(sentences);
+
 /** WHO also posts reports about its own work in this feed. They are not outbreaks. */
 const NOT_AN_OUTBREAK = /public health intelligence activities|^trends of /i;
 /** Captions and table text that run into the first sentence after them. */
@@ -142,9 +145,46 @@ const caption = /^(?:\*?\s*(?:table|figure|map|note)\b[^.]*?(?:\d{4}|region|coun
 
 const clip = (s, n) => (s.length > n ? `${s.slice(0, s.lastIndexOf(' ', n)).replace(/[\s,;:]+$/, '')}…` : s);
 
+const GIVES_NUMBER = /([^(),;]{2,80})\((?:\d|one\b|two\b|three\b|four\b|five\b|six\b|seven\b|eight\b|nine\b|ten\b|eleven\b|twelve\b)/gi;
+/** A sentence about one patient is never repeated on this site, although WHO has published it. */
+const ONE_PERSON = /^case \d|\b(?:an?|the) (?:adult |elderly |young )?(?:male|female|man|woman|boy|girl|child|infant|baby|patient|traveller)\b|\b\d+[- ](?:year|month|week|day)s?[- ]old\b/i;
+/** "From 1 January to 2 November 2025, Chad reported ..." is about Chad: the part before the first comma only says when. */
+const WHEN = /^(?:from|between|as of|since|on|during|in \d{4})\b[^,]*,\s*/i;
+
+/**
+ * The African countries that a notice names in its text, and for each of them the one sentence
+ * by WHO that says most about it: first one that gives its number of cases, then one that is
+ * about that country, then the first that names it. A country's page can quote it. The words
+ * are WHO's, unchanged; a sentence of more than 420 letters is cut, and only used if there is
+ * no shorter one.
+ */
+function quoteEach(find, htmls) {
+  const all = [...new Set(htmls.flatMap(statements))]
+    // A sentence that carries the caption of a table or a figure comes last, without the caption.
+    .map((s) => (/\b(table|figure)\s*\d/i.test(s) ? { text: s.replace(caption, ''), last: 1 } : { text: s, last: 0 }))
+    .map((q, i) => ({ ...q, i, names: find(q.text) }))
+    .filter((q) => q.names.length && q.text.length >= 25);
+  const named = [...new Set(all.flatMap((q) => q.names))];
+  for (const q of all) {
+    const about = find(q.text.replace(WHEN, '').slice(0, 45));
+    const cases = /\b(case|death)s?\b/i.test(q.text);
+    const counted = cases ? [...q.text.matchAll(GIVES_NUMBER)].flatMap((m) => find(m[1])) : [];
+    if (cases && q.names.length === 1 && about.length && /\d/.test(q.text)) counted.push(...q.names);
+    q.rank = (c) => [q.text.length > 420, q.last, !counted.includes(c), !about.includes(c), q.i].map(Number);
+  }
+  const quotes = new Map();
+  const usable = all.filter((q) => !ONE_PERSON.test(q.text));
+  for (const c of named) {
+    const best = usable.filter((q) => q.names.includes(c)).sort((a, b) => { const [x, y] = [a.rank(c), b.rank(c)]; const k = x.findIndex((v, j) => v !== y[j]); return x[k] - y[k]; })[0];
+    if (best) quotes.set(best, [...(quotes.get(best) ?? []), c]);
+  }
+  return { named, quotes: [...quotes].sort((a, b) => a[0].i - b[0].i).map(([q, countries]) => ({ text: clip(q.text, 420), countries })) };
+}
+
 /**
  * Reads WHO's Disease Outbreak News into two lists.
- *   items  notices whose headline names an African country or the African Region
+ *   items  notices whose headline names an African country or the African Region. One for
+ *          the Region also carries the countries it names and WHO's own sentence about each.
  *   wider  notices about many countries, or another continent, whose text names an
  *          African country. They carry WHO's own sentence and are never counted.
  */
@@ -173,36 +213,17 @@ export function readNotices(rows, countries, now = Date.now()) {
       date: r.PublicationDate.slice(0, 10),
       url: `https://www.who.int/emergencies/disease-outbreak-news/item/${r.UrlName}`,
     };
-    // Every sentence that names an African country, summary first, without repeats.
-    const quote = () => {
-      const seen = new Set();
-      const covered = new Set();
-      const out = [];
-      const all = [...sentences(stripHtml(r.Summary)), ...sentences(overview)];
-      // Plain sentences first; one that carries a table or figure caption only if nothing else names the country.
-      const plain = all.filter((s) => !/\b(table|figure)\s*\d/i.test(s));
-      for (const s of [...plain, ...all.filter((s) => !plain.includes(s)).map((s) => s.replace(caption, ''))]) {
-        const named = find(s);
-        if (!named.length || seen.has(s)) continue;
-        seen.add(s);
-        // Keep a sentence only when it names a country not already quoted.
-        if (!named.some((c) => !covered.has(c))) continue;
-        named.forEach((c) => covered.add(c));
-        out.push({ text: clip(s, 420), countries: named });
-      }
-      return { quotes: out.slice(0, 6), named: [...covered] };
-    };
     if (iso.length || regional) {
       const item = { ...base, countries: iso, regional, summary: clip(summary, 360) };
       // A notice for the whole region names its countries in the text, not the headline.
       if (!iso.length) {
-        const { named } = quote();
-        if (named.length) item.named = named;
+        const { quotes, named } = quoteEach(find, [r.Summary, r.Overview]);
+        if (named.length) Object.assign(item, { named, quotes });
       }
       items.push(item);
       continue;
     }
-    const { quotes, named } = quote();
+    const { quotes, named } = quoteEach(find, [r.Summary, r.Overview]);
     if (named.length) wider.push({ ...base, named, quotes });
   }
   return { items, wider, inWindow };
@@ -212,20 +233,29 @@ export function readNotices(rows, countries, now = Date.now()) {
 
 const SEXES = { SEX_BTSX: 'B', SEX_FMLE: 'F', SEX_MLE: 'M' };
 
+const NAMED_SEX = { SEX_FMLE: 'women', SEX_MLE: 'men' };
+
 /**
  * Turns WHO's rows for one indicator into one value per country, year and sex.
  *
- * It stops with an error when WHO returns several different values for the same
- * country, year and sex. That means the figures are split by something else (an
- * age group, a place of residence) and we have not asked for the total.
+ * It stops with an error when the rows are not what we asked for: another breakdown, women
+ * only where we want everybody, text where a number belongs, or several different values for
+ * the same country, year and sex. The last one means that the figures are split by something
+ * else (an age group, a place of residence) and we have not asked for the total.
+ *
+ * `outside` lists the figures that lie outside WHO's own lower and upper bound.
  */
 export function readIndicator(rows, ind, isos) {
   const out = { B: {}, F: {}, M: {} };
   const range = {};
   const clash = [];
+  const outside = [];
   let sourceUpdated = '';
   for (const r of rows) {
     if (!isos.has(r.SpatialDim) || r.NumericValue == null) continue;
+    if (typeof r.NumericValue !== 'number' || !Number.isFinite(r.NumericValue) || !Number.isInteger(r.TimeDim)) throw new Error(`${ind.code}: a figure or a year is not a number (${r.SpatialDim} ${r.TimeDim}: ${String(r.NumericValue).slice(0, 20)})`);
+    for (const [dim, value] of Object.entries(ind.pin ?? {})) if (r[dim] !== value) throw new Error(`${ind.code}: we asked for ${value} and got ${r[dim]}`);
+    if (!ind.sex && !ind.pin?.Dim1 && NAMED_SEX[r.Dim1]) throw new Error(`${ind.code}: the figures are for ${NAMED_SEX[r.Dim1]} only`);
     if (ind.maxYear && r.TimeDim > ind.maxYear) continue;
     const s = ind.sex ? SEXES[r.Dim1] : 'B';
     if (!s) continue;
@@ -233,8 +263,11 @@ export function readIndicator(rows, ind, isos) {
     const value = round(r.NumericValue, 2);
     if (years.has(r.TimeDim) && Math.abs(years.get(r.TimeDim) - value) > 0.011) clash.push(`${r.SpatialDim} ${r.TimeDim}`);
     years.set(r.TimeDim, value);
-    if (s === 'B' && r.Low != null && r.High != null && r.Low <= r.NumericValue + 1e-9 && r.High >= r.NumericValue - 1e-9 && r.High > r.Low) {
-      (range[r.SpatialDim] ??= new Map()).set(r.TimeDim, [round(r.Low, 2), round(r.High, 2)]);
+    if (r.Low != null && r.High != null) {
+      // A little room: WHO rounds some bounds to whole numbers.
+      const room = Math.max(0.51, Math.abs(r.NumericValue) * 0.005);
+      if (r.NumericValue < r.Low - room || r.NumericValue > r.High + room) outside.push(`${r.SpatialDim} ${r.TimeDim}`);
+      else if (s === 'B' && r.Low <= r.NumericValue + 1e-9 && r.High >= r.NumericValue - 1e-9 && r.High > r.Low) (range[r.SpatialDim] ??= new Map()).set(r.TimeDim, [round(r.Low, 2), round(r.High, 2)]);
     }
     // WHO stamps each value with the date it last changed; keep the newest.
     const changed = r.Date ? new Date(r.Date).toISOString().slice(0, 10) : '';
@@ -243,7 +276,44 @@ export function readIndicator(rows, ind, isos) {
   if (clash.length) throw new Error(`${ind.code}: several different values for the same country and year (${clash.slice(0, 3).join(', ')}${clash.length > 3 ? ` and ${clash.length - 3} more` : ''}); a breakdown is not fixed`);
   const tidy = (m) => Object.fromEntries(Object.entries(m).map(([iso, ys]) => [iso, [...ys.entries()].sort((a, b) => a[0] - b[0])]));
   const ranges = Object.fromEntries(Object.entries(range).map(([iso, ys]) => [iso, [...ys.entries()].sort((a, b) => a[0] - b[0]).map(([y, [lo, hi]]) => [y, lo, hi])]));
-  return { series: tidy(out.B), F: tidy(out.F), M: tidy(out.M), range: ranges, sourceUpdated };
+  return { series: tidy(out.B), F: tidy(out.F), M: tidy(out.M), range: ranges, outside: [...new Set(outside)], sourceUpdated };
+}
+
+/** The same, as it is kept in indicators.json. It also stops when hardly any country came back. */
+export function indicatorRecord(rows, ind, isos) {
+  const { series, F, M, range, outside, sourceUpdated } = readIndicator(rows, ind, isos);
+  const n = Object.keys(series).length;
+  if (n < 10) throw new Error(`${ind.code}: only ${n} ${n === 1 ? 'country' : 'countries'} returned`);
+  return {
+    sourceUpdated,
+    series,
+    ...(ind.sex && { bySex: { F, M } }),
+    // WHO's own lower and upper bounds, for the measures that have them.
+    ...(Object.keys(range).length && { range }),
+    ...(outside.length && { outside }),
+  };
+}
+
+// ------------------------------------------------------------------ World Bank
+
+/** One World Bank measure. It stops when the answer is cut off, is about another measure or gives a country and year two values. */
+export function readWorldBank(answer, { code, decimals }, isos) {
+  if (!Array.isArray(answer) || !Array.isArray(answer[1])) throw new Error(`World Bank ${code}: unexpected reply`);
+  const [head, rows] = answer;
+  if (head.pages > 1) throw new Error(`World Bank ${code}: only page 1 of ${head.pages} came back`);
+  const by = {};
+  for (const r of rows) {
+    if (r.indicator?.id && r.indicator.id !== code) throw new Error(`World Bank ${code}: the answer is about ${r.indicator.id}`);
+    if (!isos.has(r.countryiso3code) || r.value == null) continue;
+    const [year, value] = [Number(r.date), Number(Number(r.value).toFixed(decimals + 1))];
+    if (!Number.isInteger(year) || !Number.isFinite(value)) throw new Error(`World Bank ${code}: a figure or a year is not a number (${r.countryiso3code} ${r.date})`);
+    const years = (by[r.countryiso3code] ??= new Map());
+    if (years.has(year) && years.get(year) !== value) throw new Error(`World Bank ${code}: two values for ${r.countryiso3code} ${year}`);
+    years.set(year, value);
+  }
+  const n = Object.keys(by).length;
+  if (n < 45) throw new Error(`World Bank ${code}: only ${n} countries returned`);
+  return { series: Object.fromEntries(Object.entries(by).map(([iso, ys]) => [iso, [...ys].sort((a, b) => a[0] - b[0])])), updated: head.lastupdated ?? '' };
 }
 
 // ------------------------------------------------------------------ Emergency readiness
@@ -296,3 +366,239 @@ export function readReadiness(rows, isos) {
 
 /** One city's daily rain. A day the source has no figure for stays empty; it is never shown as dry. */
 export const readRain = (daily) => daily.time.map((t, k) => [t, daily.precipitation_sum[k] ?? null]);
+
+/** The answer for one city: it must be in millimetres, and for the place we asked about. */
+export function readCity(answer, city) {
+  const unit = answer.daily_units?.precipitation_sum;
+  if (unit && unit !== 'mm') throw new Error(`rain in ${unit} where we expect millimetres`);
+  const away = Math.max(Math.abs((answer.latitude ?? city.lat) - city.lat), Math.abs((answer.longitude ?? city.lon) - city.lon));
+  if (away > 1) throw new Error(`the answer for ${city.city} is for another place`);
+  return { iso3: city.iso3, city: city.city, days: readRain(answer.daily) };
+}
+
+// ------------------------------------------------------------------ Surveys by region
+
+const letters = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, 'and');
+/** Letters and digits only, so "Côtes-d'Armor" and "Cotes d'Armor" are one name. */
+const fullKey = (s) => letters(s).replace(/[^a-z0-9]/g, '');
+/** The same without the word for the kind of area, so "Nyanza Province" finds "Nyanza". "City", "urban" and "rural" stay: Lilongwe City is not Lilongwe. */
+const shortKey = (s) => letters(s)
+  .replace(/\b(province|region|state|county|district|governorate|wilaya|prefecture|federal capital territory|administration|zone)\b/g, '')
+  .replace(/[^a-z0-9]/g, '');
+
+/** Finds the area on our map that a survey region is. An area's own name wins over another area's other spelling, and a full name over a short one. */
+function areaFinder(areas) {
+  const maps = [new Map(), new Map()];
+  [fullKey, shortKey].forEach((key, i) => {
+    for (const a of areas) if (key(a.name) && !maps[i].has(key(a.name))) maps[i].set(key(a.name), a.id);
+    for (const a of areas) for (const n of a.alt ?? []) if (key(n) && !maps[i].has(key(n))) maps[i].set(key(n), a.id);
+  });
+  return (name) => maps[0].get(fullKey(name)) ?? maps[1].get(shortKey(name)) ?? null;
+}
+
+const plus = (rows) => rows.reduce((t, r) => t + r.n, 0);
+const near = (a, b) => Math.abs(a - b) <= Math.max(1, b * 0.005);
+const inOrder = (rows) => rows.sort((a, b) => a.order - b.order);
+/** True for more than half of the measures in which it could be tested. Two numbers can agree by chance once. */
+const mostly = (votes) => new Set([...votes].filter(([, v]) => v.filter(Boolean).length > v.length / 2).map(([k]) => k));
+const vote = (votes, k, yes) => votes.set(k, [...(votes.get(k) ?? []), yes]);
+
+/**
+ * The regions in a list that hold the smaller regions written below them. The survey
+ * programme writes a smaller region with leading dots under the larger one: "Coast", then
+ * "..Mombasa". The dots alone are not enough (in Uganda "Mid Eastern" is followed by
+ * "..West Nile", which is somewhere else), so the numbers of people asked must add up too.
+ * `tables` holds the same regions once for each measure.
+ */
+function largerRegions(tables) {
+  const all = inOrder([...new Map(tables.flat().map((r) => [r.label, r])).values()]);
+  const adds = new Map();
+  const dotted = new Set();
+  all.forEach((r, j) => {
+    const below = [];
+    for (let k = j + 1; k < all.length && all[k].dots > r.dots; k++) below.push(all[k]);
+    if (!below.length) return;
+    dotted.add(r.label);
+    const next = below.filter((b) => b.dots === Math.min(...below.map((x) => x.dots))).map((b) => b.label);
+    for (const rows of tables) {
+      const n = new Map(rows.map((x) => [x.label, x.n]));
+      // A small region is left out of some measures because too few people were asked. Those cannot tell.
+      if (n.get(r.label) != null && next.every((b) => n.get(b) != null)) vote(adds, r.label, near(next.reduce((t, b) => t + n.get(b), 0), n.get(r.label)));
+    }
+  });
+  // Without a single number of people asked there are only the dots to go by.
+  return adds.size ? mostly(adds) : dotted;
+}
+
+/**
+ * Regions that one rank lacks and another rank has. In DR Congo's 2013 survey the new
+ * provinces have no rank, and Kinshasa, which was not divided, is only listed with the old
+ * ones. They are added only when the numbers of people asked then add up to the whole.
+ */
+function missingRegions(tables, rank) {
+  const fits = new Map();
+  for (const other of new Set(tables.flatMap((t) => Object.keys(t.ranks).map(Number)))) {
+    if (other === rank) continue;
+    const both = tables.map((t) => [t.ranks[rank], t.ranks[other]]).filter(([a, b]) => a && b && [...a, ...b].every((r) => r.n != null));
+    const larger = largerRegions(both.map(([a, b]) => inOrder([...a, ...b])));
+    for (const [mine, rows] of both) {
+      const top = rows.filter((r) => r.dots === Math.min(...rows.map((x) => x.dots)));
+      const have = new Set(mine.map((r) => r.label));
+      const extra = top.filter((r) => !larger.has(r.label) && !have.has(r.label));
+      const whole = near(plus(mine) + plus(extra), plus(top));
+      for (const r of extra) vote(fits, r.label, whole);
+    }
+  }
+  return mostly(fits);
+}
+
+/**
+ * Regions that lie inside another region of the same list: in Malawi's 2024 survey the city of
+ * Lilongwe is listed beside the district of Lilongwe, which is made up of that city and
+ * "Lilongwe Rural". Both are real places, so both stay, and the file says which is inside which.
+ */
+function insideRegions(tables, rank) {
+  const fits = new Map();
+  for (const { ranks } of tables) {
+    const all = inOrder(Object.values(ranks).flat());
+    all.forEach((r, j) => {
+      const [a, b] = [all[j + 1], all[j + 2]];
+      if (r.rank !== rank || !b || a.dots !== r.dots || b.dots !== r.dots || [r, a, b].some((x) => x.n == null)) return;
+      if (a.rank === rank && b.rank === rank) return;
+      for (const x of [a, b]) if (x.rank === rank) vote(fits, `${x.label}|${r.label}`, r.n > 0 && a.n + b.n === r.n);
+    });
+  }
+  return new Map([...mostly(fits)].map((k) => k.split('|')));
+}
+
+/**
+ * Rows to leave out because people would be counted twice, found by comparing with the number
+ * of people asked in the whole country: a subtotal ("Ensemble urbain" after the two groups of
+ * towns that make it up), or a second way of dividing the same country.
+ */
+function countedTwice(tables, inside) {
+  const drop = new Map();
+  for (const { rows, asked } of tables) {
+    const list = rows.filter((r) => !inside.has(r.label));
+    if (!asked || list.some((r) => r.n == null)) continue;
+    const total = plus(list);
+    const out = new Set();
+    if (total > asked * 1.02) {
+      list.forEach((r, j) => {
+        for (let i = j - 2, t = list[j - 1]?.n ?? 0; i >= 0; i--) {
+          t += list[i].n;
+          if (near(t, r.n) && near(total - r.n, asked)) out.add(r.label);
+        }
+      });
+      for (let k = 1, t = list[0].n; !out.size && k < list.length; t += list[k++].n) if (near(t, asked)) list.slice(k).forEach((r) => out.add(r.label));
+    }
+    for (const r of list) vote(drop, r.label, out.has(r.label));
+  }
+  return mostly(drop);
+}
+
+/**
+ * One country's survey results, one level of regions for each survey, so that a county is
+ * never listed beside the province that contains it.
+ *
+ *   rows      as the survey programme sends them: one row for a measure, a survey and a region
+ *   whole     the same for the whole country, for the number of people asked
+ *   measures  what we ask for: [{ id, key }]
+ *   areas     the areas on our map of the country: [{ id, name, alt }]
+ *   oldMap    the year of a reform that our map does not show yet
+ *
+ * Every region becomes [name, figure, area on our map, low, high, people or households asked],
+ * always six items, with null where the survey programme gives nothing.
+ */
+export function readSurveys(rows, { whole = [], measures: wanted, areas = [], oldMap = null, newest = 3 }) {
+  const find = areaFinder(areas);
+  // The survey programme marks a region whose borders changed, e.g. "Volta (post 2022)",
+  // "Equateur (>= 2015)" or, in Senegal, "Kaolack (2010)" beside "Kaolack (2005)". The newest
+  // mark is today's region; an unmarked or older label with the same name has other borders and
+  // must not be drawn on today's map. Where our map still shows the older borders (oldMap) it
+  // is the other way round.
+  const plain = (r) => String(r.CharacteristicLabel).replace(/^\.+/, '').trim();
+  const labels = [...new Set(rows.map(plain))];
+  const year = (s) => Number(/\((\d{4})\)\s*$/.exec(s)?.[1]) || null;
+  const bare = (s) => s.replace(/\s*\([^()]*\d{4}\)\s*$/, '').trim();
+  const newestYear = new Map();
+  for (const l of labels) if (year(l)) newestYear.set(bare(l), Math.max(year(l), newestYear.get(bare(l)) ?? 0));
+  const mark = oldMap ? new RegExp(`\\((?:before|pre)\\s*${oldMap}\\)\\s*$`, 'i') : /\((?:post|>=|since)\s*\d{4}\)\s*$/i;
+  const today = (l) => mark.test(l) || (year(l) != null && newestYear.get(bare(l)) === year(l));
+  const changed = new Set(labels.filter(today).map((l) => shortKey(bare(l))));
+  const place = (label) => {
+    if (today(label)) {
+      const id = find(bare(label));
+      return id ? [bare(label), id] : [label, null];
+    }
+    return [label, changed.has(shortKey(label)) ? null : find(label)];
+  };
+
+  const keys = new Map(wanted.map((d) => [d.id, d.key]));
+  const num = (v) => (v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
+  const asked = new Map();
+  for (const r of whole) if (r.IsPreferred && num(r.DenominatorUnweighted)) asked.set(`${r.SurveyId}|${keys.get(r.IndicatorId)}`, num(r.DenominatorUnweighted));
+  const surveys = {};
+  const by = {}; // survey → [{ key, asked, ranks: { rank → rows } }]
+  rows.forEach((r, i) => {
+    const key = keys.get(r.IndicatorId);
+    const label = plain(r);
+    if (!key || r.Value == null || !r.IsPreferred || !label) return;
+    surveys[r.SurveyId] = { year: r.SurveyYear, label: `${r.SurveyYearLabel} ${r.SurveyType}` };
+    const [name, id] = place(label);
+    const [lo, hi] = [num(r.CILow), num(r.CIHigh)];
+    const range = lo != null && hi != null && hi > lo ? [lo, hi] : [null, null];
+    // Rows without a rank are other ways of dividing the country; keep them apart.
+    const rank = Number(r.LevelRank) || 9;
+    const n = num(r.DenominatorUnweighted);
+    const tables = (by[r.SurveyId] ??= []);
+    let t = tables.find((x) => x.key === key);
+    if (!t) tables.push((t = { key, asked: asked.get(`${r.SurveyId}|${key}`) ?? null, ranks: {} }));
+    const list = (t.ranks[rank] ??= []);
+    // Some surveys list a region twice with the same figure.
+    if (!list.some((x) => x.label === label)) list.push({ label, name, id, value: r.Value, range, n, rank, dots: /^\.*/.exec(r.CharacteristicLabel)[0].length, order: r.CharacteristicOrder ?? i });
+  });
+
+  const left = {};
+  const added = {};
+  const within = {};
+  const odd = {};
+  const out = {};
+  for (const [survey, tables] of Object.entries(by)) {
+    for (const t of tables) {
+      for (const l of Object.values(t.ranks)) inOrder(l);
+      // One rank is one way of dividing the country. Take the one that lines up with our map; otherwise the broadest.
+      t.best = Object.values(t.ranks).sort((a, b) => b.filter((x) => x.id).length - a.filter((x) => x.id).length || a[0].rank - b[0].rank)[0];
+    }
+    for (const rank of new Set(tables.map((t) => t.best[0].rank))) {
+      const same = tables.filter((t) => t.best[0].rank === rank);
+      const larger = largerRegions(tables.map((t) => t.ranks[rank]).filter(Boolean));
+      const missing = missingRegions(tables, rank);
+      const inside = insideRegions(tables, rank);
+      for (const t of same) {
+        const extra = missing.size ? Object.values(t.ranks).flat().filter((x) => x.rank !== rank && missing.has(x.label)) : [];
+        for (const x of extra) (added[survey] ??= new Set()).add(x.label);
+        t.rows = inOrder([...t.best, ...extra]).filter((x) => !larger.has(x.label));
+      }
+      const twice = countedTwice(same, inside);
+      for (const t of same) {
+        for (const x of t.best) if (larger.has(x.label) || twice.has(x.label)) (left[survey] ??= new Set()).add(x.label);
+        t.rows = t.rows.filter((x) => !twice.has(x.label));
+        if (t.rows.length < 2) continue;
+        for (const x of t.rows) if (inside.has(x.label)) (within[survey] ??= {})[x.name] = t.rows.find((r) => r.label === inside.get(x.label))?.name;
+        // In two surveys of Uganda the regions hold twice as many children as the country. A number that cannot be right is left out.
+        const known = t.asked && t.rows.every((x) => x.n != null);
+        const share = known ? plus(t.rows.filter((x) => !inside.has(x.label))) / t.asked : 1;
+        const counts = share <= 1.02;
+        if (!counts) odd[survey] = Math.max(odd[survey] ?? 0, Math.round(share * 100));
+        (out[t.key] ??= []).push({ survey, ...(t.asked && { asked: t.asked }), rows: t.rows.map((x) => [x.name, x.value, x.id, ...x.range, counts ? x.n : null]) });
+      }
+    }
+  }
+  const measures = {};
+  for (const { key } of wanted) if (out[key]) measures[key] = out[key].sort((a, b) => surveys[b.survey].year - surveys[a.survey].year).slice(0, newest);
+  const used = new Set(Object.values(measures).flatMap((l) => l.map((s) => s.survey)));
+  const pick = (o, f = (x) => x) => Object.fromEntries(Object.entries(o).filter(([k]) => used.has(k)).map(([k, v]) => [k, f(v)]));
+  // `odd` names the surveys whose regions hold more people than the whole country, in per cent.
+  return { surveys: pick(surveys), measures, inside: pick(within), odd: pick(odd), left: pick(left, (s) => [...s]), added: pick(added, (s) => [...s]) };
+}
