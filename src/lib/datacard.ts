@@ -214,9 +214,9 @@ export function mapTitle(c: Card): string {
 }
 
 // ---------------------------------------------------------------- Examples to copy
-export type Tool = 'excel' | 'sheets' | 'r' | 'python' | 'js';
+export type Example = 'excel' | 'sheets' | 'sheetsOne' | 'r' | 'python' | 'js';
 /** Working examples for the chosen table. `iso` and `name` are the country used in them. */
-export function examples(c: Card, wanted: string, names: Map<string, string>): Record<Tool, string> {
+export function examples(c: Card, wanted: string, names: Map<string, string>): Record<Example, string> {
   // A country without a figure would give an empty chart, or an error.
   const iso = [wanted, 'ZMB'].find((x) => x && (!c.m || c.m.newest.some((y) => y[0] === x))) ?? c.m!.newest[0][0];
   const url = c.files.csv.full;
@@ -242,14 +242,14 @@ export function examples(c: Card, wanted: string, names: Map<string, string>): R
     r.push('head(one)');
     py.push('print(one.head())');
   }
-  const sheets = [`=IMPORTDATA("${url}")`];
-  if (country && c.m) sheets.push(`=QUERY(IMPORTDATA("${url}"), "select Col${has('year')}, Col${has('value') || 4} where Col1 = '${iso}'${sex ? ` and Col${has('sex')} = 'both'` : ''}", 1)`);
+  // Two formulas for two cells: pasted together, the second would stand in the way of the first.
+  const sheetsOne = !country || !c.m ? '' : `=QUERY(IMPORTDATA("${url}"), "select Col${has('year')}, Col${has('value') || 4} where Col1 = '${iso}'${sex ? ` and Col${has('sex')} = 'both'` : ''}", 1)`;
   const js = [`const answer = await fetch("${c.files.json.full}");`, 'const data = await answer.json();'];
   if (c.m && c.id !== 'ihr_spar') js.push(`data.series.${iso}.at(-1); // [${p![1]}, ${p![2]}]: the newest year and ${limitOf(c.id, p![2]) ? `a limit. WHO says only "${figureText(c.id, p![2], c.m.decimals)}"` : 'figure'}`);
   else if (c.id === 'outbreak_signals') js.push('data.notices[0].title; // the newest notice');
   else if (c.id === 'review') js.push('data.checks.length; // how many checks were made');
   else js.push('data.rows[0]; // the first row');
-  return { excel: url, sheets: sheets.join('\n'), r: r.join('\n'), python: py.join('\n'), js: js.join('\n') };
+  return { excel: url, sheets: `=IMPORTDATA("${url}")`, sheetsOne, r: r.join('\n'), python: py.join('\n'), js: js.join('\n') };
 }
 
 // ---------------------------------------------------------------- Search

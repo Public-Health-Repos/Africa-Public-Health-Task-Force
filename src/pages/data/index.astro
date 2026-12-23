@@ -275,11 +275,17 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
           <div class="dl-tool" data-tool={t.id}>
             <h3>{t.name}</h3>
             {t.id === 'excel' && <ol><li>Open the <b>Data</b> tab and choose <b>From Web</b>.</li><li>Paste this address and press <b>OK</b>.</li><li>Press <b>Load</b>. To get new figures later, press <b>Refresh All</b> on the same tab.</li></ol>}
-            {t.id === 'sheets' && <p>Paste the first line into an empty cell. The second line fetches the years and figures of one country only.</p>}
+            {t.id === 'sheets' && <p>Paste this into an empty cell. The table fills the cells beside it and below it.</p>}
             {t.id === 'r' && <p>Nothing to install. <code>fileEncoding</code> removes the mark at the start of the file that Excel needs.</p>}
             {t.id === 'python' && <p>With <code>pandas</code>, and <code>matplotlib</code> for the last line.</p>}
             {t.id === 'js' && <p>The JSON files hold a list of years and figures for each country.</p>}
             <div class="dl-code"><pre id={`dl-ex-${t.id}`} tabindex="0" aria-label={`Example for ${t.name}`} data-ex={t.id}>{code[t.id]}</pre><button type="button" class="btn ghost sm" data-copy={`#dl-ex-${t.id}`}>Copy</button></div>
+            {t.id === 'sheets' && (
+              <div data-d="sheets-one" hidden={!code.sheetsOne}>
+                <p class="dl-then">Or fetch only the years and figures of one country:</p>
+                <div class="dl-code"><pre id="dl-ex-sheets-one" tabindex="0" aria-label="Example for one country in Google Sheets" data-ex="sheetsOne">{code.sheetsOne}</pre><button type="button" class="btn ghost sm" data-copy="#dl-ex-sheets-one">Copy</button></div>
+              </div>
+            )}
             {t.id === 'excel' && <p class="dl-small">Download the Excel file instead if your Excel has no From Web button, or if it is set to French, Portuguese or another language that writes 2,5 for two and a half. It would take the decimals in this file for text.</p>}
             {t.id === 'sheets' && <p class="dl-small">Sheets reads the file again by itself while it is open. If your sheet is set to French or Portuguese, write <code>=IMPORTDATA("address"; ","; "en_US")</code>. The last part tells it that 2.5 is a decimal number.</p>}
           </div>

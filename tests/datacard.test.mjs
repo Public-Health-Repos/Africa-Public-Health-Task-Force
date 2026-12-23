@@ -104,7 +104,8 @@ test('the heading of the map says what is shown and for which years', () => {
 test('the examples name columns that are in the file', () => {
   const ex = examples(card(), 'COD', names);
   assert.equal(ex.excel, 'https://example.org/data/x.csv');
-  assert.match(ex.sheets, /"select Col3, Col5 where Col1 = 'COD' and Col4 = 'both'", 1\)$/);
+  assert.equal(ex.sheets, '=IMPORTDATA("https://example.org/data/x.csv")');
+  assert.match(ex.sheetsOne, /^=QUERY\(IMPORTDATA\("https:\/\/example\.org\/data\/x\.csv"\), "select Col3, Col5 where Col1 = 'COD' and Col4 = 'both'", 1\)$/);
   assert.match(ex.r, /fileEncoding = "UTF-8-BOM"\)\none <- subset\(malaria_incidence, iso3 == "COD" & sex == "both"\)  # only the Democratic Republic of the Congo\n/);
   assert.match(ex.python, /\.query\("iso3 == 'COD' and sex == 'both'"\)/);
   assert.doesNotMatch(Object.values(ex).join('\n'), /undefined|null|NaN/);

@@ -78,6 +78,7 @@ function init(root: HTMLElement) {
     document.querySelectorAll<HTMLElement>('[data-d="newest"] tr[data-iso]').forEach((r) => r.classList.toggle('on', r.dataset.iso === st.c));
     const ex = examples(card, st.c, names);
     document.querySelectorAll<HTMLElement>('[data-ex]').forEach((p) => { p.textContent = ex[p.dataset.ex as keyof typeof ex]; });
+    $('sheets-one').hidden = !ex.sheetsOne;
   }
   function paint(c: Card) {
     card = c;
