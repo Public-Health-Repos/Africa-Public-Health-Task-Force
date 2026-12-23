@@ -169,6 +169,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
 .site-header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; min-height: 64px; }
 /* When only the text is made larger, the widths above do not change. The menu then takes a row of its own and never runs off the screen. */
 .site-header .brand { flex: 1 1 8rem; }
+/* Room above and below each row. It shrinks as the reader's own font size grows, so that one row stays as high as --top says. */
+.site-header .wrap > * { margin-block: clamp(0px, 14px - 0.5rem, 6px); }
 .site-header .nav { flex-wrap: wrap; }
 .site-header .mobile-tools { margin-left: auto; }
 .brand { display: flex; align-items: center; gap: 0.7rem; text-decoration: none; color: var(--ink); }
