@@ -3,6 +3,7 @@ import sitemap from '@astrojs/sitemap';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { dateOf, pageDates } from './src/lib/pagedates.mjs';
 
 // SITE_URL and SITE_BASE are set by the deploy workflow (GitHub Pages serves a
 // project site under /<repo>/). Locally, and on a custom domain, the site runs at the root.
@@ -40,9 +41,12 @@ function rebaseContentLinks() {
   };
 }
 
+/** The sitemap tells search engines when each page last changed, where that is known. */
+const dates = pageDates();
+
 export default defineConfig({
   site,
   base,
   trailingSlash: 'always',
-  integrations: [sitemap({ filter: (page) => !page.includes('/admin/') }), rebaseContentLinks()],
+  integrations: [sitemap({ filter: (page) => !page.includes('/admin/'), serialize: (item) => ({ ...item, lastmod: dateOf(item.url, base, dates) }) }), rebaseContentLinks()],
 });
