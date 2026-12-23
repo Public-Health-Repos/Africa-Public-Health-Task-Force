@@ -318,7 +318,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
         <h2>Terms</h2>
         <dl class="dl-terms">
           {termsText().map((x) => <div><dt>{x.who}</dt><dd>{x.text} <a href={x.url.replace(full('/'), u('/'))} rel="noopener">Read the {x.url.includes('copyright-notice') ? 'notice' : 'terms'}<span class="visually-hidden">: {x.who}</span></a></dd></div>)}
-          <div><dt>What we changed</dt><dd>We kept the {COUNTRIES} African countries and the years from 2000 on. We rounded figures to at most two decimals, and added columns of our own. We left out any range that does not contain its own figure, or that has no width. The readiness scores for the 15 areas are averages we worked out from WHO’s questions. Every other figure is as published.</dd></div>
+          <div><dt>What we changed</dt><dd>We kept the {COUNTRIES} African countries and the years from 2000 on. We rounded figures to at most two decimals, and added columns of our own. We left out any range that does not contain its own figure, or whose two ends are the same. The readiness scores for the 15 areas are averages we worked out from WHO’s questions. Every other figure is as published. For figures exactly as WHO or the World Bank gives them, follow the link to the source under each measure.</dd></div>
         </dl>
       </div>
     </div>
