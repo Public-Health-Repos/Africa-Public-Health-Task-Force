@@ -39,6 +39,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
       'They cover 54 countries from the year 2000, for each country as a whole. Provinces, age groups and earlier years are at the source.',
       'Most figures are estimates. Two countries with the same figure can have very different records behind it.',
       'Where the columns low and high are empty, we have no published range. That does not make the figure exact.',
+      'For very small HIV figures WHO gives only a limit, such as “fewer than 100”. The files mark every such figure, because the number alone would say something else.',
       'We do not keep old versions of a file online. Save the copy you used if others have to be able to repeat your work.',
     ],
   },

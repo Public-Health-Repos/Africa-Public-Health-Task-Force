@@ -1,0 +1,35 @@
+/**
+ * How the files and the page at /data/ write a figure that is only a limit, such as WHO's "<100".
+ *
+ * Which figures these are is decided in atmost.ts alone. Here are only the words: for a column of a CSV file,
+ * for a cell of an Excel file, for JSON and for the screen. No data in here. Tested in tests/opendata.test.mjs
+ * and tests/datacard.test.mjs.
+ */
+import { limitOf, sayLimit } from './atmost.ts';
+
+type Figure = number | null | undefined;
+const of = (key: string, v: Figure) => (v == null ? undefined : limitOf(key, v));
+
+/** What stands in the column value_is. The number alone would say something else than WHO does. */
+export function valueIs(key: string, v: Figure): 'less than' | 'more than' | 'this or less' | null {
+  const is = of(key, v);
+  return is === 'under' ? 'less than' : is === 'over' ? 'more than' : is ? 'this or less' : null;
+}
+/** The same for an end of a range. In a few rows WHO means exactly 500 or exactly 98 there, so these words are true either way. */
+export function endIs(key: string, v: Figure): 'this or less' | 'this or more' | null {
+  const is = of(key, v);
+  return is === 'over' ? 'this or more' : is ? 'this or less' : null;
+}
+/** The sign in front of the number in an Excel cell. The cell itself keeps the plain number. */
+export type Sign = '' | '<' | '>' | '≤' | '≥';
+export const valueSign = (key: string, v: Figure): Sign => ({ under: '<', over: '>', 'or less': '≤', no: '' } as const)[of(key, v) ?? 'no'];
+export const endSign = (key: string, v: Figure): Sign => ({ under: '≤', over: '≥', 'or less': '≤', no: '' } as const)[of(key, v) ?? 'no'];
+
+/** In a JSON file a figure is a bare number, so the file says which numbers in it are only limits. */
+export function limitFields(key: string, values: Iterable<number>): { atMost?: number[]; atLeast?: number[] } {
+  const found = [...new Set(values)].filter((v) => limitOf(key, v)).sort((a, b) => a - b);
+  const [most, least] = [found.filter((v) => limitOf(key, v) !== 'over'), found.filter((v) => limitOf(key, v) === 'over')];
+  return { ...(most.length && { atMost: most }), ...(least.length && { atLeast: least }) };
+}
+/** The end of a range on screen: "under 500", "98 or more". `text` is the figure as the page prints it. */
+export const sayEnd = (key: string, v: number, text: string): string => (of(key, v) === 'over' ? `${text} or more` : sayLimit(key, v, text));

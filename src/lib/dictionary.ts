@@ -51,6 +51,8 @@ export interface Meaning {
   page?: string;
   /** Something a reader should know before using the figures. */
   note?: string;
+  /** For the measures where WHO writes "<100" in place of some figures: what those figures in our files stand for. */
+  limits?: string;
   /** What people type when they look for it, in English, French and Portuguese. Only for the search box. */
   words?: string;
 }
@@ -62,10 +64,10 @@ export const MEANINGS: Record<string, Meaning> = {
   tb_incidence: { text: 'New cases of tuberculosis in a year, including people who fall ill with it again, for every 100,000 people.', official: 'Incidence of tuberculosis (per 100 000 population per year)', page: 'incidence-of-tuberculosis-(per-100-000-population-per-year)', words: 'tb tuberculose' },
   tb_deaths: { text: 'Deaths from tuberculosis in a year for every 100,000 people, leaving out people who also had HIV.', official: 'Deaths due to tuberculosis among HIV-negative people (per 100 000 population)', page: 'deaths-due-to-tuberculosis-among-hiv-negative-people-(per-100-000-population)', words: 'tb tuberculose mortality décès mortes óbitos' },
   tb_treatment: { text: 'Of all the people thought to have fallen ill with tuberculosis in a year, the share who were reported and treated.', official: 'Tuberculosis treatment coverage (%)', page: 'tuberculosis-treatment-coverage', words: 'tb tuberculose traitement tratamento' },
-  hiv_incidence: { text: 'New HIV infections in a year for every 1,000 people who did not have the virus.', official: 'New HIV infections (per 1000 uninfected population)', page: 'new-hiv-infections-(per-1000-uninfected-population)', words: 'aids vih sida nouvelles infections novas infecções' },
-  hiv_prevalence: { text: 'The share of adults aged 15 to 49 who live with HIV.', official: 'Prevalence of HIV among adults aged 15 to 49 (%)', page: 'prevalence-of-hiv-among-adults-aged-15-to-49-(-)', note: 'It stays high where treatment keeps people alive, so a high figure is not simply bad news. New infections show the trend better.', words: 'aids vih sida' },
-  hiv_deaths: { text: 'The number of people of all ages who died of causes related to HIV in a year.', official: 'Number of people dying from HIV-related causes', page: 'number-of-deaths-due-to-hiv-aids', words: 'aids vih sida mortality décès mortes óbitos' },
-  art_coverage: { text: 'The share of all people living with HIV who are taking antiretroviral treatment.', official: 'Estimated antiretroviral therapy coverage among people living with HIV (%)', page: 'estimated-antiretroviral-therapy-coverage-among-people-living-with-hiv-(-)', words: 'arv antiretrovirals hiv aids vih sida traitement tratamento' },
+  hiv_incidence: { text: 'New HIV infections in a year for every 1,000 people who did not have the virus.', official: 'New HIV infections (per 1000 uninfected population)', page: 'new-hiv-infections-(per-1000-uninfected-population)', limits: 'In the files, 0.1 means 0.1 or less and 0.01 means less than 0.01, because WHO gives only a limit for very low rates.', words: 'aids vih sida nouvelles infections novas infecções' },
+  hiv_prevalence: { text: 'The share of adults aged 15 to 49 who live with HIV.', official: 'Prevalence of HIV among adults aged 15 to 49 (%)', page: 'prevalence-of-hiv-among-adults-aged-15-to-49-(-)', note: 'It stays high where treatment keeps people alive, so a high figure is not simply bad news. New infections show the trend better.', limits: 'In the files, 0.1 means 0.1% or less, because WHO gives only a limit for very low figures.', words: 'aids vih sida' },
+  hiv_deaths: { text: 'The number of people of all ages who died of causes related to HIV in a year.', official: 'Number of people dying from HIV-related causes', page: 'number-of-deaths-due-to-hiv-aids', limits: 'In the files, 100, 200 and 500 mean fewer than 100, 200 and 500 deaths, because WHO gives only a limit for small numbers.', words: 'aids vih sida mortality décès mortes óbitos' },
+  art_coverage: { text: 'The share of all people living with HIV who are taking antiretroviral treatment.', official: 'Estimated antiretroviral therapy coverage among people living with HIV (%)', page: 'estimated-antiretroviral-therapy-coverage-among-people-living-with-hiv-(-)', limits: 'In the files, 98 means more than 98%, because WHO gives only a limit for the highest figures.', words: 'arv antiretrovirals hiv aids vih sida traitement tratamento' },
   hepb_under5: { text: 'The share of children under five with a lasting hepatitis B infection, shown by a blood marker called the surface antigen.', official: 'Hepatitis B surface antigen (HBsAg) prevalence (%)', page: 'hepatitis-b-surface-antigen-(hbsag)-prevalence-among-children-under-5-years', words: 'hépatite hepatite children enfants crianças' },
   ntd_interventions: { text: 'The number of people reported to need treatment and care for any one of the neglected tropical diseases.', official: 'Reported number of people requiring interventions against NTDs', page: 'reported-number-of-people-requiring-interventions-against-ntds', words: 'ntds mtn dtn maladies tropicales négligées doenças tropicais negligenciadas' },
   leprosy_cases: { text: 'The number of new cases of leprosy that the country reported to WHO in a year.', official: 'Number of new leprosy cases', page: 'number-of-new-leprosy-cases', note: REPORTED, words: 'lèpre lepra hanseníase hansen' },
@@ -169,8 +171,10 @@ export const MEASURE_COLUMNS: Column[] = [
   RETRIEVED,
   { name: 'measure', type: 'string', text: 'Our short name for the measure. Its own file has the same name.' },
   { name: 'source', type: 'string', text: 'Who publishes the figure: WHO or World Bank. Their terms of use differ.' },
+  { name: 'value_is', type: 'string', text: 'Empty when value is the figure itself. For very small HIV figures WHO gives only a limit, and this column says which: less than, this or less, or more than. Never use such a value as an exact figure.' },
+  { name: 'low_is', type: 'string', text: 'The same for low: this or less where WHO gives only a limit.' },
+  { name: 'high_is', type: 'string', text: 'The same for high: this or less, or this or more.' },
 ];
-
 // ---------------------------------------------------------------- The files that are not one measure
 export interface TableText {
   id: string;
@@ -199,7 +203,7 @@ export const READINESS: TableText = {
   text: 'How ready each government says it is for a health emergency: the average of its scores in 15 areas, from 0 to 100.',
   note: 'Governments score themselves. Nobody checks the scores.',
   page: { href: '/watch/readiness/', label: 'See it on the readiness page' },
-  columns: [ISO3, COUNTRY, { name: 'year', type: 'year', text: 'The year of the government’s answers.' }, { name: 'ihr_spar_average_score', type: 'number', text: 'The average of the 15 areas, from 0 to 100.' }, ...MEASURE_COLUMNS.slice(8)],
+  columns: [ISO3, COUNTRY, { name: 'year', type: 'year', text: 'The year of the government’s answers.' }, { name: 'ihr_spar_average_score', type: 'number', text: 'The average of the 15 areas, from 0 to 100.' }, ...MEASURE_COLUMNS.slice(8).filter((c) => !c.name.endsWith('_is'))],
   key: ['iso3', 'year'],
 };
 
@@ -267,8 +271,10 @@ export const TABLES: Record<string, TableText> = {
       { name: 'how_reached', type: 'string', text: 'The figures behind the status, in one line.' },
       { name: 'latest_year', type: 'year', text: 'The year of the latest figure.' },
       { name: 'latest_value', type: 'number', text: 'The latest figure, in the unit of the measure.' },
+      { name: 'latest_value_is', type: 'string', text: 'Empty when that is the figure itself. For very small HIV figures WHO gives only a limit: less than, this or less, or more than.' },
       { name: 'start_year', type: 'year', text: 'For targets that ask for a fall: the year the fall is counted from.' },
       { name: 'start_value', type: 'number', text: 'The figure in that year.' },
+      { name: 'start_value_is', type: 'string', text: 'The same for the starting figure.' },
       { name: 'needed_value', type: 'number', text: 'The figure that would meet the target.' },
       REGION, RETRIEVED,
     ],
@@ -297,13 +303,14 @@ export const TABLES: Record<string, TableText> = {
       { name: 'chance_of_goal_percent', type: 'integer', text: 'The share of outcomes that meet the target in 2030, in percent.' },
       { name: 'status', type: 'string', text: 'projected, or why there is no projection: none to reduce (the figure is already zero), too few cases (it has been zero in some years), too low to measure (WHO gives only a limit), or no recent figure.' },
       REGION, RETRIEVED,
+      { name: 'latest_value_is', type: 'string', text: 'Empty when latest_value is the figure itself. For very small HIV figures WHO gives only a limit: less than, this or less, or more than.' },
     ],
     key: ['iso3', 'measure'],
   },
   latest: {
     id: 'latest', title: 'Newest figures, one row per country', topic: 'Targets and lists', source: 'mixed', method: 'latest',
     text: 'One row for each country, with the newest figure of every measure and the year it is for.',
-    note: 'Two figures in one row can be from different years. The column beside each figure says which.',
+    note: 'Two figures in one row can be from different years. The column beside each figure says which. Four HIV measures have a third column, for figures that are only a limit.',
     columns: [ISO3, COUNTRY, REGION],
     key: ['iso3'],
   },
@@ -402,5 +409,6 @@ export const latestColumns = (measures: { id: string; title: string; unit: strin
   ...measures.flatMap((m): Column[] => [
     { name: m.id, type: 'number', text: `${m.title}, ${m.unit}: the newest figure.` },
     { name: `${m.id}_year`, type: 'year', text: `The year of the figure in ${m.id}.` },
+    ...(MEANINGS[m.id]?.limits ? [{ name: `${m.id}_is`, type: 'string', text: `Empty when ${m.id} holds the figure itself. Where WHO gives only a limit: less than, this or less, or more than.` } as Column] : []),
   ]),
 ];

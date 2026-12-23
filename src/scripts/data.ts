@@ -2,10 +2,11 @@
  * The chooser on /data/. The first card is in the page; every other one is made here from a small file,
  * /data/preview/<table>.json, with the same functions (src/lib/datacard.ts).
  */
-import { filesHtml, factsHtml, stripHtml, stripText, rowsHtml, newestHtml, newestText, columnsHtml, mapTitle, examples, citation, answer, readQuery, withUnit, type Card, type Place } from '../lib/datacard.ts';
+import { filesHtml, factsHtml, stripHtml, stripText, rowsHtml, newestHtml, newestText, columnsHtml, mapTitle, mapCells, mapScale, examples, citation, answer, readQuery, withUnit, type Card, type Place } from '../lib/datacard.ts';
 import { classes, keyLabels, keySteps } from '../lib/breaks.ts';
 import { fits } from '../lib/match.ts';
 import { fmtNum, theName } from '../lib/format.ts';
+import { mine, keepMine } from './mine.ts';
 
 interface Cfg { places: Place[]; packs: Record<string, [string, string]>; start: Card; base: string; units: Record<string, [string, number]> }
 interface Matrix { measures: string[]; figures: Record<string, ([number, number] | 0)[]> }
@@ -42,25 +43,21 @@ function init(root: HTMLElement) {
     const iso = (p.get('c') ?? '').toUpperCase();
     return { m: byId.has(p.get('m') ?? '') ? p.get('m')! : cfg.start.id, c: names.has(iso) ? iso : '' };
   };
-  const saved = (() => { try { const c = localStorage.getItem('country') ?? ''; return names.has(c) ? c : ''; } catch { return ''; } })();
   const st = { ...fromAddress(), topic: '' };
-  st.c ||= saved;
+  if (!st.c && names.has(mine().toUpperCase())) st.c = mine().toUpperCase();
   let card = cfg.start;
 
   // ---------------------------------------------------------------- The card
   function paintMap(c: Card) {
     const m = c.m!;
-    const cls = classes(m.map.values.map(([, v]) => v), c.id === 'population');
-    const values = new Map(m.map.values);
-    const year = new Map(m.newest.map((x) => [x[0], x[1]]));
+    const cls = classes(mapScale(c), c.id === 'population');
+    const cells = mapCells(c, names, cls);
     map.className = `map dl-${m.map.ramp} ${m.map.ramp}`;
     map.querySelectorAll<SVGAElement>('[data-iso]').forEach((a) => {
       const iso = a.dataset.iso!;
-      const v = values.get(iso);
+      const { step, tip } = cells.get(iso)!;
       const shape = a.querySelector('path, circle, use') ?? a.firstElementChild;
-      shape?.setAttribute('class', v == null ? 'q0' : `q${cls.step(v)}`);
-      const said = v == null ? 'No recent figure' : m.map.per ? `${fmtNum(v, v < 10 ? 1 : 0)} for every 100,000 people` : withUnit(v, m.unit, m.decimals);
-      const tip = v == null ? `${names.get(iso)}|${said}` : `${names.get(iso)}|${said}|${year.get(iso)}`;
+      shape?.setAttribute('class', `q${step}`);
       a.dataset.tip = tip;
       a.setAttribute('aria-label', tip.replaceAll('|', ', '));
       a.classList.toggle('sel', iso === st.c);
@@ -70,7 +67,7 @@ function init(root: HTMLElement) {
     const steps = keySteps(cls);
     const key = $('key');
     key.className = `legend ${m.map.ramp} dl-${m.map.ramp}`;
-    key.innerHTML = `${keyLabels(cls, fmtNum).map((l, i) => `<span class="key"><i class="q${steps[i]}"></i>${l}</span>`).join('')}<span class="key"><i class="q0"></i>No figure</span>`;
+    key.innerHTML = `${keyLabels(cls, fmtNum).map((l, i) => `<span class="key"><i class="q${steps[i]}"></i>${l}</span>`).join('')}<span class="key"><i class="q0"></i>${[...cells.values()].some((x) => x.limit) ? 'No figure, or only a limit' : 'No figure'}</span>`;
     $('map-title').textContent = mapTitle(c);
   }
   function paintCountry() {
@@ -170,7 +167,7 @@ function init(root: HTMLElement) {
   function setCountry(iso: string, push = true) {
     if (iso === st.c) return;
     st.c = iso;
-    try { if (iso) localStorage.setItem('country', iso); } catch {}
+    keepMine(iso);
     if (push) history.pushState(null, '', address());
     paintCountry();
     if (iso) { el.pack.value = iso; paintPack(); }
@@ -221,7 +218,7 @@ function init(root: HTMLElement) {
         const p = got?.get(a.dataset.m!);
         const unit = cfg.units[a.dataset.m!];
         const small = a.querySelector('small')!;
-        small.textContent = !unit || !got ? small.dataset.line! : p ? `${names.get(iso)}, ${p[0]}: ${withUnit(p[1], unit[0], unit[1])}` : `No figure for ${theName(names.get(iso)!)}`;
+        small.textContent = !unit || !got ? small.dataset.line! : p ? `${names.get(iso)}, ${p[0]}: ${withUnit(p[1], unit[0], unit[1], a.dataset.m!)}` : `No figure for ${theName(names.get(iso)!)}`;
         small.classList.toggle('said', Boolean(unit && got));
       }
     } else for (const a of links) { const s = a.querySelector('small')!; s.textContent = s.dataset.line!; s.classList.remove('said'); }
@@ -258,7 +255,7 @@ function init(root: HTMLElement) {
     if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     const { iso } = el.list.contains(a) ? readQuery(el.q.value.trim(), cfg.places) : { iso: '' };
-    if (iso && iso !== st.c) { st.c = iso; el.pack.value = iso; paintPack(); try { localStorage.setItem('country', iso); } catch {} }
+    if (iso && iso !== st.c) { st.c = iso; el.pack.value = iso; paintPack(); keepMine(iso); }
     choose(a.dataset.m!, phone.matches || !el.list.contains(a));
   });
 
@@ -303,7 +300,7 @@ function init(root: HTMLElement) {
     page.href = page.href.replace(/[a-z]{3}\/$/, `${iso.toLowerCase()}/`);
     page.querySelector('span')!.textContent = theName(name);
   }
-  el.pack.addEventListener('change', () => { try { localStorage.setItem('country', el.pack.value); } catch {} paintPack(); });
+  el.pack.addEventListener('change', () => { keepMine(el.pack.value); paintPack(); });
   const tools = $('tools');
   const pick = (id: string) => {
     tools.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === id)));

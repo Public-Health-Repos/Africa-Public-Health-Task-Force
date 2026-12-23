@@ -7,6 +7,9 @@
  */
 import { norm } from './match.ts';
 import { fmtNum, fmtDate, theName, possessive } from './format.ts';
+import { limitOf, sayLimit } from './atmost.ts';
+import { sayEnd, valueIs } from './signs.ts';
+import type { Classes } from './breaks.ts';
 
 export interface FileLink { href: string; full: string; size: string }
 /** [country, year, figure, low, high]; low and high only where there is a range. */
@@ -56,26 +59,36 @@ export const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g,
 const attr = (href: string) => esc(href);
 
 // ---------------------------------------------------------------- Words
-/** A figure with its unit, as it is read aloud: "8.0% of adults", "268 cases per 1,000 population at risk". */
-export function withUnit(v: number, unit: string, decimals: number): string {
-  const n = fmtNum(v, decimals);
-  if (unit.startsWith('%')) return `${n}${unit}`;
+/** The number alone. A figure that is only a limit is written as WHO writes it, without added noughts. */
+const plain = (key: string, v: number, decimals: number) => (limitOf(key, v) ? v.toLocaleString('en-GB') : fmtNum(v, decimals));
+/**
+ * A figure with its unit, as it is read aloud: "8.0% of adults", "268 cases per 1,000 population at risk".
+ * `key` is the measure, because a few figures are only a limit: "under 100 estimated deaths", "0.1% or less of adults".
+ */
+export function withUnit(v: number, unit: string, decimals: number, key = ''): string {
+  const n = plain(key, v, decimals);
+  if (unit.startsWith('%')) return `${sayLimit(key, v, `${n}%`)}${unit.slice(1)}`;
   if (unit.startsWith('US$')) return `US$ ${n} a year`;
   if (unit === 'total fertility rate') return `${n} children per woman`;
   if (/0 to 100$/.test(unit)) return `${n} on a scale of 0 to 100`;
   if (v === 1) return `${n} ${unit.replace(/^(reported case|estimated death|case|death|year)s\b/, '$1').replace(/^people\b/, 'person')}`;
-  return `${n} ${unit}`;
+  return `${sayLimit(key, v, n)} ${unit}`;
 }
-const rangeText = (c: Card, low: number, high: number) => `WHO’s ${c.m!.level ? `${c.m!.level}% ` : ''}range: ${fmtNum(low, c.m!.decimals)} to ${fmtNum(high, c.m!.decimals)}.`;
+/** The same without a unit, for a table. */
+export const figureText = (key: string, v: number, decimals: number): string => sayLimit(key, v, plain(key, v, decimals));
+const endText = (key: string, v: number, decimals: number): string => sayEnd(key, v, plain(key, v, decimals));
+const rangeText = (c: Card, low: number, high: number) => `WHO’s ${c.m!.level ? `${c.m!.level}% ` : ''}range: ${endText(c.id, low, c.m!.decimals)} to ${endText(c.id, high, c.m!.decimals)}.`;
 /** One country's newest figure in one or two sentences, or why there is none. */
 export function answer(c: Card, iso: string, name: string): string {
   const m = c.m!;
   const p = m.newest.find((x) => x[0] === iso);
   if (!p) return `There is no figure for ${theName(name)}.`;
   const [, year, value, low, high] = p;
+  const limit = limitOf(c.id, value);
   return [
-    `${name}, ${year}: ${withUnit(value, m.unit, m.decimals)}.`,
-    low != null && high != null ? rangeText(c, low, high) : '',
+    `${name}, ${year}: ${withUnit(value, m.unit, m.decimals, c.id)}.`,
+    // A range around a figure that is only a limit would look more exact than it is.
+    limit ? `WHO gives only a limit for ${limit === 'over' ? 'very high' : 'very low'} figures.` : low != null && high != null ? rangeText(c, low, high) : '',
     m.years[1] - year > 3 ? 'Nothing newer has been published.' : '',
   ].filter(Boolean).join(' ');
 }
@@ -135,24 +148,52 @@ export function newestHtml(c: Card, names: Map<string, string>): string {
   const m = c.m!;
   const per = new Map(m.map.per ? m.map.values : []);
   const cols = ['Country', 'Year', m.map.per ? 'Number' : 'Figure', ...(m.map.per ? ['Per 100,000 people'] : []), ...(m.range ? ['Low', 'High'] : [])];
-  const cell = (v: number | null | undefined, d = m.decimals) => `<td class="num">${v == null ? '' : fmtNum(v, d)}</td>`;
+  const cell = (text: string) => `<td class="num">${text}</td>`;
+  const end = (v: number | null | undefined) => cell(v == null ? '' : endText(c.id, v, m.decimals));
   const rows = [...names].map(([iso, name]) => {
     const p = m.newest.find((x) => x[0] === iso);
-    return `<tr data-iso="${iso}"><th scope="row">${esc(name)}</th>${p ? `<td class="num">${p[1]}</td>${cell(p[2])}${m.map.per ? cell(per.get(iso), 1) : ''}${m.range ? cell(p[3]) + cell(p[4]) : ''}` : `<td colspan="${cols.length - 1}">No figure</td>`}</tr>`;
+    return `<tr data-iso="${iso}"><th scope="row">${esc(name)}</th>${p ? cell(String(p[1])) + cell(figureText(c.id, p[2], m.decimals)) + (m.map.per ? cell(per.has(iso) ? rateText(c, p[2], per.get(iso)!) : '') : '') + (m.range ? end(p[3]) + end(p[4]) : '') : `<td colspan="${cols.length - 1}">No figure</td>`}</tr>`;
   });
   return `<thead><tr>${cols.map((h, i) => `<th scope="col"${i ? ' class="num"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody>`;
 }
-/** The same table as text with tabs, which any spreadsheet accepts when it is pasted. Figures are given in full. */
+/** The same table as text with tabs, which any spreadsheet accepts when it is pasted. Figures are given in full, and a figure that is only a limit has a word beside it. */
 export function newestText(c: Card, names: Map<string, string>, day: string): string {
   const m = c.m!;
+  const limits = m.newest.some((p) => valueIs(c.id, p[2]));
   const lines = [...names].map(([iso, name]) => {
     const p = m.newest.find((x) => x[0] === iso);
-    return [name, iso, p?.[1] ?? '', p?.[2] ?? '', ...(m.range ? [p?.[3] ?? '', p?.[4] ?? ''] : [])].join('\t');
+    return [name, iso, p?.[1] ?? '', p?.[2] ?? '', ...(limits ? [valueIs(c.id, p?.[2]) ?? ''] : []), ...(m.range ? [p?.[3] ?? '', p?.[4] ?? ''] : [])].join('\t');
   });
-  return [['Country', 'Code', 'Year', `${c.title} (${m.unit})`, ...(m.range ? ['Low', 'High'] : [])].join('\t'), ...lines, '', citation(c, day)].join('\n');
+  return [['Country', 'Code', 'Year', `${c.title} (${m.unit})`, ...(limits ? ['Figure is'] : []), ...(m.range ? ['Low', 'High'] : [])].join('\t'), ...lines, '', citation(c, day)].join('\n');
 }
 export const columnsHtml = (c: Card): string =>
   (c.columns ?? []).map((x) => `<div><dt>${esc(x.name)}</dt><dd>${esc(x.text)}</dd></div>`).join('') + (c.more ? `<div><dt>and so on</dt><dd>${c.more} more columns: a figure and its year for each of the other measures.</dd></div>` : '');
+/** A rate for every 100,000 people. One worked out from "under 100 deaths" is itself only an upper limit. */
+const rateText = (c: Card, count: number, rate: number): string => (limitOf(c.id, count) ? `under ${fmtNum(rate, rate < 10 ? 1 : 0)}` : fmtNum(rate, rate < 10 ? 1 : 0));
+/**
+ * The shade and the words for each country on the small map. A figure that is only a limit gets a shade when the whole
+ * stretch below it has one colour. "Under 100 deaths" in a small country could be any rate from low to high, so it gets none.
+ */
+export function mapCells(c: Card, names: Map<string, string>, cls: Classes): Map<string, { step: number; tip: string; limit: boolean }> {
+  const m = c.m!;
+  const shown = new Map(m.map.values);
+  const [lowest, highest] = [cls.step(-Infinity), cls.step(Infinity)];
+  return new Map([...names].map(([iso, name]) => {
+    const v = shown.get(iso);
+    const p = m.newest.find((x) => x[0] === iso);
+    if (v == null || !p) return [iso, { step: 0, tip: `${name}|No recent figure`, limit: false }];
+    const is = limitOf(c.id, p[2]);
+    const step = cls.step(v);
+    const clear = !is || step === (is === 'over' ? highest : lowest);
+    const said = m.map.per ? `${rateText(c, p[2], v)} for every 100,000 people` : withUnit(p[2], m.unit, m.decimals, c.id);
+    return [iso, { step: clear ? step : 0, tip: `${name}|${said}|${is && !clear ? `${p[1]}. No shade: WHO gives only a limit` : p[1]}`, limit: Boolean(is) && !clear }];
+  }));
+}
+/** The figures that set the colour classes: not those that are only a limit. */
+export const mapScale = (c: Card): number[] => {
+  const limits = new Set(c.m!.newest.filter((p) => limitOf(c.id, p[2])).map((p) => p[0]));
+  return c.m!.map.values.filter(([iso]) => !(c.m!.map.per && limits.has(iso))).map(([, v]) => v);
+};
 /** What the small map shows, said above it. */
 export function mapTitle(c: Card): string {
   const { map, years } = c.m!;

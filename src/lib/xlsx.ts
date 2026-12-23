@@ -10,8 +10,12 @@
 import { zip } from './zip.ts';
 import type { Cell } from './csv.ts';
 
-/** How the cells of a column look. The number underneath always keeps every decimal it has. "after" is text just right of a number, moved in a little. */
-export type Format = 'text' | 'wrap' | 'whole' | 'one' | 'two' | 'date' | 'head' | 'headnum' | 'headtall' | 'after' | 'headafter' | 'year' | 'title' | 'label' | 'link';
+type Digits = 'whole' | 'one' | 'two';
+/**
+ * How the cells of a column look. The number underneath always keeps every decimal it has. "after" is text just right
+ * of a number, moved in a little. "<whole" shows "<100" in a cell that holds the number 100, for a figure that is only a limit.
+ */
+export type Format = 'text' | 'wrap' | Digits | `${'<' | '>' | '≤' | '≥'}${Digits}` | 'date' | 'head' | 'headnum' | 'headtall' | 'after' | 'headafter' | 'year' | 'title' | 'label' | 'link';
 export interface Link { text: string; href: string }
 export interface Styled { value: Cell; format: Format }
 export type XCell = Cell | Link | Styled;
@@ -33,14 +37,18 @@ export interface Sheet {
   print?: { title: string; foot: string };
 }
 
-const STYLE: Record<Format, number> = { text: 0, head: 1, whole: 2, one: 3, two: 4, date: 5, link: 6, title: 7, wrap: 8, label: 9, headnum: 10, headtall: 11, after: 12, headafter: 13, year: 14 };
-const NUMBER = /^(whole|one|two)$/;
+const STYLE = { text: 0, head: 1, whole: 2, one: 3, two: 4, date: 5, link: 6, title: 7, wrap: 8, label: 9, headnum: 10, headtall: 11, after: 12, headafter: 13, year: 14 } as Record<Format, number>;
+const NUMBER = /^[<>≤≥]?(whole|one|two)$/;
 const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 
 const esc = (s: string) =>
   s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/** One more number format for each sign and number of decimals. They take the style numbers after the fifteen above. */
+const DIGITS: Record<Digits, string> = { whole: '#,##0', one: '#,##0.0', two: '#,##0.00' };
+const SIGNED = (['<', '>', '≤', '≥'] as const).flatMap((sign) => (['whole', 'one', 'two'] as const).map((d) => ({ name: `${sign}${d}` as Format, code: esc(`"${sign}"${DIGITS[d]}`) })));
+SIGNED.forEach((f, i) => { STYLE[f.name] = 15 + i; });
 /** 1 → A, 27 → AA. */
 export const letters = (n: number): string => (n > 26 ? letters(Math.floor((n - 1) / 26)) : '') + String.fromCharCode(65 + ((n - 1) % 26));
 /** Excel counts days from the end of 1899. */
@@ -49,12 +57,12 @@ const serial = (iso: string) => Math.round((Date.parse(`${iso.slice(0, 10)}T00:0
 const printed = (s: string) => esc(s.replace(/&/g, '&&').slice(0, 230));
 
 const STYLES = `${XML}<styleSheet xmlns="${NS}">
-<numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.0"/><numFmt numFmtId="165" formatCode="yyyy\\-mm\\-dd"/></numFmts>
+<numFmts count="${2 + SIGNED.length}"><numFmt numFmtId="164" formatCode="#,##0.0"/><numFmt numFmtId="165" formatCode="yyyy\\-mm\\-dd"/>${SIGNED.map((f, i) => `<numFmt numFmtId="${166 + i}" formatCode="${f.code}"/>`).join('')}</numFmts>
 <fonts count="4"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><u/><sz val="11"/><color rgb="FF0E5A48"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="15"/><name val="Calibri"/><family val="2"/></font></fonts>
 <fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDE9DF"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FF8A8F8B"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="15">
+<cellXfs count="${15 + SIGNED.length}">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
 <xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
@@ -70,6 +78,7 @@ const STYLES = `${XML}<styleSheet xmlns="${NS}">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="left" indent="1"/></xf>
 <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1"/></xf>
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="left"/></xf>
+${SIGNED.map((_, i) => `<xf numFmtId="${166 + i}" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>`).join('\n')}
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;

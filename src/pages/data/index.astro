@@ -44,6 +44,10 @@ const cfg = { places: countries.map((c) => ({ iso: c.iso3, name: c.name, text: c
 const t0 = tableOf.get('malaria_incidence')!;
 const row = t0.rows().filter((r) => r[0] === 'ZMB').at(-1)!;
 const at = (name: string) => row[MEASURE_COLUMNS.findIndex((c) => c.name === name)];
+/** The columns most people need. The others are folded away. Each keeps its place in the file as a number. */
+const MAIN = new Set(['iso3', 'country', 'year', 'sex', 'value', 'unit', 'kind', 'low', 'high', 'value_is']);
+const cells = MEASURE_COLUMNS.map((c, i) => ({ ...c, place: i + 1, value: row[i] == null || row[i] === '' ? '' : String(row[i]) }));
+const parts = [cells.filter((c) => MAIN.has(c.name)), cells.filter((c) => !MAIN.has(c.name))];
 const lastChange = measures.map((t) => t.measure!.updated ?? '').sort().at(-1)!;
 const figures = allRows().length;
 const machine = [
@@ -64,13 +68,13 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
     <link rel="describedby" type="application/json" href={u('/data/datapackage.json')} />
     <DatasetMeta />
   </Fragment>
-  <PageHero compact eyebrow={`Data · ${measures.length + 1} measures · ${COUNTRIES} countries`} title="Download data" lede="Choose a measure, look at what is in it, and take it away as an Excel file, a CSV or JSON. No sign-up. We read the sources twice a day." crumbs={[{ href: '/data/', label: 'Download data' }]} />
+  <PageHero compact eyebrow={`${measures.length + 1} measures · ${COUNTRIES} countries`} title="Download data" lede="Choose a measure, look at what is in it, and take it away as an Excel file, a CSV or JSON. No sign-up. We read the sources twice a day." />
   <SectionTabs />
 
   <section class="section tight" id="choose">
     <div class="wrap">
       <OnThisPage items={jump} class="dl-jump" />
-      <div class="dl" id="dl">
+      <div class="dl" id="dl" data-no-terms>
         <div class="dl-pick" data-d="pick">
           <label class="dl-search"><span class="flabel">Find a measure</span>
             <input type="search" data-d="q" placeholder="Try malaria, or doctors Nigeria" autocomplete="off" spellcheck="false" enterkeyhint="search" />
@@ -234,18 +238,23 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
 
   <section class="section tight" id="columns">
     <div class="wrap dl-explain">
-      <div class="section-head"><div><h2>How to read the columns</h2><p>Every measure has the same {MEASURE_COLUMNS.length} columns in the same order. Here is one real row of <code>malaria_incidence.csv</code>.</p></div></div>
+      <div class="section-head"><div><h2>How to read the columns</h2><p>Every measure has the same {MEASURE_COLUMNS.length} columns in the same order. Here is one real row of <code>malaria_incidence.csv</code>. The number in front is the place of the column in the file.</p></div></div>
       <p class="dl-says">In plain words, this row says: WHO estimates that {at('year')} brought <b>{fmtNum(at('value') as number)} new malaria cases for every 1,000 people</b> who live where malaria spreads in {theName(String(at('country')))}. WHO’s {at('range_level')}% range runs from {fmtNum(at('low') as number)} to {fmtNum(at('high') as number)}, so the true number is very likely between the two.</p>
       <div class="dl-split">
-        <dl class="dl-row1">
-          {MEASURE_COLUMNS.map((c, i) => { const v = row[i]; return <div><dt>{c.name}</dt><dd class="v">{v == null || v === '' ? <i>empty</i> : String(v)}</dd><dd>{c.text}</dd></div>; })}
-        </dl>
+        <div>
+          <dl class="dl-row1">{parts[0].map((c) => <div><dt><small>{c.place}</small>{c.name}</dt><dd class="v">{c.value || <i>empty</i>}</dd><dd>{c.text}</dd></div>)}</dl>
+          <details class="dl-fold">
+            <summary>The other {parts[1].length} columns</summary>
+            <dl class="dl-row1">{parts[1].map((c) => <div><dt><small>{c.place}</small>{c.name}</dt><dd class="v">{c.value || <i>empty</i>}</dd><dd>{c.text}</dd></div>)}</dl>
+          </details>
+        </div>
         <aside class="dl-traps">
-          <h3>Five easy mistakes</h3>
+          <h3>Six easy mistakes</h3>
           <ol>
             <li><b>Reading a gap as zero.</b> A year without a figure has no row. A zero in the file is a real zero.</li>
             <li><b>Counting people twice.</b> Some measures have rows for women, for men and for both. Keep only the rows where <code>sex</code> is <code>both</code>.</li>
             <li><b>Mixing two methods.</b> Where <code>year_method_changed</code> has a year, do not compare figures from before it with later ones.</li>
+            <li><b>Reading a limit as a figure.</b> For very small HIV figures WHO says only “less than 100”. Where <code>value_is</code> has a word in it, the number beside it is that limit.</li>
             <li><b>Joining tables by name.</b> Countries are spelt in many ways. Join by <code>iso3</code>.</li>
             <li><b>Reading reported cases as all cases.</b> Where <code>kind</code> is <code>country report</code>, a low number can mean that few cases were found.</li>
           </ol>
@@ -292,10 +301,10 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
       <div id="terms">
         <h2>Terms and credit</h2>
         <dl class="dl-terms">
-          {termsText().map((x) => <div><dt>{x.who}</dt><dd>{x.text} <a href={x.url} rel="noopener">{x.url.includes('who.int') ? 'Read WHO’s terms' : 'Read the terms'}</a></dd></div>)}
+          {termsText().map((x) => <div><dt>{x.who}</dt><dd>{x.text} <a href={x.url.replace(full('/'), u('/'))} rel="noopener">Read the {x.url.includes('copyright-notice') ? 'notice' : 'terms'}<span class="visually-hidden">: {x.who}</span></a></dd></div>)}
           <div><dt>What we changed</dt><dd>We kept the {COUNTRIES} African countries and the years from 2000 on, rounded figures to at most two decimals, left out any range that does not contain its own figure, and added columns of our own. The readiness scores for the 15 areas are averages we worked out from WHO’s questions. Every other figure is as published.</dd></div>
         </dl>
-        <p>To give credit, use the line under each measure. In print, this is enough: <q>Source: WHO, by way of the Africa Public Health Task Force, {fmtDate(today)}.</q></p>
+        <p>The credit line under each measure has everything WHO asks for: its name, the title, the year, the day the figures were taken, and thanks to the countries that provided the data.</p>
       </div>
     </div>
   </section>

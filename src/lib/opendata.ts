@@ -22,6 +22,7 @@ import { xlsx, type Format, type Sheet, type XCell } from './xlsx.ts';
 import { zip } from './zip.ts';
 import { fmtDate, fmtNum } from './format';
 import { noticeList } from './feed.ts';
+import { endIs, endSign, valueIs, valueSign, type Sign } from './signs.ts';
 import { datapackage, type TableFacts, type PackageFacts } from './describe.ts';
 import { GET as whoJson } from '../pages/data/[key].json';
 import { GET as populationJson } from '../pages/data/population.json';
@@ -91,7 +92,7 @@ function measureRows(id: string, title: string, source: SourceId, api: string, r
       const bounds = new Map(sex === 'both' ? (m.range?.[iso] ?? []).map(([y, low, high]) => [y, [low, high]]) : []);
       for (const [year, value] of points) {
         const b = bounds.get(year);
-        out.push([iso, nameOf(iso), year, sex, value, title, m.unit, code, region(iso), m.kind, b?.[0], b?.[1], b ? m.level : null, m.methodFrom, api, retrieved, id, SOURCES[source].short]);
+        out.push([iso, nameOf(iso), year, sex, value, title, m.unit, code, region(iso), m.kind, b?.[0], b?.[1], b ? m.level : null, m.methodFrom, api, retrieved, id, SOURCES[source].short, valueIs(id, value), endIs(id, b?.[0]), endIs(id, b?.[1])]);
       }
     }
   }
@@ -110,7 +111,7 @@ const who: Table[] = indicatorList.map((ind) => {
   };
   const retrieved = day(ind.fetchedAt ?? indicatorsFetchedAt);
   return {
-    id: ind.key, title: ind.label, text: MEANINGS[ind.key].text, note: MEANINGS[ind.key].note, topic: ind.group, source: 'who', method: ind.range ? 'ranges' : undefined,
+    id: ind.key, title: ind.label, text: MEANINGS[ind.key].text, note: [MEANINGS[ind.key].note, MEANINGS[ind.key].limits].filter(Boolean).join(' ') || undefined, topic: ind.group, source: 'who', method: ind.range ? 'ranges' : undefined,
     page: { href: `/watch/explorer/?i=${ind.key}`, label: 'See it on the map' }, columns: MEASURE_COLUMNS, key: ['iso3', 'year', 'sex'],
     measure, api: ind.api, about: whoPage(ind.key), retrieved, rows: once(() => measureRows(ind.key, ind.label, 'who', ind.api, retrieved, measure)),
   };
@@ -132,7 +133,7 @@ const readiness: Table = (() => {
   const retrieved = day(ihr.fetchedAt);
   return {
     ...READINESS, measure, api: ihr.sourceUrl, about: ihr.sourceUrl, retrieved,
-    rows: once(() => measureRows('ihr_spar', READINESS.title, 'espar', ihr.sourceUrl, retrieved, measure).map((r) => [r[0], r[1], r[2], r[4], ...r.slice(8)])),
+    rows: once(() => measureRows('ihr_spar', READINESS.title, 'espar', ihr.sourceUrl, retrieved, measure).map((r) => [r[0], r[1], r[2], r[4], ...r.slice(8, 8 + READINESS.columns.length - 4)])),
   };
 })();
 
@@ -149,22 +150,22 @@ const rows: Record<string, () => Cell[][]> = {
   rain_capitals: () => rainfall.cities.slice().sort((a, b) => byName(a.iso3, b.iso3)).flatMap((c) => c.days.map(([d, mm]) => [c.iso3, nameOf(c.iso3), c.city, d, mm, d < rainfall.today ? 'past' : 'forecast', region(c.iso3), rainfall.sourceUrl, day(rainfall.fetchedAt)])),
   health_targets: () => countries.flatMap((c) => targets.map((t) => {
     const r = read(t, c.iso3);
-    return [c.iso3, c.name, t.key, t.label, t.goal, t.source, statusLabel[r.status] ?? r.status, r.note, r.year, r.value, r.base == null ? null : t.baseYear, r.base, tidy(r.need, 3), region(c.iso3), day(indicatorsFetchedAt)];
+    return [c.iso3, c.name, t.key, t.label, t.goal, t.source, statusLabel[r.status] ?? r.status, r.note, r.year, r.value, valueIs(t.key, r.value), r.base == null ? null : t.baseYear, r.base, valueIs(t.key, r.base), tidy(r.need, 3), region(c.iso3), day(indicatorsFetchedAt)];
   })),
   // One row for each country and goal. Where nothing is projected the row says why, so that a gap is never taken for a zero.
   outlook_2030: () => countries.flatMap((c) => fitted.map((f) => {
     const x = chances[c.iso3][f.m.key];
-    const tail = [region(c.iso3), day(indicatorsFetchedAt)];
+    const tail = (latest?: number) => [region(c.iso3), day(indicatorsFetchedAt), valueIs(f.m.key, latest)];
     if (!x) {
       const last = seriesOf(f.m.key, c.iso3).at(-1);
       const why = gapOfCell(f.m.key, c.iso3);
-      return [c.iso3, c.name, f.m.key, f.label, f.unit, last?.[0], last?.[1], null, null, why === 'free' ? 'yes' : null, null, null, null, null, null, null, gapShort[why], ...tail];
+      return [c.iso3, c.name, f.m.key, f.label, f.unit, last?.[0], last?.[1], null, null, why === 'free' ? 'yes' : null, null, null, null, null, null, null, gapShort[why], ...tail(last?.[1])];
     }
     const v = (n: number) => +n.toFixed(f.m.decimals + 1);
     const { o, aim } = x;
-    return [c.iso3, c.name, f.m.key, f.label, f.unit, o.base.year, o.base.value, v(aim.value), aim.type === 'max' ? 'at most' : 'at least', x.met ? 'yes' : 'no', v(o.middle.at(-1)!), v(o.low80.at(-1)!), v(o.high80.at(-1)!), v(o.low50.at(-1)!), v(o.high50.at(-1)!), Math.round(x.p * 100), 'projected', ...tail];
+    return [c.iso3, c.name, f.m.key, f.label, f.unit, o.base.year, o.base.value, v(aim.value), aim.type === 'max' ? 'at most' : 'at least', x.met ? 'yes' : 'no', v(o.middle.at(-1)!), v(o.low80.at(-1)!), v(o.high80.at(-1)!), v(o.low50.at(-1)!), v(o.high50.at(-1)!), Math.round(x.p * 100), 'projected', ...tail(o.base.value)];
   })),
-  latest: () => countries.map((c) => [c.iso3, c.name, region(c.iso3), ...[...measures, readiness].flatMap((t) => { const p = t.measure!.series[c.iso3]?.at(-1); return [p?.[1], p?.[0]]; })]),
+  latest: () => countries.map((c) => [c.iso3, c.name, region(c.iso3), ...[...measures, readiness].flatMap((t) => { const p = t.measure!.series[c.iso3]?.at(-1); return [p?.[1], p?.[0], ...(MEANINGS[t.id]?.limits ? [valueIs(t.id, p?.[1])] : [])]; })]),
   countries: () => countries.map((c) => {
     const n = (names.countries as Record<string, { iso2: string; fr: string; pt: string; capital: string; capitalNote?: string }>)[c.iso3];
     const people = demo('population', c.iso3);
@@ -184,7 +185,7 @@ const rows: Record<string, () => Cell[][]> = {
   dictionary: () => tables.flatMap((t) => t.columns.map((c, i) => {
     // The columns of latest.csv are the measures themselves, so each takes its facts from its own measure.
     const m = t.measure ?? (t.id === 'latest' ? [...measures, readiness].find((x) => x.id === c.name)?.measure : undefined);
-    const src = t.id === 'latest' ? [...measures, readiness].find((x) => c.name === x.id || c.name === `${x.id}_year`)?.source ?? 'own' : t.source;
+    const src = t.id === 'latest' ? [...measures, readiness].find((x) => [x.id, `${x.id}_year`, `${x.id}_is`].includes(c.name))?.source ?? 'own' : t.source;
     const figure = /^(value|low|high|ihr_spar_average_score)$/.test(c.name) || (t.id === 'latest' && Boolean(m));
     return [`${t.id}.csv`, i + 1, c.name, c.type, c.text, figure ? m?.unit : '', SOURCES[src].short, m && src === 'who' ? m.code : '', figure ? [m?.methodNote, t.note].filter(Boolean).join(' ') : '', /^(low|high)$/.test(c.name) ? m?.level : null];
   })),
@@ -263,8 +264,11 @@ const keep = <T extends string | Buffer>(id: string, make: () => T): T => {
 };
 export const csvOf = (t: Table): string => keep(`${t.id}.csv`, () => toCsv(t.columns.map((c) => c.name), t.rows()));
 
-const FORMATS: Format[] = ['whole', 'one', 'two'];
-const numberFormat = (decimals: number): Format => FORMATS[Math.min(2, decimals)];
+const FORMATS = ['whole', 'one', 'two'] as const;
+const numberFormat = (decimals: number) => FORMATS[Math.min(2, decimals)];
+/** A figure that is only a limit shows its sign, as in "<100". The cell holds the number, so sorting and charts still work. */
+const figure = (key: string, v: number | null | undefined, decimals: number): XCell => { const sign = valueSign(key, v); return sign ? { value: v, format: `${sign}${numberFormat(decimals)}` } : v; };
+const end = (key: string, v: number | null | undefined, decimals: number): XCell => { const sign = endSign(key, v); return sign ? { value: v, format: `${sign}${numberFormat(decimals)}` } : v; };
 const author = site.name;
 
 /** The page of text at the end of every workbook. */
@@ -272,6 +276,7 @@ function aboutSheet(title: string, lines: [string, XCell][]): Sheet {
   return { name: 'About', plain: true, columns: [{ title: '', width: 22, format: 'label' }, { title: '', width: 92, format: 'wrap' }], rows: [[{ value: title, format: 'title' }], [], ...lines.map(([a, b]) => [a, b] as XCell[])], print: { title, foot: author } };
 }
 const EMPTY = 'An empty cell means there is no figure. It never means zero.';
+const LIMIT = 'A cell that shows <100 or ≤0.1 is only a limit. WHO does not say how far below it the true figure is. The cell holds the plain number, so leave it out of sums and averages.';
 function aboutLines(t: Table): [string, XCell][] {
   const m = t.measure;
   const s = m && summary(t);
@@ -283,6 +288,7 @@ function aboutLines(t: Table): [string, XCell][] {
     else if (t.source === 'who') out.push(['Range', 'We have no range for this measure. That does not make the figures exact.']);
   }
   out.push(['Empty cells', EMPTY]);
+  if (MEANINGS[t.id]?.limits) out.push(['Signs', t.id === 'art_coverage' ? LIMIT.replace('<100 or ≤0.1', '>98').replace('below', 'above') : LIMIT]);
   if (m?.methodFrom) out.push(['Compare with care', `The figures from ${m.methodFrom} on were worked out with a new method. Do not compare them with earlier years. ${m.methodNote ?? ''}`.trim()]);
   if (t.note) out.push(['Good to know', t.note]);
   if (!m) for (const c of t.columns.slice(0, 30)) out.push([c.name, c.text]);
@@ -301,16 +307,18 @@ export const xlsxOf = (t: Table): Buffer => keep(`${t.id}.xlsx`, () => {
     const years = summary(t).perYear.map(([y]) => y);
     const wide = countries.map((c) => {
       const got = new Map(m.series[c.iso3] ?? []);
-      return [c.name, c.iso3, region(c.iso3), ...years.map((y) => got.get(y))];
+      return [c.name, c.iso3, region(c.iso3), ...years.map((y) => figure(t.id, got.get(y), m.decimals))];
     });
     const at = (name: string) => t.columns.findIndex((c) => c.name === name);
-    const pick = t.id === 'ihr_spar' ? [1, 0, at('region'), 2, 3] : [1, 0, at('region'), 2, 3, 4, at('low'), at('high')];
+    const signs = Boolean(MEANINGS[t.id]?.limits);
+    const pick = t.id === 'ihr_spar' ? [1, 0, at('region'), 2, 3] : [1, 0, at('region'), 2, 3, 4, at('low'), at('high'), ...(signs ? [at('value_is')] : [])];
+    const long = t.rows().map((r) => pick.map((i): XCell => (!signs ? r[i] : i === 4 ? figure(t.id, r[i] as number, m.decimals) : i === at('low') || i === at('high') ? end(t.id, r[i] as number | null, m.decimals) : r[i])));
     const cols: Sheet['columns'] = t.id === 'ihr_spar'
       ? [{ title: 'Country', width: 30 }, { title: 'Code', width: 7 }, { title: 'Region', width: 16 }, { title: 'Year', width: 7, format: 'year' }, { title: 'Score', width: 10, format: fmt }]
-      : [{ title: 'Country', width: 30 }, { title: 'Code', width: 7 }, { title: 'Region', width: 16 }, { title: 'Year', width: 7, format: 'year' }, { title: 'Sex', width: 8 }, { title: 'Figure', width: 14, format: fmt }, { title: 'Low', width: 14, format: fmt }, { title: 'High', width: 14, format: fmt }];
+      : [{ title: 'Country', width: 30 }, { title: 'Code', width: 7 }, { title: 'Region', width: 16 }, { title: 'Year', width: 7, format: 'year' }, { title: 'Sex', width: 8 }, { title: 'Figure', width: 14, format: fmt }, { title: 'Low', width: 14, format: fmt }, { title: 'High', width: 14, format: fmt }, ...(signs ? [{ title: 'Figure is', width: 14 }] : [])];
     return xlsx([
       { name: 'By year', freeze: 1, columns: [{ title: 'Country', width: 30 }, { title: 'Code', width: 7 }, { title: 'Region', width: 16 }, ...years.map((y) => ({ title: String(y), width: Math.max(8, m.count ? 12 : 8), format: fmt }))], rows: wide, print: { title: `${t.title}: ${m.unit}`, foot } },
-      { name: 'All rows', freeze: 1, filter: true, columns: cols, rows: t.rows().map((r) => pick.map((i) => r[i])), print: { title: `${t.title}: ${m.unit}`, foot } },
+      { name: 'All rows', freeze: 1, filter: true, columns: cols, rows: long, print: { title: `${t.title}: ${m.unit}`, foot } },
       aboutSheet(t.title, aboutLines(t)),
     ], about);
   }
@@ -319,9 +327,9 @@ export const xlsxOf = (t: Table): Buffer => keep(`${t.id}.xlsx`, () => {
     const head = [{ title: 'Country', width: 30 }, { title: 'Code', width: 7 }, { title: 'Region', width: 16 }];
     const point = (iso: string, x: Table) => x.measure!.series[iso]?.at(-1);
     return xlsx([
-      { name: 'Figures', freeze: 1, tall: true, columns: [...head, ...all.map((x) => ({ title: `${x.title} (${x.measure!.unit})`, width: 19, format: numberFormat(x.measure!.decimals) }))], rows: countries.map((c) => [c.name, c.iso3, region(c.iso3), ...all.map((x) => point(c.iso3, x)?.[1])]), print: { title: t.title, foot } },
+      { name: 'Figures', freeze: 1, tall: true, columns: [...head, ...all.map((x) => ({ title: `${x.title} (${x.measure!.unit})`, width: 19, format: numberFormat(x.measure!.decimals) }))], rows: countries.map((c) => [c.name, c.iso3, region(c.iso3), ...all.map((x) => figure(x.id, point(c.iso3, x)?.[1], x.measure!.decimals))]), print: { title: t.title, foot } },
       { name: 'Years', freeze: 1, tall: true, columns: [...head, ...all.map((x) => ({ title: x.title, width: 19 }))], rows: countries.map((c) => [c.name, c.iso3, region(c.iso3), ...all.map((x) => point(c.iso3, x)?.[0])]), print: { title: `${t.title}: the year of each figure`, foot } },
-      aboutSheet(t.title, [['What it is', t.text], ['Sheet “Figures”', 'The newest figure of each measure.'], ['Sheet “Years”', 'The year each of those figures is for.'], ['Good to know', TABLES.latest.note!], ['Empty cells', EMPTY], ...aboutLines(t).slice(-5)]),
+      aboutSheet(t.title, [['What it is', t.text], ['Sheet “Figures”', 'The newest figure of each measure.'], ['Sheet “Years”', 'The year each of those figures is for.'], ['Good to know', 'Two figures in one row can be from different years. The sheet “Years” says which.'], ['Empty cells', EMPTY], ['Signs', LIMIT], ...aboutLines(t).slice(-5)]),
     ], about);
   }
   // Any other table: one sheet as in the CSV file, with columns as wide as their contents need.
@@ -373,7 +381,7 @@ export const countryXlsx = (c: Country): Buffer => keep(`country/${c.iso3}.xlsx`
   const years = [...new Set(all.flatMap((t) => t.measure!.series[c.iso3].map(([y]) => y)))].sort((a, b) => a - b);
   const retrieved = all.map((t) => t.retrieved).sort().at(-1)!;
   const foot = `WHO and World Bank. Read on ${fmtDate(retrieved)}. ${full('/data/')}`;
-  const styled = (v: number | undefined | null, d: number): XCell => (v == null ? null : { value: v, format: numberFormat(d) });
+  const styled = (v: number | undefined | null, d: number, sign: Sign = ''): XCell => (v == null ? null : { value: v, format: `${sign}${numberFormat(d)}` });
   return xlsx([
     {
       name: 'Newest figures', freeze: 1, columns: [{ title: 'Measure', width: 40 }, { title: 'Figure', width: 14, format: 'one' }, { title: 'Unit', width: 44 }, { title: 'Year', width: 7, format: 'year' }, { title: 'Low', width: 12, format: 'one' }, { title: 'High', width: 12, format: 'one' }, { title: 'Kind', width: 15 }, { title: 'Source', width: 12 }, { title: 'Topic', width: 34 }],
@@ -381,15 +389,15 @@ export const countryXlsx = (c: Country): Buffer => keep(`country/${c.iso3}.xlsx`
         const m = t.measure!;
         const [y, v] = m.series[c.iso3].at(-1)!;
         const b = m.range?.[c.iso3]?.find(([x]) => x === y);
-        return [t.title, styled(v, m.decimals), m.unit, y, styled(b?.[1], m.decimals), styled(b?.[2], m.decimals), m.kind, SOURCES[t.source].short, t.topic];
+        return [t.title, styled(v, m.decimals, valueSign(t.id, v)), m.unit, y, styled(b?.[1], m.decimals, endSign(t.id, b?.[1])), styled(b?.[2], m.decimals, endSign(t.id, b?.[2])), m.kind, SOURCES[t.source].short, t.topic];
       }),
       print: { title: `${c.name}: newest figures`, foot },
     },
-    { name: 'By year', freeze: 1, columns: [{ title: 'Measure', width: 40 }, { title: 'Unit', width: 34 }, ...years.map((y) => ({ title: String(y), width: 11, format: 'one' as Format }))], rows: all.map((t) => { const got = new Map(t.measure!.series[c.iso3]); return [t.title, t.measure!.unit, ...years.map((y) => styled(got.get(y), t.measure!.decimals))]; }), print: { title: `${c.name}: every year`, foot } },
-    { name: 'All rows', freeze: 1, filter: true, columns: [{ title: 'Measure', width: 40 }, { title: 'Year', width: 7, format: 'year' }, { title: 'Sex', width: 8 }, { title: 'Figure', width: 14, format: 'two' }, { title: 'Low', width: 12, format: 'two' }, { title: 'High', width: 12, format: 'two' }, { title: 'Unit', width: 44 }, { title: 'Kind', width: 15 }, { title: 'Source', width: 12 }], rows: countryRows(c.iso3).map((r) => [r[5], r[2], r[3], r[4], r[10], r[11], r[6], r[9], r[17]]), print: { title: c.name, foot } },
+    { name: 'By year', freeze: 1, columns: [{ title: 'Measure', width: 40 }, { title: 'Unit', width: 34 }, ...years.map((y) => ({ title: String(y), width: 11, format: 'one' as Format }))], rows: all.map((t) => { const got = new Map(t.measure!.series[c.iso3]); return [t.title, t.measure!.unit, ...years.map((y) => styled(got.get(y), t.measure!.decimals, valueSign(t.id, got.get(y))))]; }), print: { title: `${c.name}: every year`, foot } },
+    { name: 'All rows', freeze: 1, filter: true, columns: [{ title: 'Measure', width: 40 }, { title: 'Year', width: 7, format: 'year' }, { title: 'Sex', width: 8 }, { title: 'Figure', width: 14, format: 'two' }, { title: 'Low', width: 12, format: 'two' }, { title: 'High', width: 12, format: 'two' }, { title: 'Unit', width: 44 }, { title: 'Kind', width: 15 }, { title: 'Source', width: 12 }, { title: 'Figure is', width: 14 }], rows: countryRows(c.iso3).map((r) => { const key = String(r[16]); return [r[5], r[2], r[3], figure(key, r[4] as number, 2), end(key, r[10] as number | null, 2), end(key, r[11] as number | null, 2), r[6], r[9], r[17], r[18]]; }), print: { title: c.name, foot } },
     aboutSheet(`${c.name}: all measures`, [
       ['What it is', `Every measure on this site that has a figure for ${c.name}: ${all.length} measures, ${years[0]} to ${years.at(-1)}.`],
-      ['Empty cells', EMPTY], ['Low and high', 'The range WHO publishes around its estimate, where it gives one.'],
+      ['Empty cells', EMPTY], ['Signs', LIMIT], ['Low and high', 'The range WHO publishes around its estimate, where it gives one.'],
       ['Compare with care', measures.filter((t) => t.measure!.methodFrom).map((t) => `${t.title}: the figures from ${t.measure!.methodFrom} on were worked out with a new method. Do not compare them with earlier years.`).join(' ')],
       ['Sources', { text: SOURCES.who.name, href: SOURCES.who.home }], ['', { text: SOURCES.bank.name, href: SOURCES.bank.home }], ['Read on', fmtDate(retrieved)],
       ['Terms of use', { text: `WHO figures: ${SOURCES.who.terms}`, href: SOURCES.who.termsUrl }], ['', { text: `World Bank figures: ${SOURCES.bank.terms}`, href: SOURCES.bank.termsUrl }],
@@ -488,7 +496,7 @@ export function readMe(): string {
     `Health figures for ${countries.length} African countries`, `From the ${site.name}, ${full('/data/')}`, `Read from the sources on ${fmtDate(newest())}`, '',
     'WHAT IS IN HERE', '', line('all.csv', `Every measure, country and year in one table: ${fmtNum(allRows().length)} rows`), ...PACKED.map((id) => line(`${id}.csv`, tableOf.get(id)!.title)), line('datapackage.json', 'The same list for programs (Frictionless Data Package)'), '',
     'OPENING THE FILES', '', 'Excel may put a CSV file into one column when it is set to French or Portuguese. Then use Data, From Text/CSV and choose the comma,', `or take the Excel files from ${full('/data/')}.`, '',
-    'READING THE FIGURES', '', 'A year without a figure has no row. It never means zero.', 'Keep only the rows where sex is "both", unless you want to compare women and men.', 'Most figures are estimates. The columns low and high give WHO’s range where there is one.', '',
+    'READING THE FIGURES', '', 'A year without a figure has no row. It never means zero.', 'Keep only the rows where sex is "both", unless you want to compare women and men.', 'Most figures are estimates. The columns low and high give WHO’s range where there is one.', 'Where value_is says "less than", "this or less" or "more than", the figure is only a limit. WHO gives no exact one.', '',
     'TERMS OF USE', '', ...termsText().map((x) => `${x.who}: ${x.text}`), '',
     'NAMES OF COUNTRIES', '', 'The French and Portuguese names come from Unicode CLDR 48. Its licence asks us to give you this notice with them:', '', ...namesLicence.trim().split('\n'), '',
   ].join('\r\n');
@@ -497,6 +505,7 @@ export function readMe(): string {
 export function termsText(): { who: string; text: string; url: string }[] {
   return [
     { who: 'WHO figures', url: SOURCES.who.termsUrl, text: 'They belong to WHO. Its terms let you copy, share and use them in your own work for public health, free of charge, if you credit WHO and the countries that provided the data. You may not sell them, use them to promote a business or a product, or suggest that WHO supports you. Ask WHO in writing before you change figures beyond fitting them to your layout.' },
+    { who: 'WHO outbreak notices', url: SOURCES.news.termsUrl, text: 'The notices and their titles belong to WHO. Its copyright notice lets you use extracts for teaching, research and other non-commercial purposes, if you name WHO and give the address of the notice. Each row has it.' },
     { who: 'World Bank figures', url: SOURCES.bank.termsUrl, text: 'CC BY 4.0: use them for any purpose, with credit to the World Bank.' },
     { who: 'Rain', url: SOURCES.rain.termsUrl, text: 'Weather data by Open-Meteo.com, CC BY 4.0: use them for any purpose, with credit and a link.' },
     { who: 'Names in French and Portuguese', url: full('/data/names-licence.txt'), text: `Unicode CLDR 48. ${names.names.copyright} Free to use, if this notice goes with them.` },
