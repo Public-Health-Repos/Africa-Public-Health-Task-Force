@@ -1,5 +1,5 @@
 /** Rain watch: switch between next week, last month and any single day, and play the rain across the map. */
-import { FULL, radius, rainSays, shown, type RainCity, type RainView } from '../lib/rain.ts';
+import { FULL, printed, radius, rainSays, shown, type RainCity, type RainView } from '../lib/rain.ts';
 import { fmtDate, fmtNum } from '../lib/format';
 import { mine } from './mine';
 
@@ -53,7 +53,7 @@ if (box) {
     }
     for (const li of rows) {
       const v = mm(by.get(li.dataset.c!)!);
-      li.querySelector('[data-r-mm]')!.textContent = v == null ? '–' : fmtNum(v, isDay && v >= 0.05 && v < 9.95 ? 1 : 0);
+      li.querySelector('[data-r-mm]')!.textContent = v == null ? '–' : printed(v, view);
       li.querySelector('[data-r-span]')!.textContent = span;
     }
     list.style.setProperty('--day', isDay ? String((day + 0.5) / dates.length) : '-1');
@@ -96,10 +96,19 @@ if (box) {
     const c = by.get((svg.closest('li') as HTMLElement).dataset.c!)!, v = c.v[i];
     svg.dataset.tip = `${c.c}, ${date(i)}|${v == null ? 'no figure from the weather service' : `${fmtNum(v, 1)} mm`}|${kind(i)}`;
   });
-  // A row and its circle light up together.
+  // A row and its circle light up together. The circles are for the pointer only: with a focus listener each would become a stop for the Tab key.
   const light = (s: string | undefined, on: boolean) => { if (s) box.querySelectorAll(`[data-c="${s}"]`).forEach((x) => x.classList.toggle('lit', on)); };
-  for (const x of [...rows, ...marks]) { const s = (x as HTMLElement).dataset.c; x.addEventListener('pointerenter', () => light(s, true)); x.addEventListener('pointerleave', () => light(s, false)); x.addEventListener('focusin', () => light(s, true)); x.addEventListener('focusout', () => light(s, false)); }
-  const showOwn = () => [...rows, ...marks].forEach((x) => x.classList.toggle('own', (x as HTMLElement).dataset.c === own));
+  for (const x of [...rows, ...marks]) { const s = x.dataset.c; x.addEventListener('pointerenter', () => light(s, true)); x.addEventListener('pointerleave', () => light(s, false)); }
+  for (const x of rows) { const s = x.dataset.c; x.addEventListener('focusin', () => light(s, true)); x.addEventListener('focusout', () => light(s, false)); }
+  /** On the map the reader's own city is drawn last, and its dot on top of its rain, so that no circle hides it. */
+  function showOwn() {
+    for (const x of [...rows, ...marks]) x.classList.toggle('own', x.dataset.c === own);
+    for (const g of [...marks.filter((x) => x.dataset.c !== own), ...marks.filter((x) => x.dataset.c === own)]) {
+      const dot = g.querySelector('.rw-dot')!;
+      if (g.dataset.c === own) g.append(dot); else g.querySelector('.rw-drop')!.before(dot);
+      g.parentNode!.append(g);
+    }
+  }
   document.addEventListener('country', (e) => { own = (e as CustomEvent<string>).detail; showOwn(); order(); });
   showOwn();
   document.addEventListener('visibilitychange', () => { if (document.hidden && timer) { stop(); paint(); } });

@@ -26,7 +26,7 @@ Every tool states its assumptions beside the result. The methods, their formulas
 2. `scripts/fetch-data.mjs` reads the open sources: the World Health Organization, the World Bank, the Demographic and Health Surveys and Open-Meteo.
 3. Each new copy is checked before it replaces the last one. If a source is down or sends something broken, the last good copy stays, with its true date.
 4. `npm run test:today` warns about wording or data that a person should look at. New projections are saved once, on the day they first appear, and never changed.
-5. The pages are built from the saved copies, and `scripts/check-site.mjs` reads every finished page and download. A serious fault stops the publishing, and the last good version stays online.
+5. The pages are built from the saved copies, and `scripts/check-site.mjs` reads every finished page and download. Then `scripts/press-buttons.mjs` opens the site in a browser and uses every tool once. A serious fault stops the publishing, and the last good version stays online.
 
 All of this is in `.github/workflows/deploy.yml`. There is no server and no database.
 

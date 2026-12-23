@@ -163,3 +163,13 @@ After every build, and before anything goes online, `scripts/check-site.mjs` rea
 The tests in `tests/` run before every refresh and stop the publishing if one fails, so they must hold for any data a source could honestly send. A check that a source may break by adding something new belongs in `tests/today/`: it only raises a warning on the run.
 
 Run the last look yourself after `npm run build` with `npm run check:site`. If it stops a version, put the fault right; do not switch the check off.
+
+### Every button is pressed
+
+Then `scripts/press-buttons.mjs` opens the finished site in a browser. It uses every tool once, on a phone and on a laptop, the way a reader does: choose a country, play a forecast, sort a table, fill in a form. It looks for a script that stops, a missing number printed as text, an empty answer, a request that fails, and a page wider than its screen.
+
+- A failure is tried twice more on a fresh page. Only a failure that comes three times out of three **stops the publishing**.
+- If no browser can be started, the step says so and the site goes online as usual.
+- Nothing is sent. Other sites are blocked, and the forms are only filled in.
+
+Run it yourself after `npm run build` with `npm run check:buttons`. Add `-- --only "rain"` to try one tool. If you rename the parts of a tool or add a new one, change its steps in the same file.

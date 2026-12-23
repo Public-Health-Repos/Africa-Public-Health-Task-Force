@@ -1,6 +1,9 @@
 /**
  * The forms of the site, defined once. /contact/ shows them all; each also stands on the page it
  * belongs to. Keep them short: every extra question costs a message.
+ *
+ * A list whose first choice would already be an answer is `required`: ContactForm then starts it with
+ * "Choose one", which cannot be sent. So nobody reports an active outbreak by leaving a list alone.
  */
 import { getCollection } from 'astro:content';
 
@@ -23,8 +26,8 @@ export const help: FormDef = {
   subject: 'Consultation request: Africa Public Health Task Force',
   fields: [
     name, email, { name: 'organisation', label: 'Organisation', required: true, half: true }, country,
-    { name: 'area', label: 'Area', type: 'select', options: [...helpAreas, 'Something else'] },
-    { name: 'urgency', label: 'How soon do you need help?', type: 'select', options: ['This week (active outbreak)', 'This month', 'This quarter', 'Exploring'] },
+    { name: 'area', label: 'Area', type: 'select', required: true, options: [...helpAreas, 'Something else'] },
+    { name: 'urgency', label: 'How soon do you need help?', type: 'select', required: true, options: ['This week (active outbreak)', 'This month', 'This quarter', 'Exploring'] },
     { name: 'question', label: 'The question or problem', type: 'textarea', required: true },
   ],
 };
@@ -35,8 +38,8 @@ export const partner: FormDef = {
   subject: 'Partnership enquiry: Africa Public Health Task Force',
   fields: [
     name, email, { name: 'organisation', label: 'Organisation', half: true },
-    { name: 'kind', label: 'You are', type: 'select', half: true, options: ['A foundation or funder', 'An NGO', 'A ministry or public health institute', 'A university', 'A company', 'An individual donor', 'Something else'] },
-    { name: 'interest', label: 'Interested in', type: 'select', options: [...ways, 'Not sure yet'] },
+    { name: 'kind', label: 'You are', type: 'select', required: true, half: true, options: ['A foundation or funder', 'An NGO', 'A ministry or public health institute', 'A university', 'A company', 'An individual donor', 'Something else'] },
+    { name: 'interest', label: 'Interested in', type: 'select', required: true, options: [...ways, 'Not sure yet'] },
     { name: 'message', label: 'What you have in mind', type: 'textarea', required: true },
   ],
 };
@@ -44,8 +47,8 @@ export const tryIt = (titles: string[]): FormDef => ({
   subject: 'Breakthroughs: access or setup',
   fields: [
     name, { name: 'organisation', label: 'Organisation and country', half: true, required: true }, email,
-    { name: 'need', label: 'What do you need?', type: 'select', options: ['Access to a model', 'Help with setup', 'Join a partner trial', 'Something else'], half: true },
-    { name: 'model', label: 'Which model or method?', type: 'select', options: [...titles, 'Not sure yet'] },
+    { name: 'need', label: 'What do you need?', type: 'select', required: true, options: ['Access to a model', 'Help with setup', 'Join a partner trial', 'Something else'], half: true },
+    { name: 'model', label: 'Which model or method?', type: 'select', required: true, options: [...titles, 'Not sure yet'] },
     { name: 'message', label: 'Tell us about your setting and what you hope to do', type: 'textarea', required: true },
   ],
 });

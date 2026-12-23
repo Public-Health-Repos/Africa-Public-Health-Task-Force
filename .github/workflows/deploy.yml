@@ -197,6 +197,15 @@ jobs:
         env:
           SITE_BASE: ${{ steps.pages.outputs.base_path }}
 
+      # Then a browser opens the finished site and uses every tool once, on a phone and on a
+      # laptop. A script that stops, a missing number, an empty answer or a page wider than its
+      # screen stops the publishing, but only when it goes wrong three times out of three. When
+      # no browser can be started, the step says so and the site goes out as usual.
+      - name: Press every button once
+        run: node scripts/press-buttons.mjs dist
+        env:
+          SITE_BASE: ${{ steps.pages.outputs.base_path }}
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

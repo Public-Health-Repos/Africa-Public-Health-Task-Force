@@ -74,7 +74,7 @@ import ContactForm from '../../components/ContactForm.astro';
         { name: 'name', label: 'Your name', half: true, required: true },
         { name: 'role', label: 'Your role and district or organisation', half: true },
         { name: 'email', label: 'Email, if you would like a reply', type: 'email', half: true },
-        { name: 'where', label: 'Where did you run it?', type: 'select', options: ['In my browser', 'On my own computer'], half: true },
+        { name: 'where', label: 'Where did you run it?', type: 'select', options: ['In my browser', 'On my own computer'], required: true, half: true },
         { name: 'size', label: 'Roughly how much did you give it?', hint: 'For example, 24 health units, 8 diseases, 3 years of weekly counts.' },
         { name: 'matched', label: 'Did the signals match what you already knew?', type: 'textarea', required: true },
         { name: 'wrong', label: 'What did it miss, or flag wrongly?', type: 'textarea' },

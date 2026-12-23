@@ -14,6 +14,8 @@ export const plain = (s: string): string => norm(s).replace(/'/g, '').replace(/[
 
 const pages: Record<string, [to: string, name: string]> = {
   outbreaks: ['/watch/signals/', 'Outbreak notices'],
+  ebola: ['/watch/signals/', 'Outbreak notices'],
+  mpox: ['/watch/signals/', 'Outbreak notices'],
   countries: ['/watch/countries/', 'Countries'],
   diseases: ['/watch/diseases/', 'Diseases'],
   explorer: ['/watch/explorer/', 'Data explorer'],

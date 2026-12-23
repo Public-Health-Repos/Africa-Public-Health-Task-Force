@@ -19,8 +19,8 @@ document.addEventListener('keydown', (e) => {
   open.open = false;
   open.querySelector('summary')?.focus();
 });
-// Leaving a panel with the keyboard closes it.
-for (const g of groups) g.addEventListener('focusout', (e) => { const to = (e as FocusEvent).relatedTarget as Node | null; if (to && !g.contains(to)) g.open = false; });
+// Leaving a panel, or the phone menu, with the keyboard closes it: the reader never walks on behind it.
+for (const g of phone ? [...groups, phone] : groups) g.addEventListener('focusout', (e) => { const to = (e as FocusEvent).relatedTarget as Node | null; if (to && !g.contains(to)) g.open = false; });
 // The phone menu ends at the bottom of the screen, wherever the bar above it is, and opens with the reader's own group in view.
 const fit = () => { const list = phone?.querySelector<HTMLElement>('nav'); if (phone?.open && list) list.style.maxHeight = `${Math.max(160, innerHeight - list.getBoundingClientRect().top)}px`; };
 phone?.addEventListener('toggle', () => { fit(); if (phone.open) phone.querySelector<HTMLElement>('.group[open]')?.scrollIntoView({ block: 'nearest' }); });

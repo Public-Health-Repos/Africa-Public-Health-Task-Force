@@ -12,6 +12,7 @@
     "data": "node scripts/fetch-data.mjs",
     "review": "node scripts/review-sources.mjs",
     "check:site": "node scripts/check-site.mjs",
+    "check:buttons": "node scripts/press-buttons.mjs",
     "check": "astro check",
     "test": "node --test tests/*.test.mjs",
     "test:today": "node --test tests/today/*.test.mjs",
