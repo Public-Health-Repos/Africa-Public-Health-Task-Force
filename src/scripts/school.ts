@@ -666,7 +666,7 @@ function init(root: HTMLElement) {
     if (busy) return;
     const s = { ...st };
     const o = have(s);
-    if (o) return report(s, o);
+    if (o) return report(s, o, true);
     busy = true;
     const work = count2000(s);
     const slice = () => {
@@ -682,13 +682,14 @@ function init(root: HTMLElement) {
     };
     setTimeout(slice);
   }
-  /** The bars first, then the curve and the tables, with room for a touch between the two. */
-  function report(s: Setting, o: Counted) {
+  /** The bars first, then the curve and the tables, with room for a touch between the two. A setting counted before (`known`)
+   *  is reported within the tap itself, where the schools are drawn as well: its bars wait for a turn of their own. */
+  function report(s: Setting, o: Counted, known = false) {
     const p = places.get(s.iso) ?? null;
     const src = sourceOf(p, s.d1, s.d2, cfg.years);
     shown = { s, o, title: titleOf(p, src, s.camp) };
     if (keysOf(st).here === keysOf(s).here) { if (round >= last) words(); else runLine(); }
-    runs();
+    if (known) soon(); else runs();
     clearTimeout(then);
     then = window.setTimeout(() => {
       chart.update(specOf(o, s));
