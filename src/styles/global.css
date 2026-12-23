@@ -654,14 +654,7 @@ a.tag.link { white-space: normal; line-height: 1.3; text-decoration: none; borde
 @media (min-width: 940px) { .x-main { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); } }
 .fig-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
 .fig-head h3 { font: 600 1.02rem/1.3 var(--font-body); letter-spacing: 0; margin: 0; }
-.map.interactive a { cursor: pointer; }
-.map a.dim :is(path, use, circle:not(.hit)) { opacity: 0.22; }
 .map a.sel :is(path, use, circle:not(.hit)) { stroke: var(--ink); stroke-width: 2.2; paint-order: stroke; }
-.map a.sel1 :is(path, use, circle:not(.hit)) { stroke: var(--s1); } .map a.sel2 :is(path, use, circle:not(.hit)) { stroke: var(--s2); } .map a.sel3 :is(path, use, circle:not(.hit)) { stroke: var(--s3); } .map a.sel4 :is(path, use, circle:not(.hit)) { stroke: var(--s4); }
-.picks { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.8rem; min-height: 2rem; align-items: center; }
-.pick { display: inline-flex; align-items: center; gap: 0.45rem; font: 500 0.82rem var(--font-body); padding: 0.35rem 0.65rem; border-radius: 999px; border: 1px solid var(--field); background: var(--surface); color: var(--ink); cursor: pointer; text-decoration: none; }
-.pick:hover { border-color: var(--ink); }
-.pick.go { border-style: dashed; color: var(--brand); }
 .hint { font-size: 0.86rem; color: var(--ink-3); }
 .stat.good .value { color: var(--ok); } .stat.bad .value { color: var(--alert); }
 
