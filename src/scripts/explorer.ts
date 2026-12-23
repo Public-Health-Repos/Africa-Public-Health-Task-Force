@@ -272,7 +272,8 @@ function init(root: HTMLElement) {
     });
   }
   const pageTitle = document.title;
-  const idle = (f: () => void) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 600 }) : window.setTimeout(f, 60));
+  const soon = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 60));
+  const idle = (f: () => void) => void soon(f, { timeout: 600 });
 
   let open = false;
   function paintList() {

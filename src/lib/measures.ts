@@ -22,8 +22,6 @@ export interface Words {
   change?: { by: 'share' } | { by: 'difference'; one: string; many: string };
   /** For a percentage that can be more than 100: what that means. */
   over?: string;
-  /** What a word in the sentence covers, where the sentence would grow too long. */
-  means?: string;
   /** Counts of cases, deaths or people are said in other ways: for a group of countries, for one country, for one that has none, and for several that have none. */
   count?: { all: string; one: string; none: string; zero: string; /** What is counted, after a number. */ unit: [string, string] };
 }
@@ -83,7 +81,7 @@ export const words: Record<string, Words> = {
   neonatal_tetanus_cases: reported('{case|cases} of tetanus in newborn babies'),
 
   // Chronic diseases
-  ncd_premature: { says: 'a {who} aged 30 in {y} had {a} {v}% chance of dying before 70 from a chronic disease', means: 'The chronic diseases counted here are heart disease, cancer, diabetes and lung disease.', who: ['person', 'woman', 'man'], unit: '%', change: POINTS },
+  ncd_premature: { says: 'a {who} aged 30 in {y} had {a} {v}% chance of dying before 70 from a chronic disease', who: ['person', 'woman', 'man'], unit: '%', change: POINTS },
   diabetes: { says: '{v}% of {who} had diabetes in {y}', who: ADULTS, unit: '%', change: POINTS },
   hypertension: { says: '{v}% of {who} aged 30 to 79 had high blood pressure in {y}', who: ADULTS, unit: '%', change: POINTS },
   hypertension_diagnosed: { name: 'diagnosed hypertension', says: '{v}% of {who} with high blood pressure had a diagnosis in {y}', who: ADULTS, unit: '%', change: POINTS },

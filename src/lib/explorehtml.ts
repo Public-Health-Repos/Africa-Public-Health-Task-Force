@@ -6,10 +6,10 @@
  * different things. What they say comes from explore.ts.
  */
 import {
-  aboutCountry, brief, keyOf, noColour, placesText, rangeOf, shown, tipOf, titleOf, underTitle, unitLine, withUnit,
+  aboutCountry, brief, keyOf, noColour, placesText, rangeOf, shown, tipOf, titleOf, unitLine, withUnit,
   type Answer, type Cell, type End, type Place, type Places, type Row, type View,
 } from './explore.ts';
-import { capital, theName } from './format.ts';
+import { capital, soften, theName } from './format.ts';
 import { rangeName } from './levels.ts';
 import { esc } from './linechart.ts';
 import { amount, listed } from './say.ts';
@@ -95,7 +95,7 @@ export function numbersHtml(v: View, order: Order, from: End, sure: Places | nul
   const people = (n?: number) => (n == null ? '' : amount(n, v.m.kind === 'estimate' || v.m.unit === 'people'));
   // A limit is a limit of the number, so the number is what says "under".
   const number = (r: Cell) => shown({ ...v, rate: false, decimals: 0 }, { v: r.n!, edge: r.edge });
-  const title = v.counts ? titleOf(v) : `${v.m.label}, ${underTitle(v).split(' · ')[0]}`;
+  const title = v.counts ? titleOf(v) : `${v.m.label}, ${soften(unitLine(v))}`;
   return `<table class="ex-table"><caption>${esc(title)}, ${v.year}</caption><thead><tr>${head('name', 'Country', false)}${head('region', 'Region', false)}${head('v', v.rate ? 'Per 100,000 people' : v.counts ? capital(v.m.unit) : 'Figure')}`
     + `${v.ranged ? plain(capital(rangeName(v.m.key))) : ''}${v.rate ? head('n', 'Number') + plain('Population') : ''}${v.ranked > 1 ? head('place', `Place, from the ${from === 'high' ? 'highest' : 'lowest'}`) : ''}${sure?.size ? plain('Could be') : ''}</tr></thead><tbody>`
     + rows.map((r) => `<tr><th scope="row"><a href="${base}${v.scope.find((p) => p.iso === r.iso)!.slug}/">${esc(r.name)}</a>${r.over ? ' †' : ''}</th><td>${r.region}</td><td class="num">${esc(brief(v, r))}</td>`

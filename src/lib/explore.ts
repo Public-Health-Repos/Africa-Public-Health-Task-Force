@@ -345,9 +345,9 @@ function spanText(v: View, x: Cell, whole = false, after = w(v)?.unit ?? ''): st
 
 /** The measure as a title. Counts per 100,000 people say so. */
 export const titleOf = (v: View): string => (v.rate ? `${v.m.label}${v.m.unit === 'people' ? ',' : ''} per 100,000 people` : v.m.label);
-/** The line under the title: what is counted, for whom, where and when. */
+/** The line under the title: where, when, what is counted and for whom. */
 export const underTitle = (v: View): string =>
-  [`${v.counts ? { 'reported cases': 'Cases that countries reported', 'estimated deaths': 'Estimated deaths', people: 'Number of people' }[v.m.unit] : unitInText(v.m.unit)}${v.sex === 'B' ? '' : `, ${sexName(v.sex)}`}`, regionName(v.region), v.year].join(' · ');
+  `${regionName(v.region)}, ${v.year} · ${v.counts ? { 'reported cases': 'cases that countries reported', 'estimated deaths': 'estimated deaths', people: 'number of people' }[v.m.unit] : unitInText(v.m.unit)}${v.sex === 'B' ? '' : `, ${sexName(v.sex)}`}`;
 
 const mid = (region: string) => (region ? `the middle country of ${region} Africa` : 'the middle African country');
 /** One figure in its own sentence, without the place: "there were **192** malaria cases for every 1,000 people at risk in 2025". */
@@ -462,7 +462,6 @@ export function answer(v: View): Answer {
   const notes = [
     overText(v), limitText(v),
     w(v)?.over && v.rows.some((r) => (r.hi ?? r.v) > 100) ? w(v).over! : '',
-    w(v)?.means ?? '',
     have,
     v.m.kind === 'estimate' ? 'These are estimates, worked out by WHO and its partners from the records and surveys each country has.'
     : v.m.unit === 'reported cases' ? 'These are the cases that countries found and reported. A country that tests more finds more.'
