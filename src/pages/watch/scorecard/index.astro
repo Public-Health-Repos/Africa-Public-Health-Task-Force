@@ -8,6 +8,7 @@ import FilterScript from '../../../components/FilterScript.astro';
 import Stamp from '../../../components/Stamp.astro';
 import { countries, regions } from '../../../lib/data';
 import { targets, scorecard, statusLabel, statusMark } from '../../../lib/targets';
+import { listed, soften } from '../../../lib/format';
 import { u } from '../../../lib/paths';
 
 const rows = scorecard(countries.map((c) => c.iso3)).sort((a, b) => b.met - a.met || b.near - a.near || a.country.name.localeCompare(b.country.name));
@@ -20,15 +21,15 @@ const pairs = rows.reduce((n, r) => n + r.rated, 0);
 const met = rows.reduce((n, r) => n + r.met, 0);
 const best = rows[0];
 const widest = [...perTarget].sort((a, b) => b.met - a.met)[0];
-const hardest = [...perTarget].sort((a, b) => a.met - b.met || b.far - a.far)[0];
+const unmet = perTarget.filter((p) => p.met === 0);
 ---
 <Base wide title="Africa Health Scorecard: 54 countries against 13 global targets" description="Every African country read against published global health targets for mothers and children, vaccines, HIV, tuberculosis, malaria, chronic disease and health workers.">
-  <PageHero compact eyebrow={`Watch · ${targets.length} targets · ${countries.length} countries`} title="Africa Health Scorecard" lede="Governments have signed up to specific, dated health targets. This page reads each country's latest published figure against thirteen of them, using one stated rule per target." crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/scorecard/', label: 'Scorecard' }]}>
+  <PageHero compact eyebrow={`Watch · ${targets.length} targets · ${countries.length} countries`} title="Africa Health Scorecard" lede={`This page reads each country’s latest published figure against ${targets.length} health targets, using one stated rule for each target.`} crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/scorecard/', label: 'Scorecard' }]}>
     <div class="numbers mt2">
       <div><b>{met}</b><span>of {pairs} country targets met</span></div>
       <div><b>{Math.round((met / pairs) * 100)}%</b><span>of rated country targets met</span></div>
       <div><b>{widest.met}</b><span>countries meet the most-achieved target: {widest.t.label}</span></div>
-      <div><b>{hardest.met}</b><span>countries meet the least-achieved: {hardest.t.label}</span></div>
+      {unmet.length > 0 && <div><b>{unmet.length}</b><span>{unmet.length === 1 ? 'target that no country we can rate has met' : 'targets that no country we can rate has met'}: {listed(unmet.map((p) => soften(p.t.label)))}</span></div>}
     </div>
   </PageHero>
   <Reading says={sayScorecard()} how="Each row is a target and each bar counts countries: green have met it, sand are close, red are off track, grey have no usable figure." limits={LIMITS.scorecard} />

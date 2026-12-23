@@ -1,14 +1,14 @@
 ---
 import Reading from '../../components/Reading.astro';
 import { LIMITS } from '../../lib/limits';
-import { sayReadiness } from '../../lib/insights';
+import { readinessAreas, sayReadiness } from '../../lib/insights';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import AfricaMap from '../../components/AfricaMap.astro';
 import Bars from '../../components/Bars.astro';
 import Stamp from '../../components/Stamp.astro';
 import { ihr, ihrLatest, countries, byIso, median, regions } from '../../lib/data';
-import { fmtNum } from '../../lib/format';
+import { capital, fmtNum, inWords, listed, soften } from '../../lib/format';
 import { u } from '../../lib/paths';
 
 const latest = ihrLatest();
@@ -26,7 +26,11 @@ const byRegion = regions.map((r) => {
   return { name: `${r}ern Africa`.replace('Western', 'West').replace('Eastern', 'East').replace('Northern', 'North').replace('Centralern', 'Central').replace('Southernern', 'Southern'), value: median(vs), note: `${vs.length} countries` };
 });
 const table = countries.filter((c) => latest[c.iso3]).map((c) => ({ c, v: latest[c.iso3], caps: ihr.countries[c.iso3].caps, first: ihr.countries[c.iso3].total[0] })).sort((a, b) => b.v.value - a.v.value);
-const weakest = capMedians.slice(0, 3);
+const { lowest, highest } = readinessAreas();
+const names = (xs: { name: string }[]) => listed(xs.map((x) => soften(x.name)));
+/** The areas our working groups are organised around. */
+const OURS = ['C04', 'C05', 'C06', 'C07'];
+const oursLowest = lowest.filter((x) => OURS.includes(x.id));
 ---
 <Base wide title="Readiness: IHR capacity scores for Africa" description="International Health Regulations core capacity scores for every African country: where preparedness is strong, and where the gaps are.">
   <PageHero compact eyebrow="Watch · Readiness" title="How ready is each country for the next emergency?" lede="Under the International Health Regulations, every country scores itself each year on 15 capacities it needs to detect and respond to a health emergency. These are those scores." crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/readiness/', label: 'Readiness' }]} />
@@ -37,8 +41,8 @@ const weakest = capMedians.slice(0, 3);
       <div class="stats">
         <div class="stat"><div class="label">African median score</div><div class="value">{fmtNum(median(vals))}<small class="muted"> / 100</small></div><div class="note">Average of 15 capacities, {ihr.latestYear}</div></div>
         <div class="stat"><div class="label">Range</div><div class="value">{fmtNum(Math.min(...vals))} to {fmtNum(Math.max(...vals))}</div><div class="note">{vals.length} countries reporting</div></div>
-        <div class="stat"><div class="label">Weakest capacity</div><div class="value" style="font-size:1.35rem;line-height:1.2">{weakest[0].name}</div><div class="note">Median {fmtNum(weakest[0].value)} of 100</div></div>
-        <div class="stat"><div class="label">Strongest capacity</div><div class="value" style="font-size:1.35rem;line-height:1.2">{capMedians.at(-1)!.name}</div><div class="note">Median {fmtNum(capMedians.at(-1)!.value)} of 100</div></div>
+        <div class="stat"><div class="label">Lowest</div><div class="value" style="font-size:1.35rem;line-height:1.2">{lowest.length === 1 ? lowest[0].name : `${capital(inWords(lowest.length))} areas share it`}</div><div class="note">Median {fmtNum(lowest[0].v)} of 100{lowest.length > 1 && `: ${names(lowest)}`}</div></div>
+        <div class="stat"><div class="label">Highest</div><div class="value" style="font-size:1.35rem;line-height:1.2">{highest.length === 1 ? highest[0].name : `${capital(inWords(highest.length))} areas share it`}</div><div class="note">Median {fmtNum(highest[0].v)} of 100{highest.length > 1 && `: ${names(highest)}`}</div></div>
       </div>
     </div>
   </section>
@@ -80,8 +84,8 @@ const weakest = capMedians.slice(0, 3);
       </div>
       <div class="card flat">
         <span class="kicker">What we take from this</span>
-        <h3>The gaps are specific, and several are ours to help close</h3>
-        <p>The lowest continental medians are in <strong>{weakest.map((w) => w.name.toLowerCase()).join(', ')}</strong>. Surveillance, laboratory, human resources and emergency management are the capacities our working groups are organised around.</p>
+        <h3>Where our work could help</h3>
+        <p>The lowest African medians are in <strong>{names(lowest)}</strong>. Our working groups are organised around laboratory work, surveillance, human resources and emergency management. {oursLowest.length === 0 ? 'None of these is among the lowest.' : `Of these, ${names(oursLowest)} ${oursLowest.length === 1 ? 'is' : 'are'} among the lowest.`}</p>
       </div>
     </div>
   </section>

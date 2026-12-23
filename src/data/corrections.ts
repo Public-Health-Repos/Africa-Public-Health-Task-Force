@@ -25,6 +25,22 @@ export interface Correction {
 
 export const corrections: Correction[] = [
   {
+    id: 'ties', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',
+    title: 'We named one weakest area, and one hardest target, where several were equal',
+    wrong: 'The page on emergency readiness said that the weakest area across Africa was “policy, legal and normative instruments”. Four other areas have the same middle score, 40: health workers, food safety, chemical events and radiation. The health targets page named one target as the least achieved. In fact no country we can rate had met any of three targets. It also said that governments had signed up to 13 dated targets. Three of them have no such date.',
+    found: 'In our audit of December 2026, by counting how often two areas or two targets share a place.',
+    fix: 'Both pages now name every area and every target that shares a place. They also say how many targets have a date. These sentences are written from the figures each time the site is rebuilt.',
+    where: [{ label: 'Emergency readiness', href: '/watch/readiness/' }, { label: 'Health targets', href: '/watch/scorecard/' }],
+  },
+  {
+    id: 'survey-promise', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-09', wrongTo: '2026-12-23',
+    title: 'Seven country profiles promised survey results by province that we do not have',
+    wrong: 'The profiles of the Central African Republic, Eritrea, Eswatini, Morocco, São Tomé and Príncipe, Sudan and Tunisia offered survey results by province or area. The map then opened without figures. Our newest survey for these countries is from before 2010, and we do not show surveys that old. The Countries page said that 43 countries have such results. The right number is 36.',
+    found: 'In our audit of December 2026, by opening the map of every country that promised results.',
+    fix: 'The profile, the map and the count now use one rule: a survey from 2010 or later.',
+    where: [{ label: 'Countries', href: '/watch/countries/' }],
+  },
+  {
     id: 'measles-target', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',
     title: 'The measles target counted one dose of the vaccine. Stopping measles takes two',
     wrong: 'We said that a country met the measles target when 95% of its children had the first dose, “the level that stops measles spreading”. WHO says that this takes 95% of children with two doses. Counted with one dose, seven African countries met the target. Counted with two, four do.',

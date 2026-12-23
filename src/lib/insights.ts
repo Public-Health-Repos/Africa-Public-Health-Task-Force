@@ -5,7 +5,7 @@
  */
 import { countries, byIso, ihr, ihrLatest, median, outbreakEvents, everNamed, endedIn, recentEvents, recentNamed, rainSummary, signals, africaPopulation, latestMap, type OutbreakEvent } from './data';
 import { targets, scorecard } from './targets';
-import { fmtNum, fmtDate, theName, inSentence, soften as lower } from './format';
+import { fmtNum, fmtDate, theName, inSentence, inWords, capital, soften as lower } from './format';
 import { running, sayCount } from './counts';
 import { oneIn } from './story';
 
@@ -43,26 +43,37 @@ export function sayScorecard(): string[] {
   const pairs = rows.reduce((n, r) => n + r.rated, 0);
   const met = rows.reduce((n, r) => n + r.met, 0);
   const per = targets.map((t, i) => ({ t, met: rows.filter((r) => r.cells[i].r.status === 'met').length }));
-  const most = per.slice().sort((a, b) => b.met - a.met)[0];
-  const least = per.slice().sort((a, b) => a.met - b.met)[0];
+  const top = Math.max(...per.map((p) => p.met));
+  const most = per.filter((p) => p.met === top), none = per.filter((p) => p.met === 0);
+  const names = (xs: { t: { short: string } }[]) => list(xs.map((x) => lower(x.t.short)));
+  const dated = targets.filter((t) => /\bby 20\d\d\b/.test(t.goal)).length, open = targets.length - dated;
   const best = rows.slice().sort((a, b) => b.met - a.met)[0];
   return [
-    `Governments have signed up to ${targets.length} dated health targets. Of the ${fmtNum(pairs)} country-and-target pairs we can rate, ${met} are met: ${oneIn(met / pairs)}.`,
-    `The target met by the most countries is ${lower(most.t.short)} (${most.met} of ${countries.length}). The one met by the fewest is ${lower(least.t.short)} (${least.met}).`,
+    `This page reads every country against ${targets.length} health targets. ${capital(inWords(dated))} have a date.${open ? ` The other ${inWords(open)} are levels that WHO or UNAIDS says are needed.` : ''}`,
+    `Of the ${fmtNum(pairs)} country-and-target pairs we can rate, ${met} are met: ${oneIn(met / pairs)}.`,
+    `The target met by the most countries is ${names(most)}, in ${top} of ${countries.length}.${none.length ? ` No country we can rate has met ${none.length === 1 ? 'the one' : `the ${inWords(none.length)}`} on ${names(none)}.` : ''}`,
     `${best.country.name} meets the most targets: ${best.met} of the ${best.rated} it can be rated on.`,
   ];
+}
+
+/** The areas with the lowest and with the highest African median. Several can share a place, and then all of them are named. */
+export function readinessAreas() {
+  const all = Object.keys(ihr.capacities).map((id) => ({ id, name: ihr.capacities[id], v: median(Object.values(ihr.countries).map((c) => c.caps[id]).filter((x) => x != null)) })).sort((a, b) => a.v - b.v);
+  return { all, lowest: all.filter((c) => c.v === all[0].v), highest: all.filter((c) => c.v === all.at(-1)!.v) };
 }
 
 export function sayReadiness(): string[] {
   const latest = ihrLatest();
   const ranked = Object.entries(latest).sort((a, b) => a[1].value - b[1].value);
   const med = median(ranked.map(([, v]) => v.value));
-  const caps = Object.keys(ihr.capacities).map((id) => ({ name: ihr.capacities[id], v: median(Object.values(ihr.countries).map((c) => c.caps[id]).filter((x) => x != null)) })).sort((a, b) => a.v - b.v);
+  const { all, lowest, highest } = readinessAreas();
+  const names = (xs: { name: string }[]) => list(xs.map((x) => lower(x.name)));
   const lo = ranked[0], hi = ranked.at(-1)!;
   return [
     `In ${ihr.latestYear}, the typical African government scored its own readiness for a health emergency at ${fmtNum(med)} out of 100.`,
     `Scores run from ${fmtNum(lo[1].value)} in ${byIso.get(lo[0])?.name} to ${fmtNum(hi[1].value)} in ${byIso.get(hi[0])?.name}.`,
-    `Across the continent the weakest area is ${lower(caps[0].name)} (median ${fmtNum(caps[0].v)}). The strongest is ${lower(caps.at(-1)!.name)} (median ${fmtNum(caps.at(-1)!.v)}).`,
+    lowest.length === 1 ? `The weakest of the ${all.length} areas is ${names(lowest)}, with an African median of ${fmtNum(lowest[0].v)}.` : `${capital(inWords(lowest.length))} of the ${all.length} areas share the lowest African median, ${fmtNum(lowest[0].v)}: ${names(lowest)}.`,
+    `The highest ${highest.length === 1 ? 'is' : 'are'} ${names(highest)}, at ${fmtNum(highest[0].v)}.`,
   ];
 }
 

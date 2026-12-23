@@ -5,6 +5,7 @@ import Logo from '../../../../components/Logo.astro';
 import { countries, indicators, latest, latestMap, seriesOf, median, sparkPath, ihr, ihrLatest, noticesOf, isNamed, notRated, comparable, rainSummary, signals, indicatorsFetchedAt, refreshedAt, familyOf } from '../../../../lib/data';
 import { targets, read, statusLabel, statusMark } from '../../../../lib/targets';
 import { fmtNum, fmtDate, theName, inSentence } from '../../../../lib/format';
+import { limitOf, sayLimit } from '../../../../lib/atmost';
 import { site } from '../../../../site';
 import { u } from '../../../../lib/paths';
 import { titleShort } from '../../../../lib/yours';
@@ -30,7 +31,7 @@ const row = (key: string) => {
   let trend: 'good' | 'bad' | 'same' | null = null;
   const end = s.at(-1);
   const base = end && s.findLast(([y]) => y <= end[0] - 10);
-  if (end && base && base[1] && end[0] - base[0] <= 13 && comparable(key, base[0], end[0]) && !notRated.has(key)) {
+  if (end && base && base[1] && end[0] - base[0] <= 13 && comparable(key, base[0], end[0]) && !notRated.has(key) && !(limitOf(key, base[1]) && limitOf(key, end[1]))) {
     const ch = (end[1] - base[1]) / base[1];
     trend = Math.abs(ch) < 0.05 ? 'same' : (ch > 0) === (ind.dir === 'better') ? 'good' : 'bad';
   }
@@ -47,7 +48,9 @@ const groups = [
 const rated = groups.flatMap((g) => g.rows).concat(facts).filter((r) => r.verdict && r.verdict !== 'same');
 const strengths = rated.filter((r) => r.verdict === 'good').sort((a, b) => Math.abs(b.rel) - Math.abs(a.rel)).slice(0, 3);
 const gaps = rated.filter((r) => r.verdict === 'bad').sort((a, b) => Math.abs(b.rel) - Math.abs(a.rel)).slice(0, 3);
-const versus = (r: ReturnType<typeof row>) => `${fmtNum(r.mine!.value, r.ind.decimals)} against a median of ${fmtNum(r.med, r.ind.decimals)}`;
+/** The latest figure in words. For very small HIV figures WHO gives only a limit: "0.1 or less". */
+const says = ({ ind, mine }: ReturnType<typeof row>) => (limitOf(ind.key, mine!.value) ? sayLimit(ind.key, mine!.value, String(mine!.value)) : fmtNum(mine!.value, ind.decimals));
+const versus = (r: ReturnType<typeof row>) => `${says(r)} against a median of ${fmtNum(r.med, r.ind.decimals)}`;
 
 const card = targets.map((t) => ({ t, r: read(t, c.iso3) }));
 const met = card.filter((x) => x.r.status === 'met').length;
@@ -151,7 +154,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
             {g.rows.map((r) => (
               <tr>
                 <td><strong>{r.ind.label}</strong><small>{short(r.ind.unit)}{r.mine && `, ${r.mine.year}`}</small></td>
-                <td class="num"><b>{r.mine ? fmtNum(r.mine.value, r.ind.decimals) : 'n/a'}</b><small class="b-med">median {fmtNum(r.med, r.ind.decimals)}</small></td>
+                <td class="num"><b>{r.mine ? says(r) : 'n/a'}</b><small class="b-med">median {fmtNum(r.med, r.ind.decimals)}</small></td>
                 <td class="num">{fmtNum(r.med, r.ind.decimals)}</td>
                 <td>{r.verdict ? <span class={`cmp ${r.verdict}`}>{word[r.verdict]}</span> : ''}</td>
                 <td>{r.s.length > 1 && <svg class="spark" viewBox="0 0 120 30" width="84" height="21" aria-hidden="true"><path d={sparkPath(r.s)} fill="none" stroke="currentColor" stroke-width="1.6" /></svg>}</td>
