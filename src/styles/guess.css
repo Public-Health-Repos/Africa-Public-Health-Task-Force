@@ -34,6 +34,6 @@
 .g-dots button:hover { border-color: var(--ink); }
 .g-dots button[aria-current='step'] { border-color: var(--ink); color: var(--ink); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
 .g-dots button.won { background: var(--ok); border-color: var(--ok); color: #fff; }
-.g-dots button.lost { background: var(--surface-2); }
+.g-dots button:is(.lost, .same) { background: var(--surface-2); }
 :root[data-theme='dark'] .g-dots button.won { color: #06120d; }
 .g-score { margin: 0 0 0.7rem; font-size: 0.92rem; color: var(--ink-2); }

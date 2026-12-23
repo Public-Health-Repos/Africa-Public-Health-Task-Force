@@ -7,6 +7,9 @@
 export const norm = (s: string): string =>
   s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2018\u2019\u02bc`]/g, "'").toLowerCase().replace(/[-\s]+/g, ' ').trim();
 
+/** An address written the way ours are: small letters, no accents, hyphens for spaces. "/Côte d’Ivoire/" becomes "/cote-divoire/". */
+export const plainPath = (path: string): string => path.split('/').map((part) => norm(part).replace(/'/g, '').replace(/[^a-z0-9._]+/g, '-').replace(/^-|-$/g, '')).join('/');
+
 export interface Named { name: string; iso?: string; iso3?: string; city?: string; aliases?: string[] }
 /** Everything a country can be found by, ready to put in a `data-` attribute. */
 export const countryText = (c: Named): string => norm([c.name, c.iso ?? c.iso3 ?? '', c.city ?? '', ...(c.aliases ?? [])].join(' | '));

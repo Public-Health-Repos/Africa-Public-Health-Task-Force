@@ -3,6 +3,8 @@
  * Enquiry form with no server of its own.
  *  - site.formEndpoint set  → posts to that form service.
  *  - site.contactEmail set  → opens the visitor's email app with the answers filled in, or copies the message.
+ *    The address itself stands under the buttons, so that nobody is stuck without an email app. Without
+ *    scripts the browser fills in the email by itself, from the form's own mailto address.
  *  - neither                → explains that the mailbox is being set up and points to GitHub.
  * The forms themselves are in src/lib/forms.ts.
  */
@@ -10,6 +12,7 @@ import { site } from '../site';
 import type { FormDef } from '../lib/forms';
 type Props = FormDef;
 const { subject, fields } = Astro.props;
+const mail = `mailto:${site.contactEmail}?subject=${encodeURIComponent(subject)}`;
 const ready = Boolean(site.formEndpoint || site.contactEmail);
 const auto: Record<string, string> = { name: 'name', email: 'email', organisation: 'organization', country: 'country-name' };
 const half = fields.filter((f) => f.half);
@@ -18,14 +21,14 @@ const full = fields.filter((f) => !f.half);
 const blocks = fields[0].half ? [{ two: true, list: half }, { two: false, list: full }] : [{ two: false, list: full }, { two: true, list: half }];
 ---
 {ready ? (
-  <form class="form contact-form" method="post" action={site.formEndpoint || undefined} data-mailto={site.formEndpoint ? undefined : site.contactEmail} data-subject={subject}>
-    <input type="hidden" name="_subject" value={subject} />
+  <form class="form contact-form" method="post" action={site.formEndpoint || mail} enctype={site.formEndpoint ? undefined : 'text/plain'} data-mailto={site.formEndpoint ? undefined : site.contactEmail} data-subject={subject}>
+    {site.formEndpoint && <input type="hidden" name="_subject" value={subject} />}
     {blocks.filter((b) => b.list.length).map((b) => (
       <div class={b.two ? 'two' : 'form'}>
         {b.list.map((f) => (
           <label data-ask={f.label}><span>{f.label}{!f.required && f.type !== 'select' && !/ if /.test(f.label) && <i> (optional)</i>}</span>{f.hint && <small>{f.hint}</small>}
             {f.type === 'textarea' ? <textarea name={f.name} required={f.required}></textarea>
-              : f.type === 'select' ? <select name={f.name} required={f.required}>{f.options!.map((o) => <option>{o}</option>)}</select>
+              : f.type === 'select' ? <select name={f.name} required={f.required}>{f.required && <option value="">Choose one</option>}{f.options!.map((o) => <option>{o}</option>)}</select>
               : <input type={f.type ?? 'text'} name={f.name} required={f.required} autocomplete={auto[f.name]} data-from={f.from} />}
           </label>
         ))}
@@ -33,9 +36,10 @@ const blocks = fields[0].half ? [{ two: true, list: half }, { two: false, list: 
     ))}
     <div class="btn-row">
       <button class="btn" type="submit">{site.formEndpoint ? 'Send' : 'Open in my email app'}</button>
-      {!site.formEndpoint && <button class="btn ghost" type="button" data-copy-message>Copy my message</button>}
+      {!site.formEndpoint && <button class="btn ghost" type="button" data-copy-message data-needs-script>Copy my message</button>}
       <span class="small muted" role="status" data-form-says></span>
     </div>
+    {site.contactEmail && <p class="small mb0">You can also write to us yourself: <a href={mail}>{site.contactEmail}</a>.</p>}
     <p class="small muted mb0">{!site.formEndpoint && 'Your answers become an email, ready to send. Nothing leaves this page until you send it yourself. '}We use what you send only to reply to you. Please leave out anything that could identify a patient.</p>
   </form>
 ) : (
@@ -44,6 +48,19 @@ const blocks = fields[0].half ? [{ two: true, list: half }, { two: false, list: 
   </div>
 )}
 <script>
+  /** Copies a text. Browsers inside other apps often refuse the usual way, and many of them still allow the old one. */
+  async function copied(text: string): Promise<boolean> {
+    try { await navigator.clipboard.writeText(text); return true; } catch {}
+    const back = document.activeElement as HTMLElement | null, area = document.createElement('textarea');
+    area.value = text; area.readOnly = true; area.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.append(area);
+    area.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch {}
+    area.remove();
+    back?.focus({ preventScroll: true });
+    return ok;
+  }
   // With no form service configured, the answers become an email in the visitor's own mail app.
   document.querySelectorAll<HTMLFormElement>('.contact-form').forEach((form) => {
     const says = form.querySelector<HTMLElement>('[data-form-says]')!;
@@ -52,22 +69,25 @@ const blocks = fields[0].half ? [{ two: true, list: half }, { two: false, list: 
     const from = form.querySelector<HTMLInputElement>('[data-from]');
     // A mistake is usually on the page the reader has just left.
     try { const last = new URL(document.referrer); if (from && !from.value && last.origin === location.origin && last.pathname !== location.pathname) from.value = last.href; } catch {}
-    if (!form.dataset.mailto) return;
+    const to = form.dataset.mailto;
+    if (!to) return;
+    /** What happened, and the address in every case: a reader without an email app on this device can still write to us. */
+    const tell = (before: string, after = '') => { const a = document.createElement('a'); a.href = form.action; a.textContent = to; says.replaceChildren(before, a, after); };
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      location.href = `mailto:${form.dataset.mailto}?subject=${encodeURIComponent(form.dataset.subject!)}&body=${encodeURIComponent(body())}`;
-      says.textContent = 'Your email app should open now. If it does not, copy the message instead.';
+      location.href = `${form.action}&body=${encodeURIComponent(body())}`;
+      tell('Your email app should open now. If it does not, copy the message and send it to ', '.');
     });
     form.querySelector('[data-copy-message]')?.addEventListener('click', async () => {
       if (!form.reportValidity()) return;
-      try {
-        await navigator.clipboard.writeText(`To: ${form.dataset.mailto}\nSubject: ${form.dataset.subject}\n\n${body()}`);
-        says.textContent = 'Copied, with the address to send it to. Paste it into any email.';
-      } catch { says.textContent = 'Your browser did not allow copying. Please use the first button.'; }
+      const text = `To: ${to}\nSubject: ${form.dataset.subject}\n\n${body()}`;
+      if (await copied(text)) tell('Copied. Paste it into any email and send it to ', '.');
+      else tell('Your browser did not allow copying. Use the first button, or write to ', '.');
     });
   });
 </script>
 <style>
   i { font-style: normal; font-weight: 400; color: var(--ink-3); }
   [data-form-says]:empty { display: none; }
+  a[href^='mailto:'] { overflow-wrap: anywhere; }
 </style>

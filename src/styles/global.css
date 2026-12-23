@@ -180,6 +180,12 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
 .nav a.btn:hover { background: var(--brand-2); }
 .menu { display: none; }
 /* The menu itself is in menu.css. */
+/* When a phone is turned, Chrome keeps whatever stands at the top middle of the screen where it was. With this bar there, every
+   page jumped back to its start. So its topmost 2 pixels let go of the finger, and Chrome holds on to the text behind them. */
+@media (any-pointer: coarse) {
+  .site-header { pointer-events: none; padding-top: 2px; }
+  .site-header > .wrap { pointer-events: auto; min-height: 62px; }
+}
 
 @media (max-width: 400px) {
   .site-header .wrap, .brand { gap: 0.5rem; }
@@ -204,10 +210,22 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
   .mobile-tools { margin-left: auto; }
 }
 
+/* ---- Controls that need a script ----
+   Base.astro writes on the page whether scripts run: data-js is "off", then "wait" while they load, then "on". A control that
+   would not answer is never shown: without scripts it is gone, and while they load it keeps its place but cannot be seen.
+   What is inside a <form> works without scripts, so it stays. This is the one rule for the whole site; anything else that
+   needs a script gets the attribute data-needs-script. */
+:root[data-js='off'] :is([data-search-open], [data-theme-toggle]) { display: none !important; }
+:is([data-needs-script], .filterbar, .fgroup, .yearbar, .seg:has(button), .lab .controls, .gloss-side label, label:has(input, select):not(form *), :is(input, select, textarea, button.btn, button.linkish):not(form *, dialog *)) {
+  :root[data-js='off'] & { display: none !important; }
+  :root[data-js='wait'] & { visibility: hidden; }
+}
+
 /* ---- Buttons, tags ---- */
 .btn { display: inline-flex; align-items: center; gap: 0.5em; font: 500 0.95rem/1 var(--font-body); padding: 0.8rem 1.15rem; border-radius: var(--radius); border: 1px solid var(--brand); background: var(--brand); color: var(--on-brand); text-decoration: none; cursor: pointer; transition: background 0.15s, transform 0.15s; }
 .btn:hover { background: var(--brand-2); border-color: var(--brand-2); color: var(--on-brand); }
 .btn:active { transform: translateY(1px); }
+.btn:is(:disabled, [aria-disabled='true']) { opacity: 0.5; cursor: not-allowed; }
 .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line-2); }
 .btn.ghost:hover { border-color: var(--ink); background: transparent; color: var(--ink); }
 .btn.sm { padding: 0.55rem 0.8rem; font-size: 0.85rem; }
@@ -511,6 +529,7 @@ input[type='checkbox'] { width: auto; accent-color: var(--brand); }
 .readout .note { font-size: 0.74rem; color: var(--ink-2); }
 .controls, .ctl { grid-template-columns: minmax(0, 1fr); }
 .ctl-top output { white-space: normal; text-align: right; }
+@media (max-width: 19.9em) { .ctl-top { flex-wrap: wrap; } }
 /* On a phone the results stay in view while a slider moves below them. */
 @media (max-width: 979px) {
   .lab { display: flex; flex-direction: column; }
@@ -538,7 +557,7 @@ input[type='checkbox'] { width: auto; accent-color: var(--brand); }
 .mt0 { margin-top: 0; } .mt1 { margin-top: 1rem; } .mt2 { margin-top: 2rem; } .mt3 { margin-top: 3rem; } .mb0 { margin-bottom: 0; } .mb1 { margin-bottom: 1rem; } .mb2 { margin-bottom: 2rem; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .filters { display: flex; gap: 0.75rem 1rem; flex-wrap: wrap; align-items: end; margin-bottom: 1rem; }
-.filters label { min-width: 12rem; }
+.filters label { min-width: min(12rem, 100%); }
 .chips { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 .chips a { font: 500 0.78rem var(--font-mono); padding: 0.4rem 0.7rem; border: 1px solid var(--line-2); border-radius: 999px; text-decoration: none; color: var(--ink-2); }
 .chips a:hover, .chips a[aria-current] { border-color: var(--ink); color: var(--ink); }
@@ -567,6 +586,8 @@ input[type='checkbox'] { width: auto; accent-color: var(--brand); }
 .subnav a { font: 500 0.88rem var(--font-body); color: var(--ink-2); text-decoration: none; padding: 0.85rem 0.8rem; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .subnav a:hover { color: var(--ink); }
 .subnav a[aria-current] { color: var(--ink); border-bottom-color: var(--brand); }
+.subnav .back { position: relative; margin-right: 0.5rem; }
+.subnav .back::after { content: ''; position: absolute; right: -0.35rem; top: 30%; bottom: 30%; width: 1px; background: var(--line-2); }
 /* Ten tabs fit beside each other on a laptop. */
 @media (min-width: 1100px) and (max-width: 1420px) { .subnav .wrap { gap: 0; } .subnav a { padding-inline: 0.65rem; } }
 
@@ -593,10 +614,13 @@ input[type='checkbox'] { width: auto; accent-color: var(--brand); }
 .fmeta { display: flex; align-items: center; gap: 0.8rem; margin-left: auto; font: 400 0.76rem var(--font-mono); color: var(--ink-3); white-space: nowrap; }
 .fmeta button { font: inherit; color: var(--brand); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
 .empty { padding: 1.5rem; text-align: center; color: var(--ink-2); border: 1px dashed var(--line-2); border-radius: var(--radius); }
-th[data-sort] { cursor: pointer; user-select: none; }
-th[data-sort]::after { content: ' ↕'; opacity: 0.35; }
-th[aria-sort='ascending']::after { content: ' ↑'; opacity: 1; color: var(--brand); }
-th[aria-sort='descending']::after { content: ' ↓'; opacity: 1; color: var(--brand); }
+/* Table heads that sort: scripts/filter.ts puts a button in each. Until then the arrow only keeps its place. */
+th[data-sort]:not(:has(button))::after { content: ' ↕'; visibility: hidden; }
+th:has(> .th-sort) { cursor: pointer; }
+.th-sort { font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: inherit; white-space: inherit; color: inherit; background: none; border: 0; margin: 0; padding: 0; cursor: pointer; user-select: none; }
+.th-sort::after { content: ' ↕'; content: ' ↕' / ''; opacity: 0.35; }
+th[aria-sort='ascending'] > .th-sort::after { content: ' ↑'; content: ' ↑' / ''; opacity: 1; color: var(--brand); }
+th[aria-sort='descending'] > .th-sort::after { content: ' ↓'; content: ' ↓' / ''; opacity: 1; color: var(--brand); }
 tbody tr:hover td { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
 
 /* Explorer */
@@ -635,7 +659,7 @@ a.tag.link { white-space: normal; line-height: 1.3; text-decoration: none; borde
 .ping-ring { fill: none; stroke: var(--alert); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: ping 2.6s var(--d, 0s) infinite ease-out; }
 @keyframes ping { 0% { transform: scale(1); opacity: 0.9; } 80%, 100% { transform: scale(4.2); opacity: 0; } }
 
-.numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1.2rem 2rem; }
+.numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1.2rem 1.5rem; }
 .numbers div { border-top: 2px solid var(--ink); padding-top: 0.7rem; }
 .numbers b { display: block; font: 560 clamp(2rem, 4vw, 2.9rem)/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .numbers span { font-size: 0.86rem; color: var(--ink-2); }
@@ -1224,7 +1248,7 @@ body.wide .section.tight { padding-block: clamp(1rem, 2.2vw, 1.5rem); }
 .bt-grid { display: grid; gap: 1.2rem; }
 .bt-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
 .bt-card .bt-head { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; flex-wrap: wrap; }
-.bt-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.8rem; margin: 0.4rem 0 0; }
+.bt-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); gap: 0.8rem; margin: 0.4rem 0 0; }
 .bt-figures div { border-left: 3px solid var(--brand); padding: 0.2rem 0 0.2rem 0.7rem; }
 .bt-figures b { display: block; font: 600 1.6rem/1.1 var(--font-display, inherit); color: var(--ink); }
 .bt-figures span { font-size: 0.86rem; color: var(--ink-2); }

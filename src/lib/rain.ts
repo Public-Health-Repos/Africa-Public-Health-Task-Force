@@ -1,4 +1,5 @@
 /** Rain in 54 capitals: the sums and shapes behind /watch/climate/. No data in here, so the script and the tests can use it. */
+import { fmtNum, listed } from './format.ts';
 
 export interface RainCity {
   /** Country slug, city, country, region. */
@@ -35,15 +36,19 @@ export function bars(v: (number | null)[], from: number, to: number, max: number
   return d;
 }
 
-/** The sentence under the map. */
+/** A figure as the list prints it: whole millimetres, with one decimal for a single day below 10. */
+export const printed = (mm: number, view: RainView): string => fmtNum(mm, view === 'day' && mm >= 0.05 && mm < 9.95 ? 1 : 0);
+
+/** The sentence under the map. Capitals whose printed figures are equal are all named, or counted when there are many. */
 export function rainSays(cities: RainCity[], view: RainView, day: number, today: number, dateText: string): string {
   const all = cities.map((c) => ({ c, mm: shown(c, view, day, today) })).filter((x): x is { c: RainCity; mm: number } => x.mm != null);
   if (!all.length) return 'The weather service gave no figures for this day.';
-  const most = all.reduce((a, b) => (b.mm > a.mm ? b : a));
+  const most = Math.max(...all.map((x) => x.mm));
+  const first = all.filter((x) => printed(x.mm, view) === printed(most, view)).map((x) => x.c.c);
   const at = view === 'next' ? 50 : view === 'past' ? 200 : 10;
   const n = all.filter((x) => x.mm >= at).length;
   const who = `${n} of ${all.length} ${all.length === 1 ? 'capital' : 'capitals'}`;
   const did = view === 'next' || (view === 'day' && day >= today) ? `may get ${at} mm or more` : `had ${at} mm or more`;
-  const top = most.mm >= 1 ? ` The most: ${most.c.c}, ${Math.round(most.mm)} mm.` : ' Almost no rain anywhere.';
+  const top = most < 1 ? ' Almost no rain anywhere.' : ` The most: ${first.length > 3 ? `${first.length} capitals` : listed(first)}, ${printed(most, view)} mm${first.length > 1 ? ' each' : ''}.`;
   return `${view === 'day' ? `${dateText}: ` : ''}${who} ${did}.${top}`;
 }

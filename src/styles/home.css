@@ -13,7 +13,7 @@
 .h-find .cpick select { min-height: 52px; font-size: 1.08rem; background-color: var(--surface); }
 .h-find .cpick .btn { min-height: 52px; padding-inline: 1.35rem; font-size: 1rem; }
 .h-or { margin: 0.6rem 0 0; font-size: 0.92rem; color: var(--ink-2); }
-.h-answer { margin-top: 1.1rem; padding: 1.1rem 1.2rem 1.2rem; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: var(--radius); box-shadow: var(--shadow); max-width: 40rem; }
+.h-answer { margin-top: 1.1rem; padding: 1.1rem 1.2rem 1.2rem; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: var(--radius); box-shadow: var(--shadow); max-width: 40rem; scroll-margin-bottom: 1rem; }
 .h-answer h2 { font-size: 1.45rem; margin: 0 0 0.5rem; }
 .h-answer p { margin: 0 0 0.7rem; }
 .h-answer ul { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.45rem; }

@@ -25,6 +25,13 @@ test('the sentence says forecast days as a possibility and past days as an estim
   assert.equal(rainSays([b], 'day', 1, 4, '24 Dec'), '24 Dec: 0 of 1 capital had 10 mm or more. Almost no rain anywhere.');
   assert.equal(rainSays([a], 'day', 2, 4, '25 Dec'), 'The weather service gave no figures for this day.');
 });
+test('two capitals with the same printed figure are both named', () => {
+  const at = (c, ...v) => ({ s: c, c, n: c, r: 'Central', v });
+  const two = [at('Porto-Novo', 6.91, 30), at('Brazzaville', 6.9, 29.6), at('Lomé', 6.8, 1)];
+  assert.equal(rainSays(two, 'day', 0, 1, '1 Dec'), '1 Dec: 0 of 3 capitals had 10 mm or more. The most: Porto-Novo and Brazzaville, 6.9 mm each.');
+  assert.equal(rainSays(two, 'next', 0, 1, ''), '0 of 3 capitals may get 50 mm or more. The most: Porto-Novo and Brazzaville, 30 mm each.');
+  assert.equal(rainSays([at('A', 2), at('B', 2), at('C', 2), at('D', 2), at('E', 1)], 'past', 0, 1, ''), '0 of 5 capitals had 200 mm or more. The most: 4 capitals, 2 mm each.');
+});
 test('dry and missing days draw no bar', () => {
   assert.equal((bars(a.v, 0, 6, 60, 4, 30).match(/M/g) ?? []).length, 4);
 });

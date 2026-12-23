@@ -35,7 +35,7 @@ const refreshed = refreshedAt;
 const built = new Date().toISOString();
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-js="off">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -66,9 +66,11 @@ const built = new Date().toISOString();
         if (matchMedia('(forced-colors: active)').matches) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         document.documentElement.dataset.theme = t;
         document.documentElement.dataset.themeChoice = t;
+        // Controls that need a script stay out of sight until the page's own scripts have run (global.css, "Controls that need a script").
+        document.documentElement.dataset.js = 'wait';
+        document.addEventListener('DOMContentLoaded', () => { document.documentElement.dataset.js = 'on'; });
       })();
     </script>
-    <noscript><style is:inline>[data-search-open], [data-theme-toggle], [data-needs-script] { display: none !important; }</style></noscript>
   </head>
   <body class:list={[wide && 'wide']}>
     <a class="skip" href="#main">Skip to content</a>

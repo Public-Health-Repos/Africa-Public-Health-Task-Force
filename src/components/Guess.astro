@@ -20,23 +20,24 @@ const { rounds, who = 'the middle African country', single = false, heading: H =
 const r = rounds[0];
 const q = questions.find((x) => x.key === r.key)!;
 const last = r.years.at(-1)!;
+const id = single ? 'guess-one' : 'guess';
 const spec: ChartSpec = { x: r.years, series: [{ name: 'WHO', values: r.values.map((v, i) => (i < r.known ? v : null)), slot: 1 }, { name: 'Your guess', values: r.years.map(() => null), slot: 2, dashed: true }], xFmt: 'year', yMax: r.top, decimals: r.d, height: [250, single ? 350 : 320], yLabel: q.ask, ahead: { x: r.years[r.known - 1], label: 'Draw here' } };
 ---
 <div class="figure guess" data-guess data-phase="draw" data-who={who} data-single={single ? '' : undefined} data-base={u('/')}>
   <div class="g-head">
     {!single && <p class="g-step" data-g-step>Question 1 of {rounds.length}</p>}
-    <H class="g-ask" data-g-ask>{q.ask}</H>
-    <p class="sub" data-g-of>{`${q.of.charAt(0).toUpperCase()}${q.of.slice(1)}, in ${who}`}</p>
+    <H class="g-ask" data-g-ask tabindex="-1" aria-describedby={`${id}-of`}>{q.ask}</H>
+    <p class="sub" id={`${id}-of`} data-g-of>{`${q.of.charAt(0).toUpperCase()}${q.of.slice(1)}, in ${who}`}</p>
   </div>
   <div class="lc" data-g-chart>
     <div class="lc-legend" set:html={legendHTML(spec)} />
     <div data-g-area><div class="lc-plot" set:html={renderLineChart(spec, 720)} /><i class="g-grab" data-g-grab></i></div>
   </div>
-  <p class="g-say" data-g-say aria-live="polite">The line stops in {r.years[r.known - 1]}. <b>Start at its end and draw</b> what you think came next.</p>
+  <p class="g-say" data-g-say data-needs-script aria-live="polite">The line stops in {r.years[r.known - 1]}. <b>Start at its end and draw</b> what you think came next.</p>
   <div class="g-bar">
     <label class="g-end"><span>Or slide to your guess for <b data-g-last>{last}</b></span><input type="range" min="0" max={r.top} step={r.top / 200} value={blank(r)[r.known - 1]!} data-g-end /></label>
     <div class="btn-row">
-      <button type="button" class="btn" data-g-show disabled>Show what happened</button>
+      <button type="button" class="btn" data-g-show aria-disabled="true">Show what happened</button>
       <button type="button" class="btn ghost" data-g-again hidden>Draw again</button>
       {!single && <button type="button" class="btn" data-g-next hidden>Next question</button>}
       <a class="btn ghost" href={u(single ? '/watch/guess/' : `/watch/explorer/?i=${q.key}`)} data-g-more hidden>{single ? 'Seven more questions' : 'See every country'}</a>
