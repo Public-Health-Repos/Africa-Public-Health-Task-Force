@@ -147,7 +147,7 @@ const clip = (s, n) => (s.length > n ? `${s.slice(0, s.lastIndexOf(' ', n)).repl
 
 const GIVES_NUMBER = /([^(),;]{2,80})\((?:\d|one\b|two\b|three\b|four\b|five\b|six\b|seven\b|eight\b|nine\b|ten\b|eleven\b|twelve\b)/gi;
 /** A sentence about one patient is never repeated on this site, although WHO has published it. */
-const ONE_PERSON = /^case \d|\b(?:an?|the) (?:adult |elderly |young )?(?:male|female|man|woman|boy|girl|child|infant|baby|patient|traveller)\b|\b\d+[- ](?:year|month|week|day)s?[- ]old\b/i;
+const ONE_PERSON = /^case \d|\b(?:an?|the|one|another|this) (?:(?:adult|elderly|young|pregnant|male|female|confirmed|suspected|hospitali[sz]ed|critically ill|unvaccinated|first|index|deceased) )*(?:male|female|man|woman|boy|girl|child|infant|baby|newborn|patient|traveller|passenger|crew member|(?:health|healthcare) worker|index case)\b|\b(?:he|she|his|her|him)\b|\bone (?:of the (?:cases|patients|passengers|contacts)|in intensive care)\b|\bthe case (?:was|is|had|has|developed|presented|died|travelled)\b|\b\d+[- ](?:year|month|week|day)s?[- ]old\b/i;
 /** "From 1 January to 2 November 2025, Chad reported ..." is about Chad: the part before the first comma only says when. */
 const WHEN = /^(?:from|between|as of|since|on|during|in \d{4})\b[^,]*,\s*/i;
 

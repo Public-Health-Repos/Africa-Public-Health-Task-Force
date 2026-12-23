@@ -2,7 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { countryFinder, diseaseReader, diseaseKey, readNotices, readIndicator, readReadiness, readRain, sentences, stripHtml } from '../scripts/lib/parse.mjs';
+import { countryFinder, diseaseReader, diseaseKey, indicatorRecord, readCity, readNotices, readIndicator, readReadiness, readRain, readWorldBank, sentences, signOf, stripHtml } from '../scripts/lib/parse.mjs';
+import { compareSigns } from '../scripts/lib/signs.mjs';
+import { limitOf } from '../src/lib/atmost.ts';
 
 const countries = JSON.parse(readFileSync(new URL('../src/data/countries.json', import.meta.url)));
 const notices = JSON.parse(readFileSync(new URL('./fixtures/notices.json', import.meta.url)));
@@ -119,4 +121,99 @@ test('readiness scores come from the indicators, not from WHO’s faulty radiati
 
 test('a missing day of rain stays missing', () => {
   assert.deepEqual(readRain({ time: ['a', 'b', 'c'], precipitation_sum: [0, null, 3.2] }), [['a', 0], ['b', null], ['c', 3.2]]);
+});
+
+// ------------------------------------------------------------------ WHO's own words
+
+test('a notice for the whole region carries WHO’s own sentence for every country it names', () => {
+  const region = readNotices(notices, countries, NOW).items.find((s) => s.date === '2026-12-18' && s.title.includes('Yellow fever'));
+  assert.deepEqual(region.countries, []);
+  assert.deepEqual(region.named.slice().sort(), ['BFA', 'CAF', 'CIV', 'CMR', 'GHA', 'GIN', 'LBR', 'NGA', 'SSD', 'TGO']);
+  const said = (iso) => region.quotes.find((q) => q.countries.includes(iso))?.text;
+  for (const iso of region.named) assert.ok(said(iso), iso);
+  assert.equal(said('BFA'), 'In Burkina Faso, 48 confirmed yellow fever cases, including 11 deaths, had been reported in 2026, as of 2 December.');
+  assert.match(said('CMR'), /Cameroon \(9, including two deaths\)/);
+  // The words are WHO's: every sentence stands in the notice exactly as it is.
+  const raw = stripHtml(notices.filter((r) => r.PublicationDate.startsWith('2026-12-18')).map((r) => `${r.Summary} ${r.Overview}`).join(' ')).replace(/\s+/g, ' ');
+  for (const q of region.quotes) assert.ok(raw.includes(q.text), q.text);
+  // A notice that names its countries in the headline needs none.
+  assert.equal(readNotices(notices, countries, NOW).items.find((s) => s.title.includes('Angola')).quotes, undefined);
+});
+
+test('a sentence about one patient is never repeated, even when WHO wrote nothing else about that country', () => {
+  const about = (text) => readNotices([{ DonId: 'X', UrlName: 'x', Title: 'Hantavirus - Global', PublicationDate: '2026-12-01T00:00:00Z', Summary: '', Overview: `<p>${text}</p><p>Five cases were reported from Chad.</p>` }], countries, NOW).wider[0];
+  for (const text of [
+    'On 2 May 2026, laboratory testing conducted in South Africa confirmed infection in one patient who is critically ill.',
+    'As of 8 May, four patients are in hospital, one in intensive care in Johannesburg, South Africa.',
+    'Passengers on the same flight to South Africa with one of the cases have been contacted.',
+    'She subsequently deteriorated during a flight to Johannesburg, South Africa, on 25 April.',
+    'The case is an adult male who returned from South Africa.',
+    'A 34-year-old farmer from South Africa was admitted on 3 May.',
+    'The case was admitted to hospital in South Africa on 3 May.',
+    'A pregnant woman from South Africa died on 4 May.',
+  ]) {
+    const n = about(text);
+    assert.ok(n.named.includes('ZAF'), text);
+    assert.deepEqual(n.quotes.map((q) => q.countries), [['TCD']], text);
+  }
+  // Numbers of people are not about one person.
+  assert.equal(about('In South Africa, one laboratory-confirmed case had been reported as of 23 September 2026.').quotes.length, 2);
+});
+
+test('in the published data no quoted sentence is about one patient', () => {
+  const { items, wider } = JSON.parse(readFileSync(new URL('../src/data/generated/signals.json', import.meta.url)));
+  const all = [...items, ...wider].flatMap((s) => (s.quotes ?? []).map((q) => q.text));
+  assert.ok(all.length > 20);
+  for (const t of all) assert.doesNotMatch(t, /\b(?:he|she|his|her|him)\b|\byear[- ]old\b|\b(?:one|a|the) patient\b|intensive care|\b(?:man|woman|boy|girl|infant)\b/i, t);
+});
+
+// ------------------------------------------------------------------ What we asked for
+
+test('figures that are not what we asked for are never read', () => {
+  const ind = { code: 'X' };
+  assert.throws(() => readIndicator([row('ZMB', 2020, 5, { Dim1: 'SEX_FMLE' })], ind, isos), /for women only/);
+  assert.throws(() => readIndicator([row('ZMB', 2020, '5,000')], ind, isos), /not a number/);
+  assert.throws(() => readIndicator([row('ZMB', '2020', 5)], ind, isos), /not a number/);
+  assert.throws(() => readIndicator([row('ZMB', 2020, 5, { Dim2: 'AGEGROUP_YEARS05-09' })], { code: 'X', pin: { Dim2: 'AGEGROUP_YEARSALL' } }, isos), /we asked for AGEGROUP_YEARSALL and got AGEGROUP_YEARS05-09/);
+  // An answer that is empty, or holds only a few countries, is not a new version.
+  assert.throws(() => indicatorRecord([], ind, isos), /only 0 countries/);
+  assert.throws(() => indicatorRecord([row('ZMB', 2020, 5)], ind, isos), /only 1 country/);
+  // A figure outside WHO's own range is kept in a list for the gate.
+  assert.deepEqual(readIndicator([row('ZMB', 2020, 50, { Low: 4, High: 7 })], ind, isos).outside, ['ZMB 2020']);
+});
+
+test('a sign in WHO’s text is kept, and a new one is noticed', () => {
+  assert.deepEqual(['<100 [<100 - <200]', '&lt;0.1', '>98', ' ≥ 95', '100', '12 [<1 - 20]', null, undefined].map(signOf), ['<', '<', '>', '>', '', '', '', '']);
+  const many = [...isos].slice(0, 12);
+  const deaths = (v, text) => indicatorRecord(many.map((iso) => row(iso, 2024, v, { Value: text })), { code: 'X' }, isos);
+  assert.deepEqual(deaths(100, '<100 [<100 - <200]').signs, [[100, '<', 12, 12]]);
+  assert.deepEqual(compareSigns('hiv_deaths', deaths(100, '<100'), limitOf), { unknown: [], gone: [] });
+  assert.deepEqual(compareSigns('hiv_deaths', deaths(1000, '<1000'), limitOf), { unknown: ['under 1,000'], gone: [] });
+  assert.deepEqual(compareSigns('hiv_deaths', deaths(100, '100'), limitOf), { unknown: [], gone: ['under 100'] });
+  assert.deepEqual(compareSigns('malaria_deaths', deaths(10, '<10'), limitOf), { unknown: ['under 10'], gone: [] });
+  // "0.1 or less": WHO gives some of these with a sign and some without.
+  const mixed = indicatorRecord(many.map((iso, i) => row(iso, 2024, 0.1, { Value: i % 2 ? '<0.1' : '0.1' })), { code: 'X' }, isos);
+  assert.deepEqual(compareSigns('hiv_prevalence', mixed, limitOf), { unknown: [], gone: [] });
+  // A copy from before signs were kept cannot tell.
+  assert.equal(compareSigns('hiv_deaths', { series: { ZMB: [[2024, 100]] } }, limitOf), null);
+});
+
+test('a World Bank answer that is cut short, about another measure or not a number is never read', () => {
+  const m = { code: 'SP.POP.TOTL', decimals: 0 };
+  const rows = [...isos].slice(0, 50).map((iso, i) => ({ countryiso3code: iso, date: '2024', value: 1000 + i, indicator: { id: 'SP.POP.TOTL' } }));
+  const head = { pages: 1, lastupdated: '2026-12-01' };
+  assert.equal(Object.keys(readWorldBank([head, rows], m, isos).series).length, 50);
+  assert.throws(() => readWorldBank([{ ...head, pages: 2 }, rows], m, isos), /only page 1 of 2/);
+  assert.throws(() => readWorldBank([head, rows.slice(0, 40)], m, isos), /only 40 countries/);
+  assert.throws(() => readWorldBank([head, rows.map((r) => ({ ...r, indicator: { id: 'SP.POP.GROW' } }))], m, isos), /the answer is about SP.POP.GROW/);
+  assert.throws(() => readWorldBank([{ message: [{ value: 'Invalid value' }] }], m, isos), /unexpected reply/);
+  assert.throws(() => readWorldBank([head, [...rows, { ...rows[0], value: 5 }]], m, isos), /two values/);
+});
+
+test('rain in another unit or for another place is never read', () => {
+  const city = { iso3: 'ZMB', city: 'Lusaka', lat: -15.42, lon: 28.28 };
+  const answer = { latitude: -15.5, longitude: 28.25, daily_units: { precipitation_sum: 'mm' }, daily: { time: ['2026-12-01'], precipitation_sum: [3] } };
+  assert.deepEqual(readCity(answer, city), { iso3: 'ZMB', city: 'Lusaka', days: [['2026-12-01', 3]] });
+  assert.throws(() => readCity({ ...answer, daily_units: { precipitation_sum: 'inch' } }, city), /rain in inch/);
+  assert.throws(() => readCity({ ...answer, latitude: 15.5 }, city), /another place/);
 });
