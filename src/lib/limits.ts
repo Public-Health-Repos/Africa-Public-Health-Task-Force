@@ -104,8 +104,8 @@ export const LIMITS: Record<string, FeatureLimits> = {
   desk: {
     id: 'desk', name: 'Today at a glance and the weekly bulletin', href: '/watch/',
     limits: [
-      'The desk and the bulletin are assembled by software from the sources named on each panel, and carry the limits of each source.',
-      'Panels refresh on different clocks: outbreak notices and rainfall daily, health indicators when WHO revises them, surveys every few years.',
+      'Software puts this page and the bulletin together from the sources named on each panel. They carry the limits of those sources.',
+      'The panels change at different speeds: outbreak notices and rain every day, health figures when WHO revises them, surveys every few years.',
       'Nothing here is a real-time count of cases.',
     ],
   },

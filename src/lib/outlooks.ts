@@ -29,6 +29,14 @@ export const chances: Record<string, Record<string, Cell | null>> = Object.fromE
 );
 /** Why a country and a measure have no projection. Only asked where `chances` holds null. */
 export const gapOfCell = (key: string, iso: string): Gap => whyNone(fittedBy.get(key)!.m, indicators[key].series[iso]);
+/** A chance in words needs an edge: likely from 65 in 100, unlikely below 35. Used wherever countries are counted. */
+export const tone = (p: number): 'likely' | 'mid' | 'low' => (p >= 0.65 ? 'likely' : p >= 0.35 ? 'mid' : 'low');
+/** How many countries are likely, could go either way, are unlikely, or cannot be said. */
+export function tally(key: string): Record<'likely' | 'mid' | 'low' | 'none', number> {
+  const n = { likely: 0, mid: 0, low: 0, none: 0 };
+  for (const c of countries) { const x = chances[c.iso3][key]; n[x ? tone(x.p) : 'none']++; }
+  return n;
+}
 /** Births a year: the birth rate per 1,000 people times the population. */
 export const birthsOf = (iso: string): number => ((demo('birth_rate', iso)?.value ?? NaN) / 1000) * (demo('population', iso)?.value ?? NaN);
 

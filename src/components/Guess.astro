@@ -20,7 +20,7 @@ const { rounds, who = 'the middle African country', single = false, heading: H =
 const r = rounds[0];
 const q = questions.find((x) => x.key === r.key)!;
 const last = r.years.at(-1)!;
-const spec: ChartSpec = { x: r.years, series: [{ name: 'WHO', values: r.values.map((v, i) => (i < r.known ? v : null)), slot: 1 }, { name: 'Your guess', values: r.years.map(() => null), slot: 2, dashed: true }], xFmt: 'year', yMax: r.top, decimals: r.d, height: [250, 320], yLabel: q.ask, ahead: { x: r.years[r.known - 1], label: 'Draw here' } };
+const spec: ChartSpec = { x: r.years, series: [{ name: 'WHO', values: r.values.map((v, i) => (i < r.known ? v : null)), slot: 1 }, { name: 'Your guess', values: r.years.map(() => null), slot: 2, dashed: true }], xFmt: 'year', yMax: r.top, decimals: r.d, height: [250, single ? 350 : 320], yLabel: q.ask, ahead: { x: r.years[r.known - 1], label: 'Draw here' } };
 ---
 <div class="figure guess" data-guess data-phase="draw" data-who={who} data-single={single ? '' : undefined} data-base={u('/')}>
   <div class="g-head">

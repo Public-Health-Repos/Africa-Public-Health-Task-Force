@@ -8,7 +8,7 @@ import Stamp from '../../components/Stamp.astro';
 import '../../styles/outlook.css';
 import { countries, indicators, indicatorsFetchedAt, demo, byIso } from '../../lib/data';
 import Calibration from '../../components/Calibration.astro';
-import { fitted, fittedBy, chances, gapOfCell, birthsOf, payload, allTests } from '../../lib/outlooks';
+import { fitted, fittedBy, chances, gapOfCell, birthsOf, payload, allTests, tone as toneOf } from '../../lib/outlooks';
 import { chanceShort, chanceText, gapShort } from '../../lib/aims';
 import { viewOf, chartOf, goalText, needText, jumpText, precedentText, chanceLine, trackText, betterText, pc, possessive, paceFacts, type Goal } from '../../lib/outlookview';
 import { LIMITS } from '../../lib/limits';
@@ -33,7 +33,7 @@ const bars = mine && !top.includes(mine) ? [...top, mine] : top;
 const widest = Math.max(v.need, ...bars.map((b) => b.cut)) * 1.04;
 
 // Every goal, across Africa.
-const tone = (p: number) => (p >= 0.65 ? 'c-likely' : p >= 0.35 ? 'c-mid' : 'c-low');
+const tone = (p: number) => `c-${toneOf(p)}`;
 const byGoal = goals.map((g) => {
   const xs = countries.map((c) => chances[c.iso3][g.key]);
   const n = (t: string) => xs.filter((x) => x && tone(x.p) === t).length;

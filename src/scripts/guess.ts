@@ -34,7 +34,7 @@ function start(root: HTMLElement) {
 
   const spec = (): ChartSpec => {
     const x = r();
-    const base: ChartSpec = { x: x.years, series: [], xFmt: 'year', yMax: x.top, decimals: x.d, height: [250, 320], yLabel: q().ask };
+    const base: ChartSpec = { x: x.years, series: [], xFmt: 'year', yMax: x.top, decimals: x.d, height: [250, single ? 350 : 320], yLabel: q().ask };
     // Both lines are named from the start, so that nothing moves when the answer appears.
     if (!shown()) return { ...base, series: [{ name: 'WHO', values: x.values.map((v, i) => (i < x.known ? v : null)), slot: 1 }, { name: 'Your guess', values: x.years.map(() => null), slot: 2, dashed: true }], ahead: { x: x.years[x.known - 1], label: 'Draw here' } };
     return {

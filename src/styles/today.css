@@ -1,0 +1,27 @@
+/* Today at a glance (/watch/) */
+.t-pick .cpick { max-width: 28rem; }
+.t-three { display: grid; gap: clamp(16px, 2.2vw, 26px); grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+.t-three > .figure { display: flex; flex-direction: column; align-items: flex-start; gap: 0.7rem; }
+.t-three > .figure > :is(h2, .sub) { margin: 0; }
+.t-three > .figure > .stamp { margin-top: auto; width: 100%; }
+.t-three ul { list-style: none; margin: 0; padding: 0; width: 100%; }
+.t-rain li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 2.4rem; gap: 0.7rem; align-items: center; padding: 0.42rem 0; border-top: 1px solid var(--line); }
+.t-rain a { color: var(--ink); text-decoration: none; font-weight: 500; line-height: 1.25; }
+.t-rain a:hover { text-decoration: underline; }
+.t-rain small { display: block; font-size: 0.78rem; font-weight: 400; color: var(--ink-3); }
+.t-rain .bar i { display: block; height: 10px; min-width: 3px; border-radius: 0 4px 4px 0; background: var(--s1); }
+.t-rain b { text-align: right; font-variant-numeric: tabular-nums; }
+.t-skills li { align-items: start; padding-block: 0.6rem; }
+.t-skills span:first-child { font-size: 0.88rem; line-height: 1.4; color: var(--ink-2); }
+.t-skills span b { display: block; text-align: left; color: var(--ink); }
+.t-skills .bar { padding-top: 0.35rem; }
+.t-skills .bar i { background: var(--cover-4); }
+.t-changes li { padding: 0.55rem 0; border-top: 1px solid var(--line); font-size: 0.93rem; line-height: 1.45; }
+.t-changes time { display: block; font: 400 0.74rem var(--font-mono); color: var(--ink-3); }
+.t-ready { display: flex; gap: 2px; width: 100%; height: 40px; border-radius: 6px; overflow: hidden; margin-top: 0.3rem; }
+.t-ready span { display: grid; place-items: center; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 1.4rem; }
+.r1 { background: var(--cover-1); color: #10231d; } .r2 { background: var(--cover-2); color: #10231d; } .r4 { background: var(--cover-4); color: #fff; } .r5 { background: var(--cover-5); color: #fff; }
+:root[data-theme='dark'] :is(.r1, .r2) { color: #fff; } :root[data-theme='dark'] :is(.r4, .r5) { color: #10231d; }
+.t-key { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 0; font-size: 0.8rem; color: var(--ink-2); }
+.t-key span { display: inline-flex; align-items: center; gap: 0.4rem; } .t-key i { width: 11px; height: 11px; border-radius: 2px; }
+@media (max-width: 1000px) { .t-three { grid-template-columns: minmax(0, 1fr); } }
