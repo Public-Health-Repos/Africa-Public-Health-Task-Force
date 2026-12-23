@@ -154,6 +154,8 @@ test('everyday words for deaths, money, licences and jobs lead to the right plac
   };
   for (const [q, [key, iso]] of Object.entries(figures)) assert.equal(top(q)?.href, `/watch/explorer/?i=${key}&c=${iso.toUpperCase()}`, q);
   assert.equal(top('gdp per head kenya').title, 'Income per person, Kenya');
+  // Without a country: the pages that show income, births and population for each one.
+  for (const q of ['gdp', 'gdp per head', 'gdp per capita', 'income per person']) assert.equal(top(q)?.href, '/watch/countries/', q);
   assert.equal(top('95-95-95').href, '/watch/explorer/?i=art_coverage');
   for (const q of ['licence', 'license', 'credit', 'copyright']) assert.match(top(q)?.href ?? 'nothing', /^\/(standards|data|library)\//, q);
   for (const q of ['job', 'jobs', 'vacancy', 'vacancies']) assert.equal(top(q)?.href, '/join/', q);

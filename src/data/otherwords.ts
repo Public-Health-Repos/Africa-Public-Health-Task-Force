@@ -51,7 +51,7 @@ export const countryWords: Record<string, string[]> = { COD: ['DR Congo', 'Congo
 
 /** Pages in the menu (address in src/site.ts). */
 export const pageWords: Record<string, string> = {
-  '/watch/countries/': 'country profiles map maps provinces regions counties districts atlas demographics briefs',
+  '/watch/countries/': 'country profiles map maps provinces regions counties districts atlas demographics briefs population births income economy GDP per head per capita',
   '/watch/diseases/': 'disease illness conditions health topics',
   '/watch/explorer/': 'explore indicators chart charts graph map ranking statistics trends compare countries',
   '/watch/compare/': 'comparison correlation scatter bubble relationship compare',
