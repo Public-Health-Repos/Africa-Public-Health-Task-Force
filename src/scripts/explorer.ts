@@ -470,7 +470,8 @@ function init(root: HTMLElement) {
   chips(els.unit, (u) => ({ n: u === 'number' }));
   chips(els.sort, (sort) => ({ sort: sort as Sort }), 'replace', () => `${listTitle(v, st.sort)}.`);
   els.table.addEventListener('click', (e) => {
-    const by = (e.target as HTMLElement).closest<HTMLElement>('[data-by]')?.dataset.by as By | undefined;
+    // The whole heading counts, not only its words.
+    const by = (e.target as HTMLElement).closest('th')?.querySelector<HTMLElement>('[data-by]')?.dataset.by as By | undefined;
     if (!by) return;
     // Numbers start with the highest, names with A, and places with the first.
     order = { by, down: order.by === by ? !order.down : by === 'v' || by === 'n' };

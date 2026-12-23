@@ -94,7 +94,7 @@ export function numbersHtml(v: View, order: Order, from: End, sure: Places | nul
     const [x, y] = [value(a), value(b)];
     return (typeof x === 'string' ? x.localeCompare(y as string, 'en') : x === y ? 0 : x - (y as number)) * (order.down ? -1 : 1) || a.name.localeCompare(b.name, 'en');
   });
-  const head = (by: By, name: string, num = true) => `<th scope="col"${num ? ' class="num"' : ''}${order.by === by ? ` aria-sort="${order.down ? 'descending' : 'ascending'}"` : ''}><button type="button" data-by="${by}">${esc(name)}</button></th>`;
+  const head = (by: By, name: string, num = true) => `<th scope="col"${num ? ' class="num"' : ''}${order.by === by ? ` aria-sort="${order.down ? 'descending' : 'ascending'}"` : ''}><button type="button" class="th-sort" data-by="${by}">${esc(name)}</button></th>`;
   const plain = (name: string) => `<th scope="col" class="num">${esc(name)}</th>`;
   const people = (n?: number) => (n == null ? '' : amount(n, v.m.kind === 'estimate' || v.m.unit === 'people'));
   // A limit is a limit of the number, so the number is what says "under".

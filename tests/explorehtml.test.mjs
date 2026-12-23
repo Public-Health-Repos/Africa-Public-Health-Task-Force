@@ -137,7 +137,7 @@ test('the table is a real table: a caption, headings for columns and rows, and b
       assert.equal(body.length, v.rows.length);
       for (const tr of body) assert.equal(count(tr, '<td') + count(tr, 'scope="row"'), heads, `${key}: ${tr}`);
       assert.equal(count(html, 'aria-sort='), 1);
-      assert.match(html, new RegExp(`aria-sort="${down ? 'descending' : 'ascending'}"><button type="button" data-by="${by}"`));
+      assert.match(html, new RegExp(`aria-sort="${down ? 'descending' : 'ascending'}"><button type="button" class="th-sort" data-by="${by}"`));
       if (by === 'v') {
         const order = body.map((tr) => v.rows.find((r) => tr.includes(`>${r.name.replaceAll("'", '&#39;')}</a>`) || tr.includes(`>${r.name}</a>`)).v);
         assert.deepEqual(order, [...order].sort((a, b) => (down ? b - a : a - b)), key);

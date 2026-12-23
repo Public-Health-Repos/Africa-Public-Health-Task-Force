@@ -107,11 +107,12 @@
 /* The numbers, their source, and how to take them away */
 .ex-take .data { margin-top: -0.3rem; }
 .ex-table caption { text-align: left; padding: 0.2rem 0 0.6rem; font-size: 0.88rem; color: var(--ink-2); }
-.ex-table thead th { white-space: normal; vertical-align: bottom; }
+.ex-table thead th { white-space: normal; vertical-align: bottom; } .ex-table thead th:has(button) { cursor: pointer; } .ex-table thead th::after { content: none; }
 .ex-table th button { all: unset; cursor: pointer; display: inline-block; padding: 0.35rem 0; }
 .ex-table th button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.ex-table th button::after { content: ' \2195'; opacity: 0.45; }
-.ex-table [aria-sort='ascending'] button::after { content: ' \2191'; opacity: 1; } .ex-table [aria-sort='descending'] button::after { content: ' \2193'; opacity: 1; }
+.ex-table th button::after { content: ' \2195'; content: ' \2195' / ''; opacity: 0.45; }
+.ex-table [aria-sort='ascending'] button::after { content: ' \2191'; content: ' \2191' / ''; opacity: 1; } .ex-table [aria-sort='descending'] button::after { content: ' \2193'; content: ' \2193' / ''; opacity: 1; }
+.ex-table tbody :is(th, td) { vertical-align: baseline; }
 .ex-table tbody th { font: 500 0.92rem/1.4 var(--font-body); color: var(--ink); text-align: left; text-transform: none; letter-spacing: 0; background: none; }
 .ex-table td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ex-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin: 0.7rem 0 0; font-size: 0.9rem; }
@@ -133,7 +134,9 @@
 @media (pointer: coarse) {
   .ex-row { min-height: 44px; }
   .ex-off { width: 44px; height: 44px; margin: -8px -10px -8px 0; }
-  .ex-play, .ex-year input, .ex-box li, .ex-find .linkish, .ex-unit button, .ex-order .seg button, .ex-links > *, .ex-pills a, .ex-one .linkish, .ex-go a, .ex-fail .btn, .ex-take summary, .cite .btn, .ex-bar .filter-toggle, .ex-all { min-height: 44px; }
+  .ex-play, .ex-year input, .ex-box li, .ex-find .linkish, .ex-unit button, .ex-order .seg button, .ex-links > *, .ex-pills a, .ex-one .linkish, .ex-go a, .ex-fail .btn, .ex-four .btn, .ex-take summary, .cite .btn, .ex-bar .filter-toggle, .ex-all { min-height: 44px; }
+  .ex-unit.seg button, .ex-order .seg button { padding-inline: 1rem; font-size: 0.86rem; }
+  .ex-order .seg { flex: 1 1 100%; } .ex-order .seg button { flex: 1; justify-content: center; }
   .ex-table tbody th a { display: inline-block; padding-block: 0.55rem; }
   .ex-links > *, .ex-pills a, .ex-go a { display: inline-flex; align-items: center; }
   .ex-take summary { padding-block: 0.85rem; }
