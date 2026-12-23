@@ -7,7 +7,7 @@
  */
 import { mountChart } from './charts';
 import { mine } from './mine';
-import type { ChartSpec, Band } from '../lib/linechart';
+import type { ChartSpec, Band, Series } from '../lib/linechart';
 import { per100k, rateDecimals, rateSeries, type Points } from '../lib/percapita';
 import { sayOwn } from '../lib/diseasewords';
 import { capital, theName } from '../lib/format';
@@ -138,7 +138,7 @@ async function draw(box: HTMLElement, m: Cfg['measures'][number]) {
     const of = new Map(data!.series[iso] ?? []);
     return base.x.map((y) => (of.has(y) ? limitOf(m.key, of.get(y)!) ?? null : null));
   };
-  const series = picked.map((p) => ({ name: p.name, slot: p.slot, says: `In ${theName(p.name)} it`, limits: limitsOf(p.iso), values: onto(rate ? rateSeries(data!.series[p.iso] ?? [], people!.series[p.iso]) : data!.series[p.iso] ?? []) }));
+  const series = picked.map((p) => ({ name: p.name, slot: p.slot as Series['slot'], says: `In ${theName(p.name)} it`, limits: limitsOf(p.iso), values: onto(rate ? rateSeries(data!.series[p.iso] ?? [], people!.series[p.iso]) : data!.series[p.iso] ?? []) }));
   // WHO's range is drawn for one country. Two or three would lie on top of each other.
   const one = picked.length === 1 ? data!.range?.[picked[0].iso] : undefined;
   const folk = new Map(rate && one ? people!.series[picked[0].iso] : []);
