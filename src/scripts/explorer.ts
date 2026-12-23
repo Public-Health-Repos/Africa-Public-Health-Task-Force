@@ -42,6 +42,8 @@ function init(root: HTMLElement) {
   const cfg: Cfg = JSON.parse(document.getElementById('explorer-data')!.textContent!);
   const $ = <T extends HTMLElement>(n: string) => root.querySelector<T>(`[data-x="${n}"]`)!;
   const START = cfg.first.key;
+  // The page itself says so when this script never arrives.
+  root.dataset.begun = '1';
   const measures = new Map(cfg.measures.map(([key, label, topic, count, sex]) => [key, { key, label, topic, count: !!count, sex: !!sex }]));
   const topics = [...new Set(cfg.measures.map(([, , t]) => t))];
   const all: (Place & { text: string })[] = cfg.countries.map(([iso, name, slug, region, text]) => ({ iso, name, slug, region, text }));

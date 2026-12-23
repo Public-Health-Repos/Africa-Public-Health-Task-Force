@@ -4,8 +4,14 @@
 
 /* One column on a phone, in the order of the questions: what does it say, where, which country, since when.
    On a wide screen the map and the trend stand beside the words and the list. The trend stays in view when the list is long. */
-.ex { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; overflow-anchor: none; transition: opacity 0.15s; }
-#explorer[aria-busy='true'] .ex { opacity: 0.35; }
+.ex { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; overflow-anchor: none; }
+/* While another measure is on its way, the words of this one stay readable and its pictures fade. A page that opens
+   from a link to another measure shows no figures until the right ones are here. */
+#explorer[aria-busy='true'] .ex :is(.map, .lc-plot, .bar) { opacity: 0.35; }
+#explorer[aria-busy='true']:not([data-ready]) .ex > * > * { visibility: hidden; }
+/* On a fast connection the page opens without this message. */
+#explorer:not([data-ready]) .ex-wait { animation: ex-late 1ms 0.15s backwards; }
+@keyframes ex-late { from { visibility: hidden; } }
 @media (min-width: 1000px) {
   .ex { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto auto 1fr; align-items: start; }
   .ex-answer { grid-area: 1 / 1; } .ex-map { grid-area: 1 / 2 / span 2; } .ex-list { grid-area: 2 / 1 / span 2; }
@@ -20,7 +26,7 @@
 @media (min-width: 761px) { .ex-bar .fgroup:not(.wide) select { max-width: 12rem; } }
 
 /* Something is on its way, or did not arrive */
-.ex-wait { position: fixed; z-index: 45; left: 50%; bottom: 1.2rem; translate: -50% 0; max-width: calc(100vw - 2rem); margin: 0; padding: 0.55rem 1rem; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 0.9rem; box-shadow: var(--shadow); }
+.ex-wait { position: fixed; z-index: 45; left: 50%; bottom: 1.2rem; translate: -50% 0; width: max-content; max-width: calc(100vw - 2rem); margin: 0; padding: 0.55rem 1rem; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 0.9rem; box-shadow: var(--shadow); }
 .ex-fail { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0 0 1rem; padding: 0.7rem 0.95rem; border-radius: var(--radius); background: var(--alert-bg); scroll-margin-top: calc(var(--top) + 0.75rem); }
 .ex-fail p { margin: 0; flex: 1 1 16rem; }
 

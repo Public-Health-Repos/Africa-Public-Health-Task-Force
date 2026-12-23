@@ -14,6 +14,7 @@ import { fmtDate } from '../../../lib/format';
 import { LIMITS } from '../../../lib/limits';
 import { countryText } from '../../../lib/match';
 import { measureFile } from '../../../lib/measurefile';
+import { nameInText } from '../../../lib/measures';
 import { u } from '../../../lib/paths';
 import { topics } from '../../../lib/topics';
 import { downloads } from '../../../site';
@@ -47,15 +48,6 @@ const quiet = { say: false } as object;
 
   <section class="section tight">
     <div class="wrap" id="explorer">
-      {/* A link to another measure must not show this one as if it were the answer, not even for a moment. */}
-      <script is:inline define:vars={{ START }}>
-        (() => {
-          const i = new URLSearchParams(location.search).get('i'), root = document.getElementById('explorer');
-          if (!i || i === START) return;
-          root.setAttribute('aria-busy', 'true');
-          setTimeout(() => root.dataset.ready || root.removeAttribute('aria-busy'), 10000);
-        })();
-      </script>
       <noscript><p class="callout info">Choosing other measures, years and countries needs JavaScript. This is the first measure in full. Every measure is also a <a href={u(downloads)}>file to download</a>.</p></noscript>
 
       <div class="filterbar ex-bar" data-needs-script>
@@ -88,6 +80,27 @@ const quiet = { say: false } as object;
       </div>
       <div class="ex-fail" data-x="fail" role="alert" hidden><p data-x="fail-says"></p><button type="button" class="btn sm" data-x="retry">Try again</button></div>
       <p class="ex-wait" data-x="wait" role="status" hidden></p>
+      {/* A link to another measure must not show this one as if it were the answer, not even for a moment. On a slow
+          connection these lines run long before the rest of the script, so they also say that something is on its way. */}
+      <script is:inline define:vars={{ START, NAME: nameInText(m) }}>
+        (() => {
+          const i = new URLSearchParams(location.search).get('i'), root = document.getElementById('explorer');
+          if (!i || i === START) return;
+          const part = (n) => root.querySelector(`[data-x="${n}"]`), wait = part('wait');
+          root.setAttribute('aria-busy', 'true');
+          wait.textContent = 'Loading the figures …';
+          wait.hidden = false;
+          setTimeout(() => {
+            if (root.dataset.ready) return;
+            root.removeAttribute('aria-busy');
+            if (root.dataset.begun) return;
+            wait.hidden = true;
+            part('fail-says').textContent = `This page has not loaded completely. What you see here is ${NAME}, not the measure of your link.`;
+            part('fail').hidden = false;
+            part('retry').onclick = () => location.reload();
+          }, 10000);
+        })();
+      </script>
       <p class="sr" aria-live="polite" data-x="live"></p>
 
       <div class="ex" data-x="stage">
