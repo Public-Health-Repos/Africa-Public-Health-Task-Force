@@ -390,9 +390,12 @@ const withNames = (list: string[]) => list.map((iso) => ({ iso3: iso, name: name
 /** WHO's notices for programs: the same list as the feed at /outbreaks.xml. */
 export const outbreaksJson = (): string => keep('outbreaks.json', () => JSON.stringify({
   title: 'WHO outbreak notices that name an African country',
-  about: 'Picked out by software from WHO’s Disease Outbreak News of the last two years. scope says how: country (named in WHO’s title), region (about the African Region as a whole) or wider (about other places, with African countries named in the text). declared_over lists countries where WHO’s summary says that the outbreak is over. Titles and links are WHO’s.',
+  about: 'Picked out by software from WHO’s Disease Outbreak News of the last two years. scope says how: country (named in WHO’s title), region (about the African Region as a whole) or wider (about other places, with African countries named in the text). declared_over lists countries where WHO’s summary says that the outbreak is over. total is WHO’s running total of confirmed cases, where its summary gives one. Titles and links are WHO’s.',
   note: TABLES.outbreak_signals.note, source: SOURCES.news.name, source_url: signals.sourceUrl, terms: SOURCES.news.termsUrl, retrieved: day(signals.fetchedAt), feed: full('/outbreaks.xml'),
-  notices: noticeList(signals.items, signals.wider).map(({ over, ...n }) => ({ ...n, countries: withNames(n.countries), declared_over: withNames(over) })),
+  notices: noticeList(signals.items, signals.wider).map(({ over, total, ...n }) => ({
+    ...n, countries: withNames(n.countries), declared_over: withNames(over),
+    total: total ? { until: total.at, confirmed_cases: total.cases, deaths_among_confirmed: total.deaths, country: total.of ? withNames([total.of])[0] : null } : null,
+  })),
 }, null, 1) + '\n');
 /** The text of a table's JSON file, whichever route makes it. */
 export async function jsonOf(t: Table): Promise<string> {

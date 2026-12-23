@@ -6,7 +6,10 @@
  * No data in here, so the rules are tested on notices made up for the purpose (tests/opendata.test.mjs).
  */
 import type { Signal, WiderNotice } from './events.ts';
+import type { Cell } from './csv.ts';
 
+/** WHO's running total of confirmed cases up to one day, and how many of those people had died. `of`: the country, when WHO's text leaves no doubt. */
+export interface Total { at: string; cases: number; deaths: number; of?: string }
 export interface Notice {
   /** WHO's own number, "2026-DON636". It never changes, so a feed reader shows a notice once. */
   id: string;
@@ -21,22 +24,24 @@ export interface Notice {
   countries: string[];
   /** Countries where, by WHO's summary, the outbreak has been declared over. */
   over: string[];
+  /** Where WHO's summary gives one in the form we read. */
+  total?: Total;
 }
 
 /** Every notice once, newest first. A notice about the African Region is kept even when it names no single country. */
 export function noticeList(items: Signal[], wider: WiderNotice[]): Notice[] {
-  const over = (s: Signal | WiderNotice) => (s as { over?: string[] }).over ?? [];
+  const more = (s: Signal | WiderNotice) => { const { over = [], count: total } = s as { over?: string[]; count?: Total }; return { over, ...(total && { total }) }; };
   const all: Notice[] = [
-    ...items.map((s): Notice => ({ id: s.id, title: s.title, disease: s.disease, date: s.date, url: s.url, scope: s.countries.length ? 'country' : 'region', countries: s.countries.length ? s.countries : s.named ?? [], over: over(s) })),
-    ...wider.filter((w) => w.named.length).map((w): Notice => ({ id: w.id, title: w.title, disease: w.disease, date: w.date, url: w.url, scope: 'wider', countries: w.named, over: over(w) })),
+    ...items.map((s): Notice => ({ id: s.id, title: s.title, disease: s.disease, date: s.date, url: s.url, scope: s.countries.length ? 'country' : 'region', countries: s.countries.length ? s.countries : s.named ?? [], ...more(s) })),
+    ...wider.filter((w) => w.named.length).map((w): Notice => ({ id: w.id, title: w.title, disease: w.disease, date: w.date, url: w.url, scope: 'wider', countries: w.named, ...more(w) })),
   ];
   const seen = new Set<string>();
   return all.sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id, 'en', { numeric: true })).filter((n) => !seen.has(n.id) && Boolean(seen.add(n.id)));
 }
 
 /** The same list as rows of the table outbreak_signals, so that the CSV file, the JSON file and the feed never differ. */
-export const noticeRows = (notices: Notice[], read: string): string[][] =>
-  notices.map((n) => [n.date, n.disease, n.scope === 'country' ? n.countries.join(' ') : '', n.title, n.url, n.scope === 'region' ? 'yes' : 'no', n.scope === 'country' ? '' : n.countries.join(' '), n.scope, n.id, n.over.join(' '), read]);
+export const noticeRows = (notices: Notice[], read: string): Cell[][] =>
+  notices.map((n) => [n.date, n.disease, n.scope === 'country' ? n.countries.join(' ') : '', n.title, n.url, n.scope === 'region' ? 'yes' : 'no', n.scope === 'country' ? '' : n.countries.join(' '), n.scope, n.id, n.over.join(' '), n.total?.at, n.total?.cases, n.total?.deaths, n.total?.of, read]);
 
 /** "Kenya", "Kenya and Uganda", "Kenya, Mali and Uganda". */
 export const listed = (names: string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);

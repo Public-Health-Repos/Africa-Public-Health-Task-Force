@@ -285,12 +285,15 @@ test('what is written under a notice says how the countries were found', () => {
   assert.equal(listed([]), '');
 });
 test('the CSV file holds the same notices as the feed, and says where the country was found', () => {
-  const list = noticeList([notice({ over: ['MLI', 'ZAF'] }), notice({ id: '2026-DON5', countries: [], regional: true, named: ['KEN', 'UGA'] })], [notice({ id: '2026-DON3', countries: undefined, named: ['ZAF'] })]);
+  const list = noticeList([notice({ over: ['MLI', 'ZAF'], count: { at: '2026-01-01', cases: 1200, deaths: 0, of: 'MLI', says: 'As of 1 January 2026' } }), notice({ id: '2026-DON5', countries: [], regional: true, named: ['KEN', 'UGA'] })], [notice({ id: '2026-DON3', countries: undefined, named: ['ZAF'] })]);
   const head = TABLES.outbreak_signals.columns.map((c) => c.name);
   const rows = noticeRows(list, '2026-12-23');
   for (const r of rows) assert.equal(r.length, head.length);
   const row = (id) => { const r = rows.find((x) => x[head.indexOf('id')] === id); return ['countries_iso3', 'regional', 'named_in_text_iso3', 'scope', 'declared_over_iso3', 'retrieved'].map((c) => r[head.indexOf(c)]); };
   assert.deepEqual(row('2026-DON1'), ['MLI', 'no', '', 'country', 'MLI ZAF', '2026-12-23']);
+  const total = (id) => ['counted_until', 'confirmed_cases', 'deaths_among_confirmed', 'counted_in_iso3'].map((c) => rows.find((x) => x[head.indexOf('id')] === id)[head.indexOf(c)]);
+  assert.deepEqual(total('2026-DON1'), ['2026-01-01', 1200, 0, 'MLI'], 'WHO’s running total, and no deaths is a figure too');
+  assert.deepEqual(total('2026-DON5'), [undefined, undefined, undefined, undefined], 'no total is empty, never 0');
   assert.deepEqual(row('2026-DON5'), ['', 'yes', 'KEN UGA', 'region', '', '2026-12-23']);
   assert.deepEqual(row('2026-DON3'), ['', 'no', 'ZAF', 'wider', '', '2026-12-23']);
   const real = noticeList(signals.items, signals.wider);
