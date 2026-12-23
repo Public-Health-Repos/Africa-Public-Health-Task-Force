@@ -1,0 +1,16 @@
+---
+/**
+ * The hatching that means "no data" on every map. A grey alone looks like the lowest colour of a ramp.
+ *
+ * It has to sit in a drawing that is always on the page: a pattern inside a hidden panel paints nothing.
+ * So it is sent once for a whole page, in a drawing without a size. AfricaMap sends it with the first map;
+ * a page whose first map can be hidden puts <MapHatch /> near its top.
+ */
+import { sentOnce } from '../lib/once';
+const needed = sentOnce(Astro.request, 'hatch');
+---
+{needed && (
+  <svg class="map-hatch" width="0" height="0" aria-hidden="true" focusable="false">
+    <pattern id="nodata" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" /><path d="M0 0V7" /></pattern>
+  </svg>
+)}
