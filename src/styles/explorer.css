@@ -39,6 +39,7 @@
 .ex-map .map svg { max-height: clamp(300px, calc(100svh - var(--top) - 13.5rem), 660px); -webkit-tap-highlight-color: transparent; }
 .ex-map .map a { cursor: pointer; outline: none; }
 .ex-map .map a.dim > :first-child { opacity: 0.22; }
+.ex-map .map.near :is(path, circle), .ex-over :is(path, circle) { vector-effect: non-scaling-stroke; }
 .ex-over { pointer-events: none; }
 .ex-over :is(path, circle) { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
 .ex-over .under { stroke: var(--surface); stroke-width: 5; }
@@ -46,6 +47,7 @@
 .ex-over .ring { stroke-width: 3; }
 .ex-tone, .ex-only { margin: 0.4rem 0 0; font-size: 0.84rem; color: var(--ink-2); }
 .ex-only { margin: 0 0 0.4rem; }
+.on-dark, :root[data-theme='dark'] .on-light { display: none; } :root[data-theme='dark'] .on-dark { display: inline; }
 .ex-year { display: flex; align-items: center; gap: 0.9rem; margin-bottom: 0.5rem; }
 .ex-year input { flex: 1; min-width: 0; min-height: 32px; }
 .ex-year output { min-width: 3.4rem; text-align: right; font: 560 1.55rem/1 var(--font-display); font-variant-numeric: tabular-nums; }

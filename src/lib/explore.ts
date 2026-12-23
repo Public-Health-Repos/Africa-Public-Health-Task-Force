@@ -603,8 +603,14 @@ export function trend(v: View, chosen: (string | null)[], places: Place[]): Tren
   // With a region chosen, every one of its countries is there as a thin line.
   const ghosts: NonNullable<ChartSpec['ghosts']> = v.region
     ? isos.filter((iso) => !chosen.includes(iso)).flatMap((iso) => {
-        const pts = [...(v.at.get(iso) ?? [])].filter(([y]) => y >= first && y <= last).sort((a, b) => a[0] - b[0]);
-        return pts.length > 1 ? [{ x: pts.map(([y]) => y), values: pts.map(([, c]) => c.v) }] : [];
+        // A limit is not a figure, so the line stops there and begins again after it.
+        const runs: { x: number[]; values: number[] }[] = [{ x: [], values: [] }];
+        for (const [y, c] of [...(v.at.get(iso) ?? [])].filter(([q]) => q >= first && q <= last).sort((a, b) => a[0] - b[0])) {
+          if (c.edge) { if (runs.at(-1)!.x.length) runs.push({ x: [], values: [] }); continue; }
+          runs.at(-1)!.x.push(y);
+          runs.at(-1)!.values.push(c.v);
+        }
+        return runs.filter((r) => r.x.length > 1);
       })
     : [];
   const real = (list: (number | null)[]) => list.filter((q): q is number => q != null);

@@ -6,7 +6,7 @@
  * different things. What they say comes from explore.ts.
  */
 import {
-  aboutCountry, brief, keyOf, noColour, placesText, rangeOf, shown, tipOf, titleOf, unitLine, withUnit,
+  aboutCountry, brief, colourNote, keyOf, noColour, placesText, rangeOf, shown, tipOf, titleOf, unitLine, withUnit,
   type Answer, type Cell, type End, type Place, type Places, type Row, type View,
 } from './explore.ts';
 import { capital, soften, theName } from './format.ts';
@@ -27,6 +27,8 @@ const prose = (parts: string[]): string => parts.map(text).join(' ');
 export const saysHtml = (a: Answer): string => `<p class="ex-lead">${text(a.lead)}</p>${a.more.length ? `<p>${prose(a.more)}</p>` : ''}`;
 export const notesHtml = (a: Answer): string => prose(a.notes);
 
+/** What a stronger colour means. On a dark page the scale runs the other way: there the lightest colour is the highest. */
+export const toneHtml = (v: View): string => esc(colourNote(v)).replace('Darker', '<span class="on-light">Darker</span><span class="on-dark">Lighter</span>');
 export const legendHtml = (v: View): string =>
   [...keyOf(v).map((k) => `<span class="key"><i class="q${k.step}"></i>${esc(k.label)}</span>`), `<span class="key"><i class="q0"></i>${noColour(v)}</span>`].join('');
 

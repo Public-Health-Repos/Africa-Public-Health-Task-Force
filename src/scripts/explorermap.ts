@@ -59,6 +59,26 @@ export function mountMap(box: HTMLElement, places: Map<string, Place>, start: st
   /** Copies of the outline, drawn on top so that no neighbour covers half of the line. */
   const outline = (iso: string, cls = ''): Shape[] => ['under', cls].flatMap((c) => parts.get(iso)!.map((a) => { const e = shapeOf(a).cloneNode() as Shape; e.removeAttribute('id'); e.setAttribute('class', c); return e; }));
 
+  /** One region fills the map, so that small countries are large enough to press. */
+  const whole = svg.getAttribute('viewBox')!.split(/[\s,]+/).map(Number);
+  let near = '';
+  function show(region: string) {
+    if (region === near) return;
+    near = region;
+    let [x, y, w, h] = whole;
+    if (region) {
+      const b = [...parts].filter(([iso]) => places.get(iso)!.region === region).flatMap(([, list]) => list.map((a) => shapeOf(a).getBBox()));
+      const [l, t, r, u] = [Math.min(...b.map((q) => q.x)), Math.min(...b.map((q) => q.y)), Math.max(...b.map((q) => q.x + q.width)), Math.max(...b.map((q) => q.y + q.height))];
+      // The same shape of frame as before, so that nothing below the map moves.
+      const k = Math.min(1, Math.max((r - l + 28) / w, (u - t + 28) / h));
+      [x, y, w, h] = [(l + r - w * k) / 2, (t + u - h * k) / 2, w * k, h * k];
+    }
+    svg.setAttribute('viewBox', [x, y, w, h].map((q) => q.toFixed(1)).join(' '));
+    box.classList.toggle('near', !!region);
+  }
+  /** How many units of the drawing go into one pixel of the screen. */
+  const unit = () => svg.viewBox.baseVal.width / (svg.getBoundingClientRect().width || 600);
+
   let stop = '';
   const stopAt = (iso: string) => { if (stop) parts.get(stop)![0].setAttribute('tabindex', '-1'); stop = iso; parts.get(iso)![0].setAttribute('tabindex', '0'); };
   const ring = (iso: string | null) => ringed.replaceChildren(...(iso ? outline(iso, 'ring') : []));
@@ -91,6 +111,7 @@ export function mountMap(box: HTMLElement, places: Map<string, Place>, start: st
       const good = v.m.dir === 'better';
       box.classList.toggle('cover', good);
       box.classList.toggle('burden', !good);
+      show(v.region);
       for (const [iso, list] of parts) {
         const p = places.get(iso)!;
         const x = v.at.get(iso)?.get(v.year);
@@ -107,7 +128,7 @@ export function mountMap(box: HTMLElement, places: Map<string, Place>, start: st
         if (!iso) return [];
         const dot = make<SVGCircleElement>('circle', `dot s${k + 1}`);
         const { x, y } = spot(iso);
-        dot.setAttribute('cx', String(x)); dot.setAttribute('cy', String(y)); dot.setAttribute('r', '7');
+        dot.setAttribute('cx', String(x)); dot.setAttribute('cy', String(y)); dot.setAttribute('r', String(6 * unit()));
         return [...outline(iso), dot];
       }));
       if (!box.contains(document.activeElement)) stopAt(chosen.find((iso) => iso) ?? start);

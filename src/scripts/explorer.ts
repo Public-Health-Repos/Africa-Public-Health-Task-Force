@@ -6,8 +6,8 @@ import { mountChart } from './charts';
 import { mountMap } from './explorermap';
 import { mine as remembered } from './mine';
 import { shareButton } from './share';
-import { answer, brief, colourNote, look, placesFrom, placesQuestion, rateCsv, regionName, simulate, tipOf, titleOf, trend, underTitle, type Measure, type Place, type Places, type SeriesMap, type Sex, type View } from '../lib/explore';
-import { fromOf, legendHtml, listHtml, listNote, listTitle, missingText, notesHtml, numbersHtml, numbersTitle, pickedHtml, saysHtml, SHORT, type By, type Order, type Sort } from '../lib/explorehtml';
+import { answer, brief, look, placesFrom, placesQuestion, rateCsv, regionName, simulate, tipOf, titleOf, trend, underTitle, type Measure, type Place, type Places, type SeriesMap, type Sex, type View } from '../lib/explore';
+import { fromOf, legendHtml, listHtml, listNote, listTitle, missingText, notesHtml, numbersHtml, numbersTitle, pickedHtml, saysHtml, SHORT, toneHtml, type By, type Order, type Sort } from '../lib/explorehtml';
 import { fmtDate, theName } from '../lib/format';
 import { esc } from '../lib/linechart';
 import { closest, fits } from '../lib/match';
@@ -239,7 +239,7 @@ function init(root: HTMLElement) {
     set(els.yearNote, `WHO gives this measure for ${v.year} only.`);
     els.legend.className = `legend ${v.m.dir === 'better' ? 'cover' : 'burden'}`;
     put(els.legend, legendHtml(v));
-    set(els.tone, colourNote(v));
+    put(els.tone, toneHtml(v));
     mapBox.querySelector('svg')!.setAttribute('aria-label', `Map of Africa: ${titleOf(v)}, ${v.year}`);
     const chosen = st.c.filter(Boolean).length;
     els.trend.classList.toggle('ex-many', chosen > 1);
@@ -260,8 +260,10 @@ function init(root: HTMLElement) {
     set(els.retrieved, fmtDate(v.m.fetchedAt ?? cfg.fetchedAt));
     els.csv.href = `${cfg.data}${v.m.key}.csv`;
     document.title = `${titleOf(v)}${v.region ? ` in ${regionName(v.region)}` : ''}, ${v.year} · ${pageTitle}`;
-    // How sure the places are takes a moment to work out, so it is done when nobody is waiting, once for each view.
-    if (question && !sure) idle(() => {
+    // How sure the places are takes a moment to work out, so it is done when nobody is waiting, once for each view. A page
+    // that opens on a country does it at once, so that the sentence is complete before it is scrolled into view.
+    const when = root.dataset.ready ? idle : (f: () => void) => f();
+    if (question && !sure) when(() => {
       if (!known.has(question.id)) known.set(question.id, placesFrom(question, simulate(question)));
       if (placesQuestion(v, fromOf(st.sort))?.id !== question.id) return;
       sure = known.get(question.id)!;

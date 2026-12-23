@@ -8,8 +8,8 @@ import Listen from '../../../components/Listen.astro';
 import Share from '../../../components/Share.astro';
 import '../../../styles/explorer.css';
 import { catalogue, countries, demographics, families, indicatorsFetchedAt, regions } from '../../../lib/data';
-import { answer, colourNote, isCount, look, placesFrom, placesQuestion, simulate, titleOf, trend, underTitle } from '../../../lib/explore';
-import { legendHtml, listHtml, listNote, listTitle, missingText, notesHtml, numbersHtml, numbersTitle, saysHtml, SHORT } from '../../../lib/explorehtml';
+import { answer, isCount, look, placesFrom, placesQuestion, simulate, titleOf, trend, underTitle } from '../../../lib/explore';
+import { legendHtml, listHtml, listNote, listTitle, missingText, notesHtml, numbersHtml, numbersTitle, saysHtml, SHORT, toneHtml } from '../../../lib/explorehtml';
 import { fmtDate } from '../../../lib/format';
 import { LIMITS } from '../../../lib/limits';
 import { countryText } from '../../../lib/match';
@@ -113,7 +113,7 @@ const quiet = { say: false } as object;
           <AfricaMap id="explorer-map" values={Object.fromEntries(v.rows.map((r) => [r.iso, { year: v.year, value: r.v }]))} ramp={m.dir === 'better' ? 'cover' : 'burden'} breaks={v.colours.breaks} unit={m.unit} decimals={m.decimals} legend={false} label={`Map of Africa: ${titleOf(v)}, ${v.year}`} />
           <p class="sr" id="ex-map-how" data-needs-script>The arrow keys move from country to country. Enter chooses one.</p>
           <div class={`legend ${m.dir === 'better' ? 'cover' : 'burden'}`} data-x="legend" set:html={legendHtml(v)} />
-          <p class="ex-tone" data-x="tone">{colourNote(v)}</p>
+          <p class="ex-tone" data-x="tone" set:html={toneHtml(v)} />
         </div>
 
         <div class="figure ex-list">
