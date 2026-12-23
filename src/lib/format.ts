@@ -7,13 +7,13 @@ export function fmtDate(d: string | Date): string {
 }
 
 export function fmtNum(v: number | null | undefined, decimals = 0): string {
-  if (v == null || Number.isNaN(v)) return 'n/a';
+  if (v == null || Number.isNaN(v)) return 'No figure';
   return v.toLocaleString('en-GB', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
 /** Compact for tight spaces: 12,345 → 12.3K. */
 export function fmtCompact(v: number | null | undefined): string {
-  if (v == null || Number.isNaN(v)) return 'n/a';
+  if (v == null || Number.isNaN(v)) return 'No figure';
   const a = Math.abs(v);
   if (a >= 1e6) return `${(v / 1e6).toFixed(a >= 1e7 ? 0 : 1)}M`;
   if (a >= 1e4) return `${(v / 1e3).toFixed(a >= 1e5 ? 0 : 1)}K`;

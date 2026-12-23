@@ -113,6 +113,13 @@ test('the range of places in the list holds the place beside it', () => {
   assert.ok(n > 30);
 });
 
+test('the row of a chosen country says where its answer is, and no other row does', () => {
+  const rows = H.listHtml(look('malaria_deaths'), 'high', ['ZMB', null, 'KEN', null], byIso, null).split('<li ').slice(1);
+  const pressed = (r) => r.includes('aria-pressed="true"');
+  assert.equal(rows.filter(pressed).length, 2);
+  for (const r of rows) assert.equal(count(r, 'Chosen. Its figures are above this list and its line is below.'), pressed(r) ? 1 : 0, r);
+});
+
 test('one chosen country has its sentences, two have their figures side by side', () => {
   const v = look('malaria_deaths');
   const one = H.pickedHtml(v, [null, 'ZMB', null, null], byIso, 'high', null, '/countries/');
