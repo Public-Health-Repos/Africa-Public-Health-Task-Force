@@ -1,0 +1,126 @@
+/**
+ * Where every country stands on every measure: its figure, WHO's range, the African median,
+ * the verdict and the place. Worked out once for each build and shared by the profiles, the
+ * printed briefs, the plain sentences and the neighbours' strip, so that they cannot disagree.
+ * The rules are in judge.ts and places.ts; this file puts the figures in.
+ */
+import { indicators, indicatorList, latestMap, isCount, notRated, comparable, seriesOf, median, countries, byIso, type Indicator } from './data';
+import { figureOf } from './targets';
+import { verdict, type Good, type Verdict } from './judge.ts';
+import { sharedPlaces, shareOf, changeOver, figureText, forRanking, verdictWord, verdictTone, type Change, type Place, type Tone } from './places.ts';
+import { levelOf } from './levels.ts';
+import { seedOf } from './stats.ts';
+
+/** Which end of a measure is the healthy one. HIV prevalence has none. */
+export const goodOf = (ind: Indicator): Good => (notRated.has(ind.key) ? 'neutral' : ind.dir === 'better' ? 'high' : 'low');
+/** Counts of cases, deaths and people are never compared with the median or ranked: large countries have more of everything. */
+export const isRated = (key: string): boolean => !isCount(key) && !notRated.has(key);
+
+interface Measure { median: number; n: number; newest: number; places: Map<string, Place> }
+const measures = new Map<string, Measure>();
+/** The median and everyone's place for one measure, on each country's latest figure that is at most three years older than the newest. */
+export function measureOf(key: string): Measure {
+  let m = measures.get(key);
+  if (!m) {
+    const { year, values } = latestMap(key);
+    const list = Object.entries(values);
+    m = { median: median(list.map(([, v]) => v.value)), n: list.length, newest: year, places: new Map() };
+    if (isRated(key)) {
+      const up = (v?: number) => (v == null ? undefined : forRanking(key, v));
+      const items = list.map(([id, v]) => { const f = figureOf(key, id, v.year)!; return { id, value: up(f.value)!, lo: up(f.lo), hi: up(f.hi) }; });
+      m.places = sharedPlaces(items, goodOf(indicators[key]) === 'high' ? 'high' : 'low', levelOf(key), seedOf(key));
+    }
+    measures.set(key, m);
+  }
+  return m;
+}
+
+export interface Standing {
+  key: string;
+  ind: Indicator;
+  mine: { value: number; year: number; lo?: number; hi?: number } | null;
+  /** The figure as it is printed: "44", "0.1 or less". */
+  text: string;
+  /** The African median, and as it is printed. Empty for a count. */
+  median: number;
+  medianText: string;
+  /** How many countries are in the median and the ranking. */
+  n: number;
+  count: boolean;
+  /** More than three years older than the newest figure for this measure: shown in grey, never compared. */
+  old: boolean;
+  verdict: Verdict | null;
+  /** "Better", "Worse", "Too close to call", "About the same", or '' when it is not compared. */
+  word: string;
+  tone: Tone | null;
+  place: Place | null;
+}
+const standings = new Map<string, Standing>();
+export function standingOf(key: string, iso: string): Standing {
+  const id = `${key}|${iso}`;
+  let s = standings.get(id);
+  if (!s) {
+    const ind = indicators[key];
+    const m = measureOf(key);
+    const mine = figureOf(key, iso) ?? null;
+    const count = isCount(key);
+    const old = mine != null && !latestMap(key).values[iso];
+    const v = mine && !count && !old ? verdict(mine, m.median, goodOf(ind)) : null;
+    s = {
+      key, ind, mine, count, old, n: m.n, median: m.median, verdict: v?.is === 'unrated' ? null : v,
+      text: figureText(key, mine?.value, ind.decimals), medianText: count ? '' : figureText(key, m.median, ind.decimals),
+      word: verdictWord(v), tone: verdictTone(v), place: m.places.get(iso) ?? null,
+    };
+    standings.set(id, s);
+  }
+  return s;
+}
+/** One country on all measures, in the order of the catalogue. */
+export const allStandings = (iso: string): Standing[] => indicatorList.map((i) => standingOf(i.key, iso));
+
+export interface TenYears { change: Change; from: number; to: number }
+/**
+ * The latest figure against the newest one that is at least ten years older, when both were made
+ * the same way. Null when no figure is that old, when the older one is more than 13 years back,
+ * or for a measure that is never called better or worse.
+ */
+export function tenYears(key: string, iso: string): TenYears | null {
+  if (!isRated(key)) return null;
+  const s = seriesOf(key, iso);
+  const end = s.at(-1);
+  const start = end && s.findLast(([y]) => y <= end[0] - 10);
+  if (!end || !start || end[0] - start[0] > 13 || !comparable(key, start[0], end[0]) || standingOf(key, iso).old) return null;
+  const good = goodOf(indicators[key]) as 'low' | 'high';
+  return { change: changeOver(figureOf(key, iso, start[0])!, figureOf(key, iso, end[0])!, good, levelOf(key), seedOf(`${key}|${iso}`)), from: start[0], to: end[0] };
+}
+
+/**
+ * The measures that sum a country up: the ones on the printed brief. `alike` groups measures that
+ * say nearly the same thing, so that three vaccines cannot fill all three lines of a short list.
+ */
+export const HEADLINE: { key: string; alike?: string }[] = [
+  { key: 'life_expectancy' }, { key: 'under5_mortality', alike: 'young' }, { key: 'maternal_mortality' }, { key: 'uhc_index' },
+  { key: 'malaria_incidence' }, { key: 'tb_incidence' }, { key: 'hiv_incidence' }, { key: 'art_coverage' },
+  { key: 'mcv1', alike: 'vaccine' }, { key: 'mcv2', alike: 'vaccine' }, { key: 'dtp3', alike: 'vaccine' },
+  { key: 'ncd_premature' }, { key: 'hypertension' }, { key: 'diabetes' }, { key: 'obesity' }, { key: 'tobacco' }, { key: 'road_deaths' },
+  { key: 'neonatal_mortality', alike: 'young' }, { key: 'stunting' }, { key: 'anaemia_women' },
+  { key: 'water_basic' }, { key: 'sanitation_basic' }, { key: 'doctors', alike: 'staff' }, { key: 'nurses', alike: 'staff' }, { key: 'out_of_pocket' },
+];
+/**
+ * The headline measures on which a country ranks best and lowest. Only measures where it is clearly
+ * better, or clearly worse, than the middle African country, so a place that is mostly chance is
+ * never listed. Sorted by the share of countries ahead of it, which lets a measure with 44 countries
+ * stand beside one with 54.
+ */
+export function extremesOf(iso: string, n = 3): { best: Standing[]; lowest: Standing[] } {
+  const all = HEADLINE.map((h) => ({ ...h, s: standingOf(h.key, iso) })).filter((h) => h.s.place);
+  const pick = (tone: Tone, way: 1 | -1) => {
+    const used = new Set<string>();
+    return all.filter((h) => h.s.tone === tone).sort((a, b) => way * (shareOf(a.s.place!) - shareOf(b.s.place!)))
+      .filter((h) => !h.alike || (!used.has(h.alike) && used.add(h.alike))).slice(0, n).map((h) => h.s);
+  };
+  return { best: pick('good', 1), lowest: pick('bad', -1) };
+}
+
+export const isoList = countries.map((c) => c.iso3);
+export const nameOf = (iso: string): string => byIso.get(iso)?.name ?? iso;

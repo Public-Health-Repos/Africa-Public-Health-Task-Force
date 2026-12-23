@@ -1,0 +1,127 @@
+// Places in a ranking, changes between two years, and the words for both.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { sharedPlaces, placeText, placeInside, spanText, shareOf, ordinal, verdictWord, verdictTone, changeOver, cutInDoubt, shareOfPairs, SHARED, atFloor, forRanking, figureText, exactText, exactOrLess, FLOORS } from '../src/lib/places.ts';
+import { verdict, tooClose } from '../src/lib/judge.ts';
+import { rankRanges } from '../src/lib/stats.ts';
+import { levelOf } from '../src/lib/levels.ts';
+import { spokenKeys, spoken, withUnit, withSign, listed, lowerFirst } from '../src/lib/spoken.ts';
+
+const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url)));
+const { indicators } = read('../src/data/generated/indicators.json');
+
+test('without ties, places and their ranges are the ones rankRanges gives', () => {
+  const items = [['a', 10, 8, 13], ['b', 12, 9, 15], ['c', 20, 18, 22], ['d', 21, 15, 30], ['e', 40, 38, 41]].map(([id, value, lo, hi]) => ({ id, value, lo, hi }));
+  for (const best of ['low', 'high']) {
+    const mine = sharedPlaces(items, best, 95, 7);
+    for (const r of rankRanges(items, best, 95, 1000, 7)) assert.deepEqual({ ...mine.get(r.id) }, { rank: r.rank, of: 5, sharing: 1, lo: r.lo, hi: r.hi });
+  }
+});
+test('countries with the same figure share a place, and the next place is left empty', () => {
+  const p = sharedPlaces([{ id: 'a', value: 5 }, { id: 'b', value: 5 }, { id: 'c', value: 7 }, { id: 'd', value: 1 }], 'low');
+  assert.deepEqual(['d', 'a', 'b', 'c'].map((k) => [p.get(k).rank, p.get(k).sharing]), [[1, 1], [2, 2], [2, 2], [4, 1]]);
+  assert.equal(p.get('a').lo, undefined);
+  assert.equal(placeText(p.get('a')), '2nd of 4 (shared by 2)');
+});
+test('a tie that WHO’s ranges cannot break stays a tie in the simulated rankings', () => {
+  const p = sharedPlaces([{ id: 'a', value: 0, lo: 0, hi: 0 }, { id: 'b', value: 0, lo: 0, hi: 0 }, { id: 'c', value: 9, lo: 8, hi: 10 }], 'low', 95);
+  assert.deepEqual([p.get('a').lo, p.get('a').hi, p.get('b').lo, p.get('b').hi], [1, 1, 1, 1]);
+  assert.equal(placeText(p.get('b')), '1st of 3 (shared by 2)');
+});
+test('a place always lies inside its own range, on the real data', () => {
+  for (const [key, ind] of Object.entries(indicators)) {
+    if (!Object.keys(ind.range ?? {}).length) continue;
+    const items = Object.entries(ind.series).map(([id, s]) => { const [y, v] = s.at(-1); const r = (ind.range[id] ?? []).find((x) => x[0] === y); return { id, value: v, lo: r?.[1], hi: r?.[2] }; });
+    for (const p of sharedPlaces(items, ind.dir === 'better' ? 'high' : 'low', levelOf(key), 3, 200).values()) assert.ok(p.lo <= p.rank && p.rank <= p.hi, key);
+  }
+});
+test('a place is said in words', () => {
+  assert.equal(placeText({ rank: 12, of: 54, sharing: 1, lo: 8, hi: 17 }), '12th of 54 (could be 8th to 17th)');
+  assert.equal(placeInside({ rank: 12, of: 54, sharing: 1, lo: 8, hi: 17 }), '12th of 54, could be 8th to 17th');
+  assert.equal(placeInside({ rank: 4, of: 51, sharing: 4, lo: 2, hi: 11 }), '4th of 51, shared by 4, could be 2nd to 11th');
+  assert.equal(placeText({ rank: 3, of: 54, sharing: 1 }), '3rd of 54');
+  assert.equal(spanText({ rank: 1, of: 54, sharing: 1, lo: 1, hi: 1 }), '');
+  assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111, 112].map(ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '101st', '111th', '112th']);
+});
+test('a shared first place does not go before a second place held alone', () => {
+  assert.ok(shareOf({ rank: 1, of: 50, sharing: 14 }) > shareOf({ rank: 2, of: 54, sharing: 1 }));
+  assert.equal(shareOf({ rank: 1, of: 54, sharing: 1 }), 0);
+  assert.equal(shareOf({ rank: 54, of: 54, sharing: 1 }), 1);
+});
+test('the word beside a figure says whether a range or the margin decided', () => {
+  const word = (f, good) => verdictWord(verdict(f, 50, good));
+  assert.equal(word({ value: 60, lo: 45, hi: 70 }, 'low'), 'Too close to call');
+  assert.equal(word({ value: 51 }, 'low'), 'About the same');
+  assert.equal(word({ value: 60, lo: 55, hi: 70 }, 'low'), 'Worse');
+  assert.equal(word({ value: 60, lo: 55, hi: 70 }, 'neutral'), '');
+  assert.equal(verdictWord(null), '');
+  assert.equal(verdictTone(verdict({ value: 60, lo: 55, hi: 70 }, 50, 'high')), 'good');
+  assert.equal(verdictTone(verdict({ value: 60 }, 50, 'neutral')), null);
+});
+test('ten years: little change under 5%, a direction only when WHO’s ranges allow one', () => {
+  assert.equal(changeOver({ value: 100 }, { value: 103 }, 'low', 95), 'same');
+  assert.equal(changeOver({ value: 100 }, { value: 80 }, 'low', 95), 'better');
+  assert.equal(changeOver({ value: 100 }, { value: 80 }, 'high', 95), 'worse');
+  assert.equal(changeOver({ value: 100, lo: 95, hi: 105 }, { value: 80, lo: 76, hi: 84 }, 'low', 95), 'better');
+  assert.equal(changeOver({ value: 100, lo: 40, hi: 240 }, { value: 90, lo: 30, hi: 260 }, 'low', 95), 'close');
+});
+test('errors that move together leave less doubt about a change than errors that do not', () => {
+  const first = { value: 100, lo: 70, hi: 140 }, now = { value: 72, lo: 50, hi: 101 };
+  const share = (shared) => shareOfPairs(first, now, 95, (a, b) => b < a, 5, shared, 6000);
+  assert.ok(share(0) < share(SHARED) && share(SHARED) < share(0.95));
+  assert.ok(Number.isNaN(shareOfPairs({ value: 1 }, now, 95, () => true)));
+});
+test('with one certain year, doubt about a cut is the same as doubt about a line', () => {
+  for (const v of [40, 44, 46, 48, 52, 54, 58, 64]) {
+    const now = { value: v, lo: v - 10, hi: v + 10 };
+    // A certain first year leaves only the second year's error, so shared or not makes no difference.
+    const other = shareOfPairs({ value: 100, lo: 100, hi: 100 }, now, 95, (a, b) => (b <= 50) !== (v <= 50), 11, 0, 20000);
+    if (Math.abs(other - 0.1) > 0.012) assert.equal(other > 0.1, tooClose(now, 50, 95), `value ${v}`);
+  }
+  assert.equal(cutInDoubt({ value: 100 }, { value: 50 }, 0.5, 95), false);
+  assert.equal(cutInDoubt({ value: 0, lo: 0, hi: 1 }, { value: 0, lo: 0, hi: 1 }, 0.5, 95), false);
+});
+test('figures that WHO gives only as "less than" are printed that way and tie in a ranking', () => {
+  assert.equal(figureText('hiv_incidence', 0.1, 2), '0.1 or less');
+  assert.equal(figureText('hiv_deaths', 500, 0), '500 or fewer');
+  assert.equal(figureText('hiv_incidence', 0.11, 2), '0.11');
+  assert.equal(figureText('mcv1', 100, 0), '100');
+  assert.equal(forRanking('hiv_incidence', 0.01), forRanking('hiv_incidence', 0.1));
+  assert.equal(forRanking('mcv1', 3), 3);
+  assert.ok(atFloor('hiv_prevalence', 0.1) && !atFloor('hiv_prevalence', 0.2));
+  for (const key of Object.keys(FLOORS)) assert.ok(indicators[key], key);
+});
+test('a small figure is never printed as nought', () => {
+  assert.equal(figureText('malaria_incidence', 0.12, 0), '<1');
+  assert.equal(figureText('malaria_incidence', 0, 0), '0');
+  assert.equal(figureText('leprosy_cases', null, 0), 'n/a');
+  assert.equal(exactText(0.12), '0.12');
+  assert.equal(exactText(0.004), 'less than 0.01');
+  assert.equal(exactText(0), '0');
+  assert.equal(exactText(0.4, 2), '0.4');
+  assert.equal(exactText(16.6, 2), '16.6');
+  assert.equal(exactText(2, 1), '2.0');
+  assert.equal(exactText(388, 0), '388');
+  assert.equal(exactOrLess('hiv_incidence', 0.1, 2), '0.1 or less');
+  assert.equal(exactOrLess('hepb_under5', 0.1, 2), '0.1');
+});
+test('every measure has a name and a unit for sentences', () => {
+  assert.deepEqual(Object.keys(indicators).filter((k) => !spokenKeys.includes(k)), []);
+  assert.deepEqual(spokenKeys.filter((k) => !indicators[k]), ['workforce']);
+  for (const k of spokenKeys) {
+    assert.doesNotMatch(spoken(k), /^[a-z][A-Z]|\bdTP3|\btB\b|[.:]$/, k);
+    // A percentage has its sign, and nothing else does.
+    if (indicators[k]) assert.equal(withSign(k, '1') === '1%', /%/.test(indicators[k].unit), `${k}: ${indicators[k].unit}`);
+    assert.match(withUnit(k, '44'), /^44(%| )/, k);
+  }
+  assert.equal(withUnit('mcv1', '44'), '44% of one-year-olds');
+});
+test('names keep their capitals inside a sentence', () => {
+  assert.equal(lowerFirst('Food safety'), 'food safety');
+  assert.equal(lowerFirst('TB treatment'), 'TB treatment');
+  assert.equal(lowerFirst('DTP3 vaccine'), 'DTP3 vaccine');
+  assert.equal(lowerFirst('IHR coordination'), 'IHR coordination');
+  assert.equal(listed(['a']), 'a');
+  assert.equal(listed(['a', 'b', 'c']), 'a, b and c');
+});
