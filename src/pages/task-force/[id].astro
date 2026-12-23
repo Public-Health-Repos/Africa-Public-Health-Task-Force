@@ -3,6 +3,7 @@ import Crumbs from '../../components/Crumbs.astro';
 import Base from '../../layouts/Base.astro';
 import { getCollection, render } from 'astro:content';
 import { allOutputs } from '../../lib/outputs';
+import { simulationRows, dayWord } from '../../lib/facts';
 import { groups, site } from '../../site';
 import { fmtDate } from '../../lib/format';
 import { u } from '../../lib/paths';
@@ -17,7 +18,7 @@ const group = groups.find((g) => g.id === d.group);
 const initials = d.name.split(' ').map((w) => w[0]).slice(0, 2).join('');
 const projects = (await getCollection('projects', (x) => x.data.owner === p.id && !x.data.draft)).sort((a, b) => +b.data.date - +a.data.date);
 const notes = (await getCollection('notes', (x) => x.data.owner === p.id && !x.data.draft)).sort((a, b) => +b.data.date - +a.data.date);
-const outputs = (await allOutputs()).filter((o) => o.members.includes(p.id));
+const outputs = [...(await allOutputs()), ...(await simulationRows())].filter((o) => o.members.includes(p.id)).sort((a, b) => +b.date - +a.date);
 const pubs = outputs.filter((o) => o.category === 'Publication');
 const others = outputs.filter((o) => o.category !== 'Publication');
 const programmes = await getCollection('programmes', (x) => x.data.lead === p.id);
@@ -104,7 +105,7 @@ const jsonld = {
               <article class="pub">
                 <div class="tags"><span class="tag brand">{o.category}</span><span class="tag">{o.type}</span></div>
                 <h3><a href={u(o.href)}>{o.title}</a></h3>
-                <p class="where"><span>Published {fmtDate(o.date)}</span>{o.updated && <span>Updated {fmtDate(o.updated)}</span>}</p>
+                <p class="where"><span>{dayWord(o)} {fmtDate(o.date)}</span>{o.updated && <span>Updated {fmtDate(o.updated)}</span>}</p>
               </article>
             ))}
           </div>

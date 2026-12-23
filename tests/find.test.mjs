@@ -146,6 +146,20 @@ test('a figure that is only a limit says so, and words in brackets do not decide
   if ([100, 200, 500].includes(v)) assert.equal(first.figure, `under ${v}`);
   assert.match(ask('tb deaths zambia').hits[0].title, /^Tuberculosis deaths/);
 });
+test('everyday words for deaths, money, licences and jobs lead to the right place', () => {
+  const figures = {
+    'how many women die in kenya': ['maternal_mortality', 'ken'], 'women dying in childbirth nigeria': ['maternal_mortality', 'nga'], 'women die giving birth chad': ['maternal_mortality', 'tcd'],
+    'how many children die in kenya': ['under5_mortality', 'ken'], 'how many children die in chad': ['under5_mortality', 'tcd'], 'how many children died in mali': ['under5_mortality', 'mli'],
+    'under 5 deaths chad': ['under5_mortality', 'tcd'], 'kids dying mali': ['under5_mortality', 'mli'], 'how many babies die in ghana': ['neonatal_mortality', 'gha'], '95-95-95 zambia': ['art_coverage', 'zmb'],
+  };
+  for (const [q, [key, iso]] of Object.entries(figures)) assert.equal(top(q)?.href, `/watch/explorer/?i=${key}&c=${iso.toUpperCase()}`, q);
+  assert.equal(top('gdp per head kenya').title, 'Income per person, Kenya');
+  // Without a country: the pages that show income, births and population for each one.
+  for (const q of ['gdp', 'gdp per head', 'gdp per capita', 'income per person']) assert.equal(top(q)?.href, '/watch/countries/', q);
+  assert.equal(top('95-95-95').href, '/watch/explorer/?i=art_coverage');
+  for (const q of ['licence', 'license', 'credit', 'copyright']) assert.match(top(q)?.href ?? 'nothing', /^\/(standards|data|library)\//, q);
+  for (const q of ['job', 'jobs', 'vacancy', 'vacancies']) assert.equal(top(q)?.href, '/join/', q);
+});
 test('when there is nothing, it says so and shows a way on', () => {
   for (const q of ['covid', 'football', 'xyzxyz']) {
     const r = ask(q);

@@ -15,21 +15,24 @@ import Stamp from '../components/Stamp.astro';
 import { getCollection } from 'astro:content';
 import { groups, downloads } from '../site';
 import { u } from '../lib/paths';
-import { fmtDate, fmtNum, inWords } from '../lib/format';
+import { capital, fmtDate, fmtNum, inWords, soften } from '../lib/format';
 import { signals, countries, indicators, catalogue, continental, sparkPath, recentEvents, recentCountries, recentRegional } from '../lib/data';
 import { topics } from '../lib/topics';
 import { middleRounds } from '../lib/guessdata';
-import { fitted, tally } from '../lib/outlooks';
+import { fitted, sayLikely, tally } from '../lib/outlooks';
+import { MARGIN } from '../lib/judge';
+import { rereadOf } from '../lib/reread';
+import { facts, READ_OFTEN } from '../lib/facts';
 import { news, newsKinds } from '../lib/news';
 import { corrections } from '../data/corrections';
 import { LIMITS } from '../lib/limits';
 import review from '../data/generated/review.json';
 
 const software = await getCollection('software');
-const seats = await getCollection('seats', (s) => s.data.open);
+const count = await facts();
 const tryUrl = software.find((x) => x.id === 'episphere')?.data.try ?? u('/software/#episphere');
 
-// ---- Outbreaks now
+// ---- Outbreaks in WHO notices
 const recentEv = recentEvents(120);
 const affected = recentCountries(120);
 const regional = recentRegional(120);
@@ -47,16 +50,25 @@ const paths = [
     { href: u('/glossary/'), name: 'Look up a word', text: 'R0, incidence, coverage and the rest, in plain language' },
   ] },
   { who: 'I report, fund or decide', links: [
-    { href: u('/watch/outlook/'), name: 'See who will reach the 2030 goals', text: 'Every country, with its chance and how often we have been right' },
-    { href: u('/watch/bulletin/'), name: 'Read this week’s bulletin', text: 'One dated page to print or share' },
+    { href: u('/watch/outlook/'), name: 'See who is likely to reach the 2030 goals', text: 'Every country, with its chance and how often we have been right' },
+    { href: u('/watch/bulletin/'), name: 'Read this week’s bulletin', text: 'The week on a few dated pages, to print or share' },
     { href: u('/methods/'), name: 'Check how we work it out', text: 'Every method, what it assumes and how we tested it' },
   ] },
 ];
 
 // ---- Draw the past, play the future
 const guess = middleRounds().filter((r) => r.key === 'art_coverage');
-const goals = fitted.map((f) => ({ key: f.m.key, short: f.m.short, ...tally(f.m.key) })).sort((a, b) => b.likely - a.likely || b.mid - a.mid);
-const parts = [['likely', 'Likely'], ['mid', 'Could go either way'], ['low', 'Unlikely'], ['none', 'Cannot say']] as const;
+const goals = fitted.map((f) => { const n = tally(f.m.key); return { key: f.m.key, short: f.m.short, ...n, fresh: n.likely - n.there }; }).sort((a, b) => b.likely - a.likely || b.mid - a.mid);
+const parts = [['there', 'Likely (65 in 100 or more), there today'], ['fresh', 'Likely, new'], ['mid', 'Could go either way'], ['low', 'Unlikely (under 35)'], ['none', 'Cannot say']] as const;
+type Goal = (typeof goals)[number];
+const sum = (of: (g: Goal) => number) => goals.reduce((n, g) => n + of(g), 0);
+const [pairs, likely, there] = [sum((g) => g.likely + g.mid + g.low), sum((g) => g.likely), sum((g) => g.there)];
+/** Goals that no country is likely to meet, or even may: one sentence instead of a row of empty bars. */
+const nobody = goals.filter((g) => g.likely + g.mid === 0);
+/** "12 likely, all there today. 8 more are there today, but not safely". */
+const inWordsOf = (g: Goal) => capital([sayLikely(g), g.unsafe > 0 && `${g.unsafe} more ${g.unsafe === 1 ? 'is' : 'are'} there today, but not safely`].filter(Boolean).join('. '));
+/** What a part of a bar says when you point at it. */
+const tip = (g: Goal, k: (typeof parts)[number][0]) => [g.short, `${{ there: 'Likely, and there today', fresh: 'Likely, and new', mid: 'Could go either way', low: 'Unlikely', none: 'Cannot say' }[k]}: ${g[k]} ${g[k] === 1 ? 'country' : 'countries'}`, k === 'mid' && g.unsafe > 0 && `There today: ${g.unsafe}`].filter(Boolean).join('|');
 
 // ---- What has changed: the African median, first to latest year with at least 30 countries
 const mover = (key: string) => {
@@ -64,7 +76,12 @@ const mover = (key: string) => {
   const cont = continental(key, 'median', 30);
   const [[y0, v0], [y1, v1]] = [cont[0], cont.at(-1)!];
   const pct = ((v1 - v0) / v0) * 100;
-  return { key, ind, cont, y0, y1, v0, v1, pct, good: (pct < 0) === (ind.dir === 'worse') };
+  // The unit in plain words, after the figures: "124 in 2000 → 49 in 2024, deaths per 1,000 live births".
+  const show = (v: number) => `${fmtNum(v, ind.decimals)}${ind.unit.startsWith('%') ? '%' : ''}`;
+  const unit = ind.unit.replace(/^% /, '').replace('age-standardised', 'age-adjusted').replace(/population( at risk)?$/, 'people$1');
+  // Under 5% either way is no change to speak of, the same margin as everywhere on the site.
+  const tone = Math.abs(pct) < MARGIN * 100 ? 'same' : (pct < 0) === (ind.dir === 'worse') ? 'good' : 'bad';
+  return { key, ind, cont, y0, y1, v0, v1, pct, tone, was: `${show(v0)} in ${y0}`, now: `${show(v1)} in ${y1}`, unit };
 };
 const older = ['under5_mortality', 'maternal_mortality', 'malaria_incidence', 'tb_incidence'].map(mover);
 const newer = ['obesity', 'diabetes', 'hypertension', 'road_deaths'].map(mover);
@@ -75,9 +92,9 @@ const malaria2010 = malaria.cont.find(([y]) => y === 2010)?.[1];
 const stalled = malaria2010 != null && malaria2010 <= malaria.v1;
 
 // ---- Check our work
-const reread = review.checks.map((c) => c.title.match(/^([\d,]+) figures read again/)?.[1]).find(Boolean);
+const reread = rereadOf(review, new Date());
 const proof = [
-  ...(reread ? [{ n: reread, text: 'figures read a second time from WHO in our last full check, with separate code. All matched.', href: '/sources/', go: 'Today’s data check' }] : []),
+  ...(reread ? [{ n: reread.figures, text: `figures read a second time from WHO ${reread.when}, for ${reread.measures} of our ${reread.of} measures. All matched. Every measure gets its turn within ${reread.days} days.`, href: '/sources/', go: 'Today’s data check' }] : []),
   { n: fmtNum(fitted.reduce((s, f) => s + f.model.track.n, 0)), text: 'test forecasts of past years, set against what really happened. The misses are published too.', href: '/methods/#track-record', go: 'How we work it out' },
   { n: fmtNum(corrections.length), text: 'mistakes on public record, each with the day we fixed it and what stops it now.', href: '/corrections/', go: 'Corrections' },
   { n: fmtNum(Object.values(LIMITS).reduce((s, f) => s + f.limits.length, 0)), text: 'limits, page by page: what each one cannot tell you.', href: '/limitations/', go: 'Limits' },
@@ -99,7 +116,7 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
         </div>
         <div class="h-answer" data-answer aria-live="polite" data-base={u('/')} hidden></div>
         <ul class="h-doors">
-          <li><a href={u('/watch/signals/')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 13h4l2.5-7 4.5 13 3-8 1.2 2h3.8" /></svg><b>Outbreaks now</b><span>{recentEv.length} reported by WHO in 120 days</span></a></li>
+          <li><a href={u('/watch/signals/')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 13h4l2.5-7 4.5 13 3-8 1.2 2h3.8" /></svg><b>Outbreaks in WHO notices</b><span>{recentEv.length} in the last 120 days</span></a></li>
           <li><a href={u('/watch/diseases/')}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5.2" /><path d="M12 2.5v4.3M12 17.2v4.3M2.5 12h4.3M17.2 12h4.3M5.3 5.3l3 3M15.7 15.7l3 3M18.7 5.3l-3 3M8.3 15.7l-3 3" /></svg><b>Diseases</b><span>{topics.length} pages, from malaria to diabetes</span></a></li>
           <li><a href={u('/models/')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18" /><path d="M5.5 18c4.5 0 4-11 7-11s2.8 11 8 11" /></svg><b>Run a model</b><span>Change a setting, see what follows</span></a></li>
           <li><a href={u(downloads)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11.5M7.5 10.5 12 15l4.5-4.5M4 20.5h16" /></svg><b>Download data</b><span>{catalogue.length} measures, as spreadsheets</span></a></li>
@@ -140,19 +157,20 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
         <div><Guess rounds={guess} single /></div>
         <div class="figure h-goals">
           <h3>Which 2030 goals are in reach?</h3>
-          <p class="sub">Of {countries.length} countries, how many are likely to get there if change goes on as it has</p>
+          <p class="sub">Each bar is all {countries.length} countries. If change goes on as it has, {likely} of {pairs} country goals are likely to be met in 2030. Of these, {there} are met today and {likely - there} would be new.</p>
           <p class="h-key">{parts.map(([k, l]) => <span><i class={k}></i>{l}</span>)}</p>
           <ul>
-            {goals.map((g) => (
+            {goals.filter((g) => !nobody.includes(g)).map((g) => (
               <li>
                 <a href={u(`/watch/outlook/?m=${g.key}`)}>
                   <span>{g.short}</span>
-                  <span class="bar" aria-hidden="true">{parts.filter(([k]) => g[k] > 0).map(([k]) => <i class={k} style={`flex:${g[k]}`}></i>)}</span>
-                  <b>{g.likely}<span class="sr"> countries likely, {g.mid} could go either way, {g.low} unlikely</span></b>
+                  <span class="bar" aria-hidden="true">{parts.filter(([k]) => g[k] > 0).map(([k]) => <i class={k} style={`flex:${g[k]}`} data-tip={tip(g, k)}></i>)}</span>
+                  <small>{inWordsOf(g)}<span class="sr">. {g.mid} could go either way, {g.low} unlikely{g.none > 0 && `, ${g.none} we cannot say`}</span></small>
                 </a>
               </li>
             ))}
           </ul>
+          {nobody.length > 0 && <p class="h-none">No country is likely to meet the {nobody.length === 1 ? 'goal' : 'goals'} on {nobody.map((g, i) => <>{i > 0 && (i === nobody.length - 1 ? ' or ' : ', ')}<a href={u(`/watch/outlook/?m=${g.key}`)}>{soften(g.short)}</a></>)}.</p>}
           <Assumptions id="projection" />
           <div class="btn-row"><a class="btn" href={u('/watch/outlook/')}>Play 100 futures for your country</a></div>
         </div>
@@ -170,16 +188,16 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
             <div class="mover-list">
               {col.list.map((m) => (
                 <a class="mover" href={u(`/watch/explorer/?i=${m.key}`)}>
-                  <span><span class="m-name">{m.ind.label}</span><small>{fmtNum(m.v0, m.ind.decimals)} in {m.y0} → {fmtNum(m.v1, m.ind.decimals)} in {m.y1}</small></span>
-                  <svg class="spark" viewBox="0 0 96 30" role="img" aria-label={`Trend from ${m.y0} to ${m.y1}`}><path class={m.good ? 'good' : 'bad'} d={sparkPath(m.cont, 96, 30, undefined, true)} /></svg>
-                  <span class={`pct ${m.good ? 'good' : 'bad'}`}>{m.pct > 0 ? '+' : ''}{fmtNum(m.pct, 0)}%</span>
+                  <span><span class="m-name">{m.ind.label}</span><small>{m.was} → {m.now}, {m.unit}</small></span>
+                  <svg class="spark" viewBox="0 0 96 30" role="img" aria-label={`Trend from ${m.y0} to ${m.y1}`}><path class={m.tone} d={sparkPath(m.cont, 96, 30, undefined, true)} /></svg>
+                  <span class={`pct ${m.tone}`}>{m.tone === 'same' ? 'about the same' : `${m.pct > 0 ? '+' : ''}${fmtNum(m.pct, 0)}%`}</span>
                 </a>
               ))}
             </div>
           </div>
         ))}
       </div>
-      <Stamp source="WHO Global Health Observatory" sourceUrl="https://www.who.int/data/gho" note="Modelled estimates. The median of countries, not an average over people" />
+      <Stamp source="WHO Global Health Observatory" sourceUrl="https://www.who.int/data/gho" note="Modelled estimates. The median of countries, not an average over people. A change under 5% counts as about the same" />
     </div>
   </section>
 
@@ -219,7 +237,7 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
         <ul class="h-proof">
           {proof.map((p) => <li><a href={u(p.href)}><b>{p.n}</b><span>{p.text}</span><em>{p.go}</em></a></li>)}
         </ul>
-        <p class="small muted">Our figures come from the <a href="https://www.who.int/data/gho" rel="noopener">WHO Global Health Observatory</a>, <a href="https://www.who.int/emergencies/disease-outbreak-news" rel="noopener">WHO Disease Outbreak News</a>, <a href="https://extranet.who.int/e-spar/" rel="noopener">WHO’s readiness self-assessments</a>, the <a href="https://data.worldbank.org/" rel="noopener">World Bank</a>, <a href="https://www.dhsprogram.com/" rel="noopener">The DHS Program</a> and <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>, read twice a day.</p>
+        <p class="small muted">Our figures come from the <a href="https://www.who.int/data/gho" rel="noopener">WHO Global Health Observatory</a>, <a href="https://www.who.int/emergencies/disease-outbreak-news" rel="noopener">WHO Disease Outbreak News</a>, <a href="https://extranet.who.int/e-spar/" rel="noopener">WHO’s readiness self-assessments</a>, the <a href="https://data.worldbank.org/" rel="noopener">World Bank</a>, <a href="https://www.dhsprogram.com/" rel="noopener">The DHS Program</a> and <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>, read {READ_OFTEN}.</p>
       </div>
       <div class="h-new">
         <h2 class="h3">What is new</h2>
@@ -234,8 +252,8 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
   <section class="section band">
     <div class="wrap h-two">
       <div>
-        <h2>{seats.length} open seats across {inWords(groups.length)} working groups</h2>
-        <p class="lede">Doctors, laboratory scientists, field epidemiologists, modellers, environmental health practitioners, veterinarians, engineers and more. Volunteer, credited, a few hours a week.</p>
+        <h2>{count.seats} open seats across {inWords(groups.length)} working groups</h2>
+        <p class="lede">Doctors, laboratory scientists, field epidemiologists, modellers, environmental health practitioners, veterinarians, engineers and more. The work is voluntary and credited, and takes {count.seatTime}.</p>
         <div class="btn-row"><a class="btn on-deep" href={u('/join/')}>Join the task force</a><a class="btn ghost on-deep" href={u('/task-force/')}>Who we are</a></div>
       </div>
       <div>

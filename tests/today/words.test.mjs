@@ -1,22 +1,19 @@
 /**
- * Do our own words still fit what the sources sent today? A source can add a measure's range or a new score
- * without doing anything wrong, so a failure here never stops the publishing (see deploy.yml): it tells a person
- * which words to add. Rules that must always hold are in the folder above and do stop it.
+ * Do the texts that people write (src/content/) still agree with what the site does? A sentence that does not is a
+ * job for a person, so it shows as a warning and never stops the publishing. The same rules for pages and code are
+ * in tests/facts.test.mjs and do stop it.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { rangeLevels } from '../../src/lib/levels.ts';
-import { areaName } from '../../src/lib/readiness.ts';
+import { readFileSync, readdirSync } from 'node:fs';
 
-const read = (f) => JSON.parse(readFileSync(new URL(`../../src/data/generated/${f}`, import.meta.url), 'utf8'));
+const root = new URL('../../src/content/', import.meta.url);
+const texts = readdirSync(root, { recursive: true }).filter((f) => f.endsWith('.md')).map((f) => [f, readFileSync(new URL(f, root), 'utf8')]);
+const having = (wrong) => texts.flatMap(([f, t]) => { const m = t.match(wrong); return m ? [`${f}: "${m[0]}"`] : []; });
 
-test('every measure with a published range has a level in src/lib/levels.ts, and no level is left over', () => {
-  const { indicators } = read('indicators.json');
-  const withRange = Object.keys(indicators).filter((k) => Object.keys(indicators[k].range ?? {}).length);
-  assert.deepEqual(withRange.filter((k) => !rangeLevels[k]), [], 'a range without a level');
-  assert.deepEqual(Object.keys(rangeLevels).filter((k) => !withRange.includes(k)), [], 'a level without a range');
+test('no text says that our data are read once a day: it is twice', () => {
+  assert.deepEqual(having(/(refreshed|updated|rebuilt|retrieved|fetched)( automatically)? (daily|every day|once a day)|\bdaily (check|outbreak page)\b|outbreak news daily|rain every day/i), []);
 });
-test('every area of the readiness score has a name for sentences in src/lib/readiness.ts', () => {
-  assert.deepEqual(Object.keys(areaName), Object.keys(read('ihr.json').capacities));
+test('no text says that our rain figures are for the capital of every country: in three it is another city', () => {
+  assert.deepEqual(having(/\b(54|every African|all African) capitals?\b|\beach capital city\b/i), []);
 });

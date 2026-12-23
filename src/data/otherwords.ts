@@ -35,27 +35,30 @@ export const topicWords: Record<string, string> = {
 export const measureWords: Record<string, string> = {
   leprosy_cases: 'lepra lèpre ukoma', sleeping_sickness: 'trypanosomiasis HAT', ntd_interventions: 'worms treated',
   malaria_incidence: 'malaria cases', malaria_deaths: 'killed by malaria mortality', tb_incidence: 'TB cases', tb_deaths: 'TB mortality', tb_treatment: 'TB treated',
-  hiv_incidence: 'HIV cases incidence', hiv_prevalence: 'people living with HIV rate', hiv_deaths: 'AIDS deaths mortality', art_coverage: 'HIV treatment treated ARV ART antiretrovirals',
-  hepb3: 'vaccination immunisation immunization', wash_mortality: 'diarrhoea deaths mortality WASH', mcv1: 'measles vaccination immunisation immunization MCV1', mcv2: 'measles vaccination immunisation immunization MCV2',
+  hiv_incidence: 'HIV cases incidence', hiv_prevalence: 'people living with HIV rate', hiv_deaths: 'AIDS deaths mortality', art_coverage: 'HIV treatment treated ARV ART antiretrovirals 95-95-95',
+  hepb3: 'vaccination immunisation immunization', wash_mortality: 'diarrhoea deaths mortality WASH dirty', mcv1: 'measles vaccination immunisation immunization MCV1', mcv2: 'measles vaccination immunisation immunization MCV2',
   dtp3: 'vaccination childhood immunisation immunization DTP', ncd_premature: 'cancer deaths heart disease deaths NCD mortality', diabetes: 'diabetics sugar', hypertension: 'high blood pressure BP',
   hypertension_diagnosed: 'high blood pressure BP', hypertension_controlled: 'high blood pressure BP treatment', suicide: 'suicides deaths', obesity: 'overweight obese', tobacco: 'smoking smokers', alcohol: 'drinking',
   air_pollution_deaths: 'smoke mortality', road_deaths: 'car accidents crashes injuries mortality', water_basic: 'clean water safe water access', sanitation_basic: 'toilets latrines access',
-  maternal_mortality: 'maternal deaths mothers dying childbirth pregnancy', under5_mortality: 'child mortality child deaths children dying infant mortality', neonatal_mortality: 'newborn mortality newborn deaths infant mortality infant deaths baby deaths',
+  maternal_mortality: 'maternal deaths mothers women dying die dies died childbirth giving birth pregnancy', under5_mortality: 'child mortality child deaths children kids dying die dies died under 5 deaths infant mortality', neonatal_mortality: 'newborn mortality newborn deaths infant mortality infant deaths baby deaths babies dying die dies died',
   stunting: 'malnutrition undernutrition short for age', anaemia_women: 'anemia iron pregnancy', life_expectancy: 'how long people live', uhc_index: 'UHC access to health services', doctors: 'physicians doctor', nurses: 'nurse midwife health workers',
-  population: 'how many people live inhabitants', gdp_per_head: 'GDP per capita gross domestic product income economy poverty', fertility: 'fertility rate children per woman babies', under15: 'young children youth age', urban: 'cities towns urban population urbanisation', birth_rate: 'birth rate births',
+  population: 'how many people live inhabitants', gdp_per_head: 'GDP per head per capita gross domestic product income economy poverty', fertility: 'fertility rate children per woman babies', under15: 'young children youth age', urban: 'cities towns urban population urbanisation', birth_rate: 'birth rate births',
   health_spending: 'health budget expenditure money', out_of_pocket: 'fees cost of care paying',
 };
 
+/** Countries (code in src/data/countries.json): short names that are neither in that file nor among the Unicode names. */
+export const countryWords: Record<string, string[]> = { COD: ['DR Congo', 'Congo-Kinshasa'], COG: ['Congo-Brazzaville'] };
+
 /** Pages in the menu (address in src/site.ts). */
 export const pageWords: Record<string, string> = {
-  '/watch/countries/': 'country profiles map maps provinces regions counties districts atlas demographics briefs',
+  '/watch/countries/': 'country profiles map maps provinces regions counties districts atlas demographics briefs population births income economy GDP per head per capita',
   '/watch/diseases/': 'disease illness conditions health topics',
   '/watch/explorer/': 'explore indicators chart charts graph map ranking statistics trends compare countries',
   '/watch/compare/': 'comparison correlation scatter bubble relationship compare',
   '/watch/scorecard/': 'scorecard SDG goals progress',
   '/watch/readiness/': 'IHR SPAR preparedness capacity international health regulations pandemic score',
-  '/data/': 'csv excel xlsx json api dataset datasets open data spreadsheet tables files raw data',
-  '/library/#open-data': 'csv excel xlsx json api dataset datasets open data spreadsheet tables files raw data',
+  '/data/': 'csv excel xlsx json api dataset datasets open data spreadsheet tables files raw data licence license credit copyright',
+  '/library/#open-data': 'csv excel xlsx json api dataset datasets open data spreadsheet tables files raw data licence license credit copyright',
   '/watch/': 'latest dashboard now current surveillance',
   '/watch/signals/': 'outbreak outbreaks timeline history playback map alerts epidemic epidemics disease outbreak news near me',
   '/watch/bulletin/': 'situation report sitrep newsletter pdf week',
@@ -68,7 +71,7 @@ export const pageWords: Record<string, string> = {
   '/watch/guess/': 'quiz game play test yourself',
   '/glossary/': 'glossary definitions definition meaning terms dictionary',
   '/methods/': 'methodology methods method calculated formulas assumptions statistics how',
-  '/standards/': 'trust reliable quality policy rules standards',
+  '/standards/': 'trust reliable quality policy rules standards licence license credit copyright reuse',
   '/limitations/': 'limitations caveats uncertainty accuracy',
   '/sources/': 'sources where data comes from updated update fresh quality check audit review',
   '/corrections/': 'mistakes mistake errors error wrong fixed report',
@@ -81,7 +84,7 @@ export const pageWords: Record<string, string> = {
   '/task-force/': 'about us team people members mission vision founder governance',
   '/partners/': 'partner partners partnership donate donor fund funding sponsor NGO collaborate',
   '/advisory/': 'help advice consulting ministry consultation technical support',
-  '/join/': 'volunteer volunteers jobs careers apply seats vacancies work with us',
+  '/join/': 'volunteer volunteers job jobs careers apply seats vacancy vacancies work with us',
   '/new/': 'latest news updates recent changes',
   '/press/': 'media journalists logo seal quote interview',
   '/roadmap/': 'plans next',

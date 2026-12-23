@@ -1,4 +1,4 @@
-/** Rain in 54 capitals: the sums and shapes behind /watch/climate/. No data in here, so the script and the tests can use it. */
+/** Rain in 54 cities: the sums and shapes behind /watch/climate/. No data in here, so the script and the tests can use it. */
 
 export interface RainCity {
   /** Country slug, city, country, region. */
@@ -42,7 +42,7 @@ export function rainSays(cities: RainCity[], view: RainView, day: number, today:
   const most = all.reduce((a, b) => (b.mm > a.mm ? b : a));
   const at = view === 'next' ? 50 : view === 'past' ? 200 : 10;
   const n = all.filter((x) => x.mm >= at).length;
-  const who = `${n} of ${all.length} ${all.length === 1 ? 'capital' : 'capitals'}`;
+  const who = `${n} of ${all.length} ${all.length === 1 ? 'city' : 'cities'}`;
   const did = view === 'next' || (view === 'day' && day >= today) ? `may get ${at} mm or more` : `had ${at} mm or more`;
   const top = most.mm >= 1 ? ` The most: ${most.c.c}, ${Math.round(most.mm)} mm.` : ' Almost no rain anywhere.';
   return `${view === 'day' ? `${dateText}: ` : ''}${who} ${did}.${top}`;

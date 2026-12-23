@@ -24,7 +24,7 @@ export const GET: APIRoute = () =>
       ],
       // Press and hold the icon.
       shortcuts: [
-        { name: 'Outbreaks today', url: u('/watch/') },
+        { name: 'Outbreak notices', url: u('/watch/') },
         { name: 'Countries', url: u('/watch/countries/') },
         { name: 'Draw your guess', url: u('/watch/guess/') },
       ],

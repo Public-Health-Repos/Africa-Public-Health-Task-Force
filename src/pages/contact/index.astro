@@ -4,6 +4,7 @@ import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import ContactForm from '../../components/ContactForm.astro';
+import SickNow from '../../components/SickNow.astro';
 import { help, partner, tryIt, join, mistake, other } from '../../lib/forms';
 import { membersInWords } from '../../lib/format';
 import { u } from '../../lib/paths';
@@ -23,7 +24,7 @@ const asks = [
   <PageHero compact title="What do you need?" eyebrow="Contact" lede={`Choose one and a short form opens under it. We reply to every message. The task force has ${membersInWords(team)} today, so please give us a few days.`} />
   <section class="section tight">
     <div class="wrap narrow">
-      <p class="callout alert"><strong>Are people falling ill right now?</strong> Tell your district or national health authority first. They can send a team, and we cannot. Then write to us if you need help with the numbers.</p>
+      <SickNow />
       <div class="asks">
         {asks.map((a) => (
           <details name="ask" id={a.id}>

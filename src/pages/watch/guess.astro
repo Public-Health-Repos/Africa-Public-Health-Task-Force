@@ -11,7 +11,7 @@ import { u } from '../../lib/paths';
 
 const rounds = middleRounds();
 ---
-<Base title="Draw your guess: how has health in Africa changed?" description="Eight questions about health in Africa since 2000. Draw what you think happened, then see WHO’s figures over your line, for the whole continent or for one country.">
+<Base title="Draw your guess: how has health in Africa changed?" description="Eight questions about health in Africa since 2000. Draw what you think happened, then see WHO’s figures over your line, for the middle African country or for one you choose.">
   <PageHero compact title="Draw your guess" lede="Eight questions about health in Africa since 2000. Draw what you think happened. Then see WHO’s figures over your line." />
   <section class="section tight">
     <div class="wrap narrow" data-guess-page>
@@ -29,6 +29,7 @@ const rounds = middleRounds();
       <Stamp source="WHO Global Health Observatory" sourceUrl="https://www.who.int/data/gho" note="“The middle African country” is the median of the countries with a figure, year by year" />
       <h2 class="h3 mt3">How your line is marked</h2>
       <p>We measure how far your line is from the figures, year by year, and take the average. Then we do the same for a flat line, as if nothing had changed after the last year shown. Beating the flat line means you saw the change coming. It is the same test we set our own forecasts on <a href={u('/methods/#track-record')}>How we work it out</a>.</p>
+      <p>The words over your score are about the last point of your line. “Inside WHO’s own range” means that the point lies within the range WHO gives for that year. “Very close” means that it is within 10% of WHO’s figure, or within 2% of the height of the chart.</p>
       <p class="small muted">Nothing you draw leaves your device.</p>
     </div>
   </section>

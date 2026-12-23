@@ -27,7 +27,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
     limits: [
       'Each figure is the latest published for that country, so two figures on the same page can be from different years. The year is shown beside each one.',
       'Ranks compare each country\'s latest figure, and those can be from different years too.',
-      'The count of indicators better or worse than the African median treats every indicator as equally important. It is a summary, not a score.',
+      'The count of measures better or worse than the African median treats every measure as equally important. It is a summary, not a score.',
       'Readiness scores are each government\'s own assessment and are not independently checked.',
       'Outbreak events are only those WHO chose to publish a notice about.',
     ],
@@ -35,12 +35,12 @@ export const LIMITS: Record<string, FeatureLimits> = {
   explorer: {
     id: 'explorer', name: 'Data explorer', href: '/watch/explorer/',
     limits: [
-      'Most indicators are modelled estimates, not counts. Two countries with the same value can have very different data behind them.',
+      'Most measures are modelled estimates, not counts. Two countries with the same value can have very different data behind them.',
       'Reported cases show how well a country finds and reports disease as much as how much disease there is.',
       'Not every country has a figure for every year. African totals and medians use only the countries with data, and say how many.',
       'An African median counts every country once, whatever its size. It is not the figure for the average African.',
       'WHO revises whole series when its methods change, so past values can move between refreshes.',
-      'The newest year differs by indicator and is usually one to three years behind today.',
+      'The newest year differs by measure and is usually one to three years behind today.',
     ],
   },
   scorecard: {
@@ -59,7 +59,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
       'It carries the past forward. It does not know about new vaccines, budgets, laws, wars or epidemics that have not happened yet.',
       'It is our own projection. It is not an official forecast by WHO, the United Nations or any government.',
       'The starting figures are WHO estimates. Where a country has little data of its own, WHO’s model fills the gap, and the projection inherits that.',
-      'The ranges were tested on past years. For early death from chronic disease and for tuberculosis treatment they caught only about 6 to 7 in 10 outcomes, not the 8 in 10 they aim for.',
+      'The ranges were tested on past years. They should catch 8 in 10 outcomes. For early death from chronic disease and for tuberculosis treatment they caught only about 6 to 7 in 10.',
       'Those tests are kinder than real life: they use past years as WHO counts them today. Real forecasts start from rougher figures and miss by more.',
       'The chance is for the figure WHO will publish for 2030. In most countries WHO’s own range for today is wide, so the true rate is less certain than that.',
       'For new HIV infections, WHO gives only a limit, such as “0.1 or less”, for countries where they are very rare. We cannot say how far those countries still have to go.',
@@ -99,7 +99,8 @@ export const LIMITS: Record<string, FeatureLimits> = {
   climate: {
     id: 'climate', name: 'Rain watch', href: '/watch/climate/',
     limits: [
-      'Rainfall is for one point in each capital city. It says little about the rest of the country.',
+      'Rainfall is for one point in one city of each country, nearly always the capital. It says little about the rest of the country.',
+      'For Burundi, Côte d’Ivoire and Equatorial Guinea we use the largest city or the former capital: Bujumbura, Abidjan and Malabo.',
       'All values, past days included, come from a weather model, not from rain gauges.',
       'There is no comparison with the normal for the season yet, so a large total is not necessarily unusual.',
       'This is context for an analyst. It is not a flood forecast or an outbreak forecast.',

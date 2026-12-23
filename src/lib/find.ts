@@ -114,6 +114,9 @@ const score = (e: Entry, k: Token): number => Math.max(fit(k, e.t, 10, 6), fit(k
 const DEATH = set('death dying die died dead kill killed mortality fatality');
 const countsDeaths = (m: FindMeasure): boolean => /\b(deaths?|dying|mortality)\b/i.test(`${m.label} ${m.unit}`);
 
+/** Words in a measure's name that do not say what it is about: what stands in brackets, and "at birth". */
+const ASIDE = /\(.*?\)|\bat birth\b/g;
+
 /** The measures a few words can mean, best first. Only words for the measure itself or for its disease count. */
 function measuresFor(f: Finder, tokens: Token[]): FindMeasure[] {
   const hard = tokens.some((k) => !k.soft), deaths = tokens.some((k) => DEATH.has(k.s) || DEATH.has(k.w));
@@ -122,8 +125,8 @@ function measuresFor(f: Finder, tokens: Token[]): FindMeasure[] {
   const out: [number, FindMeasure][] = [];
   for (const m of f.index.measures) {
     if (deaths && !countsDeaths(m)) continue;
-    // What stands in brackets is an aside: "Tuberculosis deaths (HIV-negative)" is not about HIV.
-    const t = wordsOf(m.label.replace(/\(.*?\)/g, ' ')).map(stem), aside = wordsOf(m.label.match(/\((.*?)\)/)?.[1] ?? '').map(stem);
+    // "Tuberculosis deaths (HIV-negative)" is not about HIV, and "births" does not ask for life expectancy at birth.
+    const t = wordsOf(m.label.replace(ASIDE, ' ')).map(stem), aside = wordsOf((m.label.match(ASIDE) ?? []).join(' ')).map(stem);
     const a = wordsOf(m.words).map(stem), topic = f.topicOf.get(m.key);
     let sum = 0, ok = true;
     for (const k of tokens) {
@@ -131,7 +134,8 @@ function measuresFor(f: Finder, tokens: Token[]): FindMeasure[] {
       if (!s && (!k.soft || !hard)) { ok = false; break; }
       sum += s;
     }
-    if (ok && sum) out.push([sum - (f.order.get(m.key) ?? 1.5) / 10, m]);
+    // A measure whose whole name was typed goes first: "births" is Births, not Births per woman.
+    if (ok && sum) out.push([sum + (t.every((w) => tokens.some((k) => k.s === w)) ? 1 : 0) - (f.order.get(m.key) ?? 1.5) / 10, m]);
   }
   out.sort((p, q) => q[0] - p[0]);
   return out.filter(([s]) => s >= out[0][0] * (deaths ? 0.85 : 0.72)).map((x) => x[1]);

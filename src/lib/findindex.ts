@@ -3,7 +3,7 @@
  * (src/pages/search.json.ts) and the tests (tests/find.test.mjs) can both use it.
  */
 import { slugify } from '../data/glossary.ts';
-import { measureWords, pageWords, topicWords } from '../data/otherwords.ts';
+import { countryWords, measureWords, pageWords, topicWords } from '../data/otherwords.ts';
 import type { CountryNotices, OutbreakEvent, WiderNotice } from './events.ts';
 
 /** One thing that can be found: title, what it is, address, other words for it, and its text. */
@@ -92,7 +92,7 @@ export function buildIndex(raw: Raw): FindIndex {
       ...raw.more,
       ...raw.glossary.map((g): IndexRow => [g.term, 'Word explained', `/glossary/#${slugify(g.term)}`, g.also ?? '', g.text]),
     ],
-    countries: raw.countries.map((c) => [c.iso3, c.slug, c.name, otherNames(c.num, c.aliases).filter((n) => n !== c.name), c.city, c.region]),
+    countries: raw.countries.map((c) => [c.iso3, c.slug, c.name, otherNames(c.num, [...c.aliases, ...(countryWords[c.iso3] ?? [])]).filter((n) => n !== c.name), c.city, c.region]),
     areas: raw.countries.map((c) => {
       const list = raw.areas[c.iso3]?.areas ?? [], kind = (t: string) => t.split('|')[0];
       const n = new Map<string, number>();

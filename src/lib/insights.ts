@@ -98,6 +98,6 @@ export function sayClimate(): string[] {
   return [
     `The most rain forecast for the coming week is in ${ahead.city}, ${ahead.country.name}: ${fmtNum(ahead.next7)} mm.`,
     `Over the last 30 days the most rain is estimated to have fallen in ${behind.city}, ${behind.country.name}: ${fmtNum(behind.past30)} mm.`,
-    `${dry} of ${all.length} capital cities expect less than 5 mm this week.`,
+    `${dry} of ${all.length} cities expect less than 5 mm this week.`,
   ];
 }

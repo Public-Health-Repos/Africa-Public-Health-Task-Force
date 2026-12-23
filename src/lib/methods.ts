@@ -165,11 +165,11 @@ export const methods: Method[] = [
     used: [NOTICES, BULLETIN, PROFILES],
   },
   {
-    id: 'rain', group: 'reading', name: 'Rain in capital cities',
+    id: 'rain', group: 'reading', name: 'Rain in one city of each country',
     asks: 'How wet has it been, and what is coming?',
-    line: 'From a weather model at one point in the capital, not from a rain gauge.',
+    line: 'From a weather model at one point in one city, not from a rain gauge.',
     steps: [
-      'For each capital, take the daily rain that Open-Meteo’s weather models estimate for the last 30 days and forecast for the next seven.',
+      'For one city in each country, nearly always the capital, take the daily rain that Open-Meteo’s weather models estimate for the last 30 days and forecast for the next seven.',
       'Add up the days. A day with no figure stays empty and is counted as missing, not as dry.',
     ],
     assumes: [
@@ -177,7 +177,7 @@ export const methods: Method[] = [
       'The model’s estimate for past days is close to what fell.',
     ],
     limits: ['There is no comparison with a normal year yet, so a large total is not necessarily unusual.'],
-    checked: ['A refresh is refused when a capital is missing, when more than a quarter of days are empty, or when an amount is impossible.'],
+    checked: ['A refresh is refused when a city is missing, when more than a quarter of days are empty, or when an amount is impossible.'],
     used: [{ label: 'Rain watch', href: '/watch/climate/' }],
   },
   {
@@ -275,7 +275,7 @@ export const methods: Method[] = [
       'For cuts, the first and the last year are treated as unrelated. Their errors usually point the same way, so we say “too close to call” a little too often.',
     ],
     limits: ['A country improving fast from a bad start can still be off track, and a country getting worse can still meet the target.'],
-    checked: ['Each target was checked against the text of the agreement it comes from. Three were found to be wrong and corrected in December 2026.'],
+    checked: ['Each target was checked against the text of the agreement it comes from. Four were found to be wrong and corrected in December 2026.'],
     used: [SCORECARD, PROFILES],
   },
   {

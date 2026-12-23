@@ -128,7 +128,7 @@ const built = new Date().toISOString();
             <h2>Go to</h2>
             <ul>
               <li><a href={u('/watch/countries/')}>Countries</a></li>
-              {sections.map((s) => <li><a href={u({ data: '/watch/explorer/', outbreaks: '/watch/', models: '/models/', learn: '/glossary/', about: '/task-force/' }[s.id])}>{{ data: 'Data explorer', outbreaks: 'Outbreaks today', models: 'Model Lab', learn: 'Words explained', about: 'Who we are' }[s.id]}</a></li>)}
+              {sections.map((s) => <li><a href={u({ data: '/watch/explorer/', outbreaks: '/watch/', models: '/models/', learn: '/glossary/', about: '/task-force/' }[s.id])}>{{ data: 'Data explorer', outbreaks: 'Outbreak notices', models: 'Model Lab', learn: 'Words explained', about: 'Who we are' }[s.id]}</a></li>)}
               <li><a href={u(downloads)}>Download data</a></li>
             </ul>
           </nav>

@@ -58,7 +58,9 @@ export function topicCard(t: Topic): Card {
 }
 
 const slug = (href: string) => href.replace(/^\/|\/$/g, '').replace(/\//g, '-');
-const pageCard = (href: string, title: string, line: string, group: string): Card => ({ file: `/share/pages/${slug(href)}.png`, look: 'deep', kicker: group, title, line, map: {}, alt: `${title}. ${line}.` });
+/** Ends a sentence that has no end yet: "Limits" → "Limits.", but "Can I trust these numbers?" stays as it is. */
+const ended = (s: string) => (/[.?!]$/.test(s) ? s : `${s}.`);
+const pageCard = (href: string, title: string, line: string, group: string): Card => ({ file: `/share/pages/${slug(href)}.png`, look: 'deep', kicker: group, title, line, map: {}, alt: `${ended(title)} ${ended(line)}` });
 const menuPages = [
   ...sections.flatMap((s) => s.pages.map((p) => pageCard(p.href, p.label, p.hint, s.label))),
   ...trustPages.filter((t) => !sections.some((s) => s.pages.some((p) => p.href === t.href))).map((p) => pageCard(p.href, p.label, p.hint, 'Can I trust these numbers?')),
