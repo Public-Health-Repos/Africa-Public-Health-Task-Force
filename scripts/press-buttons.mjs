@@ -593,7 +593,8 @@ const TOOLS = [
           await ask(`“${b.innerText.trim()}”`, () => b.click(), () => $('sources').textContent);
           for (const n of ['hold', 'pairs-says', 'income-says', 'within-says']) out[`the lower part (${n}) for “${b.innerText.trim()}”`] = $(n).innerText;
         }
-        for (const o of [...$(side).options]) if (o.value !== $(side).value) await ask(o.text, () => set($(side), o.value, 'change'), () => document.title);
+        // Every measure once: one half on the phone, along the bottom, and the other half on the laptop, up the side.
+        for (const o of [...$(side).options].filter((_, i) => i % 2 === (side === 'x' ? 0 : 1))) if (o.value !== $(side).value) await ask(o.text, () => set($(side), o.value, 'change'), () => document.title);
         const s = $('year');
         for (let i = +s.min; i <= +s.max; i++) { set(s, String(i), 'input', 'change'); out[`the year at step ${i + 1}`] = $('year-out').innerText; out[`the answer at step ${i + 1}`] = $('says').innerText; }
         return out;
