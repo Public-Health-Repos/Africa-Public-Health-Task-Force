@@ -1,105 +1,136 @@
 /**
- * Country atlas behaviour: zoom from the continent into a country, draw its
- * provinces, and fill the side panel. Markup is in src/components/Atlas.astro.
+ * Country atlas behaviour: zoom from the continent into a country, draw its provinces, colour them by what a survey
+ * found or by what has clearly changed since the one before, and fill the panel. Markup is in src/components/Atlas.astro.
  *
- * The view lives in the address bar (?c=zmb&a=copperbelt&m=hiv&t=inside) so any
- * view can be shared, bookmarked or linked to from a briefing.
+ * What the surveys found, how sure it is and which changes are clear was worked out in the build (src/lib/survey.ts).
+ * The map, the list and the sentences here all read that one result, so they cannot disagree.
+ *
+ * The view lives in the address bar (?c=zmb&a=copperbelt&m=hiv&v=change&t=inside), so any view can be shared,
+ * bookmarked or linked to from a briefing. Every choice is one step for the Back button.
  */
-type Row = [string, number, string | null, number?, number?];
-interface SubMeasure { key: string; label: string; unit: string; group: string; dir: 'worse' | 'better' | 'neutral'; decimals: number }
-interface Figure { key: string; label: string; unit: string; d: number; dir?: string; kind?: string; v: number; y: number; med: number | null; rank?: number | null; of?: number; s?: [number, number][] }
+import { classes, keyLabels, keySteps } from '../lib/breaks.ts';
+import { exact } from '../lib/chartwords.ts';
+import { capital, inWords, listed, theName } from '../lib/format.ts';
+import { closeTo, placeOf, ranked, regionId, tone, unpack, type Change, type Found, type SurveyResults, type Why } from '../lib/survey.ts';
+import { areaName, caution, changeWord, kindOf, kindWords, mainKind, sayChanges, sayPlace, sayRegion, sayRegionChange, sayWhole, sayWhy, type Kind, type Measure, type Setting } from '../lib/surveywords.ts';
+import { arrows } from './maparrows';
+import { mine } from './mine';
+
+interface Figure { key: string; label: string; unit: string; v: string; y: number; range?: string; words: string; tone: string; reported?: true; s: [number, number][] }
+interface People { key: string; label: string; unit: string; d: number; v: number; y: number; s?: [number, number][] }
+interface Writing { t: string; h: string; date: string; kind: string; by: string; areas: string[]; names: string[] }
 interface CountryData {
-  iso3: string; slug: string; name: string; region: string; capital: string; profile: string; brief: string; areaCount: number;
+  iso3: string; slug: string; name: string; region: string; profile: string; brief: string;
   story: string[]; hundred: { key: string; n: number; exact: number; of: string; text: string; tone: string; year: number }[];
-  demog: Figure[]; figures: { group: string; items: Figure[] }[];
+  demog: People[]; figures: { group: string; items: Figure[] }[];
   notices: { disease: string; date: string; first: string; n: number; url: string; shared: boolean; scope: 'country' | 'region' | 'world' }[];
-  writing: { t: string; h: string; date: string; kind: string; by: string; areas: string[]; names: string[] }[];
-  africaWide: number; limits: string[];
-  sub: null | { first?: string; surveys: Record<string, { year: number; label: string }>; catalogue: SubMeasure[]; measures: Record<string, { survey: string; rows: Row[] }[]> };
-  sources: Record<string, string>;
+  writing: Writing[]; africaWide: number; limits: string[]; sub: SurveyResults | null; sources: Record<string, string>;
 }
-interface Geo { box: number[]; areas: { id: string; name: string; type: string; d: string; c: [number, number]; box: number[]; km2: number }[] }
-interface Meta { iso3: string; slug: string; name: string; region: string; box: number[] | null; n: number; pop: number | null }
+interface Area { id: string; name: string; type: string; d: string; c: [number, number]; box: number[]; km2: number }
+interface Geo { box: number[]; areas: Area[] }
+interface Meta { iso3: string; slug: string; name: string; region: string; box: number[] | null }
+interface Layer { key: string; label: string; year: number; ramp: string; legend: [number, string][]; unit: string; v: Record<string, [number, string]>; say: string[] }
+/** One measure in the open country: the newest survey, the one it can be compared with, and every region. */
+interface View { m: Measure; survey: { year: number; label: string }; before: { year: number; label: string } | null; why: Why | null; regions: Found[]; set: Setting }
 
 const root = document.querySelector<HTMLElement>('[data-atlas]');
 if (root) init(root);
 
 function init(el: HTMLElement) {
   const $ = <T extends Element = HTMLElement>(k: string) => el.querySelector<T>(`[data-a="${k}"]`)!;
-  const cfg = JSON.parse($('data').textContent!) as { root: string; countries: Meta[]; recent: string[]; mentioned: string[]; layers: { key: string; label: string; ramp: string; ranges: string[]; v: Record<string, [number, string, number]> }[] };
+  const cfg = JSON.parse($('data').textContent!) as { root: string; countries: Meta[]; recent: string[]; mentioned: string[]; layers: Layer[]; notices: string[] };
   const svg = $<SVGSVGElement>('svg');
-  const gBase = $<SVGGElement>('base');
-  const gAreas = $<SVGGElement>('areas');
-  const gLabels = $<SVGGElement>('labels');
-  const mapbox = $('mapbox');
-  const legend = $('legend');
-  const selCountry = $<HTMLSelectElement>('country');
-  const selArea = $<HTMLSelectElement>('area');
-  const selLayer = $<HTMLSelectElement>('layer');
-  const areaWrap = $('area-wrap');
-  const layerWrap = $('layer-wrap');
+  const [gBase, gAreas, gRing, gLabels] = ['base', 'areas', 'ring', 'labels'].map((k) => $<SVGGElement>(k));
+  const hatch = $<SVGPatternElement>('hatch');
+  const [mapbox, legend, sayBox, acts, when, home, pane] = ['mapbox', 'legend', 'say', 'acts', 'when', 'home', 'detail'].map((k) => $(k));
+  const [selCountry, selArea, selLayer, selMeasure] = ['country', 'area', 'layer', 'measure'].map((k) => $<HTMLSelectElement>(k));
   const btnOut = $<HTMLButtonElement>('out');
-  const home = $('home');
-  const pane = $('detail');
+  const [btnMore, btnWhole] = [...acts.querySelectorAll<HTMLButtonElement>('button')];
   const FULL = svg.getAttribute('viewBox')!.split(' ').map(Number);
   const homeLegend = legend.innerHTML;
   const bySlug = new Map(cfg.countries.map((c) => [c.slug, c]));
   const byIso = new Map(cfg.countries.map((c) => [c.iso3, c]));
   const cache = new Map<string, Promise<[CountryData, Geo]>>();
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const NS = 'http://www.w3.org/2000/svg';
 
-  const state = { c: '', a: '', m: '', t: 'overview', layer: '' };
+  /** `v`: '' for the newest survey, 'change' for the change since the one before. `by`: the layer of the continental map. */
+  const state = { c: '', a: '', m: '', v: '', t: 'overview', by: '' };
   let cur: { data: CountryData; geo: Geo } | null = null;
-  let view = FULL.slice();
-  let raf = 0;
+  let views = new Map<string, View | null>();
 
   // ---------- small helpers ----------
   const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
-  const num = (v: number, d = 0) => new Intl.NumberFormat('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+  const p = (t: string, cls = '') => (t ? `<p${cls && ` class="${cls}"`}>${esc(t)}</p>` : '');
+  const num = (v: number, d = 0) => exact(v, d, true);
   const big = (v: number) => (v >= 1e9 ? `${num(v / 1e9, 2)} billion` : v >= 1e6 ? `${num(v / 1e6, 1)} million` : num(v));
   const day = (iso: string) => new Date(iso + (iso.length === 10 ? 'T00:00:00Z' : '')).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-  const spark = (s: [number, number][] | undefined, cls = '') => {
+  const soften = (l: string) => (/^[A-Z][a-z]/.test(l) ? l[0].toLowerCase() + l.slice(1) : l);
+  const spark = (s: [number, number][] | undefined) => {
     if (!s || s.length < 3) return '';
-    const xs = s.map((p) => p[0]), ys = s.map((p) => p[1]);
+    const xs = s.map((q) => q[0]), ys = s.map((q) => q[1]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     const px = (x: number) => (((x - x0) / (x1 - x0 || 1)) * 116 + 2).toFixed(1);
     const py = (y: number) => (26 - ((y - y0) / (y1 - y0 || 1)) * 22).toFixed(1);
-    return `<svg class="spark ${cls}" viewBox="0 0 120 30" preserveAspectRatio="none" role="img" aria-label="Trend ${x0} to ${x1}"><path d="M${s.map((p) => `${px(p[0])} ${py(p[1])}`).join('L')}"/><circle cx="${px(s.at(-1)![0])}" cy="${py(s.at(-1)![1])}" r="2.4"/></svg><span class="atlas-years">${x0}–${x1}</span>`;
+    const [first, last] = [s[0], s.at(-1)!];
+    return `<svg class="spark" viewBox="0 0 120 30" preserveAspectRatio="none" role="img" aria-label="${exact(first[1], 1)} in ${x0}, ${exact(last[1], 1)} in ${x1}"><path d="M${s.map((q) => `${px(q[0])} ${py(q[1])}`).join('L')}"/><circle cx="${px(last[0])}" cy="${py(last[1])}" r="2.4"/></svg><span class="atlas-years">${x0} to ${x1}</span>`;
   };
-  const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
-  /** A share as people say it: "about 1 in 12", "about 4 in 10". */
-  const oneIn = (p: number) => {
-    if (!(p > 0)) return 'almost none';
-    if (p >= 0.95) return 'almost all';
-    if (p >= 0.15) return `about ${Math.min(9, Math.max(2, Math.round(p * 10)))} in 10`;
-    return `about 1 in ${num(Math.round(1 / p))}`;
-  };
-  const NOW = new Date().getFullYear();
-  /** How the number was made, and whether it is getting old. */
-  const how = (f: Figure) => `<span class="how ${f.kind === 'reported' ? 'rep' : 'est'}" title="${f.kind === 'reported' ? 'Counted and reported by the country. Depends on how much testing and reporting is done.' : 'Modelled by WHO and partners from surveys and records. Revised when new data arrive.'}">${f.kind === 'reported' ? 'Reported count' : 'Estimate'}</span>${NOW - f.y >= 5 ? '<span class="how old" title="The latest available figure is five or more years old.">Older data</span>' : ''}`;
-  /** How a figure compares with the African median, in words. */
-  const versus = (f: Figure) => {
-    if (f.med == null || !f.dir || f.dir === 'neutral') return '';
-    const gap = f.med === 0 ? 0 : (f.v - f.med) / Math.abs(f.med);
-    if (Math.abs(gap) < 0.05) return `<span class="cmp">Near the African median</span>`;
-    const good = f.dir === 'better' ? gap > 0 : gap < 0;
-    return `<span class="cmp ${good ? 'good' : 'bad'}">${good ? 'Better' : 'Worse'} than the African median (${num(f.med, f.d)})</span>`;
+  /** Change something above an element and keep the element where the reader touched it. */
+  const steady = (at: Element | null | undefined, act: () => void) => {
+    const y = at?.getBoundingClientRect().top ?? 0;
+    act();
+    if (at?.isConnected) scrollBy({ top: at.getBoundingClientRect().top - y, behavior: 'instant' });
   };
 
+  // ---------- what the surveys found ----------
+  const areaOf = (id: string) => cur?.geo.areas.find((a) => a.id === id);
+  const viewOf = (key: string): View | null => {
+    const sub = cur?.data.sub;
+    const found = sub?.results[key];
+    if (!found) return null;
+    let v = views.get(key);
+    if (!v) {
+      const iso = cur!.data.iso3;
+      const regions = found.r.map(unpack);
+      const [survey, before] = [sub.surveys[found.s], found.b ? sub.surveys[found.b] : null];
+      const kind = kindWords(iso, ranked(regions).map((r) => (r.area ? areaOf(r.area)?.type ?? null : null)));
+      v = { m: sub.catalogue.find((m) => m.key === key)!, survey, before, why: found.y, regions, set: { kind, type: (r) => (r.area ? kindOf(iso, areaOf(r.area)?.type) : null), year: survey.year, then: before?.year } };
+      views.set(key, v);
+    }
+    return v;
+  };
+  const find = (v: View | null, id: string) => v?.regions.find((r) => regionId(r) === id);
+  const changing = (v: View | null) => !!v?.before && state.v === 'change';
+  const nameOf = (id: string): string => areaOf(id)?.name ?? cur?.data.sub?.catalogue.map((m) => find(viewOf(m.key), id)).find(Boolean)?.name ?? '';
+  /** Figures that stand in a column keep their last zero, so that they line up. */
+  const col = (m: Measure, v: number) => `${num(v, m.decimals)}${m.unit.startsWith('%') ? '%' : ''}`;
+  const colour = (m: Measure, c: Change | null) => { const t = tone(m, c); return !c ? 'q0' : c === 'none' ? 'c-none' : t ? `c-${t}` : `c-${c}`; };
+  const MARK: Record<string, string> = { rise: '▲', fall: '▼' };
+
   // ---------- map ----------
+  let view = FULL.slice();
+  let raf = 0;
+  /** Map units for one pixel on this screen. Letters, stripes and marks keep their size on the screen at every zoom. */
+  let unit = 1;
+  const draw = (box: number[]) => {
+    svg.setAttribute('viewBox', box.map((n) => n.toFixed(2)).join(' '));
+    const r = svg.getBoundingClientRect();
+    unit = r.width && r.height ? Math.max(box[2] / r.width, box[3] / r.height) : 1;
+    svg.style.setProperty('--px', unit.toFixed(4));
+    hatch.setAttribute('patternTransform', `rotate(45) scale(${(unit * 0.72).toFixed(4)})`);
+  };
   const setView = (box: number[], animate = true) => {
     cancelAnimationFrame(raf);
     const from = view.slice();
-    const done = () => { view = box.slice(); svg.setAttribute('viewBox', box.map((n) => n.toFixed(2)).join(' ')); svg.style.setProperty('--u', String(box[2] / FULL[2])); };
-    if (!animate || calm) return done();
+    view = box.slice();
+    gLabels.replaceChildren();
+    if (!animate || calm.matches) { draw(box); labels(); return; }
     const t0 = performance.now();
     const step = (now: number) => {
       const k = Math.min(1, (now - t0) / 650);
       const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-      const b = from.map((v, i) => v + (box[i] - v) * e);
-      svg.setAttribute('viewBox', b.map((n) => n.toFixed(2)).join(' '));
-      svg.style.setProperty('--u', String(b[2] / FULL[2]));
-      if (k < 1) raf = requestAnimationFrame(step); else done();
+      draw(from.map((v, i) => v + (box[i] - v) * e));
+      if (k < 1) raf = requestAnimationFrame(step); else labels();
     };
     raf = requestAnimationFrame(step);
   };
@@ -108,380 +139,601 @@ function init(el: HTMLElement) {
     let w = Math.max(b[2] - b[0], 6), h = Math.max(b[3] - b[1], 6);
     const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
     w *= 1 + pad * 2; h *= 1 + pad * 2;
-    // Fill whatever shape the map area has on this screen.
     const r = svg.getBoundingClientRect();
     const ratio = r.width > 40 && r.height > 40 ? r.width / r.height : FULL[2] / FULL[3];
     if (w / h > ratio) h = w / ratio; else w = h * ratio;
     return [cx - w / 2, cy - h / 2, w, h];
   };
-
-  const paintBase = () => {
-    const layer = cfg.layers.find((l) => l.key === state.layer);
-    mapbox.classList.toggle('cover', !state.c && layer?.ramp === 'cover');
-    mapbox.classList.toggle('burden', !!state.c || layer?.ramp !== 'cover');
-    gBase.querySelectorAll<SVGAElement>('a[data-iso]').forEach((a) => {
-      const iso = a.dataset.iso!;
-      const shape = a.firstElementChild!;
-      const c = byIso.get(iso)!;
-      let cls = 'ctx';
-      let note = cfg.recent.includes(iso) ? 'Recent outbreak notice' : cfg.mentioned.includes(iso) ? 'Named in a recent regional notice' : 'Select to open';
-      if (!state.c) {
-        if (layer) { const v = layer.v[iso]; cls = v ? `q${v[0]}` : 'q0'; note = v ? `${v[1]}|${v[2]}` : 'No recent data'; }
-        else if (cfg.recent.includes(iso)) cls = 'hl';
-        else if (cfg.mentioned.includes(iso)) cls = 'hm';
-      }
-      shape.setAttribute('class', cls);
-      a.classList.toggle('here', !!state.c && c.slug === state.c);
-      a.classList.toggle('away', !!state.c && c.slug !== state.c);
-      a.dataset.tip = state.c && c.slug !== state.c ? `${c.name}|Select to move here` : `${c.name}|${note}`;
-    });
-    if (state.c) return;
-    legend.className = `legend ${layer ? layer.ramp : ''}`;
-    legend.innerHTML = layer ? layer.ranges.map((r, i) => `<span class="key"><i class="q${i + 1}"></i>${esc(r)}</span>`).join('') + '<span class="key"><i class="q0"></i>No data</span>' : homeLegend;
+  /** Bring the chosen area into view without losing the rest of the country. */
+  const goal = () => {
+    const meta = bySlug.get(state.c);
+    if (!meta?.box) return FULL;
+    const a = areaOf(state.a);
+    const b = cur?.geo.box ?? meta.box;
+    return a ? frame([0, 1, 2, 3].map((i) => a.box[i] * 0.55 + b[i] * 0.45), 0.1) : frame(b);
   };
 
-  /** Five classes by quantile, the same way the continental maps are binned. */
-  const binner = (values: number[]) => {
-    const s = values.slice().sort((a, b) => a - b);
-    const q = (p: number) => s[Math.min(s.length - 1, Math.floor(p * s.length))];
-    const breaks = [...new Set([q(0.2), q(0.4), q(0.6), q(0.8)])].filter((b) => b > s[0]);
-    return { breaks, bin: (v: number) => 1 + breaks.filter((b) => v >= b).length };
-  };
-  const latestRun = (key: string) => cur?.data.sub?.measures[key]?.[0];
-
-  const paintAreas = () => {
+  const pen = document.createElement('canvas').getContext('2d')!;
+  /** The names of the areas: 12 pixels high at every zoom, the largest areas first, and never one name over another. */
+  const labels = () => {
+    gLabels.replaceChildren();
     if (!cur) return;
-    const { data, geo } = cur;
-    const m = data.sub?.catalogue.find((x) => x.key === state.m);
-    const run = m ? latestRun(m.key) : undefined;
-    const byArea = new Map<string, Row>();
-    run?.rows.forEach((r) => r[2] && byArea.set(r[2], r));
-    const { breaks, bin } = binner([...byArea.values()].map((r) => r[1]));
-    mapbox.classList.toggle('cover', m?.dir === 'better');
-    mapbox.classList.toggle('burden', m?.dir !== 'better');
-    gAreas.querySelectorAll<SVGAElement>('a').forEach((a) => {
-      const id = a.dataset.area!;
-      const g = geo.areas.find((x) => x.id === id)!;
-      const r = byArea.get(id);
-      a.firstElementChild!.setAttribute('class', r ? `q${bin(r[1])}` : byArea.size ? 'q0' : 'plain');
-      a.classList.toggle('sel', id === state.a);
-      a.dataset.tip = `${g.name}|${r && m ? `${num(r[1], m.decimals)} ${m.unit}` : g.type}${r ? `|${data.sub!.surveys[run!.survey].label}` : ''}`;
-      a.setAttribute('aria-label', `${g.name}${r && m ? `, ${num(r[1], m.decimals)} ${m.unit}` : ''}${id === state.a ? ', selected' : ''}`);
-    });
-    if (m && byArea.size) {
-      const d = m.decimals;
-      const ranges = breaks.length ? [`< ${num(breaks[0], d)}`, ...breaks.slice(0, -1).map((b, i) => `${num(b, d)} to ${num(breaks[i + 1], d)}`), `${num(breaks.at(-1)!, d)} +`] : [];
-      legend.className = `legend ${m.dir === 'better' ? 'cover' : 'burden'}`;
-      legend.innerHTML = `<span class="key"><b>${esc(m.label)}</b></span>` + ranges.map((r, i) => `<span class="key"><i class="q${i + 1}"></i>${r}</span>`).join('') + '<span class="key"><i class="q0"></i>Not in the survey</span>';
-    } else {
-      legend.className = 'legend';
-      legend.innerHTML = `<span class="key">${geo.areas.length} ${geo.areas.length === 1 ? 'area' : 'areas'} of ${esc(data.name)}. Select one to see what is tagged to it.</span>`;
+    const v = viewOf(state.m);
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const size = 0.75 * rem;
+    pen.font = `500 ${size}px ${getComputedStyle(svg).fontFamily}`;
+    const wide = (s: string) => pen.measureText(s).width * unit;
+    const line = size * 1.15 * unit;
+    const taken: number[][] = [];
+    const free = (b: number[]) => taken.every((t) => b[2] <= t[0] || b[0] >= t[2] || b[3] <= t[1] || b[1] >= t[3]);
+    const inView = (x: number, half: number) => Math.min(Math.max(x, view[0] + half + 3 * unit), view[0] + view[2] - half - 3 * unit);
+    const order = cur.geo.areas.slice().sort((a, b) => Number(b.id === state.a) - Number(a.id === state.a) || b.km2 - a.km2);
+    for (const a of order) {
+      const own = a.id === state.a;
+      const mark = changing(v) ? MARK[find(v, a.id)?.change ?? ''] ?? '' : '';
+      const room = (a.box[2] - a.box[0]) * (own ? 9 : 1.2);
+      const broken = a.name.replace(/[ -](?=[^ -]{3,}$)/, (c) => `${c === '-' ? '-' : ''}\n`).split('\n');
+      const ways = [[`${mark && `${mark} `}${a.name}`], broken.length > 1 ? [`${mark && `${mark} `}${broken[0]}`, broken[1]] : [], mark ? [mark] : []].filter((l) => l.length);
+      for (const lines of ways) {
+        const half = Math.max(...lines.map(wide)) / 2;
+        const tall = (line * lines.length) / 2;
+        if (half * 2 > room || (!own && lines[0] !== mark && tall * 2 > (a.box[3] - a.box[1]) * 1.1)) continue;
+        const x = inView(a.c[0], half), y = a.c[1];
+        const box = [x - half - unit, y - tall, x + half + unit, y + tall];
+        if (!free(box)) continue;
+        taken.push(box);
+        const t = gLabels.appendChild(document.createElementNS(NS, 'text'));
+        t.setAttribute('class', own ? 'own' : '');
+        lines.forEach((l, i) => {
+          const s = t.appendChild(document.createElementNS(NS, 'tspan'));
+          s.setAttribute('x', x.toFixed(2));
+          s.setAttribute('y', (y + (i - (lines.length - 1) / 2) * line).toFixed(2));
+          s.textContent = l;
+        });
+        break;
+      }
     }
   };
 
+  /** Borders of the chosen area and of the one with the keyboard's focus, drawn on top. The shape itself never moves, so the focus stays. */
+  const border = (cls: string, d: string | null | undefined) => {
+    gRing.querySelector(`.${cls}`)?.remove();
+    if (!d) return;
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('class', cls);
+    path.setAttribute('d', d);
+    gRing.append(path);
+  };
+  const focusOn = (a: SVGAElement | null) => border('foc', a?.querySelector('path')?.getAttribute('d'));
+  const baseKeys = arrows(gBase, 'a[data-iso]:not(.here)', focusOn);
+  const areaKeys = arrows(gAreas, 'a[data-area]', focusOn);
+
+  const swatch = (cls: string, text: string) => `<span class="key"><i class="${cls}"></i>${esc(text)}</span>`;
+  const paintBase = () => {
+    const layer = state.c ? undefined : cfg.layers.find((l) => l.key === state.by);
+    gBase.querySelectorAll<SVGAElement>('a[data-iso]').forEach((a) => {
+      const iso = a.dataset.iso!;
+      const c = byIso.get(iso)!;
+      const own = state.c === c.slug;
+      const notice = cfg.recent.includes(iso) ? 'Recent outbreak notice' : cfg.mentioned.includes(iso) ? 'Named in a recent regional notice' : 'No recent notice';
+      const x = layer?.v[iso];
+      const cls = state.c ? 'ctx' : layer ? (x ? `q${x[0]}` : 'q0') : cfg.recent.includes(iso) ? 'hl' : cfg.mentioned.includes(iso) ? 'hm' : 'ctx';
+      a.setAttribute('class', `${cls}${own ? ' here' : state.c ? ' away' : ''}`);
+      const tip = state.c ? `${c.name}|Go to this country` : `${c.name}|${layer ? (x ? `${x[1]}${layer.unit.startsWith('%') ? '' : ` ${layer.unit}`}|${layer.year}` : 'No data') : notice}`;
+      a.dataset.tip = tip;
+      a.setAttribute('aria-label', tip.replaceAll('|', ', '));
+    });
+    gBase.querySelector('.none')!.setAttribute('class', `none ${layer ? 'q0' : 'ctx'}`);
+    baseKeys.reset();
+    if (state.c) return;
+    mapbox.classList.toggle('cover', layer?.ramp === 'cover');
+    mapbox.classList.toggle('burden', layer?.ramp !== 'cover');
+    legend.className = `legend ${layer?.ramp ?? ''}`;
+    legend.innerHTML = layer ? `<span class="unit">${esc(capital(layer.unit))}, ${layer.year}</span>${layer.legend.map(([s, l]) => swatch(`q${s}`, l)).join('')}${cfg.countries.some((c) => !layer.v[c.iso3]) ? swatch('q0', 'No data') : ''}` : homeLegend;
+    tell(layer ? layer.say : cfg.notices);
+    show('as-events', !layer);
+    show('as-typical', !!layer);
+  };
+
   const drawAreas = () => {
+    gAreas.innerHTML = cur!.geo.areas.map((a) => `<a href="?c=${state.c}&amp;a=${a.id}" data-area="${a.id}" role="button"><path d="${a.d}"/></a>`).join('');
+    areaKeys.reset();
+  };
+  const paintAreas = () => {
     if (!cur) return;
-    const { geo } = cur;
-    gAreas.innerHTML = geo.areas.map((a) => `<a href="#" data-area="${a.id}" role="button"><path d="${a.d}" class="plain"/></a>`).join('');
-    gLabels.innerHTML = geo.areas.length <= 20 ? geo.areas.map((a) => `<text x="${a.c[0]}" y="${a.c[1]}">${esc(a.name)}</text>`).join('') : '';
-    paintAreas();
+    const v = viewOf(state.m);
+    const change = changing(v);
+    const m = v?.m;
+    const drawn = (v?.regions ?? []).filter((r) => r.area);
+    const c = v && !change && drawn.length ? classes(drawn.map((r) => r.value)) : null;
+    mapbox.classList.toggle('cover', m?.dir === 'better');
+    mapbox.classList.toggle('burden', m?.dir !== 'better');
+    const used = new Set<string>();
+    gAreas.querySelectorAll<SVGAElement>('a').forEach((a) => {
+      const g = areaOf(a.dataset.area!)!;
+      const r = find(v, g.id);
+      const cls = !drawn.length ? 'plain' : !r ? 'q0' : change ? colour(m!, r.change) : `q${c!.step(r.value)}`;
+      used.add(cls);
+      a.setAttribute('class', cls);
+      a.setAttribute('aria-pressed', String(g.id === state.a));
+      const fact = !v || !drawn.length ? kindOf(cur!.data.iso3, g.type) : !r ? 'No figure in this survey' : change ? (r.was ? `${col(m!, r.was.value)} in ${v.before!.year}, ${col(m!, r.value)} in ${v.survey.year}|${changeWord(m!, r.change)}` : `${col(m!, r.value)}|Not compared`) : `${col(m!, r.value)}${m!.unit.startsWith('%') ? '' : ` ${m!.unit}`}|${v.survey.year} survey`;
+      a.dataset.tip = `${g.name}|${fact}`;
+      a.setAttribute('aria-label', `${g.name}, ${fact.replaceAll('|', ', ')}`);
+    });
+    border('sel', areaOf(state.a)?.d);
+    // The key names only what is on the map.
+    legend.className = `legend ${m?.dir === 'better' ? 'cover' : 'burden'}`;
+    if (c && m) {
+      const steps = keySteps(c);
+      legend.innerHTML = `<span class="unit">${esc(capital(m.unit))}</span>${keyLabels(c, (x, d) => exact(x, d, true)).map((l, i) => swatch(`q${steps[i]}`, l)).join('')}${used.has('q0') ? swatch('q0', 'No figure') : ''}`;
+    } else if (change && m && drawn.length) {
+      const kinds = (['rise', 'fall'] as Change[]).sort((a) => (tone(m, a) === 'good' ? -1 : 1));
+      legend.innerHTML = [...kinds.filter((k) => used.has(colour(m, k))).map((k) => swatch(colour(m, k), `${MARK[k]} ${changeWord(m, k)}`)), used.has('c-none') ? swatch('c-none', 'No clear change') : '', used.has('q0') ? swatch('q0', 'Not compared') : ''].join('');
+    } else legend.innerHTML = '';
+  };
+
+  // ---------- the sentence under the map ----------
+  const show = (k: string, on: boolean) => { $(k).hidden = !on; };
+  /** One short text, read aloud when it changes. */
+  const tell = (lines: string[], quiet = '') => {
+    const html = lines.map((t) => p(t)).join('') + p(quiet, 'small muted');
+    if (sayBox.innerHTML !== html) sayBox.innerHTML = html;
+  };
+  /** What the figures say about the whole country, or about the chosen area. */
+  const sentences = (v: View, id: string): string[] => {
+    const change = changing(v);
+    const r = find(v, id);
+    if (!id) return [change ? sayChanges(v.m, v.regions, v.set) : sayWhole(v.m, v.regions, v.set)];
+    if (!r) return [`The ${v.survey.year} survey gives no figure for ${nameOf(id)}.`];
+    return [change ? sayRegionChange(v.m, r, v.set) : sayRegion(v.m, v.regions, r, v.set)];
+  };
+  const many = (): Kind => kindWords(cur!.data.iso3, cur!.geo.areas.map((a) => a.type));
+  const strip = () => {
+    if (!cur) return;
+    const { data: d, geo } = cur;
+    const v = viewOf(state.m);
+    show('as-events', false);
+    show('as-typical', false);
+    show('as-surveys', !!v);
+    when.hidden = !v?.before;
+    if (v?.before) {
+      const [a, b] = [...when.querySelectorAll('button')];
+      a.textContent = `${v.survey.year} survey`;
+      b.textContent = `Change since ${v.before.year}`;
+      a.setAttribute('aria-pressed', String(!changing(v)));
+      b.setAttribute('aria-pressed', String(changing(v)));
+    }
+    if (v) tell([...sentences(v, state.a), caution(v.m.key, changing(v))].filter(Boolean), v.why && !state.a ? sayWhy(v.why, v.survey.year) : '');
+    else {
+      const k = many();
+      tell(state.a
+        ? [`${nameOf(state.a)}: our sources have no survey from 2010 or later with figures for it.`]
+        : [`Our sources have no survey from 2010 or later that shows what differs inside ${theName(d.name)}. The map shows its ${geo.areas.length === 1 ? k.one : `${inWords(geo.areas.length)} ${k.many}`}.`]);
+    }
+    const n = v ? ranked(v.regions).length : 0;
+    btnMore.textContent = state.a ? `All figures for ${nameOf(state.a)}` : v ? `Compare the ${inWords(n)} ${v.set.kind.many}` : '';
+    btnMore.hidden = v ? !state.a && n < 2 : true;
+    btnWhole.hidden = !state.a;
+    acts.hidden = btnMore.hidden && btnWhole.hidden;
   };
 
   // ---------- panel ----------
   const figureRow = (f: Figure) => `
     <li>
       <div><b>${esc(f.label)}</b><small>${esc(f.unit)}</small></div>
-      <div class="val"><strong>${num(f.v, f.d)}</strong><small>${f.y}${f.rank ? ` · ${ordinal(f.rank)} of ${f.of}` : ''}</small></div>
+      <div class="val"><strong>${esc(f.v)}</strong>${f.range ? `<small>${esc(f.range)}</small>` : ''}</div>
       <div class="tr">${spark(f.s)}</div>
-      <div class="vs">${how(f)}${versus(f)}</div>
+      <div class="vs"><span class="cmp ${f.tone}">${esc(f.words)}</span><small>${f.y}, ${f.reported ? 'reported' : 'estimate'}${new Date().getFullYear() - f.y >= 5 ? ', five years old or more' : ''}</small></div>
     </li>`;
-
   const dots = (n: number) => `<div class="dots" aria-hidden="true">${Array.from({ length: 100 }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</div>`;
   const hundredTile = (h: CountryData['hundred'][number]) => `
     <figure class="hund ${h.tone}">${dots(h.n)}<figcaption><b>${h.exact > 0 && h.n === 0 ? 'Fewer than 1' : h.n}</b> of every 100 ${esc(h.of)} <span>${esc(h.text)}</span><small>${h.year}</small></figcaption></figure>`;
 
   const overview = (d: CountryData) => `
-    <div class="atlas-story"><p class="kicker">In plain words</p>${d.story.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
+    <div class="atlas-story"><p class="kicker">In plain words</p>${d.story.map((t) => p(t)).join('')}</div>
     ${d.hundred.length ? `<h3 class="atlas-h">Out of every 100</h3><div class="hunds">${d.hundred.map(hundredTile).join('')}</div><p class="small muted">Each picture has its own group of 100, named beneath it. Rounded to whole people. Shares that WHO adjusts for age, such as diabetes and high blood pressure, are close to but not exactly the share you would count on the street.</p>` : ''}
     <h3 class="atlas-h">People</h3>
     <dl class="atlas-demo">${d.demog.map((f) => `
-      <div><dt>${esc(f.label)}</dt><dd>${f.key === 'population' ? big(f.v) : f.key === 'gdp_per_head' ? `$${num(f.v)}` : num(f.v, f.d)}<small>${f.key === 'population' ? `${f.y}` : `${esc(f.unit)} · ${f.y}`}</small>${f.key === 'population' ? spark(f.s) : ''}</dd></div>`).join('')}
+      <div><dt>${esc(f.label)}</dt><dd>${f.key === 'population' ? big(f.v) : f.key === 'gdp_per_head' ? `$${num(f.v)}` : num(f.v, f.d)}<small>${f.key === 'population' ? `${f.y}` : `${esc(f.unit)}, ${f.y}`}</small>${f.key === 'population' ? spark(f.s) : ''}</dd></div>`).join('')}
     </dl>
-    <h3 class="atlas-h">The figures behind it</h3>
+    <h3 class="atlas-h">Its health figures</h3>
     ${d.figures.map((g, i) => `<details class="atlas-group" ${i === 0 ? 'open' : ''}><summary>${esc(g.group)}<span>${g.items.length} figures</span></summary><ul class="atlas-figs">${g.items.map(figureRow).join('')}</ul></details>`).join('')}
-    <p class="small muted">Rank 1st is the best-placed country in Africa on that measure. Sources: ${esc(d.sources.figures)}; ${esc(d.sources.demog)}.</p>`;
+    <p class="small muted">The small numbers under a figure are WHO’s range: the true figure probably lies between them. An estimate comes from a model built on surveys and records. A reported figure is counted by the country itself, so it depends on how much is tested and reported.</p>
+    <div data-put="as-figures"></div>
+    <p class="small muted">Sources: ${esc(d.sources.figures)}; ${esc(d.sources.demog)}.</p>`;
 
-  const writingList = (items: CountryData['writing']) => items.length
+  const writingList = (items: Writing[]) => items.length
     ? `<ul class="atlas-list">${items.map((w) => `<li><a href="${esc(w.h)}">${esc(w.t)}</a><span>${esc(w.kind)} · ${day(w.date)}${w.by ? ` · ${esc(w.by)}` : ''}${w.names.length ? ` · ${esc(w.names.join(', '))}` : ''}</span></li>`).join('')}</ul>`
     : '';
 
-  /**
-   * Where one area sits among the areas on this map, for one measure. Surveys also report
-   * larger regions, such as Kenya's old provinces beside its counties. Those contain the
-   * areas they would be ranked against, so only areas on the map are compared.
-   */
-  const onMap = (rows: Row[]) => rows.filter((r) => r[2]);
-  const placeOf = (rows: Row[], id: string) => {
-    const sorted = onMap(rows).sort((x, y) => y[1] - x[1]);
-    const i = sorted.findIndex((x) => x[2] === id);
-    return i < 0 ? null : { pos: i + 1, n: sorted.length, row: sorted[i] };
+  /** The largest end of the scale for a list of regions: the highest figure or the top of its range, never more than 100%. */
+  const topOf = (v: View, change: boolean) => {
+    const top = Math.max(...v.regions.flatMap((r) => [r.value, r.hi ?? 0, change ? r.was?.value ?? 0 : 0]), 0.0001);
+    return v.m.unit.startsWith('%') ? Math.min(100, top) : top;
   };
-  const placeWords = (pos: number, n: number) => (pos === 1 ? 'the highest' : pos === n ? 'the lowest' : pos <= n / 2 ? `the ${ordinal(pos)} highest` : `the ${ordinal(n - pos + 1)} lowest`);
-  const soften = (l: string) => (/^[A-Z][a-z]/.test(l) ? l[0].toLowerCase() + l.slice(1) : l);
-
-  const areaCard = (d: CountryData, geo: Geo) => {
-    const a = geo.areas.find((x) => x.id === state.a);
-    if (!a) return '';
-    const cat = d.sub?.catalogue ?? [];
-    const sel = cat.find((x) => x.key === state.m);
-    let lead = '';
-    if (sel) {
-      const pl = placeOf(d.sub!.measures[sel.key][0].rows, a.id);
-      if (pl) lead = `${esc(a.name)} has ${placeWords(pl.pos, pl.n)} figure for ${esc(soften(sel.label))} among the ${pl.n} areas of ${esc(d.name)} on this map: ${num(pl.row[1], sel.decimals)}${sel.unit.startsWith('%') ? `% (${oneIn(pl.row[1] / 100)})` : ` ${esc(sel.unit)}`}.`;
-    }
-    const top: string[] = [], bottom: string[] = [];
-    const byGroup = new Map<string, string[]>();
-    const rows = cat.flatMap((m) => {
-      const runs = d.sub!.measures[m.key];
-      const pl = placeOf(runs[0].rows, a.id);
-      if (!pl) return [];
-      const r = pl.row;
-      if (pl.n >= 4 && pl.pos === 1) top.push(soften(m.label));
-      if (pl.n >= 4 && pl.pos === pl.n) bottom.push(soften(m.label));
-      const all = onMap(runs[0].rows).map((x) => x[1]);
-      const lo = Math.min(...all), hi = Math.max(...all);
-      const pos = hi === lo ? 50 : ((r[1] - lo) / (hi - lo)) * 100;
-      const prev = runs[1]?.rows.find((x) => x[0] === r[0]);
-      const change = prev ? r[1] - prev[1] : null;
-      const good = change == null || m.dir === 'neutral' || Math.abs(change) < 10 ** -m.decimals ? '' : (m.dir === 'better' ? change > 0 : change < 0) ? 'good' : 'bad';
-      const html = `<li class="${m.key === state.m ? 'on' : ''}">
-        <div><b>${esc(m.label)}</b><small>${esc(m.unit)} · ${d.sub!.surveys[runs[0].survey].year}</small></div>
-        <div class="val"><strong>${num(r[1], m.decimals)}</strong>${r[3] != null ? `<small title="The range the survey is confident of">${num(r[3], m.decimals)} to ${num(r[4]!, m.decimals)}</small>` : ''}</div>
-        <div class="rg"><span class="range"><i style="left:${pos.toFixed(0)}%"></i></span><small>${num(lo, m.decimals)} lowest · ${num(hi, m.decimals)} highest</small></div>
-        <div class="ch">${change == null ? '' : `<span class="cmp ${good}">${change > 0 ? '+' : ''}${num(change, m.decimals)}</span><small>since ${d.sub!.surveys[runs[1].survey].year}</small>`}</div></li>`;
-      byGroup.set(m.group, [...(byGroup.get(m.group) ?? []), html]);
-      return [html];
-    });
-    const openGroup = sel?.group ?? [...byGroup.keys()][0];
-    const grouped = [...byGroup].map(([g, list]) => `<details class="atlas-group" ${g === openGroup ? 'open' : ''}><summary>${esc(g)}<span>${list.length} ${list.length === 1 ? 'measure' : 'measures'}</span></summary><ul class="atlas-rows">${list.join('')}</ul></details>`).join('');
-    const tagged = d.writing.filter((w) => w.areas.includes(a.id));
-    const say = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
-    return `<section class="atlas-area">
-      <div class="atlas-area-head"><div><p class="kicker">${esc(a.type)} of ${esc(d.name)} · about ${num(a.km2)} sq km</p><h3>${esc(a.name)}</h3></div><button type="button" class="btn ghost sm" data-act="area" data-v="">Whole country</button></div>
-      ${lead || top.length || bottom.length ? `<div class="atlas-story">${lead ? `<p>${lead}</p>` : ''}${top.length ? `<p>Highest on this map for ${esc(say(top.slice(0, 4)))}.</p>` : ''}${bottom.length ? `<p>Lowest on this map for ${esc(say(bottom.slice(0, 4)))}.</p>` : ''}</div>` : ''}
-      ${rows.length ? `${grouped}<p class="small muted">The marker shows where ${esc(a.name)} sits between the lowest and highest area on this map. Small numbers under a value are the range the survey is confident of. Source: ${esc(d.sources.sub)}.</p>` : `<p class="callout">No survey results in our sources line up with ${esc(a.name)} on this map.</p>`}
-      <h4 class="atlas-h">Writing about ${esc(a.name)}</h4>
-      ${writingList(tagged) || `<p class="small muted">Nothing has been tagged to ${esc(a.name)} yet.</p>`}
-    </section>`;
+  const pct = (x: number, top: number) => `${Math.max(0, Math.min(100, (x / top) * 100)).toFixed(1)}%`;
+  const oneBar = (r: Found, v: View, top: number) => `<span class="bar-track"><span class="bar-fill ${v.m.dir === 'better' ? 'cover' : ''}" style="width:${pct(r.value, top)}"></span>${r.lo != null && r.hi != null ? `<u style="left:${pct(r.lo, top)};width:${pct(r.hi - r.lo, top)}"></u>` : ''}</span>`;
+  const twoDots = (r: Found, v: View, top: number) => {
+    const [a, b] = [r.was!.value, r.value];
+    return `<span class="two ${colour(v.m, r.change)}"><b style="left:${pct(Math.min(a, b), top)};width:${pct(Math.abs(b - a), top)}"></b><i class="was" style="left:${pct(a, top)}"></i><i style="left:${pct(b, top)}"></i></span>`;
   };
-
+  const row = (r: Found, v: View, top: number, change: boolean, mapped: boolean) => {
+    const id = regionId(r);
+    const note = r.inside ? `Part of ${r.inside}` : mapped && !r.area ? 'Not drawn on the map' : '';
+    return `<li data-r="${esc(id)}"><button type="button" class="region" data-act="region" data-v="${esc(id)}" aria-expanded="false"><span class="name">${esc(r.name)}${note && `<small>${esc(note)}</small>`}</span>${change && r.was ? twoDots(r, v, top) : oneBar(r, v, top)}<span class="val">${change && r.was ? `${col(v.m, r.was.value)} <span>to</span> ${col(v.m, r.value)}` : col(v.m, r.value)}</span></button></li>`;
+  };
   const inside = (d: CountryData, geo: Geo) => {
-    if (!d.sub) {
-      return `${areaCard(d, geo)}
-        <p class="callout">Our sources hold no recent survey results below national level for ${esc(d.name)}. Its ${geo.areas.length} areas are on the map, and briefings can be tagged to them.</p>
-        <div class="atlas-chips">${geo.areas.map((a) => `<button type="button" class="tag ${a.id === state.a ? 'solid' : ''}" data-act="area" data-v="${a.id}">${esc(a.name)}</button>`).join('')}</div>`;
+    const v = viewOf(state.m);
+    if (!v) {
+      return `<p class="callout">Our sources have no survey from 2010 or later that shows what differs inside ${esc(theName(d.name))}. Briefings can still be tagged to its areas.</p>
+        <div class="atlas-chips">${geo.areas.map((a) => `<button type="button" class="tag" data-act="region" data-v="${a.id}" aria-expanded="false">${esc(a.name)}</button>`).join('')}</div>`;
     }
-    const m = d.sub.catalogue.find((x) => x.key === state.m) ?? d.sub.catalogue.find((x) => x.key === d.sub!.first) ?? d.sub.catalogue[0];
-    const run = d.sub.measures[m.key][0];
-    const survey = d.sub.surveys[run.survey];
-    const rows = run.rows.slice().sort((a, b) => b[1] - a[1]);
-    const max = Math.max(...rows.map((r) => r[1]), 0.0001);
-    const groups = [...new Set(d.sub.catalogue.map((x) => x.group))];
-    const bar = (r: Row) => {
-      const body = `<span class="name">${esc(r[0])}</span><span class="bar-track"><span class="bar-fill ${m.dir === 'better' ? 'cover' : ''}" style="width:${((r[1] / max) * 100).toFixed(1)}%"></span></span><span class="val">${num(r[1], m.decimals)}</span>`;
-      return r[2] ? `<button type="button" class="bar-row ${r[2] === state.a ? 'on' : ''}" data-act="area" data-v="${r[2]}">${body}</button>` : `<div class="bar-row off">${body}</div>`;
-    };
-    // Regions with no shape on this map: larger groupings, or areas drawn differently today. Listed apart, never ranked with the rest.
-    const others = rows.filter((r) => !r[2]);
-    const mapped = onMap(rows);
+    const change = changing(v);
+    const top = topOf(v, change);
+    const mapped = v.regions.some((r) => r.area);
+    const rows = (rs: Found[]) => `<ol class="atlas-regions">${rs.map((r) => row(r, v, top, change, mapped)).join('')}</ol>`;
+    const n = ranked(v.regions).length;
+    const age = new Date().getFullYear() - v.survey.year;
+    const none = mapped ? geo.areas.filter((a) => !find(v, a.id)).map((a) => a.name) : [];
+    const kinds: (Change | null)[] = [...(['rise', 'fall'] as Change[]).sort((a) => (tone(v.m, a) === 'good' ? -1 : 1)), 'none', null];
+    const list = change
+      ? kinds.map((k) => [k, v.regions.filter((r) => r.change === k)] as const).filter(([, rs]) => rs.length).map(([k, rs]) => `<h4><i class="${colour(v.m, k)}"></i>${changeWord(v.m, k)} <span>${rs.length}</span></h4>${rows(rs)}`).join('')
+      : rows(v.regions);
     return `
-      <label class="fgroup atlas-measure"><span class="flabel">Compare areas on</span>
-        <select data-act="measure">${groups.map((g) => `<optgroup label="${esc(g)}">${d.sub!.catalogue.filter((x) => x.group === g).map((x) => `<option value="${x.key}" ${x.key === m.key ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</optgroup>`).join('')}</select>
-      </label>
-      ${areaCard(d, geo)}
-      <h3 class="atlas-h">${esc(m.label)}</h3>
-      <p class="small muted">${esc(m.unit)} · ${esc(survey.label)} survey${survey.year < new Date().getFullYear() - 6 ? ' · <strong>this survey is more than six years old</strong>' : ''}</p>
-      ${mapped.length ? `<div class="bars atlas-bars">${mapped.map(bar).join('')}</div>` : ''}
-      ${others.length ? `${mapped.length ? '<h4 class="atlas-h">Survey regions not on this map</h4><p class="small muted">Larger regions, or areas whose borders differ from the ones drawn here.</p>' : '<p class="small muted">This survey used regions that differ from the areas drawn here, so the map is not shaded.</p>'}<div class="bars atlas-bars">${others.map(bar).join('')}</div>` : ''}
-      <p class="small muted">Survey estimates carry a margin of error, and small differences between areas may not be real. Source: ${esc(d.sources.sub)}.</p>`;
+      <div class="atlas-title"><h3>${esc(v.m.label)}${change ? `: change since ${v.before!.year}` : ''}</h3><button type="button" class="linkish" data-act="measure">Change the measure</button></div>
+      <p class="small muted">${esc(capital(v.m.unit))}. ${change ? `Surveys of ${v.before!.year} and ${v.survey.year}` : `Survey of ${v.survey.year}`}, ${inWords(n)} ${n === 1 ? v.set.kind.one : v.set.kind.many}${v.set.kind.note ? ` (${v.set.kind.note})` : ''}.${age > 6 ? ` <strong>The survey is ${age} years old.</strong>` : ''}</p>
+      ${list}
+      ${none.length ? `<p class="small muted">No figure in this survey for ${esc(listed(none))}.</p>` : ''}
+      <p class="small muted">${change ? 'The open dot is the earlier survey, the full dot the newer one.' : v.regions.some((r) => r.lo != null) ? 'The thin line on a bar is the margin of error: the true figure probably lies on it.' : 'These surveys give no margin of error for this figure, so small gaps may be chance.'} Source: ${esc(d.sources.sub)}.</p>`;
+  };
+
+  /** Everything we have about one area, opened under its row in the list. */
+  const card = (d: CountryData, id: string): string => {
+    const a = areaOf(id);
+    const name = nameOf(id);
+    const v = viewOf(state.m);
+    const change = changing(v);
+    const top: string[] = [], bottom: string[] = [];
+    let sure = true;
+    const groups = new Map<string, string[]>();
+    for (const m of d.sub?.catalogue ?? []) {
+      const w = viewOf(m.key)!;
+      const r = find(w, id);
+      if (!r) continue;
+      const pl = placeOf(w.regions, r);
+      const near = closeTo(w.regions, r);
+      if (pl && pl.n >= 4 && !pl.ties && !near?.length && (pl.high === 1 || pl.low === 1)) {
+        (pl.high === 1 ? top : bottom).push(soften(m.label));
+        sure &&= near != null;
+      }
+      const all = ranked(w.regions).map((x) => x.value);
+      const [lo, hi] = [Math.min(...all), Math.max(...all)];
+      const at = (x: number) => pct(x - lo, hi - lo || 1);
+      const place = !pl ? (r.inside ? `Part of ${r.inside}` : '') : pl.n > 1 ? (pl.ties === pl.n - 1 ? 'The same everywhere' : `${capital(sayPlace(pl))} of ${pl.n}${pl.ties ? ', shared' : ''}`) : '';
+      groups.set(m.group ?? '', [...(groups.get(m.group ?? '') ?? []), `<li${m.key === state.m ? ' class="on"' : ''}>
+        <div><b>${esc(m.label)}</b><small>${esc(m.unit.replace(/^% /, ''))}, ${w.survey.year}</small></div>
+        <div class="val"><strong>${col(m, r.value)}</strong>${r.lo != null && r.hi != null ? `<small>${col(m, r.lo)} to ${col(m, r.hi)}</small>` : ''}</div>
+        <div class="rg">${pl && pl.n > 1 && hi > lo ? `<span class="range"><i style="left:${at(r.value)}"></i></span>` : ''}<small>${esc(place)}</small></div>
+        <div class="ch">${r.change && r.was ? `<span class="cmp ${tone(m, r.change)}">${changeWord(m, r.change)}</span><small>${col(m, r.was.value)} in ${w.before!.year}</small>` : ''}</div></li>`]);
+    }
+    const open = v && find(v, id) ? v.m.group : [...groups.keys()][0];
+    const said = (xs: string[]) => esc(xs.length > 4 ? `${xs.slice(0, 4).join(', ')} and ${inWords(xs.length - 4)} more` : listed(xs));
+    const among = v ? v.set.kind.many : 'areas';
+    const tagged = a ? d.writing.filter((w) => w.areas.includes(a.id)) : [];
+    return `<div class="atlas-area-head"><div><h3 tabindex="-1">${esc(name)}</h3><p class="small muted">${a ? `${esc(kindOf(d.iso3, a.type))}, about ${num(a.km2)} square kilometres` : 'Survey region, not drawn on the map'}</p></div><button type="button" class="btn ghost sm" data-act="close">Close</button></div>
+      ${v ? `<div class="atlas-story">${sentences(v, id).map((t) => p(t)).join('')}${change || !top.length ? '' : `<p>${sure ? 'Clearly the' : 'The'} highest of all ${among} for ${said(top)}.</p>`}${change || !bottom.length ? '' : `<p>${sure ? 'Clearly the' : 'The'} lowest of all ${among} for ${said(bottom)}.</p>`}</div>` : ''}
+      ${[...groups].map(([g, list]) => `<details class="atlas-group" ${g === open ? 'open' : ''}><summary>${esc(g)}<span>${list.length} ${list.length === 1 ? 'measure' : 'measures'}</span></summary><ul class="atlas-rows">${list.join('')}</ul></details>`).join('')}
+      ${groups.size ? `<p class="small muted">The mark shows where ${esc(name)} stands between the lowest and the highest figure. The small numbers under a figure are its margin of error.</p>` : v ? '' : p(`No survey from 2010 or later in our sources has figures for ${name}.`, 'small muted')}
+      ${tagged.length ? `<h4 class="atlas-h">Writing about ${esc(name)}</h4>${writingList(tagged)}` : ''}`;
   };
 
   const news = (d: CountryData) => {
-    const a = cur!.geo.areas.find((x) => x.id === state.a);
+    const a = areaOf(state.a);
     const items = a ? d.writing.filter((w) => w.areas.includes(a.id)) : d.writing;
     return `
-      <h3 class="atlas-h">WHO outbreak notices naming ${esc(d.name)}</h3>
-      ${d.notices.length ? `<ul class="atlas-list">${d.notices.map((n) => `<li><a href="${esc(n.url)}" rel="noopener">${esc(n.disease)}</a><span>${n.n > 1 ? `${n.n} notices, ${day(n.first)} to ${day(n.date)}` : day(n.date)}${n.scope === 'region' ? ' · named in a notice about the African Region' : n.scope === 'world' ? ' · named in a notice about several parts of the world' : n.shared ? ' · with other countries' : ''}</span></li>`).join('')}</ul>` : `<p class="small muted">We found no WHO outbreak notice about ${esc(d.name)} in the last two years. That is not the same as no outbreaks.</p>`}
-      <h3 class="atlas-h">Our writing about ${esc(a ? `${a.name}, ${d.name}` : d.name)}</h3>
-      ${writingList(items) || `<p class="small muted">No briefing or member note is tagged to ${esc(a ? a.name : d.name)} yet.</p>`}
-      <p class="small"><a href="${cfg.root}briefings/?country=${d.iso3}">All briefings about ${esc(d.name)}</a> · <a href="${cfg.root}briefings/?country=AFRICA">${d.africaWide} Africa-wide ${d.africaWide === 1 ? 'briefing' : 'briefings'}</a></p>`;
+      <h3 class="atlas-h">WHO outbreak notices naming ${esc(theName(d.name))}</h3>
+      ${d.notices.length ? `<ul class="atlas-list">${d.notices.map((n) => `<li><a href="${esc(n.url)}" rel="noopener">${esc(n.disease)}</a><span>${n.n > 1 ? `${n.n} notices, ${day(n.first)} to ${day(n.date)}` : day(n.date)}${n.scope === 'region' ? ' · named in a notice about the African Region' : n.scope === 'world' ? ' · named in a notice about several parts of the world' : n.shared ? ' · with other countries' : ''}</span></li>`).join('')}</ul>` : `<p class="small muted">We found no WHO outbreak notice about ${esc(theName(d.name))} in the last two years. That is not the same as no outbreaks.</p>`}
+      <h3 class="atlas-h">Our writing about ${esc(a ? `${a.name}, ${d.name}` : theName(d.name))}</h3>
+      ${writingList(items) || `<p class="small muted">No briefing or member note is tagged to ${esc(a ? a.name : theName(d.name))} yet.</p>`}
+      <p class="small"><a href="${cfg.root}briefings/?country=${d.iso3}">All briefings about ${esc(theName(d.name))}</a> · <a href="${cfg.root}briefings/?country=AFRICA">${d.africaWide} Africa-wide ${d.africaWide === 1 ? 'briefing' : 'briefings'}</a></p>`;
   };
 
-  const renderPanel = (focus = false) => {
-    if (!cur) return;
+  const body = () => pane.querySelector<HTMLElement>('.atlas-body');
+  /** The text of the open tab. The heading, the links and the tabs stay as they are, so the focus on them does too. */
+  const renderBody = () => {
+    const to = body();
+    if (!cur || !to) return;
     const { data: d, geo } = cur;
-    const tabs: [string, string][] = [['overview', 'Overview'], ['inside', `Inside ${d.name}`], ['news', 'News and analysis']];
+    pane.querySelectorAll('[data-act="tab"]').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.v === state.t)));
+    to.innerHTML = state.t === 'inside' ? inside(d, geo) : state.t === 'news' ? news(d) : overview(d);
+    to.querySelectorAll<HTMLElement>('[data-put]').forEach((x) => x.replaceWith($<HTMLTemplateElement>(x.dataset.put!).content.cloneNode(true)));
+    placeCard();
+  };
+  const placeCard = () => {
+    const to = body();
+    if (!cur || !to) return;
+    to.querySelector('#atlas-area')?.remove();
+    const buttons = [...to.querySelectorAll<HTMLElement>('[data-act="region"]')];
+    buttons.forEach((b) => { b.setAttribute('aria-expanded', 'false'); b.removeAttribute('aria-controls'); });
+    if (!state.a || state.t !== 'inside') return;
+    const own = buttons.find((b) => b.dataset.v === state.a);
+    const s = document.createElement('section');
+    s.id = 'atlas-area';
+    s.className = 'atlas-area';
+    s.setAttribute('aria-label', nameOf(state.a));
+    s.innerHTML = card(cur.data, state.a);
+    const li = own?.closest('li');
+    if (li) li.append(s); else to.prepend(s);
+    own?.setAttribute('aria-expanded', 'true');
+    own?.setAttribute('aria-controls', s.id);
+  };
+  const renderPanel = (focus: boolean) => {
+    const { data: d, geo } = cur!;
+    const k = many();
+    const tabs: [string, string][] = [['overview', 'Overview'], ['inside', `Inside ${theName(d.name)}`], ['news', 'News and analysis']];
     pane.innerHTML = `
-      <p class="eyebrow">${esc(d.region)} Africa · capital ${esc(d.capital)}</p>
+      <p class="eyebrow">${esc(d.region)} Africa · ${geo.areas.length} ${geo.areas.length === 1 ? k.one : k.many}</p>
       <h2 tabindex="-1">${esc(d.name)}</h2>
       <div class="btn-row atlas-links"><a class="btn sm" href="${esc(d.profile)}">Full profile</a><a class="btn ghost sm" href="${esc(d.brief)}">Two-page brief</a></div>
-      <div class="seg atlas-tabs" role="group" aria-label="Sections">${tabs.map(([k, l]) => `<button type="button" data-act="tab" data-v="${k}" aria-pressed="${state.t === k}">${esc(l)}</button>`).join('')}</div>
-      <div class="atlas-body">${state.t === 'inside' ? inside(d, geo) : state.t === 'news' ? news(d) : overview(d)}</div>
-      <details class="atlas-limits"${state.t === 'inside' ? ' open' : ''}>
-        <summary>What this cannot tell you about ${esc(d.name)}<span>${d.limits.length} limits</span></summary>
+      <div class="seg atlas-tabs" role="group" aria-label="What to show about ${esc(theName(d.name))}">${tabs.map(([t, l]) => `<button type="button" data-act="tab" data-v="${t}">${esc(l)}</button>`).join('')}</div>
+      <div class="atlas-body"></div>
+      <details class="atlas-limits">
+        <summary>What this cannot tell you about ${esc(theName(d.name))}<span>${d.limits.length} limits</span></summary>
         <ul class="limits-list">${d.limits.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
-        <p class="small" style="margin:0 0 0.8rem"><a href="${cfg.root}limitations/#atlas">All limitations, page by page</a></p>
+        <p class="small"><a href="${cfg.root}limitations/#atlas">All limitations, page by page</a></p>
       </details>`;
+    renderBody();
     if (focus) pane.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
   };
 
+  // ---------- the lists above the map ----------
+  const fillAreas = () => {
+    const { data: d, geo } = cur!;
+    const other = (viewOf(state.m)?.regions ?? []).filter((r) => !r.area);
+    const option = (id: string, name: string) => `<option value="${esc(id)}">${esc(name)}</option>`;
+    const byName = <T extends { name: string }>(xs: T[]) => xs.slice().sort((a, b) => a.name.localeCompare(b.name));
+    $('area-label').textContent = mainKind(d.iso3, geo.areas.map((a) => a.type));
+    selArea.innerHTML = `<option value="">Whole country</option>${byName(geo.areas).map((a) => option(a.id, a.name)).join('')}${other.length ? `<optgroup label="Not drawn on the map">${byName(other).map((r) => option(regionId(r), r.name)).join('')}</optgroup>` : ''}`;
+    selArea.value = state.a;
+    show('area-wrap', geo.areas.length + other.length > 1);
+  };
+  const fillMeasures = () => {
+    const sub = cur!.data.sub;
+    show('measure-wrap', !!sub);
+    if (!sub) return;
+    selMeasure.innerHTML = [...new Set(sub.catalogue.map((m) => m.group))].map((g) => `<optgroup label="${esc(g)}">${sub.catalogue.filter((m) => m.group === g).map((m) => `<option value="${m.key}">${esc(m.label)}</option>`).join('')}</optgroup>`).join('');
+    selMeasure.value = state.m;
+  };
+
   // ---------- state ----------
-  const writeUrl = (push: boolean) => {
-    const p = new URLSearchParams();
-    if (state.c) p.set('c', state.c);
-    if (state.c && state.a) p.set('a', state.a);
-    if (state.c && state.m) p.set('m', state.m);
-    if (state.c && state.t !== 'overview') p.set('t', state.t);
-    if (!state.c && state.layer) p.set('by', state.layer);
-    const url = `${location.pathname}${p.size ? `?${p}` : ''}`;
-    if (push) history.pushState(null, '', url); else history.replaceState(null, '', url);
+  const openTab = () => (state.a ? 'inside' : 'overview');
+  const writeUrl = () => {
+    const q = new URLSearchParams();
+    if (state.c) {
+      q.set('c', state.c);
+      if (state.a) q.set('a', state.a);
+      if (state.m && state.m !== cur?.data.sub?.first) q.set('m', state.m);
+      if (state.v) q.set('v', state.v);
+      if (state.t !== openTab()) q.set('t', state.t);
+    } else if (state.by) q.set('by', state.by);
+    const url = `${location.pathname}${q.size ? `?${q}` : ''}`;
+    if (url !== location.pathname + location.search) history.pushState(null, '', url);
   };
 
   const load = (slug: string) => {
-    if (!cache.has(slug)) {
+    let got = cache.get(slug);
+    if (!got) {
       const get = (path: string) => fetch(`${cfg.root}${path}`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
-      const p = Promise.all([get(`data/atlas/${slug}.json`), get(`geo/${slug}.json`)]) as Promise<[CountryData, Geo]>;
-      p.catch(() => cache.delete(slug));
-      cache.set(slug, p);
+      got = Promise.all([get(`data/atlas/${slug}.json`), get(`geo/${slug}.json`)]).then(([d, g]: [CountryData, Geo]) => {
+        g.areas.forEach((a) => { a.name = areaName(a.name); });
+        return [d, g];
+      });
+      got.catch(() => cache.delete(slug));
+      cache.set(slug, got);
     }
-    return cache.get(slug)!;
+    return got;
   };
 
-  const showHome = (animate = true) => {
+  const leaveCountry = () => {
     cur = null;
-    Object.assign(state, { c: '', a: '', m: '', t: 'overview' });
-    gAreas.innerHTML = '';
-    gLabels.innerHTML = '';
-    el.classList.remove('zoomed');
+    views = new Map();
+    gAreas.replaceChildren();
+    gLabels.replaceChildren();
+    gRing.replaceChildren();
+  };
+  const showHome = (animate = true) => {
+    leaveCountry();
+    Object.assign(state, { c: '', a: '', m: '', v: '', t: 'overview' });
+    el.classList.remove('zoomed', 'loading');
     home.hidden = false;
     pane.hidden = true;
-    areaWrap.hidden = true;
-    layerWrap.hidden = false;
+    ['area-wrap', 'measure-wrap', 'when', 'acts', 'as-surveys'].forEach((k) => show(k, false));
+    show('layer-wrap', true);
     btnOut.hidden = true;
     selCountry.value = '';
+    selLayer.value = state.by;
     paintBase();
     setView(FULL, animate);
-    svg.setAttribute('aria-label', 'Map of Africa. Select a country to zoom in.');
+    svg.setAttribute('aria-label', 'Map of Africa. Choose a country to zoom in.');
   };
 
-  const showCountry = async (slug: string, opts: { a?: string; m?: string; t?: string; animate?: boolean; focus?: boolean } = {}) => {
+  interface Wish { a?: string; m?: string; v?: string; t?: string; animate?: boolean; focus?: boolean }
+  /** Take over what the address asks for, as far as this country has it. */
+  const take = (o: Wish) => {
+    const sub = cur!.data.sub;
+    state.m = sub?.results[o.m ?? ''] ? o.m! : sub?.first ?? '';
+    state.v = o.v === 'change' ? 'change' : '';
+    state.a = o.a && nameOf(o.a) ? o.a : '';
+    state.t = ['overview', 'inside', 'news'].includes(o.t ?? '') ? o.t! : openTab();
+  };
+  /** Draw everything again for the open country. */
+  const refresh = () => {
+    fillAreas();
+    fillMeasures();
+    paintAreas();
+    strip();
+  };
+  const showCountry = async (slug: string, o: Wish = {}) => {
     const meta = bySlug.get(slug);
     if (!meta) return showHome();
-    state.c = slug;
+    leaveCountry();
+    Object.assign(state, { c: slug, a: '', m: '', v: '' });
     selCountry.value = slug;
     el.classList.add('zoomed', 'loading');
     home.hidden = true;
     pane.hidden = false;
-    layerWrap.hidden = true;
+    ['layer-wrap', 'area-wrap', 'when', 'acts'].forEach((k) => show(k, false));
     btnOut.hidden = false;
-    gAreas.innerHTML = '';
-    gLabels.innerHTML = '';
     paintBase();
-    if (meta.box) setView(frame([meta.box[0], meta.box[1], meta.box[2], meta.box[3]]), opts.animate !== false);
-    pane.innerHTML = `<p class="eyebrow">${esc(meta.region)} Africa</p><h2>${esc(meta.name)}</h2><p class="muted">Loading the latest figures…</p>`;
+    legend.innerHTML = '';
+    tell([`Loading the map and the figures for ${theName(meta.name)}.`]);
+    setView(goal(), o.animate !== false);
+    pane.innerHTML = `<p class="eyebrow">${esc(meta.region)} Africa</p><h2>${esc(meta.name)}</h2>`;
     try {
       const [data, geo] = await load(slug);
       if (state.c !== slug) return;
       cur = { data, geo };
-      state.a = geo.areas.some((x) => x.id === opts.a) ? opts.a! : '';
-      state.m = data.sub?.catalogue.some((x) => x.key === opts.m) ? opts.m! : (data.sub?.first ?? data.sub?.catalogue[0]?.key ?? '');
-      state.t = ['overview', 'inside', 'news'].includes(opts.t ?? '') ? opts.t! : state.a ? 'inside' : 'overview';
-      const kind = geo.areas[0]?.type && geo.areas.every((x) => x.type === geo.areas[0].type) ? geo.areas[0].type : 'Area';
-      $('area-label').textContent = kind;
-      selArea.innerHTML = `<option value="">Whole country</option>` + geo.areas.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
-      selArea.value = state.a;
-      areaWrap.hidden = geo.areas.length < 2;
+      take(o);
       drawAreas();
-      renderPanel(opts.focus);
-      svg.setAttribute('aria-label', `Map of ${data.name} with its ${geo.areas.length} areas. Select an area for detail.`);
-      if (state.a) focusArea(false);
-    } catch {
-      pane.innerHTML = `<h2>${esc(meta.name)}</h2><p class="callout alert">The figures for ${esc(meta.name)} could not be loaded. Check your connection and try again, or open the <a href="${cfg.root}watch/countries/${slug}/">full profile</a>.</p>`;
-    } finally {
+      refresh();
+      renderPanel(!!o.focus);
+      svg.setAttribute('aria-label', `Map of ${theName(data.name)}. Choose an area to see its figures.`);
       el.classList.remove('loading');
+      // The country is on its way into view already. Turn towards the area that the address names.
+      if (state.a) setView(goal(), o.animate !== false); else if (!raf || calm.matches || o.animate === false) labels(); else setTimeout(() => state.c === slug && labels(), 700);
+    } catch {
+      if (state.c !== slug) return;
+      el.classList.remove('loading');
+      show('measure-wrap', false);
+      tell([`The figures for ${theName(meta.name)} could not be loaded.`]);
+      pane.innerHTML = `<h2>${esc(meta.name)}</h2><p class="callout alert">The figures for ${esc(theName(meta.name))} could not be loaded. Your connection may be slow or gone.</p><div class="btn-row"><button type="button" class="btn sm" data-act="again">Try again</button><a class="btn ghost sm" href="${cfg.root}watch/countries/${slug}/">Open the full profile</a></div>`;
     }
   };
 
-  /** Bring the selected area into view without losing the rest of the country. */
-  const focusArea = (animate = true) => {
-    if (!cur) return;
-    const a = cur.geo.areas.find((x) => x.id === state.a);
-    const b = cur.geo.box;
-    if (!a) return setView(frame(b), animate);
-    const mix = (i: number) => a.box[i] * 0.55 + b[i] * 0.45;
-    setView(frame([mix(0), mix(1), mix(2), mix(3)], 0.1), animate);
-  };
-
-  const setArea = (id: string) => {
+  const setArea = (id: string, from?: Element | null) => {
     if (!cur) return;
     state.a = id;
     selArea.value = id;
-    if (id && state.t === 'overview') state.t = 'inside';
     paintAreas();
-    focusArea();
-    renderPanel();
-    writeUrl(false);
+    strip();
+    steady(from, () => (state.t === 'news' ? renderBody() : placeCard()));
+    setView(goal());
+    writeUrl();
+  };
+  const setMeasure = (key: string) => {
+    state.m = key;
+    // An area that this survey does not name, such as a larger region of another survey, is let go.
+    if (state.a && !areaOf(state.a) && !find(viewOf(key), state.a)) state.a = '';
+    refresh();
+    labels();
+    if (state.t === 'inside') renderBody();
+    writeUrl();
+  };
+  const setWhen = (v: string) => {
+    state.v = v;
+    paintAreas();
+    strip();
+    labels();
+    if (state.t === 'inside') renderBody();
+    writeUrl();
+  };
+  /** Go to the list of areas, or to the card of the chosen one. Only when the reader asks for it. */
+  const goInside = () => {
+    if (state.t !== 'inside') { state.t = 'inside'; renderBody(); writeUrl(); }
+    const to = body()?.querySelector<HTMLElement>(state.a ? '#atlas-area' : '.atlas-title');
+    to?.scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' });
+    const h = to?.querySelector<HTMLElement>('h3');
+    h?.setAttribute('tabindex', '-1');
+    h?.focus({ preventScroll: true });
   };
 
   // ---------- events ----------
+  const plain = (e: MouseEvent) => !(e.metaKey || e.ctrlKey || e.shiftKey || e.button);
   gBase.addEventListener('click', (e) => {
     const a = (e.target as Element).closest<SVGAElement>('a[data-iso]');
-    if (!a || e.metaKey || e.ctrlKey) return;
+    if (!a || !plain(e)) return;
     e.preventDefault();
     const c = byIso.get(a.dataset.iso!)!;
-    if (c.slug === state.c) return;
-    showCountry(c.slug, { focus: true }).then(() => writeUrl(true));
+    if (c.slug !== state.c) showCountry(c.slug, { focus: true }).then(writeUrl);
   });
   gAreas.addEventListener('click', (e) => {
     const a = (e.target as Element).closest<SVGAElement>('a[data-area]');
-    if (!a) return;
+    if (!a || !plain(e)) return;
     e.preventDefault();
     setArea(a.dataset.area === state.a ? '' : a.dataset.area!);
   });
-  selCountry.addEventListener('change', () => {
-    if (selCountry.value) showCountry(selCountry.value).then(() => writeUrl(true));
-    else { showHome(); writeUrl(true); }
+  gAreas.addEventListener('keydown', (e) => {
+    const a = (e.target as Element).closest<SVGAElement>('a[data-area]');
+    if (a && e.key === ' ') { e.preventDefault(); setArea(a.dataset.area === state.a ? '' : a.dataset.area!); }
   });
+  selCountry.addEventListener('change', () => { if (selCountry.value) showCountry(selCountry.value).then(writeUrl); else { showHome(); writeUrl(); } });
   selArea.addEventListener('change', () => setArea(selArea.value));
-  selLayer.addEventListener('change', () => { state.layer = selLayer.value; paintBase(); writeUrl(false); });
-  btnOut.addEventListener('click', () => { showHome(); writeUrl(true); selCountry.focus(); });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && state.c && el.contains(document.activeElement)) { showHome(); writeUrl(true); }
+  selLayer.addEventListener('change', () => { state.by = selLayer.value; paintBase(); writeUrl(); });
+  selMeasure.addEventListener('change', () => setMeasure(selMeasure.value));
+  when.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLElement>('button'); if (b) setWhen(b.dataset.v!); });
+  const out = () => { showHome(); writeUrl(); selCountry.focus(); };
+  btnOut.addEventListener('click', out);
+  btnMore.addEventListener('click', goInside);
+  btnWhole.addEventListener('click', () => { setArea(''); (btnMore.hidden ? selArea : btnMore).focus({ preventScroll: true }); });
+  // Escape goes one step out: from the area to the country, from the country to the continent.
+  el.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !state.c) return;
+    if (!state.a) return out();
+    const was = state.a;
+    const held = document.activeElement?.closest('#atlas-area, .atlas-acts');
+    setArea('');
+    if (held) (body()?.querySelector<HTMLElement>(`[data-act="region"][data-v="${CSS.escape(was)}"]`) ?? selArea).focus();
   });
-  pane.addEventListener('click', (e) => {
+  el.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLElement>('[data-act]');
-    if (!b || b.tagName === 'SELECT') return;
-    if (b.dataset.act === 'tab') { state.t = b.dataset.v!; renderPanel(); writeUrl(false); pane.querySelector<HTMLElement>(`[data-act="tab"][data-v="${state.t}"]`)?.focus(); }
-    if (b.dataset.act === 'area') setArea(b.dataset.v === state.a ? '' : b.dataset.v!);
-  });
-  pane.addEventListener('change', (e) => {
-    const s = (e.target as Element).closest<HTMLSelectElement>('select[data-act="measure"]');
-    if (!s) return;
-    state.m = s.value;
-    paintAreas();
-    renderPanel();
-    writeUrl(false);
-    pane.querySelector<HTMLElement>('select[data-act="measure"]')?.focus();
+    if (!b) return;
+    const v = b.dataset.v ?? '';
+    if (b.dataset.act === 'open') showCountry(v, { focus: true }).then(writeUrl);
+    if (b.dataset.act === 'again') showCountry(state.c, { focus: true }).then(writeUrl);
+    if (b.dataset.act === 'tab' && v !== state.t) { state.t = v; renderBody(); writeUrl(); }
+    if (b.dataset.act === 'region') setArea(v === state.a ? '' : v, b);
+    if (b.dataset.act === 'measure') selMeasure.focus();
+    if (b.dataset.act === 'close') {
+      const own = body()?.querySelector<HTMLElement>('[data-act="region"][aria-expanded="true"]');
+      own?.focus({ preventScroll: true });
+      setArea('');
+      own?.scrollIntoView({ block: 'nearest' });
+    }
   });
 
   const fromUrl = (animate: boolean) => {
-    const p = new URLSearchParams(location.search);
-    const c = (p.get('c') ?? '').toLowerCase();
-    state.layer = cfg.layers.some((l) => l.key === p.get('by')) ? p.get('by')! : '';
-    selLayer.value = state.layer;
-    if (bySlug.has(c)) showCountry(c, { a: p.get('a') ?? '', m: p.get('m') ?? '', t: p.get('t') ?? '', animate });
-    else showHome(animate);
+    const q = new URLSearchParams(location.search);
+    const get = (k: string) => q.get(k) ?? '';
+    const c = get('c').toLowerCase();
+    const wish = { a: get('a'), m: get('m'), v: get('v'), t: get('t') };
+    state.by = cfg.layers.some((l) => l.key === get('by')) ? get('by') : '';
+    if (!bySlug.has(c)) return showHome(animate);
+    if (c !== state.c || !cur) return void showCountry(c, { ...wish, animate });
+    // Back or forward inside one country: only what differs is drawn again.
+    take(wish);
+    refresh();
+    renderBody();
+    setView(goal());
   };
   addEventListener('popstate', () => fromUrl(true));
+
+  // The map keeps its shape when the window changes: turned phones, side panels, larger text.
+  let width = 0, height = 0;
+  new ResizeObserver(() => {
+    const r = svg.getBoundingClientRect();
+    if (Math.abs(r.width - width) < 2 && Math.abs(r.height - height) < 2) return;
+    [width, height] = [r.width, r.height];
+    if (!el.classList.contains('loading')) setView(goal(), false);
+  }).observe(svg);
+  // On paper nothing can be opened, so every group of figures prints.
+  let shut: HTMLDetailsElement[] = [];
+  addEventListener('beforeprint', () => { shut = [...el.querySelectorAll<HTMLDetailsElement>('.atlas-group:not([open])')]; shut.forEach((d) => { d.open = true; }); });
+  addEventListener('afterprint', () => shut.forEach((d) => { d.open = false; }));
+
+  const own = bySlug.get(mine());
+  if (own) {
+    show('yours', true);
+    $('yours').innerHTML = `<button type="button" class="btn sm" data-act="open" data-v="${own.slug}">Open ${esc(theName(own.name))}</button> <span class="small muted">The country you chose on this site.</span>`;
+  }
   fromUrl(false);
 }

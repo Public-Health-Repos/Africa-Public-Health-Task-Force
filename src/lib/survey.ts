@@ -250,6 +250,15 @@ export const OLDEST = 2010;
 
 // ------------------------------------------------------------------ In the file the browser loads
 
+export interface SurveyResults {
+  /** The measure the map opens on. */
+  first: string;
+  surveys: Record<string, { year: number; label: string }>;
+  catalogue: { key: string; label: string; unit: string; group: string; dir: string; decimals: number }[];
+  /** For each measure: the survey, the one before it, or the reason why there is none, and the regions. */
+  results: Record<string, { s: string; b: string | null; y: Why | null; r: Packed[] }>;
+}
+
 const MARK: Record<Change, number> = { rise: 1, fall: -1, none: 0 };
 /** A region as a short list, so that a country's file stays small on a slow connection. */
 export type Packed = (string | number | null)[];
