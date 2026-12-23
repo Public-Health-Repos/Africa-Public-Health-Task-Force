@@ -9,7 +9,8 @@ import { chooser, el, headButton, type Chooser, type Line, type Sorted } from '.
 interface Area { slug: string; name: string; say: string; who: string; mid: number; low: boolean }
 interface Own { iso: string; v: number; d: string | null; a: (number | null)[]; out?: [url: string, text: string] }
 interface Data { base: string; year: number; since: number; areas: Area[]; lowest: number; mid: number; rows: Record<string, Own> }
-interface Scores extends Line { own: Own; shape: Element | null }
+/** Somalia is drawn as two shapes, so a country has a list of them. */
+interface Scores extends Line { own: Own; shapes: Element[] }
 
 const root = document.querySelector<HTMLElement>('[data-ht]');
 if (root) {
@@ -44,9 +45,11 @@ if (root) {
       last.textContent = a ? String(l.own.v) : l.own.d ?? 'New';
       if (v != null) counts[bandOf(v) - 1]++;
       const says = v == null ? 'No score' : `${v} of 100${a ? `|${a.name}, ${data.year}` : `|Average of ${areas.length} areas, ${data.year}`}`;
-      l.shape?.querySelector('path, circle')!.setAttribute('class', v == null ? 'q0' : `q${bandOf(v)}`);
-      l.shape?.setAttribute('data-tip', `${l.name}|${says}`);
-      l.shape?.setAttribute('aria-label', `${l.name}, ${says.replace('|', ', ')}`);
+      for (const s of l.shapes) {
+        s.querySelector('path, circle')!.setAttribute('class', v == null ? 'q0' : `q${bandOf(v)}`);
+        s.setAttribute('data-tip', `${l.name}|${says}`);
+        s.setAttribute('aria-label', `${l.name}, ${says.replace('|', ', ')}`);
+      }
     }
     counts.forEach((n, k) => { $(`[data-h-band="${k + 1}"]`).textContent = String(n); });
     const regions = [...root!.querySelectorAll<HTMLElement>('[data-h-reg]')].map((e) => ({ e, v: median(lines.filter((l) => l.region === e.dataset.hReg).flatMap((l) => scoreOf(l, i) ?? [])) }));
@@ -69,7 +72,7 @@ if (root) {
   const slugs = areas.map((a) => a.slug);
   const ui: Chooser<Scores> = chooser<Scores>(root, {
     word: 'cap', choices: slugs, orders: (t) => ['low', 'name', ...(t ? [] : ['up', 'down'])],
-    line: (l) => ({ ...l, own: data.rows[l.slug], shape: root.querySelector(`#rd-map [data-iso="${data.rows[l.slug].iso}"]`) }),
+    line: (l) => ({ ...l, own: data.rows[l.slug], shapes: [...root.querySelectorAll(`#rd-map [data-iso="${data.rows[l.slug].iso}"]`)] }),
     show, words,
     compare: (i, s) => (a, b) => {
       const name = a.name.localeCompare(b.name), high = (scoreOf(b, i) ?? -1) - (scoreOf(a, i) ?? -1);
@@ -95,8 +98,8 @@ if (root) {
     b.setAttribute('aria-expanded', 'false');
     l.tr.querySelector('.hm')!.append(b);
     // The table has every link and figure of the map, so the map needs no stop for the Tab key. Its country is outlined for the row in use.
-    l.shape?.setAttribute('tabindex', '-1');
-    const mark = (on: boolean) => () => l.shape?.classList.toggle('sel', on);
+    l.shapes.forEach((s) => s.setAttribute('tabindex', '-1'));
+    const mark = (on: boolean) => () => l.shapes.forEach((s) => s.classList.toggle('sel', on));
     l.tr.addEventListener('pointerenter', mark(true)); l.tr.addEventListener('pointerleave', mark(false));
     l.tr.addEventListener('focusin', mark(true)); l.tr.addEventListener('focusout', mark(false));
   }

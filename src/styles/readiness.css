@@ -63,7 +63,7 @@
   .rd-grid tr { grid-template-columns: 7.2rem minmax(0, 1fr) 3rem 1.6rem; column-gap: 0.35rem; }
   .rd-grid > thead .rd-d { white-space: normal; } .rd-grid > thead .rd-d > * { text-align: right; line-height: 1.15; }
   .rd-grid > tbody tr { min-height: 46px; grid-template-rows: 1fr; }
-  .rd-grid > tbody .hn { align-items: center; } .rd-grid > tbody .hn a { padding-block: 0.4rem; }
+  .rd-grid > tbody .hn { align-items: stretch; } .rd-grid > tbody .hn a { padding-block: 0.4rem; display: flex; flex-direction: column; justify-content: center; }
   .rd-grid > tbody .hm { grid-area: auto; } .rd-grid > thead .hm { display: flex; }
   .rd-grid > tbody .hm button { min-height: 44px; }
   .rd-grid .rd-d { font-size: 0.82rem; }
