@@ -8,6 +8,7 @@
  * The view lives in the address bar (?c=zmb&a=copperbelt&m=hiv&v=change&t=inside), so any view can be shared,
  * bookmarked or linked to from a briefing. Every choice is one step for the Back button.
  */
+import { sayLimit } from '../lib/atmost.ts';
 import { exact } from '../lib/chartwords.ts';
 import { capital, inWords, listed, theName } from '../lib/format.ts';
 import { closeTo, placeOf, ranked, regionId, shades, tone, unpack, type Change, type Found, type SurveyResults, type Why } from '../lib/survey.ts';
@@ -67,14 +68,16 @@ function init(el: HTMLElement) {
   const big = (v: number) => (v >= 1e9 ? `${num(v / 1e9, 2)} billion` : v >= 1e6 ? `${num(v / 1e6, 1)} million` : num(v));
   const day = (iso: string) => new Date(iso + (iso.length === 10 ? 'T00:00:00Z' : '')).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   const soften = (l: string) => (/^[A-Z][a-z]/.test(l) ? l[0].toLowerCase() + l.slice(1) : l);
-  const spark = (s: [number, number][] | undefined) => {
+  const spark = (s: [number, number][] | undefined, key: string) => {
     if (!s || s.length < 3) return '';
     const xs = s.map((q) => q[0]), ys = s.map((q) => q[1]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     const px = (x: number) => (((x - x0) / (x1 - x0 || 1)) * 116 + 2).toFixed(1);
     const py = (y: number) => (26 - ((y - y0) / (y1 - y0 || 1)) * 22).toFixed(1);
     const [first, last] = [s[0], s.at(-1)!];
-    return `<svg class="spark" viewBox="0 0 120 30" preserveAspectRatio="none" role="img" aria-label="${exact(first[1], 1)} in ${x0}, ${exact(last[1], 1)} in ${x1}"><path d="M${s.map((q) => `${px(q[0])} ${py(q[1])}`).join('L')}"/><circle cx="${px(last[0])}" cy="${py(last[1])}" r="2.4"/></svg><span class="atlas-years">${x0} to ${x1}</span>`;
+    // "0.1 or less" is read out as WHO writes it.
+    const said = ([x, v]: [number, number]) => `${sayLimit(key, v, exact(v, 1))} in ${x}`;
+    return `<svg class="spark" viewBox="0 0 120 30" preserveAspectRatio="none" role="img" aria-label="${said(first)}, ${said(last)}"><path d="M${s.map((q) => `${px(q[0])} ${py(q[1])}`).join('L')}"/><circle cx="${px(last[0])}" cy="${py(last[1])}" r="2.4"/></svg><span class="atlas-years">${x0} to ${x1}</span>`;
   };
   /** Change something above an element and keep the element where the reader touched it. */
   const steady = (at: Element | null | undefined, act: () => void) => {
@@ -367,7 +370,7 @@ function init(el: HTMLElement) {
     <li>
       <div><b>${esc(f.label)}</b><small>${esc(f.unit)}</small></div>
       <div class="val"><strong>${esc(f.v)}</strong>${f.range ? `<small>${esc(f.range)}</small>` : ''}</div>
-      <div class="tr">${spark(f.s)}</div>
+      <div class="tr">${spark(f.s, f.key)}</div>
       <div class="vs"><span class="cmp ${f.tone}">${esc(f.words)}</span><small>${f.y}, ${f.reported ? 'reported' : 'estimate'}${new Date().getFullYear() - f.y >= 5 ? ', five years old or more' : ''}</small></div>
     </li>`;
   const dots = (n: number) => `<div class="dots" aria-hidden="true">${Array.from({ length: 100 }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</div>`;
@@ -379,7 +382,7 @@ function init(el: HTMLElement) {
     ${d.hundred.length ? `<h3 class="atlas-h">Out of every 100</h3><div class="hunds">${d.hundred.map(hundredTile).join('')}</div><p class="small muted">Each picture has its own group of 100, named beneath it. Rounded to whole people. Shares that WHO adjusts for age, such as diabetes and high blood pressure, are close to but not exactly the share you would count on the street.</p>` : ''}
     <h3 class="atlas-h">People</h3>
     <dl class="atlas-demo">${d.demog.map((f) => `
-      <div><dt>${esc(f.label)}</dt><dd>${f.key === 'population' ? big(f.v) : f.key === 'gdp_per_head' ? `$${num(f.v)}` : num(f.v, f.d)}<small>${f.key === 'population' ? `${f.y}` : `${esc(f.unit)}, ${f.y}`}</small>${f.key === 'population' ? spark(f.s) : ''}</dd></div>`).join('')}
+      <div><dt>${esc(f.label)}</dt><dd>${f.key === 'population' ? big(f.v) : f.key === 'gdp_per_head' ? `$${num(f.v)}` : num(f.v, f.d)}<small>${f.key === 'population' ? `${f.y}` : `${esc(f.unit)}, ${f.y}`}</small>${f.key === 'population' ? spark(f.s, f.key) : ''}</dd></div>`).join('')}
     </dl>
     <h3 class="atlas-h">Its health figures</h3>
     ${d.figures.map((g, i) => `<details class="atlas-group" ${i === 0 ? 'open' : ''}><summary>${esc(g.group)}<span>${g.items.length} figures</span></summary><ul class="atlas-figs">${g.items.map(figureRow).join('')}</ul></details>`).join('')}
