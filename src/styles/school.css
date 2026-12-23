@@ -126,7 +126,7 @@
   .ms-live { display: contents; }
   .ms-stage { display: grid; grid-template-columns: minmax(18rem, 23rem) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto; column-gap: clamp(1.4rem, 3vw, 3rem); grid-template-areas: 'pick schools' 'says schools' 'drive schools' 'answer schools' 'answer key' 'tune tune' 'more more' 'rounds rounds'; --ms-gap: clamp(1rem, 2.4vw, 2.2rem); }
   .ms-pick { grid-area: pick; } .ms-says { grid-area: says; } .ms-schools { grid-area: schools; } .ms-drive { grid-area: drive; margin-top: 1rem; } .ms-answer { grid-area: answer; margin-top: 0.9rem; min-height: 12.3rem; } .ms-key { grid-area: key; } .ms-tune { grid-area: tune; } .ms-more { grid-area: more; } .ms-rounds { grid-area: rounds; }
-  .ms-stage > .assume, .ms-stage > .stamp { grid-column: 1 / -1; }
+  .ms-tried, .ms-stage > .assume, .ms-stage > .stamp { grid-column: 1 / -1; }
   .ms-schools { align-self: start; justify-content: center; grid-template-columns: repeat(2, minmax(0, max(13rem, calc((100vh - 27.5rem) * 0.91)))); }
   .ms-one { max-width: none; }
   .ms-key { justify-content: center; }
@@ -180,7 +180,7 @@
 .ms-legend i { width: 12px; height: 12px; border-radius: 2px; flex: none; }
 .ms-l-bar { background: var(--s1); } .ms-l-range { background: color-mix(in srgb, var(--s1) 22%, transparent); border-top: 2px solid var(--s1); } i.ms-l-mid { width: 0; height: 14px; border-left: 2px dashed var(--ink-2); border-radius: 0; }
 .ms-curve .lc { margin-top: 0.7rem; }
-.ms-rounds { margin-top: 0; }
+.ms-rounds, .ms-tried { margin-top: 0; } .ms-tried td { white-space: nowrap; } .ms-tried th[scope='row'] { vertical-align: top; white-space: normal; font: 400 0.88rem/1.4 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--ink); }
 
 /* Real schools */
 .ms-real { display: grid; gap: clamp(14px, 1.8vw, 22px); }

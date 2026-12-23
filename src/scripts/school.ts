@@ -102,6 +102,7 @@ function init(root: HTMLElement) {
     history.replaceState(memo(), '', later ? address() : undefined);
     clearTimeout(later);
     later = 0;
+    if (round >= last) note();
   }
   /** A real choice becomes a step for the Back button. A moving slider only corrects the address. */
   function keep(choice: boolean) {
@@ -799,11 +800,28 @@ function init(root: HTMLElement) {
     svg.appendChild(g);
   });
 
+  // ------------------------------------------------------------------ The runs of this visit
+
+  /** The last twelve finished runs, the newest first, so that a class can compare its own. They live in this page and are never stored. */
+  const tried: { key: string; row: string }[] = [];
+  function note() {
+    const key = address().search;
+    if (tried[0]?.key === key) return;
+    const at = tried.findIndex((x) => x.key === key);
+    if (at > 0) tried.splice(at, 1);
+    const p = place();
+    tried.unshift({ key, row: cells([[`${titleOf(p, source())}. ${dosesOf(st, p)}.`, ownValues(st)].join(' ').trim(), st.run, `${pics.here.total} of ${st.size}`]) });
+    tried.length = Math.min(tried.length, 12);
+    $('tried').hidden = tried.length < 2;
+    $('tried-n').textContent = String(tried.length);
+    $('tried-rows').innerHTML = tried.map((x) => x.row).join('');
+  }
+
   // ------------------------------------------------------------------ The same numbers in tables
 
   const boxOf = (n: string) => $(n).closest('details')!;
   const [runsBox, curveBox, roundsBox] = [boxOf('runs-table'), boxOf('curve-table'), boxOf('rounds-table')];
-  const cells = (v: (string | number)[]) => `<tr><th scope="row">${v[0]}</th>${v.slice(1).map((x) => `<td class="num">${x}</td>`).join('')}</tr>`;
+  const cells = (v: (string | number)[]) => `<tr><th scope="row">${esc(String(v[0]))}</th>${v.slice(1).map((x) => `<td class="num">${x}</td>`).join('')}</tr>`;
   function tables() {
     if (!shown) return;
     const { s, o } = shown;
