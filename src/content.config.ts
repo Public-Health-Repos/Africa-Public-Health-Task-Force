@@ -271,6 +271,8 @@ const library = defineCollection({
     kind: z.enum(['Report', 'Dataset', 'Slides', 'Video', 'Image', 'Template', 'Code']),
     file: z.string().optional(),
     url: z.string().url().optional(),
+    /** A page of this site to open in place of a file. Starts with "/", so that it also works below a sub-address. */
+    page: z.string().regex(/^\/(?!\/)\S*$/, { message: 'Start with one "/", for example /data/' }).optional(),
     authors: z.array(z.string()).default([]),
     updated: z.coerce.date().optional(),
     licence: z.string().default('CC BY 4.0'),

@@ -17,6 +17,26 @@ export const field = (v: Cell): string => {
   return /[",\r\n]|^\s|\s$/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
 };
 
+/** Reads a small CSV file back into rows, with quoted cells and any kind of line end. */
+export function readCsv(text: string): string[][] {
+  const rows: string[][] = [[]];
+  let cell = '';
+  let quoted = false;
+  const s = text.replace(/^\uFEFF/, '');
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (quoted) {
+      if (c !== '"') cell += c;
+      else if (s[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') { rows.at(-1)!.push(cell); cell = ''; }
+    else if (c === '\n') { rows.at(-1)!.push(cell); cell = ''; rows.push([]); }
+    else if (c !== '\r') cell += c;
+  }
+  if (cell || rows.at(-1)!.length) rows.at(-1)!.push(cell);
+  return rows.filter((r) => r.length);
+}
+
 export const toCsv = (head: readonly string[], rows: readonly (readonly Cell[])[]): string => {
   let out = `${BOM}${head.map(field).join(',')}\n`;
   for (const r of rows) out += `${r.map(field).join(',')}\n`;

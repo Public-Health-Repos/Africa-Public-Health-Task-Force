@@ -20,6 +20,16 @@ export interface Link { text: string; href: string }
 export interface Styled { value: Cell; format: Format }
 export type XCell = Cell | Link | Styled;
 export interface Column { title: string; width?: number; format?: Format }
+/** What may be typed in one column of a form, and what the reader is told when a cell in it is chosen. */
+export interface Check {
+  column: number; title: string; text: string; error?: string;
+  /** One of these words. */
+  list?: string[];
+  /** A date or a whole number between two values. */
+  type?: 'date' | 'whole'; from?: string; to?: string;
+  /** Anything, but the same thing only once in the column. */
+  once?: boolean;
+}
 export interface Sheet {
   /** The name on the tab, at most 31 characters. */
   name: string;
@@ -33,6 +43,8 @@ export interface Sheet {
   tall?: boolean;
   /** No row of column titles: a page of text. */
   plain?: boolean;
+  /** A form to fill in: these hold for the first 2,000 rows, and date columns are ready for dates. */
+  checks?: Check[];
   /** Printed at the top and the bottom of every page. */
   print?: { title: string; foot: string };
 }
@@ -53,6 +65,18 @@ SIGNED.forEach((f, i) => { STYLE[f.name] = 15 + i; });
 export const letters = (n: number): string => (n > 26 ? letters(Math.floor((n - 1) / 26)) : '') + String.fromCharCode(65 + ((n - 1) % 26));
 /** Excel counts days from the end of 1899. */
 const serial = (iso: string) => Math.round((Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) - Date.UTC(1899, 11, 30)) / 86_400_000);
+const CHECKED_ROWS = 2001;
+/** Excel allows 32 characters in the title of such a message, 255 in its text and 255 in a list. */
+const checked = (c: Check): string => {
+  const at = `${letters(c.column)}2:${letters(c.column)}${CHECKED_ROWS}`;
+  const say = `showInputMessage="1" promptTitle="${esc(c.title.slice(0, 32))}" prompt="${esc(c.text.slice(0, 255))}"`;
+  const stop = c.error ? ` showErrorMessage="1" errorTitle="${esc(c.title.slice(0, 32))}" error="${esc(c.error.slice(0, 225))}"` : '';
+  if (c.list) return `<dataValidation type="list" allowBlank="1" ${say}${stop} sqref="${at}"><formula1>"${esc(c.list.join(','))}"</formula1></dataValidation>`;
+  const col = letters(c.column);
+  if (c.once) return `<dataValidation type="custom" allowBlank="1" ${say}${stop} sqref="${at}"><formula1>COUNTIF($${col}$2:$${col}$${CHECKED_ROWS},${col}2)=1</formula1></dataValidation>`;
+  if (c.type) return `<dataValidation type="${c.type}" operator="between" allowBlank="1" ${say}${stop} sqref="${at}"><formula1>${c.from}</formula1><formula2>${c.to}</formula2></dataValidation>`;
+  return `<dataValidation allowBlank="1" ${say} sqref="${at}"/>`;
+};
 /** In a printed header "&" starts a command, so a real one is written twice. */
 const printed = (s: string) => esc(s.replace(/&/g, '&&').slice(0, 230));
 
@@ -144,7 +168,7 @@ export function xlsx(sheets: Sheet[], about: { title: string; author: string; wh
     const years = sheet.columns.map((c, i) => (/^\d+$/.test(c.title) ? i + 1 : 0)).filter(Boolean);
     parts.push({
       name: `xl/worksheets/sheet${n + 1}.xml`,
-      data: `${XML}<worksheet xmlns="${NS}" xmlns:r="${REL}">${sheet.tall ? '' : '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'}<dimension ref="A1:${last}"/><sheetViews><sheetView${n ? '' : ' tabSelected="1"'}${sheet.plain ? ' showGridLines="0"' : ''} workbookViewId="0">${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${sheet.columns.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.width ?? 12}" customWidth="1"/>`).join('')}</cols><sheetData>${body.join('')}</sheetData>${sheet.filter && row > 1 ? `<autoFilter ref="A1:${last}"/>` : ''}${links.length ? `<hyperlinks>${links.map((l, i) => `<hyperlink ref="${l.ref}" r:id="rId${i + 1}"/>`).join('')}</hyperlinks>` : ''}<pageMargins left="0.5" right="0.5" top="0.75" bottom="0.75" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${sheet.plain ? 'portrait' : 'landscape'}" ${sheet.tall ? 'scale="62"' : 'fitToHeight="0"'}/>${sheet.print ? `<headerFooter><oddHeader>&amp;L&amp;"-,Bold"${printed(sheet.print.title)}</oddHeader><oddFooter>&amp;L${printed(sheet.print.foot)}&amp;R&amp;P / &amp;N</oddFooter></headerFooter>` : ''}${years.length ? `<ignoredErrors><ignoredError sqref="${letters(years[0])}1:${letters(years.at(-1)!)}1" numberStoredAsText="1"/></ignoredErrors>` : ''}</worksheet>`,
+      data: `${XML}<worksheet xmlns="${NS}" xmlns:r="${REL}">${sheet.tall ? '' : '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'}<dimension ref="A1:${last}"/><sheetViews><sheetView${n ? '' : ' tabSelected="1"'}${sheet.plain ? ' showGridLines="0"' : ''} workbookViewId="0">${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${sheet.columns.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.width ?? 12}"${sheet.checks && c.format === 'date' ? ` style="${STYLE.date}"` : ''} customWidth="1"/>`).join('')}</cols><sheetData>${body.join('')}</sheetData>${sheet.filter && row > 1 ? `<autoFilter ref="A1:${last}"/>` : ''}${sheet.checks?.length ? `<dataValidations count="${sheet.checks.length}">${sheet.checks.map(checked).join('')}</dataValidations>` : ''}${links.length ? `<hyperlinks>${links.map((l, i) => `<hyperlink ref="${l.ref}" r:id="rId${i + 1}"/>`).join('')}</hyperlinks>` : ''}<pageMargins left="0.5" right="0.5" top="0.75" bottom="0.75" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${sheet.plain ? 'portrait' : 'landscape'}" ${sheet.tall ? 'scale="62"' : 'fitToHeight="0"'}/>${sheet.print ? `<headerFooter><oddHeader>&amp;L&amp;"-,Bold"${printed(sheet.print.title)}</oddHeader><oddFooter>&amp;L${printed(sheet.print.foot)}&amp;R&amp;P / &amp;N</oddFooter></headerFooter>` : ''}${years.length ? `<ignoredErrors><ignoredError sqref="${letters(years[0])}1:${letters(years.at(-1)!)}1" numberStoredAsText="1"/></ignoredErrors>` : ''}</worksheet>`,
     });
     if (links.length) {
       parts.push({
