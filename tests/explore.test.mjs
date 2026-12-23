@@ -4,10 +4,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { geoAzimuthalEqualArea } from 'd3-geo';
 import * as X from '../src/lib/explore.ts';
+import { only } from '../src/lib/measures.ts';
 
 const read = (f) => JSON.parse(fs.readFileSync(new URL(f, import.meta.url)));
 const { indicators } = read('../src/data/generated/indicators.json');
+// The same as src/lib/measurefile.ts, which the tests cannot load because it reads the data itself.
 for (const [k, v] of Object.entries(read('../src/data/method-changes.json'))) indicators[k].newMethod = v;
+for (const [k, v] of Object.entries(only)) Object.assign(indicators[k], v);
 const population = read('../src/data/generated/demographics.json').measures.population.series;
 const countries = read('../src/data/countries.json');
 const places = countries.map((c) => ({ iso: c.iso3, name: c.name, slug: c.slug, region: c.region })).sort((a, b) => a.name.localeCompare(b.name));
@@ -56,9 +59,13 @@ test('every country has true and complete sentences for every measure', () => {
 test('countries with the same figure share a place, counted from either end', () => {
   for (const v of views()) {
     for (const r of v.rows) {
-      assert.equal(r.high, 1 + v.rows.filter((o) => o.v > r.v).length, id(v));
-      assert.equal(r.low, 1 + v.rows.filter((o) => o.v < r.v).length, id(v));
-      assert.equal(r.high + r.low + r.tied, v.rows.length + 2, id(v));
+      if (!r.high) { assert.ok(r.edge && v.rate, id(v)); continue; }
+      const others = v.rows.slice(0, v.ranked);
+      if (!r.edge) {
+        assert.equal(r.high, 1 + others.filter((o) => o.v > r.v).length, id(v));
+        assert.equal(r.low, 1 + others.filter((o) => o.v < r.v).length, id(v));
+      }
+      assert.equal(r.high + r.low + r.tied, v.ranked + 2, id(v));
     }
   }
 });
@@ -166,8 +173,8 @@ test('above zero is never coloured as zero, and the key has one label for each c
   for (const v of views()) {
     const key = X.keyOf(v);
     assert.equal(new Set(key.map((k) => k.step)).size, key.length, id(v));
-    if (v.counts && v.colours.floor) for (const r of v.rows) assert.equal(X.stepOf(v, r.v) === key[0].step, r.v === 0, `${id(v)} ${r.iso}`);
-    for (const r of v.rows) assert.ok(key.some((k) => k.step === X.stepOf(v, r.v)), id(v));
+    if (v.counts && v.colours.floor) for (const r of v.rows) assert.equal(X.stepOf(v, r) === key[0].step, r.v === 0, `${id(v)} ${r.iso}`);
+    for (const r of v.rows) assert.ok(key.some((k) => k.step === X.stepOf(v, r)), id(v));
   }
 });
 test('the colours mean the same in every year', () => {
@@ -195,16 +202,40 @@ test('single years of a measure stay in the trend', () => {
   assert.equal(t.series[0].values.filter((x) => x != null).length, indicators.tobacco.series.KEN.length);
 });
 
-test('a figure WHO gives only as "fewer than 100" is said that way', () => {
-  const m = { ...indicators.hiv_deaths, series: { ...indicators.hiv_deaths.series, STP: [[2025, 100]], CPV: [[2025, 100]] }, edge: { B: { STP: [[2025, '<']] } } };
-  const v = X.look(m, population, places, { sex: 'B', region: '', year: 2025, unit: 'number' });
+test('a number WHO gives only as "<500" is said as a limit, and shares the last place', () => {
+  const v = look('hiv_deaths', { year: 2025, unit: 'number' });
+  const dza = places.find((p) => p.iso === 'DZA');
+  assert.match(X.aboutCountry(v, dza, 'high')[0], /^\*\*500 or fewer\*\* people died of HIV-related causes in Algeria in 2025\.$/);
+  assert.match(X.tipOf(v, dza, 'high'), /\|500 deaths or fewer/);
+  assert.equal(X.shown(v, v.of.get('DZA')), '500 or fewer');
+  const tie = v.rows.filter((r) => r.edge);
+  assert.ok(tie.length > 5 && tie.every((r) => r.low === 1 && r.tied === tie.length), 'none of these can be put in order');
+  assert.match(X.answer(v).more.join(' '), new RegExp(`lowest in ${tie.length === 11 ? 'eleven' : tie.length} countries \\(500 deaths or fewer each\\)`));
+  // The colour of "500 or fewer" is that of a figure below 500.
+  assert.equal(X.stepOf(v, v.of.get('DZA')), X.keyOf(v)[0].step);
+});
+test('a rate of which only a limit is known has no place, and nobody is called lowest', () => {
+  const v = look('hiv_deaths', { year: 2025 });
   const stp = places.find((p) => p.iso === 'STP');
-  assert.match(X.aboutCountry(v, stp, 'high')[0], /^\*\*Fewer than 100\*\* people died of HIV-related causes in São Tomé and Príncipe in 2025\.$/);
-  assert.match(X.tipOf(v, stp, 'high'), /fewer than 100 deaths/);
-  assert.equal(X.shown(v, v.of.get('STP')), '<100');
-  assert.ok(v.of.get('STP').low < v.of.get('CPV').low, 'fewer than 100 comes below 100');
-  const a = X.look({ ...indicators.art_coverage, edge: { B: { BWA: [[2025, '>']] } } }, null, places, { sex: 'B', region: '', year: 2025, unit: 'rate' });
-  assert.match(X.aboutCountry(a, places.find((p) => p.iso === 'BWA'), 'high')[0], /\*\*more than 98%\*\* of people living with HIV/);
+  assert.equal(v.of.get('STP').high, 0);
+  assert.equal(v.ranked, v.rows.filter((r) => !r.edge).length);
+  assert.ok(v.rows.slice(v.ranked).every((r) => r.edge), 'they come last');
+  assert.match(X.aboutCountry(v, stp, 'high').join(' '), /WHO gives only an upper limit here, so São Tomé and Príncipe has no place in the list\./);
+  assert.doesNotMatch(X.tipOf(v, stp, 'high'), / of \d+/);
+  assert.doesNotMatch(X.answer(v).more.join(' '), /lowest/);
+  assert.match(X.answer(v).notes.join(' '), /WHO gives only a limit, such as “500 deaths or fewer”\. The total uses these limits\. On the map/);
+});
+test('limits in percentages, at both ends', () => {
+  const p = look('hiv_prevalence', { year: 2025, region: 'North' });
+  assert.match(X.answer(p).lead, /\*\*0\.1% or less\*\* of adults aged 15 to 49/);
+  const a = look('art_coverage', { year: 2025 });
+  assert.match(X.aboutCountry(a, places.find((q) => q.iso === 'BWA'), 'high')[0], /\*\*98% or more\*\* of people living with HIV/);
+  // Every figure on a limit really is the end of its list: no other figure lies beyond it.
+  for (const [key, { atMost = [], atLeast = [] }] of Object.entries(only)) {
+    const all = Object.values(indicators[key].series).flat().map(([, x]) => x);
+    if (atMost.length) assert.ok(all.every((x) => atMost.includes(x) || x > Math.max(...atMost)), key);
+    if (atLeast.length) assert.ok(all.every((x) => x <= Math.min(...atLeast)), key);
+  }
 });
 
 test('the arrow keys reach every country on the map', () => {

@@ -121,3 +121,16 @@ export const unitInText = (unit: string): string => {
   const t = unit.replace(/\bpopulation\b/g, 'people').replace(/^index, 0 to 100$/, 'score from 0 to 100').replace(/^per /, 'number per ').replace(/^% with surface antigen$/, '% of children under five who are infected');
   return t[0].toUpperCase() + t.slice(1);
 };
+
+/**
+ * Figures that WHO gives only as a limit. It prints its smallest HIV figures as "<0.1" or "<500" and its highest share of
+ * people on treatment as ">98", while its open data give the number alone. So a figure that sits exactly on one of these
+ * means "500 or fewer", "98 or more". Checked against WHO's own text for all 48 measures on 23 December 2026: no other
+ * measure has such figures, and every number of deaths that sits on one of these is printed with a "<".
+ */
+export const only: Record<string, { atMost?: number[]; atLeast?: number[] }> = {
+  hiv_incidence: { atMost: [0.01, 0.1] },
+  hiv_prevalence: { atMost: [0.1] },
+  hiv_deaths: { atMost: [100, 200, 500] },
+  art_coverage: { atLeast: [98] },
+};

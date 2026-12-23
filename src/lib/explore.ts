@@ -11,7 +11,7 @@ import { median, rankRanges, seedOf, type Ranged, type RankRange } from './stats
 import { extremes, verdict } from './judge.ts';
 import { levelOf, rangeName } from './levels.ts';
 import { inWords, theName } from './format.ts';
-import { amount, cell, figure, fill, listed, ordinal, rounded, tiny } from './say.ts';
+import { amount, cell, figure, fill, listed, ordinal, rounded } from './say.ts';
 import { nameInText, unitInText, words } from './measures.ts';
 import type { ChartSpec } from './linechart.ts';
 
@@ -22,7 +22,7 @@ export type Sex = 'B' | 'F' | 'M';
 export type Unit = 'rate' | 'number';
 /** The end of the list that places are counted from. */
 export type End = 'high' | 'low';
-/** '<' when the source gives the figure only as "fewer than", '>' for "more than". */
+/** Which side the truth lies on when WHO gives only a limit: '<' for "500 or fewer", '>' for "98 or more". */
 export type Edge = '<' | '>';
 
 /** One measure as /data/<key>.json gives it. */
@@ -35,8 +35,11 @@ export interface Measure {
   series: SeriesMap; bySex?: { F: SeriesMap; M: SeriesMap };
   /** WHO's own range around a figure for both sexes: [year, low, high]. */
   range?: Record<string, [number, number, number][]>;
-  /** Figures that WHO gives only as "<100" or ">98": the years, by sex and country. */
-  edge?: Partial<Record<Sex, Record<string, [number, Edge][]>>>;
+  /**
+   * WHO prints its smallest HIV figures as "<500" and its open data give the number alone, so a figure that sits exactly
+   * on one of these means "500 or fewer". In the same way ">98" is "98 or more".
+   */
+  atMost?: number[]; atLeast?: number[];
 }
 export interface Place { iso: string; name: string; slug: string; region: string }
 export interface Choice { sex: Sex; region: string; year: number; unit: Unit }
@@ -45,15 +48,16 @@ export interface Cell {
   v: number;
   lo?: number;
   hi?: number;
+  /** The figure is only a limit. */
   edge?: Edge;
   /** When `v` is a rate we worked out: the number it came from, WHO's range around that number, and the population. */
   n?: number; nlo?: number; nhi?: number; pop?: number;
 }
 export interface Row extends Cell {
   iso: string; name: string; region: string;
-  /** Places counted from the highest and from the lowest figure. Countries with the same figure share a place. */
+  /** Places counted from the highest and from the lowest figure. Countries with the same figure share a place. 0 when the figure is a rate of which only a limit is known. */
   high: number; low: number;
-  /** How many countries have exactly this figure, this one included. */
+  /** How many countries share the place, this one included. */
   tied: number;
   /** The number is larger than the country's whole population. */
   over: boolean;
@@ -79,6 +83,9 @@ interface Ready {
 }
 const kept = new WeakMap<Measure, Map<string, Ready>>();
 
+/** Is this figure, as WHO gives it, only a limit? */
+const limitOf = (m: Measure, x: number): Edge | undefined => (m.atMost?.includes(x) ? '<' : m.atLeast?.includes(x) ? '>' : undefined);
+
 /** Rates of very different sizes need different decimals. One number of decimals serves all years, so that figures can be compared while the slider moves. */
 const rateDecimals = (rates: number[]): number => {
   const some = rates.filter((v) => v > 0);
@@ -100,12 +107,11 @@ function ready(m: Measure, sex: Sex, unit: Unit, population: SeriesMap | null): 
   for (const [iso, s] of Object.entries(series)) {
     // WHO gives its range for both sexes together only.
     const range = new Map(sex === 'B' ? (m.range?.[iso] ?? []).map(([y, lo, hi]) => [y, [lo, hi]] as const) : []);
-    const edges = new Map(m.edge?.[sex]?.[iso] ?? []);
     const pop = rate ? new Map(population![iso] ?? []) : null;
     const mine = new Map<number, Cell>();
     for (const [y, x] of s) {
       const r = range.get(y);
-      const edge = edges.get(y);
+      const edge = limitOf(m, x);
       let c: Cell = r ? { v: x, lo: r[0], hi: r[1] } : { v: x };
       if (pop) {
         const p = pop.get(y);
@@ -125,7 +131,8 @@ function ready(m: Measure, sex: Sex, unit: Unit, population: SeriesMap | null): 
   const full = Math.max(...most);
   const decimals = rate ? rateDecimals([...at.values()].flatMap((c) => [...c.values()].map((x) => x.v))) : counts ? 0 : m.decimals;
   // One set of classes for every year, from the newest full one: when the slider moves, a darker map means higher figures.
-  const colours = classes([...at.values()].flatMap((c) => c.get(full)?.v ?? []), counts && !rate);
+  const now = [...at.values()].flatMap((c) => c.get(full) ?? []);
+  const colours = classes((rate && now.some((c) => !c.edge) ? now.filter((c) => !c.edge) : now).map((c) => c.v), counts && !rate);
   const out: Ready = { counts, rate, decimals, at, years, most, full, colours };
   kept.get(m)!.set(id, out);
   return out;
@@ -137,8 +144,10 @@ export interface View extends Ready {
   m: Measure; sex: Sex; region: string; year: number;
   /** Countries in the chosen region, with or without a figure. */
   scope: Place[];
-  /** Countries with a figure this year, highest first, and by name within a tie. */
+  /** Countries with a figure this year, highest first, and by name within a tie. Those without a place come last. */
   rows: Row[];
+  /** How many of them have a place. */
+  ranked: number;
   of: Map<string, Row>;
   missing: Place[];
   /** The figure that stands for all of them: the middle country, or for counts the rate or the total of all countries together. */
@@ -171,9 +180,6 @@ function goodYears(r: Ready, m: Measure, isos: string[]): number[] {
   const best = Math.max(...r.years.map(n));
   return r.years.filter((y) => n(y) > 0 && ((!r.counts && m.kind === 'estimate') || n(y) >= best * 0.8));
 }
-/** Order by figure. "Fewer than 100" comes below 100. */
-const edgeOf = (c: Cell) => (c.edge === '<' ? -1 : c.edge === '>' ? 1 : 0);
-const compare = (a: Cell, b: Cell) => a.v - b.v || edgeOf(a) - edgeOf(b);
 
 export function look(m: Measure, population: SeriesMap | null, places: Place[], c: Choice): View {
   const sex = m.sex ? c.sex : 'B';
@@ -182,15 +188,25 @@ export function look(m: Measure, population: SeriesMap | null, places: Place[], 
   const scope = places.filter((p) => !c.region || p.region === c.region);
   const isos = scope.map((p) => p.iso);
   const found = scope.flatMap((p) => { const x = r.at.get(p.iso)?.get(year); return x ? [{ p, x }] : []; });
+  // "500 or fewer", "200 or fewer" and anything else up to 500 cannot be put in order, so they share a place. As a rate,
+  // each limit falls somewhere else among the known rates, and then such a country has no place at all.
+  const least = r.rate ? -Infinity : Math.max(-Infinity, ...(m.atMost ?? []));
+  const most = r.rate ? Infinity : Math.min(Infinity, ...(m.atLeast ?? []));
+  const level = (x: Cell) => Math.min(most, Math.max(least, x.v));
+  const placed = found.filter(({ x }) => !(r.rate && x.edge)).map(({ x }) => level(x));
   const rows: Row[] = found
-    .map(({ p, x }) => ({
-      ...x, iso: p.iso, name: p.name, region: p.region,
-      high: 1 + found.filter((o) => compare(o.x, x) > 0).length,
-      low: 1 + found.filter((o) => compare(o.x, x) < 0).length,
-      tied: found.filter((o) => compare(o.x, x) === 0).length,
-      over: x.pop != null && x.n! > x.pop,
-    }))
-    .sort((a, b) => compare(b, a) || a.name.localeCompare(b.name));
+    .map(({ p, x }) => {
+      const has = !(r.rate && x.edge);
+      const q = level(x);
+      return {
+        ...x, iso: p.iso, name: p.name, region: p.region,
+        high: has ? 1 + placed.filter((o) => o > q).length : 0,
+        low: has ? 1 + placed.filter((o) => o < q).length : 0,
+        tied: has ? placed.filter((o) => o === q).length : 0,
+        over: x.pop != null && x.n! > x.pop,
+      };
+    })
+    .sort((a, b) => Number(!a.high) - Number(!b.high) || level(b) - level(a) || a.name.localeCompare(b.name));
   const now = together(r, isos, year);
   const good = goodYears(r, m, isos);
   // The first year is one that at least 8 in 10 of all the countries have, so that a change is not a change in who reports.
@@ -210,7 +226,7 @@ export function look(m: Measure, population: SeriesMap | null, places: Place[], 
   const swing = before.length > 2 ? { lo: before.reduce((p, q) => (q[1] < p[1] ? q : p)), hi: before.reduce((p, q) => (q[1] > p[1] ? q : p)) } : null;
   const of = new Map(rows.map((x) => [x.iso, x]));
   return {
-    ...r, m, sex, region: c.region, year, scope, rows, of, missing: scope.filter((p) => !of.has(p.iso)),
+    ...r, m, sex, region: c.region, year, scope, rows, ranked: placed.length, of, missing: scope.filter((p) => !of.has(p.iso)),
     middle: b, total: now?.total ?? null, perPeople: now?.per ?? null, change, swing, crosses, ranged: rows.some((x) => x.lo != null),
   };
 }
@@ -224,9 +240,11 @@ export interface Question { id: string; items: Ranged[]; from: End; level: numbe
  */
 export function placesQuestion(v: View, from: End): Question | null {
   if (v.counts || !v.ranged || v.rows.length < 2) return null;
+  const least = Math.max(-Infinity, ...(v.m.atMost ?? []));
+  const up = (x?: number) => (x == null ? undefined : Math.max(least, x));
   // Always in the same order and with the same seed, so that the same view gives the same answer to everyone.
-  const items = v.rows.map((r) => ({ id: r.iso, value: r.v, lo: r.lo, hi: r.hi })).sort((a, b) => (a.id < b.id ? -1 : 1));
-  return { id: [v.m.key, v.year, v.region, from].join(' '), items, from, level: levelOf(v.m.key), seed: seedOf(`${v.m.key} ${v.year}`) };
+  const items = v.rows.map((r) => ({ id: r.iso, value: up(r.v)!, lo: up(r.lo), hi: up(r.hi) })).sort((a, b) => (a.id < b.id ? -1 : 1));
+  return { id: [v.m.key, v.year, v.region, from].join(' '), items, from, level: levelOf(v.m.key), seed: seedOf(v.m.key) };
 }
 /** Lowest and highest place of each country in 95 of 100 simulated lists. */
 export type Places = Map<string, [number, number]>;
@@ -252,24 +270,35 @@ const who = (v: View) => w(v)?.who?.[v.sex === 'B' ? 0 : v.sex === 'F' ? 1 : 2] 
 export const sexName = (sex: Sex): string => (sex === 'F' ? 'women and girls' : sex === 'M' ? 'men and boys' : '');
 /** A capital at the start, also behind a bold mark. */
 const capital = (text: string) => text.replace(/^\**\p{L}/u, (c) => c.toUpperCase());
-/** Bold marks around the figure a sentence is about: **192**, **45%**. */
-const strong = (text: string) => text.replace(/\{v\}%?/, '**$&**');
+/** A figure, and whether it is only a limit. */
+type Said = Pick<Cell, 'v' | 'edge'>;
+const orLess = (edge?: Edge, less = 'less') => (edge === '<' ? ` or ${less}` : edge === '>' ? ' or more' : '');
+/** Bold marks around the figure a sentence is about: **192**, **45%**, **0.1% or less**. */
+const strong = (text: string, edge = '') => text.replace(/\{v\}%?/, `**$&${edge}**`);
 /** Counts that are really made are given in full. Estimates of people are rounded to three figures. */
-const people = (v: View, n: number, edge?: Edge) => `${edge === '<' ? 'fewer than ' : edge === '>' ? 'more than ' : ''}${amount(n, v.m.kind === 'estimate' || v.m.unit === 'people')}`;
-/** A figure for a sentence, with the source's own "less than". */
-const say = (v: View, c: Pick<Cell, 'v' | 'edge'>) => `${c.edge === '<' && !tiny(c.v, v.decimals) ? 'less than ' : c.edge === '>' ? 'more than ' : ''}${figure(c.v, v.decimals)}`;
+const people = (v: View, n: number, edge?: Edge) => `${amount(n, v.m.kind === 'estimate' || v.m.unit === 'people')}${orLess(edge, 'fewer')}`;
+/** The middle figure. When most countries of a region are at WHO's lowest limit, so is the middle one. */
+const middleOf = (v: View, x = v.middle!): Said => ({ v: x, edge: v.counts ? undefined : limitOf(v.m, x) });
 
 /** "192 per 1,000", "45%", "1,253 cases", "31 per 100,000": a figure of this view with its unit, for a sentence. */
-export function withUnit(v: View, c: Pick<Cell, 'v' | 'edge'>): string {
-  if (v.counts && !v.rate) { const n = people(v, c.v, c.edge); return `${n} ${count(v).unit[n === '1' ? 0 : 1]}`; }
-  const x = say(v, c);
+export function withUnit(v: View, c: Said): string {
+  if (v.counts && !v.rate) { const n = people(v, c.v); return `${n} ${count(v).unit[n === '1' ? 0 : 1]}${orLess(c.edge, 'fewer')}`; }
+  const x = figure(c.v, v.decimals);
   const unit = w(v)?.unit ?? '';
-  return `${x}${x === '1' ? unit.replace(/^ (litre|year)s$/, ' $1') : unit}`;
+  return `${x}${x === '1' ? unit.replace(/^ (litre|year)s$/, ' $1') : unit}${orLess(c.edge)}`;
 }
-/** The same for a table, a map or a list: "186", "<0.1", "1,253". */
-export const shown = (v: View, c: Pick<Cell, 'v' | 'edge'>): string => `${c.edge && !tiny(c.v, v.decimals) ? c.edge : ''}${cell(c.v, v.decimals)}`;
-/** "119 to 268 per 1,000" */
-const spanText = (v: View, lo: number, hi: number) => (w(v)?.unit === '%' ? `${figure(lo, v.decimals)}% to ${figure(hi, v.decimals)}%` : `${figure(lo, v.decimals)} to ${figure(hi, v.decimals)}${w(v)?.unit ?? ''}`);
+/** The same for a table, a map or a list: "186", "<0.1", "500 or fewer". */
+export const shown = (v: View, c: Said): string => `${cell(c.v, v.decimals)}${orLess(c.edge, v.counts ? 'fewer' : 'less')}`;
+/** WHO's range around a figure: "119 to 268 per 1,000", "up to 780 deaths". '' when it says no more than the figure itself. */
+function spanText(v: View, x: Cell, whole = false): string {
+  if (x.lo == null || x.hi == null) return '';
+  // The limits are limits of the number, so for a rate we look at the number it came from.
+  const [lo, hi] = [{ v: x.lo, edge: limitOf(v.m, x.nlo ?? x.lo) }, { v: x.hi, edge: limitOf(v.m, x.nhi ?? x.hi) }];
+  const f = (c: Said, n?: number) => (whole && v.counts ? people(v, n ?? c.v, c.edge) : `${figure(c.v, v.decimals)}${w(v)?.unit === '%' ? '%' : ''}${orLess(c.edge, v.counts ? 'fewer' : 'less')}`);
+  const unit = whole || w(v)?.unit === '%' ? '' : w(v)?.unit ?? '';
+  if (x.edge === '<') return x.hi > x.v ? `up to ${f({ v: x.hi }, x.nhi)}${unit}` : '';
+  return `${lo.edge === '<' && whole ? 'from ' : ''}${f(lo, x.nlo)} to ${f(hi, x.nhi)}${unit}`;
+}
 
 /** The measure as a title. Counts per 100,000 people say so. */
 export const titleOf = (v: View): string => (v.rate ? `${v.m.label}${v.m.unit === 'people' ? ',' : ''} per 100,000 people` : v.m.label);
@@ -279,7 +308,8 @@ export const underTitle = (v: View): string =>
 
 const mid = (region: string) => (region ? `the middle country of ${region} Africa` : 'the middle African country');
 /** One figure in its own sentence, without the place: "there were **192** malaria cases for every 1,000 people at risk in 2025". */
-const saysFigure = (v: View, c: Pick<Cell, 'v' | 'edge'>) => fill(strong(w(v)?.says ?? 'the figure was {v} in {y}'), { v: say(v, c), y: String(v.year), who: who(v) });
+const saysFigure = (v: View, c: Said) =>
+  fill(strong(w(v)?.says ?? 'the figure was {v} in {y}', orLess(c.edge, w(v)?.unit === '%' ? 'less' : 'fewer')), { v: figure(c.v, v.decimals), y: String(v.year), who: who(v) });
 /** "Malaria killed an estimated **8,440** people in Zambia in 2025." or "In Zambia, there were **268** malaria cases …" */
 function countryFigure(v: View, c: Cell, name: string): string {
   if (!v.counts) return `In ${theName(name)}, ${saysFigure(v, c)}.`;
@@ -288,16 +318,19 @@ function countryFigure(v: View, c: Cell, name: string): string {
   return `${capital(fill(c.edge ? text.replace('an estimated ', '') : text, { v: people(v, n, c.edge), y: String(v.year), place: theName(name) }))}.`;
 }
 /** "That is **41** for every 100,000 people." Very common things are also given out of 100. */
-const perText = (v: View, per: number) => {
-  if (per < 1000) return `That is **${figure(per, v.rate ? v.decimals : per >= 1 ? 1 : 2)}** for every 100,000 people.`;
+const perText = (v: View, per: number, edge?: Edge) => {
+  if (per < 1000) return `That is **${figure(per, v.rate ? v.decimals : per >= 1 ? 1 : 2)}${orLess(edge, 'fewer')}** for every 100,000 people.`;
   return `That is **${amount(per, true)}** for every 100,000 people, ${per > 100_000 ? 'which is more than one each' : `or about ${figure(per / 1000)} in every 100`}.`;
 };
 const changeText = (v: View): string => {
   const c = v.change;
   if (!c) return '';
   const thing = v.counts ? (v.rate ? 'the rate' : 'the number') : 'it';
-  const was = v.counts && !v.rate ? people(v, c.a) : withUnit(v, { v: c.a });
+  const a = middleOf(v, c.a);
+  const was = v.counts && !v.rate ? people(v, c.a) : withUnit(v, a);
   if (c.way === 'same') return `In ${c.from} ${thing} was about the same (${was}).`;
+  // From or to a limit, the direction is known and the size is not.
+  if (a.edge || middleOf(v, c.b).edge) return `In ${c.from} ${thing} was ${was}, so it has ${c.way === 'down' ? 'fallen' : 'risen'}.`;
   const how = w(v)?.change;
   const size = figure(Math.abs(c.diff), v.decimals);
   const by = how?.by === 'difference' ? ` by **${size} ${size === '1' ? how.one : how.many}**` : c.share == null ? '' : ` by **${figure(Math.abs(c.share))}%**`;
@@ -314,15 +347,19 @@ const swingText = (v: View): string => {
 const someOf = (rows: Row[]) => (rows.length > 3 ? `${inWords(rows.length)} countries` : listed(rows.map((r) => theName(r.name))));
 /** Who is highest and lowest. A tie is a tie: nobody wins by alphabet. */
 function endsText(v: View): string {
-  if (v.rows.length < 2) return '';
-  const top = v.rows[0];
-  const end = v.rows.at(-1)!;
-  const hi = extremes(v.rows, (r) => r.high, 'low');
-  const lo = extremes(v.rows, (r) => r.low, 'low');
+  const rows = v.rows.slice(0, v.ranked);
+  if (rows.length < 2) return '';
+  const top = rows[0];
+  const end = rows.at(-1)!;
+  const hi = extremes(rows, (r) => r.high, 'low');
+  const lo = extremes(rows, (r) => r.low, 'low');
   const none = v.counts && end.v === 0;
-  if (compare(top, end) === 0) return none ? '' : `All ${v.rows.length} countries have the same figure, ${withUnit(v, top)}.`;
-  const at = (rows: Row[]) => `${someOf(rows)} (${withUnit(v, rows[0])}${rows.length > 1 ? ' each' : ''})`;
+  if (top.tied === rows.length) return none ? '' : `All ${rows.length} countries have the same figure, ${withUnit(v, top)}.`;
+  // Countries at different limits share a place: the widest of the limits is true for all of them.
+  const at = (tie: Row[]) => `${someOf(tie)} (${withUnit(v, tie.reduce((a, b) => (b.v > a.v ? b : a)))}${tie.length > 1 ? ' each' : ''})`;
   const thing = v.counts ? (v.rate ? 'The rate' : 'The number') : 'The figure';
+  // A rate of which only an upper limit is known could be the lowest of all.
+  if (v.ranked < v.rows.length) return `${thing} is highest in ${at(hi)}.`;
   if (none) return `${thing} is highest in ${at(hi)}. ${capital(fill(count(v).zero, { places: someOf(lo) }))}.`;
   return `${thing} is highest in ${at(hi)}${end.v === 0 ? `, and zero in ${someOf(lo)}` : ` and lowest in ${at(lo)}`}.`;
 }
@@ -334,6 +371,19 @@ export function overText(v: View): string {
   const both = 'Both figures are shown as their sources published them.';
   if (over.length === 1) return `The number given for ${theName(over[0].name)} (${amount(over[0].n!, true)}) is larger than its whole population (${amount(over[0].pop!, true)}). ${both}`;
   return `For ${someOf(over)} the number given is larger than the whole population. They are marked with †. ${both}`;
+}
+/** Some small figures are given only as "500 or fewer". */
+export function limitText(v: View): string {
+  const rows = v.rows.filter((r) => r.edge);
+  if (!rows.length) return '';
+  const widest = rows.reduce((a, b) => ((b.n ?? b.v) > (a.n ?? a.v) ? b : a));
+  const example = v.counts ? `${people(v, widest.n ?? widest.v)} ${count(v).unit[1]}${orLess(widest.edge, 'fewer')}` : withUnit(v, widest);
+  const one = rows.length === 1;
+  return [
+    one ? `For ${theName(rows[0].name)} WHO gives only a limit, “${example}”.` : `For ${inWords(rows.length)} countries WHO gives only a limit, such as “${example}”.`,
+    v.counts && v.rows.length > 1 ? `The total uses ${one ? 'that limit' : 'these limits'}.` : '',
+    v.rate ? `On the map ${one ? 'it has' : 'they have'} the colour of the limit, and in the list ${one ? 'it has' : 'they have'} no place.` : '',
+  ].filter(Boolean).join(' ');
 }
 const africanCountries = (v: View, n: number) => `${n} ${v.region ? `countries of ${v.region} Africa` : 'African countries'}`;
 /** "the 49 African countries with a figure", "all 16 countries of West Africa" */
@@ -354,7 +404,7 @@ export function answer(v: View): Answer {
   const more: string[] = [];
   let lead: string;
   if (only) lead = countryFigure(v, only, only.name);
-  else if (!v.counts) lead = `In ${mid(v.region)}, ${saysFigure(v, { v: v.middle! })}.`;
+  else if (!v.counts) lead = `In ${mid(v.region)}, ${saysFigure(v, middleOf(v))}.`;
   else if (v.total === 0) lead = `${capital(fill(count(v).zero, { places: groupText(v) }))} for ${v.year}.`;
   else lead = `${capital(fill(strong(count(v).all), { v: people(v, v.total!), y: String(v.year), where: `in ${groupText(v)}`, group: africanCountries(v, v.rows.length) }))}.`;
   if (v.total && v.perPeople != null) more.push(perText(v, v.perPeople));
@@ -364,7 +414,7 @@ export function answer(v: View): Answer {
     ? `${v.rows.length} of the ${v.scope.length} countries${v.region ? ` of ${v.region} Africa` : ''} ${v.rows.length === 1 ? 'has' : 'have'} a figure for ${v.year}.`
     : `All ${v.rows.length} countries${v.region ? ` of ${v.region} Africa` : ''} have a figure for ${v.year}.`;
   const notes = [
-    overText(v),
+    overText(v), limitText(v),
     w(v)?.over && v.rows.some((r) => (r.hi ?? r.v) > 100) ? w(v).over! : '',
     have,
     v.m.kind === 'estimate' ? 'These are estimates, worked out by WHO and its partners from the records and surveys each country has.'
@@ -376,21 +426,23 @@ export function answer(v: View): Answer {
 }
 
 /** "12th of 49", "joint 12th of 49" */
-export const placeText = (v: View, r: Row, from: End): string => `${r.tied > 1 ? 'joint ' : ''}${ordinal(r[from])} of ${v.rows.length}`;
-/** "8th to 17th" */
-export const placesText = ([lo, hi]: [number, number]): string => (lo === hi ? ordinal(lo) : `${ordinal(lo)} to ${ordinal(hi)}`);
+export const placeText = (v: View, r: Row, from: End): string => `${r.tied > 1 ? 'joint ' : ''}${ordinal(r[from])} of ${v.ranked}`;
+/** "8th to 17th", "3rd or 4th" */
+export const placesText = ([lo, hi]: [number, number]): string => (lo === hi ? ordinal(lo) : `${ordinal(lo)} ${hi - lo === 1 ? 'or' : 'to'} ${ordinal(hi)}`);
 /** Where a country stands in the list, and how sure that is. */
 function standing(v: View, r: Row, from: End, sure?: [number, number]): string {
   if (v.counts && r.v === 0) return r.tied > 1 ? `It is one of ${inWords(r.tied)} countries with none.` : 'It is the only country with none.';
   const Name = v.counts ? 'It' : capital(theName(r.name));
   const thing = v.counts ? (v.rate ? 'rate' : 'number') : 'figure';
-  const list = `the ${v.rows.length} countries${v.region ? ` of ${v.region} Africa` : ''}${v.missing.length ? ' in the list' : ''}`;
+  if (!r.high) return `WHO gives only ${r.edge === '<' ? 'an upper' : 'a lower'} limit here, so ${theName(r.name)} has no place in the list.`;
+  const list = `the ${v.ranked} countries${v.region ? ` of ${v.region} Africa` : ''}${v.ranked < v.scope.length ? ' in the list' : ''}`;
   const end = r.high === 1 ? 'highest' : r.low === 1 ? 'lowest' : '';
   const place = !end
     ? `${Name} is ${placeText(v, r, from)}${v.region ? ` in ${v.region} Africa` : ''}${v.counts ? ` by ${thing}` : ''}, counting from the ${from === 'high' ? 'highest' : 'lowest'}.`
     : r.tied > 1 ? `${Name} shares the ${end} ${thing} of ${list} with ${inWords(r.tied - 1)} other${r.tied > 2 ? 's' : ''}.` : `${Name} has the ${end} ${thing} of ${list}.`;
   if (!sure) return place;
-  return `${place} Allowing for doubt in the estimates, it ${sure[0] === sure[1] ? `stays ${ordinal(sure[0])}` : `could be anywhere from ${ordinal(sure[0])} to ${ordinal(sure[1])}`}.`;
+  const [lo, hi] = sure;
+  return `${place} Allowing for doubt in the estimates, it ${lo === hi ? `stays ${ordinal(lo)}` : hi - lo === 1 ? `could be ${ordinal(lo)} or ${ordinal(hi)}` : `could be anywhere from ${ordinal(lo)} to ${ordinal(hi)}`}.`;
 }
 /** Everything there is to say about one chosen country, a sentence at a time. */
 export function aboutCountry(v: View, p: Place, from: End, sure?: [number, number]): string[] {
@@ -401,23 +453,21 @@ export function aboutCountry(v: View, p: Place, from: End, sure?: [number, numbe
     return [mine.length ? `${Name} has no figure for ${v.year}. Its newest is from ${Math.max(...mine)}.` : `${Name} has no figure for this measure.`];
   }
   const out = [countryFigure(v, x, p.name)];
-  if (v.counts && x.pop && x.n! > 0) out.push(perText(v, (x.n! / x.pop) * 100_000));
-  if (x.lo != null && x.hi != null) {
-    const top = v.counts ? people(v, x.nhi ?? x.hi) : withUnit(v, { v: x.hi });
-    const all = v.counts ? `${people(v, x.nlo ?? x.lo)} to ${top}` : spanText(v, x.lo, x.hi);
-    out.push(`${rangeName(v.m.key)} ${x.edge === '<' && x.lo === x.v ? `goes up to ${top}` : `is ${all}`}.`);
-  }
+  if (v.counts && x.pop && x.n! > 0) out.push(perText(v, (x.n! / x.pop) * 100_000, x.edge));
+  const span = spanText(v, x, v.counts);
+  if (span) out.push(`${rangeName(v.m.key)} ${/^up/.test(span) ? 'goes' : /^from/.test(span) ? 'runs' : 'is'} ${span}.`);
   const r = v.of.get(p.iso);
   if (!r) out.push(`${Name} is in ${regionName(p.region)}, so it has no place in the list for ${regionName(v.region)}.`);
-  else if (v.rows.length > 1) {
+  else if (v.ranked > 1) {
     out.push(standing(v, r, from, sure));
-    if (!v.counts && v.rows.length > 2) out.push(againstMiddle(v, r));
+    if (!v.counts && v.ranked > 2) out.push(againstMiddle(v, r));
   }
   return out;
 }
 /** Higher or lower than the middle country, or too close to call. The rule is the one the country profiles use. */
 function againstMiddle(v: View, r: Row): string {
-  const middle = `${mid(v.region)} (${withUnit(v, { v: v.middle! })})`;
+  const middle = `${mid(v.region)} (${withUnit(v, middleOf(v))})`;
+  if (r.edge && middleOf(v).edge) return `That is about the same as in ${middle}.`;
   const a = verdict({ value: r.v, lo: r.lo, hi: r.hi }, v.middle!, 'neutral');
   if (a.side !== 'same') return `That is ${a.side === 'above' ? 'higher' : 'lower'} than in ${middle}.`;
   return a.by === 'range' ? `WHO’s range is too wide to say whether that is higher or lower than in ${middle}.` : `That is about the same as in ${middle}.`;
@@ -428,12 +478,13 @@ export function tipOf(v: View, p: Place, from: End, sure?: [number, number]): st
   const x = v.at.get(p.iso)?.get(v.year);
   if (!x) return `${p.name}|No figure for ${v.year}`;
   const r = v.of.get(p.iso);
+  const span = spanText(v, x);
   return [
     p.name,
-    `${withUnit(v, x)}${x.lo != null && x.hi != null ? ` (${rangeName(v.m.key)}: ${spanText(v, x.lo, x.hi)})` : ''}`,
-    v.rate ? `${people(v, x.n!, x.edge)} ${count(v).unit[x.n === 1 ? 0 : 1]} in all` : '',
+    `${withUnit(v, x)}${span ? ` (${rangeName(v.m.key)}: ${span})` : ''}`,
+    v.rate ? `${people(v, x.n!)} ${count(v).unit[x.n === 1 ? 0 : 1]}${orLess(x.edge, 'fewer')} in all` : '',
     r?.over ? 'More than its whole population' : '',
-    r && v.rows.length > 1 && !(v.counts && r.v === 0) ? `${capital(placeText(v, r, from))}${sure && sure[0] !== sure[1] ? `, could be ${placesText(sure)}` : ''}` : '',
+    r?.high && v.ranked > 1 && !(v.counts && r.v === 0) ? `${capital(placeText(v, r, from))}${sure && sure[0] !== sure[1] ? `, could be ${placesText(sure)}` : ''}` : '',
   ].filter(Boolean).join('|');
 }
 
@@ -445,8 +496,11 @@ export function keyOf(v: View): { step: number; label: string }[] {
   if (v.rate && c.floor && c.min === 0 && labels.length > 2) labels[1] = `under ${labels[2].split(' ')[0]}`;
   return keySteps(c).map((step, i) => ({ step, label: labels[i] }));
 }
-/** The class of a figure. Above zero is never coloured as zero. */
-export const stepOf = (v: View, x: number): number => v.colours.step(v.colours.floor && x > v.colours.min ? Math.max(x, v.colours.breaks[0]) : x);
+/** The class of a figure. Above zero is never coloured as zero, and "500 or fewer" belongs below 500. */
+export function stepOf(v: View, c: Said): number {
+  const x = c.edge === '<' ? c.v * (1 - 1e-9) : c.v;
+  return v.colours.step(v.colours.floor && x > v.colours.min ? Math.max(x, v.colours.breaks[0]) : x);
+}
 /** What a darker colour means, in words. Nothing is called better or worse for counts, or for a measure that is not rated. */
 export const colourNote = (v: View): string => (v.counts || v.m.rated === false ? 'Darker means higher.' : `Darker means higher, which is ${v.m.dir === 'better' ? 'better' : 'worse'}.`);
 
@@ -513,9 +567,9 @@ export function neighbour(points: Point[], from: string, dx: number, dy: number)
 export function rateCsv(v: View): string {
   const q = (s: string) => `"${s.replace(/"/g, '""')}"`;
   const short = (x?: number) => (x == null ? '' : Number(x.toPrecision(6)));
-  const lines = ['iso3,country,region,year,number,population,per_100000_people,low_per_100000,high_per_100000,indicator,who_gho_code'];
+  const lines = ['iso3,country,region,year,number,population,per_100000_people,low_per_100000,high_per_100000,only_an_upper_limit,indicator,who_gho_code'];
   for (const p of v.scope)
     for (const [y, c] of [...(v.at.get(p.iso) ?? [])].sort((a, b) => a[0] - b[0]))
-      lines.push([p.iso, q(p.name), q(regionName(p.region)), y, c.n, c.pop, short(c.v), short(c.lo), short(c.hi), q(v.m.label), v.m.code].join(','));
+      lines.push([p.iso, q(p.name), q(regionName(p.region)), y, c.n, c.pop, short(c.v), short(c.lo), short(c.hi), c.edge === '<' ? 'yes' : '', q(v.m.label), v.m.code].join(','));
   return `\ufeff${lines.join('\r\n')}\r\n`;
 }
