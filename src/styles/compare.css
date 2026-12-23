@@ -255,6 +255,12 @@
 @media (pointer: coarse) {
   .tw-pick select, .tw-regions button, .tw-find input, .tw-find li, .tw-odd button, .tw-play, .tw-time input { min-height: 44px; }
   .tw-swap { width: 44px; height: 44px; }
+  .tw-stage details.tw-numbers > summary { padding-block: 0.85rem; }
+  .tw-stage .stamp .linkish { min-height: 44px; }
+  /* Words that work as a button keep their size in the line. The area around them answers to a finger as well. */
+  :is(.tw-years, .tw-notes) .linkish, .tw-who :is(a, .linkish), .tw-table th button { position: relative; }
+  :is(.tw-years, .tw-notes) .linkish::after, .tw-who :is(a, .linkish)::after, .tw-table th button::after { content: ''; position: absolute; inset: -10px -7px -13px; }
+  .tw-years .linkish::after { inset: -4px -7px -19px; }
 }
 /* Without a script nothing here can be changed. The pickers are hidden, so the axes carry the names. */
 .tw-alone { margin: 0 0 1rem; }
