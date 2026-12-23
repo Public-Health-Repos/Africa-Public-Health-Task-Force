@@ -1,8 +1,8 @@
 import { mountChart } from './charts';
 import { scales, esc } from '../lib/linechart';
 import { sampleFutures, reached, type Future } from '../lib/forecast';
-import { chanceText, chanceShort, gapShort, gapText, type Gap } from '../lib/aims';
-import { viewOf, chartOf, goalText, needText, paceFacts, jumpText, precedentText, chanceLine, trackText, betterText, pc, fmtV, possessive, type Goal, type Data, type Place, type View } from '../lib/outlookview';
+import { chanceText, cellText, futuresText, gapShort, gapText, LIKELY, UNLIKELY, type Gap } from '../lib/aims';
+import { viewOf, chartOf, goalText, needText, paceNote, paceFacts, jumpText, precedentText, chanceLine, careText, fanText, playedText, trackText, betterText, pc, fmtV, type Goal, type Data, type Place, type View } from '../lib/outlookview';
 import { methodOf } from '../lib/methods';
 import { theName, soften } from '../lib/format';
 import { keepMine, mine } from './mine';
@@ -84,11 +84,11 @@ function init(root: HTMLElement) {
       return { ...f, yes, slot: yes ? a++ : b-- };
     });
     dots.forEach((el, s) => { el.className = s < a ? 'yes' : 'no'; });
-    els.dots.setAttribute('aria-label', `${a} of 100 possible futures reach the goal`);
+    els.dots.setAttribute('aria-label', `${futuresText(v.p).replace(/^./, (s) => s.toUpperCase())} reach the goal`);
     els.play.querySelector('span')!.textContent = 'Play 100 futures';
     els.steps.hidden = true;
     els.steps.querySelector('span')!.textContent = 'Follow one future';
-    els.tally.textContent = `The shaded fan holds the futures that ${possessive(v.who)} past, and the surprises other African countries have had, make possible. Press play to see them one by one.`;
+    els.tally.textContent = fanText(v);
   }
   const done = () => {
     stop();
@@ -98,7 +98,7 @@ function init(root: HTMLElement) {
     els.play.querySelector('span')!.textContent = 'Play again';
     els.steps.hidden = false;
     els.tally.setAttribute('aria-live', 'polite');
-    els.tally.innerHTML = `<b>${yesIn(100)} of 100</b> simulated futures reach the goal. Tap a dot to follow one of them.`;
+    els.tally.innerHTML = `<b>${playedText(yesIn(100))}</b> simulated futures reach the goal. Tap a dot to follow one of them.`;
   };
 
   function play() {
@@ -216,8 +216,8 @@ function init(root: HTMLElement) {
       const c = row[i];
       b.setAttribute('aria-pressed', String(b.dataset.key === st.key));
       const s = b.querySelector('small')!;
-      s.textContent = typeof c === 'string' ? gapShort[c] : `${chanceShort(c[0])} in 100${c[1] ? ', there now' : ''}`;
-      s.style.setProperty('--cell', typeof c === 'string' ? 'transparent' : `var(${c[0] >= 0.65 ? '--cover-5' : c[0] >= 0.35 ? '--cover-3' : '--cover-1'})`);
+      s.textContent = typeof c === 'string' ? gapShort[c] : cellText(c[0], c[1]);
+      s.style.setProperty('--cell', typeof c === 'string' ? 'transparent' : `var(${c[0] >= LIKELY ? '--cover-5' : c[0] >= UNLIKELY ? '--cover-3' : '--cover-1'})`);
     });
   }
 
@@ -244,13 +244,20 @@ function init(root: HTMLElement) {
     showGoals();
     els.select.value = iso;
     root.setAttribute('aria-busy', 'true');
+    const g = goal.get(key)!;
+    const p = place.get(iso)!;
     let data: Loaded;
+    let next: View | null;
     try {
       data = await load(key);
+      next = viewOf(g, p, data);
     } catch {
+      if (iso !== st.iso || key !== st.key) return;
+      // Whatever went wrong, the last country's or goal's answer must not stay on the screen under this one's name.
+      stop();
       root.removeAttribute('aria-busy');
       root.classList.add('ol-none');
-      $('title').textContent = `${place.get(iso)!.name}: ${goal.get(key)!.short}`;
+      $('title').textContent = `${p.name}: ${soften(g.short)}`;
       $('sub').textContent = '';
       $('empty').hidden = false;
       $('empty').textContent = 'This goal could not be loaded. Check your connection, then pick it again.';
@@ -258,9 +265,6 @@ function init(root: HTMLElement) {
     }
     if (iso !== st.iso || key !== st.key) return; // the reader has moved on
     root.removeAttribute('aria-busy');
-    const g = goal.get(key)!;
-    const p = place.get(iso)!;
-    const next = viewOf(g, p, data);
     $('title').textContent = `${p.name}: ${soften(g.short)}`;
     $('sub').textContent = g.unit.charAt(0).toUpperCase() + g.unit.slice(1);
     root.classList.toggle('ol-none', !next);
@@ -269,7 +273,7 @@ function init(root: HTMLElement) {
       // Nothing to draw: take the last country's picture away, so it is never read as this one's.
       stop();
       const others = cfg.goals.filter((_, i) => typeof cfg.matrix[iso][i] !== 'string').slice(0, 2).map((x) => soften(x.short));
-      $('empty').textContent = `${gapText(g, theName(p.name), g.unit, data.limits?.[iso] ? [data.limits[iso]] : data.series[iso])} Pick another goal above, such as ${others.join(' or ')}.`;
+      $('empty').textContent = `${gapText(g, theName(p.name), g.unit, data.limits?.[iso] ? [data.limits[iso]] : data.series[iso], iso)} Pick another goal above, such as ${others.join(' or ')}.`;
       if (!first) save();
       return;
     }
@@ -282,6 +286,8 @@ function init(root: HTMLElement) {
     link.textContent = g.source;
     link.href = g.sourceUrl;
     $('need').textContent = needText(v);
+    $('pace-note').textContent = paceNote(v);
+    $('care').textContent = careText(v, d.track);
     const c = chanceLine(v);
     const odds = chanceText(v.p);
     $('odds').textContent = odds.charAt(0).toUpperCase() + odds.slice(1);

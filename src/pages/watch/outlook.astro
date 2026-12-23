@@ -7,17 +7,17 @@ import Made from '../../components/Made.astro';
 import '../../styles/outlook.css';
 import { countries, indicators, indicatorsFetchedAt, demo, byIso } from '../../lib/data';
 import Calibration from '../../components/Calibration.astro';
-import { fitted, fittedBy, chances, gapOfCell, birthsOf, payload, allTests, tone as toneOf } from '../../lib/outlooks';
-import { chanceShort, chanceText, gapShort } from '../../lib/aims';
-import { viewOf, chartOf, goalText, needText, jumpText, precedentText, chanceLine, trackText, betterText, pc, possessive, paceFacts, type Goal } from '../../lib/outlookview';
+import { fitted, fittedBy, chances, gapOfCell, birthsOf, payload, pastForecasts, separateChecks, tooSureText, tone as toneOf } from '../../lib/outlooks';
+import { cellText, chanceShort, chanceText, futuresText, gapShort, LIKELY, UNLIKELY } from '../../lib/aims';
+import { viewOf, chartOf, goalText, needText, paceNote, jumpText, precedentText, chanceLine, careText, fanText, trackText, betterText, pc, paceFacts, type Goal } from '../../lib/outlookview';
 import { LIMITS } from '../../lib/limits';
 import { u } from '../../lib/paths';
 
 const START = { iso: 'ETH', key: 'maternal_mortality' };
 const goals: Goal[] = fitted.map((f) => ({ ...f.m, label: f.label, unit: f.unit }));
 const places = countries.map((c) => ({ iso: c.iso3, name: c.name, slug: c.slug, births: Math.round(birthsOf(c.iso3)), population: demo('population', c.iso3)?.value ?? NaN })).sort((a, b) => a.name.localeCompare(b.name));
-/** [chance, already there] for each goal, in the order of `goals`, or the reason why there is no projection. */
-const matrix = Object.fromEntries(places.map((p) => [p.iso, goals.map((g) => { const x = chances[p.iso][g.key]; return x ? ([Math.round(x.p * 1000) / 1000, x.met ? 1 : 0] as [number, number]) : gapOfCell(g.key, p.iso); })]));
+/** [chance, 1 when the country is there now and 2 when it is too close to call] for each goal, in the order of `goals`, or the reason why there is no projection. */
+const matrix = Object.fromEntries(places.map((p) => [p.iso, goals.map((g) => { const x = chances[p.iso][g.key]; return x ? ([Math.round(x.p * 1000) / 1000, x.met ? (x.close ? 2 : 1) : 0] as [number, number]) : gapOfCell(g.key, p.iso); })]));
 const cfg = { goals, places, matrix, start: START, data: u('/data/outlook/'), csv: u('/data/') };
 
 const goal = goals.find((g) => g.key === START.key)!;
@@ -68,7 +68,7 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => f.m
           <div class="ol-goals" data-o="goals" role="group" aria-labelledby="ol-goals-label">
             {goals.map((g, i) => {
               const c = matrix[START.iso][i];
-              return <button type="button" data-key={g.key} aria-pressed={g.key === START.key ? 'true' : 'false'}>{g.short}<small style={typeof c === 'string' ? undefined : `--cell: var(${c[0] >= 0.65 ? '--cover-5' : c[0] >= 0.35 ? '--cover-3' : '--cover-1'})`}>{typeof c === 'string' ? gapShort[c] : `${chanceShort(c[0])} in 100${c[1] ? ', there now' : ''}`}</small></button>;
+              return <button type="button" data-key={g.key} aria-pressed={g.key === START.key ? 'true' : 'false'}>{g.short}<small style={typeof c === 'string' ? undefined : `--cell: var(${c[0] >= LIKELY ? '--cover-5' : c[0] >= UNLIKELY ? '--cover-3' : '--cover-1'})`}>{typeof c === 'string' ? gapShort[c] : cellText(c[0], c[1])}</small></button>;
             })}
           </div>
         </div>
@@ -92,16 +92,17 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => f.m
             <p class="ol-odds" data-o="odds">{chanceText(v.p).replace(/^./, (s) => s.toUpperCase())}</p>
             <p class="ol-word" data-o="word">{say.head}</p>
             <p class="ol-sub" data-o="says">{say.text}</p>
+            <p class="ol-care" data-o="care">{careText(v, d.track)}</p>
           </div>
           <div class="ol-chart">
             <LineChart spec={chartOf(v, d)} />
           </div>
           <div class="ol-hundred">
-            <div class="ol-dots" data-o="dots" role="img" aria-label={`${yes} of 100 possible futures reach the goal`}>{Array.from({ length: 100 }, (_, i) => <i class={i < yes ? 'yes' : 'no'}></i>)}</div>
+            <div class="ol-dots" data-o="dots" role="img" aria-label={`${futuresText(v.p).replace(/^./, (s) => s.toUpperCase())} reach the goal`}>{Array.from({ length: 100 }, (_, i) => <i class={i < yes ? 'yes' : 'no'}></i>)}</div>
             <p class="ol-key"><span><i class="yes"></i>Reaches the goal</span><span><i></i>Does not</span></p>
           </div>
           <div class="ol-below">
-            <p class="ol-tally" data-o="tally" aria-live="polite">The shaded fan holds the futures that {possessive(v.who)} past, and the surprises other African countries have had, make possible. Press play to see them one by one.</p>
+            <p class="ol-tally" data-o="tally" aria-live="polite">{fanText(v)}</p>
             <div class="ol-steps" data-o="steps" hidden>
               <button type="button" data-step="-1" aria-label="Previous future">‹</button>
               <button type="button" data-step="1"><span>Follow one future</span> ›</button>
@@ -121,6 +122,7 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => f.m
         <div class="figure ol-pace">
           <h2 class="ol-title">What if the pace changed?</h2>
           <p data-o="need">{needText(v)}</p>
+          <p class="ol-sub" data-o="pace-note">{paceNote(v)}</p>
           <div class="ol-range">
             <input type="range" id="ol-pace" data-o="pace" min={v.paceMin} max={v.paceMax} step="0.1" value={(v.own * 100).toFixed(1)} aria-label="Yearly pace, in percent" />
             <output for="ol-pace" data-o="pace-out">{pc(v.own)} a year</output>
@@ -192,7 +194,7 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => f.m
           <h3>How often has this method been right?</h3>
           <p class="sub">When it said 30 in 100, did it happen 30 times in 100? Dots on the line mean yes.</p>
           <Calibration />
-          <p class="ol-sub">{allTests.n.toLocaleString('en-GB')} checks on past years, in which the method saw only what was known at the time.{noBetter.length > 0 && ` For ${listed(noBetter.map((s) => s.replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase())))} its middle path was no closer than assuming nothing changes.`}{weak.length > 0 && ` For ${listed(weak.map((s) => s.replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase())))} its range was too narrow, so read those with more care.`}</p>
+          <p class="ol-sub">{pastForecasts.toLocaleString('en-GB')} past forecasts, in which the method saw only the earlier years, as WHO counts them today. The years overlap, so they are worth about {separateChecks.toLocaleString('en-GB')} separate checks at most. Real forecasts start from rougher figures and miss by more.{tooSureText()}{noBetter.length > 0 && ` For ${listed(noBetter.map((s) => s.replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase())))} its middle path was no closer than assuming nothing changes.`}{weak.length > 0 && ` For ${listed(weak.map((s) => s.replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase())))} its range was too narrow, so read those with more care.`}</p>
           <p class="assume-more mt1"><a href={u('/methods/#track-record')}>Track record for every goal</a></p>
         </div>
       </div>

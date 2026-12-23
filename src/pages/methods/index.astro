@@ -14,11 +14,13 @@ import Calibration from '../../components/Calibration.astro';
 import { methods as every, methodGroups } from '../../lib/methods';
 import { isOpen, downloads } from '../../site';
 import { rangeLevels } from '../../lib/levels';
-import { fitted, allTests } from '../../lib/outlooks';
+import { fitted, pastForecasts, separateChecks, tooSureText } from '../../lib/outlooks';
+import { weights } from '../../lib/forecast';
+import versions from '../../data/projection-versions.json';
 import { pc, missText } from '../../lib/outlookview';
 import { indicators, countries, latestMap, median } from '../../lib/data';
 import { mean, rankRanges } from '../../lib/stats';
-import { listed, theName, fmtNum, ordinal } from '../../lib/format';
+import { listed, theName, fmtNum, fmtDate, ordinal } from '../../lib/format';
 import { models as engines } from '../../models/registry';
 import { u } from '../../lib/paths';
 
@@ -37,7 +39,12 @@ const better = record.filter((r) => r.t.ratio <= 0.98);
 const noBetter = record.filter((r) => r.t.ratio > 0.98).map((r) => lower(r.name));
 const narrow = record.filter((r) => r.t.caught < 0.7).map((r) => lower(r.name));
 const n = record.reduce((s, r) => s + r.t.n, 0);
-const ahead = record[0].t.horizon;
+const horizons = record.map((r) => r.t.horizon);
+const ahead = Math.min(...horizons) === Math.max(...horizons) ? String(horizons[0]) : `${Math.min(...horizons)} to ${Math.max(...horizons)}`;
+const counts = (w: number) => (w === 0 ? 'not at all' : `${Math.round(w * 20) * 5}`);
+const inUse = versions.versions.find((v) => v.near === versions.inUse.near && v.part === versions.inUse.part)!;
+const blendsUsed = ['Only the best', 'All about as good as the best', 'All not clearly worse than the best'];
+const casesUsed = (p: number) => (p === 1 ? 'All' : p === 0.5 ? 'The most similar half' : 'The most similar third');
 
 // ---- How wide each range is meant to be
 const label = (k: string) => indicators[k].label;
@@ -196,12 +203,12 @@ const sectionsHere = [
     <div class="wrap">
       <div class="section-head"><div>
         <h2>How often have our forecasts been right?</h2>
-        <p>Before showing you 2030, we made the same forecast for past years, {ahead} years ahead each time, using only what was known then. This is the whole record, bad results included.</p>
+        <p>Before showing you 2030, we made the same forecast for past years, {ahead} years ahead, as far as 2030 is from WHO’s latest figure. Each one used only the years before it, as WHO counts them today. This is the whole record, bad results included.</p>
       </div></div>
       <div class="table-wrap">
         <table class="proof">
           <caption class="visually-hidden">Test record of the 2030 projections for each goal</caption>
-          <thead><tr><th scope="col">Goal</th><th scope="col">Range held, times in 100 (aim: 80)</th><th scope="col">Against “nothing changes”</th><th scope="col">Typical miss</th><th scope="col">Tests</th></tr></thead>
+          <thead><tr><th scope="col">Goal</th><th scope="col">Range held, times in 100 (aim: 80)</th><th scope="col">Against “nothing changes”</th><th scope="col">Typical miss</th><th scope="col">Own pace counts for, in 100</th><th scope="col">Tests</th></tr></thead>
           <tbody>
             {record.map(({ f, t, name }) => (
               <tr>
@@ -209,6 +216,7 @@ const sectionsHere = [
                 <td data-label="Range held, times in 100 (aim: 80)"><span class:list={['meter', t.caught < 0.7 && 'low']} style={`--v:${(t.caught * 100).toFixed(0)}%`}><i></i><b>{Math.round(t.caught * 100)}</b></span></td>
                 <td data-label="Against “nothing changes”">{t.ratio > 0.98 ? (t.ratio > 1.005 ? `${pc(t.ratio - 1)} larger misses` : 'No better') : `${pc(1 - t.ratio)} smaller misses`}</td>
                 <td data-label="Typical miss">{missText({ ...f.m, label: f.label, unit: f.unit }, t.typicalMiss)}</td>
+                <td data-label="Own pace counts for, in 100">{counts(weights(f.model).own)}</td>
                 <td data-label="Tests">{t.n.toLocaleString('en-GB')}</td>
               </tr>
             ))}
@@ -220,7 +228,7 @@ const sectionsHere = [
           <h3>When it said 30 in 100, did it happen 30 times in 100?</h3>
           <p class="sub">Dots on the line mean yes</p>
           <Calibration />
-          <p class="small muted">{allTests.n.toLocaleString('en-GB')} stated chances, over all goals and years tested. Rare outcomes happened more often than stated, so we never print a chance below 5 or above 95 in 100.</p>
+          <p class="small muted">{pastForecasts.toLocaleString('en-GB')} past forecasts, each checked at six lines, from no change to half of the gap closed. The years overlap and a country’s misses are alike, so they are worth about {separateChecks.toLocaleString('en-GB')} separate checks at most.{tooSureText()} Rare outcomes happened more often than stated, so we never print a chance below 5 or above 95 in 100.</p>
         </div>
         <div class="figure">
           <h3>What we learned from it</h3>
@@ -228,11 +236,34 @@ const sectionsHere = [
             <li>On {better.length} of {record.length} goals our middle path came closer than simply assuming that nothing changes.</li>
             {noBetter.length > 0 && <li>For {listed(noBetter)} it did not. There, read the range and not the line.</li>}
             {narrow.length > 0 && <li>For {listed(narrow)} the range was too narrow even after we stretched it, so surprises are likelier than it suggests.</li>}
-            <li>The test is kinder than real life. Past figures have since been revised with later data, and we forecast those smoother versions.</li>
+            <li>The test is kinder than real life. It uses past years as WHO counts them today, revised with later data. Real forecasts start from rougher figures and miss by more.</li>
           </ul>
           <p class="mt2"><a class="btn sm" href={u('/watch/outlook/')}>Play 100 futures for a country</a></p>
         </div>
       </div>
+      <details class="data mt2" id="versions">
+        <summary>We tried nine versions of this method. See how each one did</summary>
+        <p class="small mt1">We wrote down how we would choose before we saw the results. Version {versions.versions.indexOf(inUse) + 1} is in use. Its futures came closer to what happened than those of the simplest version, and its high chances for vaccine goals came true more often. No version is best at everything.</p>
+        <div class="table-wrap">
+          <table class="proof">
+            <caption class="visually-hidden">Nine versions of the projection method, tested on past years</caption>
+            <thead><tr><th scope="col">Version</th><th scope="col">Blends of pace used</th><th scope="col">Past cases used</th><th scope="col">Distance from what happened</th><th scope="col">Range held, times in 100</th><th scope="col">“Likely” at a vaccine goal</th></tr></thead>
+            <tbody>
+              {versions.versions.map((v, i) => (
+                <tr class:list={[v === inUse && 'in-use']}>
+                  <th scope="row">{i + 1}{v === inUse && ', in use'}</th>
+                  <td data-label="Blends of pace used">{blendsUsed[v.near]}</td>
+                  <td data-label="Past cases used">{casesUsed(v.part)}</td>
+                  <td data-label="Distance from what happened">{v.distance.toFixed(2)}</td>
+                  <td data-label="Range held, times in 100">{Math.round(v.held * 100)}</td>
+                  <td data-label="“Likely” at a vaccine goal">said {Math.round(v.vaccines.said * 100)}, happened {Math.round(v.vaccines.happened * 100)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="small muted">Averages over {versions.goals} goals, tested on {fmtDate(new Date(versions.tested))}. The distance is for the whole fan of futures (its CRPS). 1 would be as far off as assuming that nothing changes; lower is better. The range should hold 80 times in 100.</p>
+      </details>
     </div>
   </section>
 
@@ -240,7 +271,7 @@ const sectionsHere = [
     <div class="wrap">
       <div class="section-head"><div>
         <h2>How sure is a WHO range meant to be?</h2>
-        <p>WHO gives a range with {Object.keys(rangeLevels).length} of the {Object.keys(indicators).length} measures here. They are not all equally wide by design, so we looked up each one. Ranks and “too close to call” use these levels.</p>
+        <p>WHO gives a range with {Object.keys(rangeLevels).length} of the {Object.keys(indicators).length} measures here. They are not all equally wide by design, so we looked up each one. Ranks, and “too close to call” against a goal, use these levels. “Better” or “worse” than the middle African country uses the whole range, whatever its level.</p>
       </div></div>
       <ul class="levels">
         {byLevel.map((l) => <li><b>{l.level}%</b><span>{l.level === 95 ? `The other ${l.keys.length} measures` : listed(l.keys.map((k, i) => (i ? lower(label(k)) : label(k))))}: the range should hold the true figure {l.level} times in 100.</span></li>)}

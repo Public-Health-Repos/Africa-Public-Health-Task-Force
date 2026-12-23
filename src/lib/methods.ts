@@ -51,6 +51,8 @@ const REF = {
   serial: { cite: 'Vink, Bootsma and Wallinga, 2014', title: 'Serial intervals of respiratory infectious diseases: a systematic review and analysis', where: 'American Journal of Epidemiology 180:865', url: 'https://doi.org/10.1093/aje/kwu209' },
   chain: { cite: 'Abbey, 1952', title: 'An examination of the Reed-Frost theory of epidemics', where: 'Human Biology 24:201', url: 'https://pubmed.ncbi.nlm.nih.gov/12990130/' },
   between: { cite: 'Robinson, 1950, reprinted 2009', title: 'Ecological correlations and the behavior of individuals', where: 'International Journal of Epidemiology 38:337', url: 'https://doi.org/10.1093/ije/dyn357' },
+  bestSet: { cite: 'Hansen, Lunde and Nason, 2011', title: 'The model confidence set', where: 'Econometrica 79:453', url: 'https://doi.org/10.3982/ECTA5771' },
+  scoring: { cite: 'Gneiting and Raftery, 2007', title: 'Strictly proper scoring rules, prediction, and estimation', where: 'Journal of the American Statistical Association 102:359', url: 'https://doi.org/10.1198/016214506000001437' },
   testing: { cite: 'Tashman, 2000', title: 'Out-of-sample tests of forecasting accuracy: an analysis and review', where: 'International Journal of Forecasting 16:437', url: 'https://doi.org/10.1016/S0169-2070(00)00065-0' },
 } satisfies Record<string, Ref>;
 
@@ -130,7 +132,7 @@ export const methods: Method[] = [
       'Each year governments answer a WHO questionnaire on 15 areas, from laboratories to food safety.',
       'An area’s score is the average of its own questions, from 0 to 100.',
       'The total is the average of the 15 areas.',
-      'We work out each area from its own questions, because WHO’s ready-made score for radiation emergencies is wrong for many countries.',
+      'We work out each area from its own questions, because WHO’s ready-made score for radiation emergencies does not match WHO’s own questions in 42 of 54 countries.',
     ],
     assumes: [
       'Governments judged themselves honestly, and all by the same standard.',
@@ -225,6 +227,7 @@ export const methods: Method[] = [
     assumes: [
       'Both figures were made in the same way. We break the line where we know they were not, but a change nobody announced would be missed.',
       'The first and the last year are typical. A bad year at either end makes the change look larger or smaller than it is.',
+      'We compare the two figures alone, without WHO’s ranges. A small change may be no change at all.',
       'A rise in reported cases can mean more disease, or more testing.',
     ],
     limits: ['It says nothing about why the figure moved.'],
@@ -303,30 +306,35 @@ export const methods: Method[] = [
     line: 'Assumes the years to 2030 hold no bigger surprises than past years did.',
     steps: [
       'Start from the country’s latest WHO figure.',
-      'Carry it forward at a yearly pace: a blend of the country’s own recent pace and the pace of the middle African country. The blend is whichever would have been most accurate in past years.',
-      'Now test that rule on the past. Stand in each earlier year, look as far ahead as 2030 is today, and write down how wrong it was, for every country.',
-      'Those past errors, from the other countries, become the possible futures. Each one is a real country’s surprise replayed on this one. If past ranges caught fewer than 8 in 10 of what happened, we stretch them.',
-      'The chance of reaching a target is the share of those futures that reach it.',
+      'Carry it forward at a yearly pace that blends two: the country’s own recent pace and the pace of the middle African country. There are 29 such blends. We test all of them on past years, and use every one that was not clearly worse than the best. On most goals the African pace counts for more than the country’s own.',
+      'Stand in each earlier year, look as far ahead as 2030 is today, and write down how wrong each blend was, for every country.',
+      'Those past errors become the possible futures. Each one is a real country’s surprise, replayed on this one. We take them from other countries only, and from the half of past cases that started at the most similar level.',
+      'If past ranges caught fewer than 8 in 10 of what happened, we stretch them.',
+      'The chance of reaching a goal is the share of those futures that reach it. We say likely from 65 in 100, and unlikely below 35.',
     ],
     assumes: [
       'What drove the last few years carries on. A war, an epidemic, a funding cut or a breakthrough larger than those already in the record would break the forecast.',
       'The outlook starts from the latest WHO figure, even when that year was unusual. When it jumped, we say so.',
-      'Other countries’ past surprises are a fair guide to this country’s future ones. The range has the same relative width everywhere.',
-      'We forecast the figure WHO will publish for 2030. WHO also revises past years, and that extra uncertainty is not in the range.',
+      'In 2020 and 2021 many figures dipped during the COVID-19 pandemic and then came back. We measure the pace from 2019 instead, so that the return does not look like a trend. No past year can test this choice.',
+      'One odd year at the start is not a trend. The pace starts from the middle of three years around its first year.',
+      'Other countries’ past surprises are a fair guide to this country’s future ones.',
+      'We forecast the figure WHO will publish for 2030, starting from a single figure. In most countries WHO’s own range for today is wider than our range for 2030, so the true rate is less certain than the chance we give.',
     ],
     limits: [
       'It does not know about new vaccines, budgets, laws or plans.',
       'Where WHO gives only a limit for a very low rate, such as “0.1 or less” new HIV infections per 1,000 people, we leave the figure out and say that we cannot tell.',
-      'Our test is easier than real forecasting, because past figures have since been revised and smoothed with later data.',
+      'Our test is easier than real forecasting. It uses past years as WHO counts them today, revised and smoothed with later data. Real forecasts start from rougher figures and miss by more.',
+      'At the real vaccine goals, high chances came true less often than we said.',
       'It is a reading of the past, not a promise and not an official projection by WHO or any government.',
     ],
-    formula: 'z = ln(rate), or ln(p / (1 − p)) for a percentage p\nẑ(T + h) = z(T) + h · (a · own pace + b · African median pace)\nfutures: ẑ(T + h) + k · e, with e every past error at the same distance, other countries only\na, b, the years used for the pace, and k are chosen on past years alone',
+    formula: 'z = ln(rate), or ln(p / (1 − p)) for a percentage p\nẑ(T + h) = z(T) + h · (a · own pace + b · African median pace), for each blend (a, b, 3 or 5 years) in use\nin use: every blend whose average miss is at most 2 standard errors above the best one’s, countries compared in pairs\nfutures: ẑ(T + h) + e, with e that blend’s past error for each other country and year among the half nearest in z\nstretched: middle + k · (future − middle), with the smallest k from 1 to 3 that would have held 80 in 100\nblends and k are chosen on past years alone',
     checked: [
-      'Every past forecast uses only what was known at the time, and never the country’s own errors.',
+      'Every past forecast uses only earlier years, as WHO counts them today, and never the country’s own errors.',
+      'We tried nine versions of the method on past years and publish how each one did.',
       'A second version, written separately in Python, has to give the same results.',
       'We publish how often it was right for each measure, including the ones where it does no better than assuming nothing changes.',
     ],
-    refs: [REF.testing],
+    refs: [REF.testing, REF.bestSet, REF.scoring],
     used: [OUTLOOK],
   },
   {
@@ -336,7 +344,7 @@ export const methods: Method[] = [
     steps: [
       'For a death or disease rate, the pace is how much it falls each year. For coverage, it is how much the share of people still missed falls each year.',
       'Apply the pace you choose, year after year, from the latest figure.',
-      'The marks on the slider show the real recent pace of this country, of the middle African country, and of the fastest tenth.',
+      'The marks on the slider show the real recent pace of this country, of the middle African country, and of the fastest tenth. As in the projection, that pace never starts in 2020 or 2021, and one odd year at the start does not count.',
     ],
     assumes: [
       'The same percentage is cut every year. In real life the last stretch is usually harder.',

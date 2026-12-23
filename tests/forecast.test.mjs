@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fit, slim, sampleFutures, outlook, chance, back, forward, gapOf, yearlyCut, whatIf, precedent, reliability, recentCuts, jump } from '../src/lib/forecast.ts';
+import { fit, slim, sampleFutures, outlook, chance, back, forward, gapOf, yearlyCut, whatIf, precedent, reliability, recentCuts, jump, nearest, paceFrom } from '../src/lib/forecast.ts';
 import { aimFor, outlookMeasures, chanceText, chanceShort, peopleOf, whyNone, gapText, zeroSince } from '../src/lib/aims.ts';
 
 const load = (f) => JSON.parse(readFileSync(new URL(`./fixtures/${f}.json`, import.meta.url)));
@@ -11,14 +11,17 @@ const expected = load('forecast-reference');
 const near = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${what}: ours ${a}, Python ${b}`);
 
 for (const [key, { scale, series }] of Object.entries(sample)) {
-  test(`${key}: same settings, same track record, same outlook as Python`, () => {
+  test(`${key}: same blends, same track record, same outlook as Python`, () => {
     const e = expected[key];
-    const m = fit(series, scale);
+    const m = fit(series, scale, { line: () => (scale === 'log' ? 25 : 90) });
     assert.equal(m.horizon, e.horizon);
     assert.equal(m.track.n, e.n);
-    assert.deepEqual([m.setting.own, m.setting.africa, m.setting.years], e.setting);
+    assert.equal(m.track.goalStated.length, e.n);
+    assert.deepEqual(m.blends.map((s) => [s.own, s.africa, s.years]), e.blends);
     near(m.widen, e.widen, 1e-9, 'widening');
-    for (const k of ['ratio', 'typicalMiss', 'caughtRaw', 'caught']) near(m.track[k], e[k], 1e-6, k);
+    assert.equal(m.track.worth, Math.round(e.worth), 'separate checks');
+    near(m.track.goalStated.reduce((a, b) => a + b, 0) / e.n, e.said, 1e-6, 'chances at the goal');
+    for (const k of ['ratio', 'crps', 'typicalMiss', 'caughtRaw', 'caught']) near(m.track[k], e[k], 1e-6, k);
     for (const [iso, [mid, lo, hi, half]] of Object.entries(e.live)) {
       const o = outlook(m, iso);
       near(o.middle.at(-1), mid, 1e-6, `${iso} middle`);
@@ -34,8 +37,41 @@ for (const [key, { scale, series }] of Object.entries(sample)) {
 test('a country’s own past errors never shape its own range', () => {
   const { series, scale } = sample.under5_mortality;
   const o = outlook(fit(series, scale), 'ZMB');
-  assert.ok(o.futures.length > 500);
+  assert.ok(o.futures.length > 500 && sampleFutures(o).length === 100);
   assert.ok(o.futures.every((f) => f.iso !== 'ZMB'));
+});
+
+test('it learns from countries that stood at a similar level', () => {
+  const cases = Array.from({ length: 100 }, (_, i) => i);
+  assert.deepEqual(nearest(cases, (c) => c, 0, 0.5), cases.slice(0, 50));
+  assert.equal(nearest(cases, (c) => c, 0, 0.1).length, 40, 'never fewer than 40');
+  assert.equal(nearest(cases, () => 7, 7, 0.5).length, 100, 'ties are all kept, so the order of the countries cannot matter');
+  const { series, scale } = sample.art_coverage;
+  const m = fit(series, scale);
+  const low = outlook(m, m.isos.reduce((a, b) => (m.matrix.raw[m.isos.indexOf(b)].at(-1) < m.matrix.raw[m.isos.indexOf(a)].at(-1) ? b : a)));
+  const levels = low.futures.map((f) => new Map(series[f.iso]).get(f.from));
+  const all = m.paths.map((p) => back(scale)(p.level));
+  assert.ok(levels.reduce((a, b) => a + b, 0) / levels.length < all.reduce((a, b) => a + b, 0) / all.length);
+});
+
+test('the dip of 2020 and 2021 is never the start of a pace, and one odd year is not taken for a trend', () => {
+  assert.deepEqual([[2023, 3], [2023, 5], [2024, 3], [2025, 5], [2025, 3], [2019, 3]].map(([y, k]) => paceFrom(y, k)), [2019, 2018, 2019, 2019, 2022, 2016]);
+  const years = Array.from({ length: 24 }, (_, i) => 2000 + i);
+  // Thirty countries that never change, except for a dip in 2020 and 2021.
+  const flat = Object.fromEntries(Array.from({ length: 30 }, (_, c) => [`C${c}`, years.map((y) => [y, (20 + c) * (y === 2020 || y === 2021 ? 0.8 : 1)])]));
+  const o = outlook(fit(flat, 'log'), 'C5');
+  near(o.middle.at(-1), 25, 0.02, 'coming back from the dip is not a rise');
+  near(recentCuts(flat, 'log')[0].cut, 0, 1e-9, 'nor in the pace shown to the reader');
+  // One country had a crisis in 2018, the first year of its five.
+  flat.C5 = years.map((y) => [y, y === 2018 ? 90 : 25]);
+  near(recentCuts(flat, 'log').find((c) => c.iso === 'C5').cut, 0, 1e-9, 'recovery is not a pace');
+  assert.equal(recentCuts(flat, 'log')[0].from, 2018);
+});
+
+test('a goal where some countries have no exact figure left still opens', () => {
+  const s = { AAA: [[2018, 10], [2019, 10], [2025, 5]], BBB: [] };
+  assert.deepEqual(recentCuts(s, 'log').map((c) => c.iso), ['AAA']);
+  assert.deepEqual(precedent(s, 'log', 0, 5).countries, []);
 });
 
 test('ranges widen with distance and stay possible', () => {

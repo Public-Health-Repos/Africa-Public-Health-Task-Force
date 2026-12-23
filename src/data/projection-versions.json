@@ -1,0 +1,118 @@
+{
+ "tested": "2026-12-23",
+ "goals": 11,
+ "inUse": {
+  "near": 2,
+  "part": 0.5
+ },
+ "versions": [
+  {
+   "near": 0,
+   "part": 1,
+   "distance": 0.602,
+   "held": 0.764,
+   "vaccines": {
+    "n": 281,
+    "said": 0.874,
+    "happened": 0.744
+   },
+   "brier": 0.0307
+  },
+  {
+   "near": 0,
+   "part": 0.5,
+   "distance": 0.579,
+   "held": 0.731,
+   "vaccines": {
+    "n": 252,
+    "said": 0.863,
+    "happened": 0.774
+   },
+   "brier": 0.0304
+  },
+  {
+   "near": 0,
+   "part": 0.33,
+   "distance": 0.582,
+   "held": 0.734,
+   "vaccines": {
+    "n": 240,
+    "said": 0.862,
+    "happened": 0.787
+   },
+   "brier": 0.0305
+  },
+  {
+   "near": 1,
+   "part": 1,
+   "distance": 0.591,
+   "held": 0.781,
+   "vaccines": {
+    "n": 262,
+    "said": 0.881,
+    "happened": 0.752
+   },
+   "brier": 0.0306
+  },
+  {
+   "near": 1,
+   "part": 0.5,
+   "distance": 0.568,
+   "held": 0.752,
+   "vaccines": {
+    "n": 242,
+    "said": 0.862,
+    "happened": 0.773
+   },
+   "brier": 0.0304
+  },
+  {
+   "near": 1,
+   "part": 0.33,
+   "distance": 0.569,
+   "held": 0.754,
+   "vaccines": {
+    "n": 231,
+    "said": 0.863,
+    "happened": 0.788
+   },
+   "brier": 0.0304
+  },
+  {
+   "near": 2,
+   "part": 1,
+   "distance": 0.598,
+   "held": 0.798,
+   "vaccines": {
+    "n": 268,
+    "said": 0.875,
+    "happened": 0.746
+   },
+   "brier": 0.0306
+  },
+  {
+   "near": 2,
+   "part": 0.5,
+   "distance": 0.575,
+   "held": 0.773,
+   "vaccines": {
+    "n": 244,
+    "said": 0.859,
+    "happened": 0.775
+   },
+   "brier": 0.0303
+  },
+  {
+   "near": 2,
+   "part": 0.33,
+   "distance": 0.576,
+   "held": 0.773,
+   "vaccines": {
+    "n": 231,
+    "said": 0.862,
+    "happened": 0.792
+   },
+   "brier": 0.0303
+  }
+ ]
+}
