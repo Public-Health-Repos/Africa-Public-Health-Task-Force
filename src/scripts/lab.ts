@@ -6,7 +6,7 @@
 import { mountChart } from './charts';
 import { scales, fmtX } from '../lib/linechart';
 import { models, defaults, fmtParam, groupsOf, groupSays, isOn } from '../models/registry';
-import { fromQuery, toQuery, sameRun, keptRun, fullSpec, keyHTML, strong, readoutsHTML, compareHTML, numbersHTML, letterSpots, rangesHTML, settingsSay, gridHTML, gridTableHTML, dotAt, squareSays, inSquare, paramOf, LETTERS, type Kept } from '../lib/labview';
+import { fromQuery, toQuery, sameRun, keptRun, fullSpec, keyHTML, strong, readoutsHTML, compareHTML, numbersHTML, letterSpots, rangesHTML, settingsSay, gridHTML, gridTableHTML, gridSize, dotAt, squareSays, inSquare, paramOf, LETTERS, type Kept } from '../lib/labview';
 import { RUNS, doubtRuns, doubtSummary, emptyGrid, classOf, type DoubtResult } from '../lib/labruns';
 
 const root = document.getElementById('lab');
@@ -34,7 +34,6 @@ function init(root: HTMLElement) {
   const sliders = def.params.map((d) => ({ d, input: form.querySelector<HTMLInputElement>(`#p-${d.id}`)!, out: form.querySelector<HTMLOutputElement>(`output[for="p-${d.id}"]`)! }));
   const lc = root.querySelector<HTMLElement>('.lc')!;
   const plot = lc.querySelector<HTMLElement>('.lc-plot')!;
-  const wide = matchMedia('(min-width: 980px)');
 
   let v = fromQuery(def, location.search);
   let kept: Kept[] = v.kept.map((p) => keptRun(def, p));
@@ -298,6 +297,7 @@ function init(root: HTMLElement) {
     let stop = () => {};
     const want = () => [v.axis, ...def.params.filter((d) => d.id !== g.x.id && d.id !== y().id).map((d) => v.p[d.id])].join();
     const cell = (r: number, c: number) => pic.querySelector<HTMLElement>(`[data-r="${r}"][data-c="${c}"]`);
+    const shown = (r: number, c: number) => (cell(r, c)?.offsetParent ? cell(r, c) : null);
     const place = (el: Element | null): [number, number] | null => {
       const c = el?.closest<HTMLElement>('[data-r]');
       return c ? [Number(c.dataset.r), Number(c.dataset.c)] : null;
@@ -328,11 +328,11 @@ function init(root: HTMLElement) {
     }
     /** Shows where the sliders stand, and what they give. */
     function mark() {
-      const d = dotAt(g, v.p, v.axis);
-      const dot = $('dot');
-      dot.style.display = d ? '' : 'none';
-      if (d) { dot.style.left = `${d.x * 100}%`; dot.style.top = `${d.y * 100}%`; }
-      if (!pic.contains(document.activeElement)) roam(near(g.x.values, v.p[g.x.id]), near(y().values, v.p[y().id]));
+      $('dot').style.cssText = dotAt(g, v.p, v.axis) || 'display:none';
+      // A phone shows every second square only.
+      const by = shown(0, 1) ? 1 : 2;
+      const [c, r] = [near(g.x.values, v.p[g.x.id]), near(y().values, v.p[y().id])];
+      if (!pic.contains(document.activeElement)) roam(c - (c % by), r - (r % by));
       if (!pic.matches(':hover') && !pic.contains(document.activeElement)) rest();
     }
     const near = (xs: number[], x: number) => xs.reduce((best, w, i) => (Math.abs(w - x) < Math.abs(xs[best] - x) ? i : best), 0);
@@ -365,10 +365,12 @@ function init(root: HTMLElement) {
       if (!now) return;
       const [r, c] = now;
       if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); return take(now); }
-      const to = ({ ArrowUp: [r + 1, c], ArrowDown: [r - 1, c], ArrowRight: [r, c + 1], ArrowLeft: [r, c - 1], Home: [r, 0], End: [r, g.x.values.length - 1] } as Record<string, [number, number]>)[ev.key];
-      if (!to) return;
+      const way = ({ ArrowUp: [1, 0], ArrowDown: [-1, 0], ArrowRight: [0, 1], ArrowLeft: [0, -1], Home: [0, -c], End: [0, g.x.values.length - 1 - c] } as Record<string, [number, number]>)[ev.key];
+      if (!way) return;
       ev.preventDefault();
-      const next = cell(...to);
+      let to: [number, number] = [r + way[0], c + way[1]];
+      while (cell(...to) && !shown(...to)) to = [to[0] + way[0], to[1] + way[1]];
+      const next = shown(...to);
       if (!next) return;
       roam(to[1], to[0]);
       next.focus();
@@ -391,6 +393,7 @@ function init(root: HTMLElement) {
           stop();
           at = emptyGrid(g, axis);
           pic.innerHTML = gridHTML(def, at, axis);
+          $('grid-wrap').style.cssText = gridSize(g, axis);
           $('ylab').textContent = y().label;
           for (const b of fig.querySelectorAll('[data-by]')) b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-by')) === axis));
         }
@@ -410,7 +413,7 @@ function init(root: HTMLElement) {
     const header = document.querySelector<HTMLElement>('.site-header');
     const tabs = document.querySelector<HTMLElement>('.subnav');
     const fixed = (el: HTMLElement | null) => (el && getComputedStyle(el).position === 'sticky' ? el.offsetHeight : 0);
-    root.style.setProperty('--head', `${fixed(header) + (wide.matches ? fixed(tabs) : 0)}px`);
+    root.style.setProperty('--head', `${fixed(header) + fixed(tabs)}px`);
     root.style.setProperty('--stage', `${fixed($('stage'))}px`);
   }
   let width = root.clientWidth;
@@ -419,6 +422,7 @@ function init(root: HTMLElement) {
       width = root.clientWidth;
       for (const n of ['says', 'range']) $(n).style.minHeight = '';
       settle($('says'));
+      grid?.follow();
     }
     measure();
   }).observe(root);

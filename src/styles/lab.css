@@ -85,7 +85,7 @@
 }
 
 /* ---- The read-outs, the kept runs and the numbers ---- */
-.lab .readouts { grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0.6rem; margin: 0.7rem 0 0; }
+.lab .readouts { grid-template-columns: repeat(auto-fit, minmax(9.4rem, 1fr)); gap: 0.6rem; margin: 0; }
 .lab .readout dd { margin: 0; }
 .lab .readout .label { font: 500 0.8rem/1.35 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--ink-2); }
 .lab .readout .value { margin-top: 0.15rem; }
@@ -101,8 +101,8 @@
 
 @media (min-width: 980px) {
   .lab { grid-template-columns: minmax(0, 1fr) 22.5rem; }
-  .lab-results { grid-column: 1 / -1; }
-  .lab .readouts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* The curve and its notes stay beside the sliders. They must be shorter than a laptop's screen, so the read-outs have a row of their own. */
+  .lab .readouts, .lab-results { grid-column: 1 / -1; }
 }
 @media (min-width: 980px) and (min-height: 560px) { .lab-top { position: sticky; top: calc(var(--head) + 0.75rem); } }
 
@@ -111,7 +111,6 @@
   .lab { --plot: clamp(8.4rem, 24vh, 16rem); --plot: clamp(8.4rem, 24svh, 16rem); display: flex; flex-direction: column; align-items: stretch; }
   .lab-top { display: contents; }
   /* The words, the curve, the warning, the sliders. Then the rest of the figures. */
-  .controls { order: 1; } .lab .readouts { order: 2; margin-top: 0; } .lab-results { order: 3; }
   .lab-stage { margin-inline: calc(-1 * var(--gut)); border-width: 1px 0; border-radius: 0; box-shadow: none; padding: 0.7rem var(--gut) 0.3rem; }
   .lab-says { font-size: 1rem; line-height: 1.36; }
   .lab-range { font-size: 0.86rem; line-height: 1.38; margin-top: 0.2rem; }
@@ -137,14 +136,15 @@
 @media (max-width: 345px) { .lab-tools .btn.sm { padding-inline: 0.45rem; font-size: 0.78rem; } .lab-switch { font-size: 0.78rem; gap: 0.3rem; } }
 
 /* ---- When, and how strong? One simulated run in every square ---- */
-.lg-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; }
+.lg h2 .lab-sim { display: inline-block; margin-left: 0.35rem; vertical-align: 0.12em; }
 .lg-body { display: grid; gap: 1rem clamp(1.4rem, 3vw, 2.6rem); grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 900px) { .lg-body { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); } }
 .lg-by { margin-bottom: 0.5rem; }
 .lg-now { margin: 0 0 0.6rem; min-height: 2.9em; font-size: 0.95rem; line-height: 1.45; }
 .lg-axis { margin: 0; font-size: 0.82rem; font-weight: 500; color: var(--ink-2); }
 .lg-ylab { margin-bottom: 0.3rem; } .lg-xlab { margin-top: 0.15rem; text-align: center; padding-left: 2.6rem; }
-.lg-wrap { --yw: 2.5rem; position: relative; }
+/* --nx and --ny are the squares across and up; --hx and --hy are every second one. The dot is placed in squares from the lower left corner. */
+.lg-wrap { --yw: 2.5rem; --cols: var(--nx); --rows: var(--ny); --by: 1; position: relative; }
 .lg-wrap [role='row'] { display: grid; grid-template-columns: var(--yw) repeat(var(--cols), minmax(0, 1fr)); gap: 2px; margin-bottom: 2px; }
 .lg-y { display: grid; place-content: center end; padding-right: 0.4rem; font: 400 0.7rem/1 var(--font-mono); color: var(--ink-3); }
 .lg-c { display: grid; place-content: center; height: clamp(26px, 3.4vw, 34px); border-radius: 3px; font: 500 0.72rem/1 var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; cursor: pointer; background: var(--nodata); touch-action: manipulation; }
@@ -155,7 +155,7 @@
 .lg-c:is(.b1, .b2, .b3) { color: var(--ink); } .lg-c:is(.b4, .b5) { color: var(--surface); }
 .lg-c:hover, .lg-c:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; z-index: 1; position: relative; }
 .lg-dots { position: absolute; inset: 0 0 calc(1.3rem + 2px) calc(var(--yw) + 2px); pointer-events: none; }
-.lg-dots i { position: absolute; width: 1.15rem; height: 1.15rem; margin: -0.575rem; border: 3px solid var(--ink); border-radius: 50%; box-shadow: 0 0 0 2px var(--surface), inset 0 0 0 2px var(--surface); }
+.lg-dots i { position: absolute; left: calc((var(--sx) / var(--by) + 0.5) / var(--cols) * 100%); bottom: calc((var(--sy) / var(--by) + 0.5) / var(--rows) * 100%); width: 1.15rem; height: 1.15rem; margin: -0.575rem; border: 3px solid var(--ink); border-radius: 50%; box-shadow: 0 0 0 2px var(--surface), inset 0 0 0 2px var(--surface); }
 .lg-key { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; margin-top: 0.7rem; font-size: 0.8rem; color: var(--ink-2); }
 .lg-what { flex: 1 1 100%; font-weight: 500; }
 .lg-sw { width: 0.95rem; height: 0.8rem; border-radius: 2px; flex: none; }
@@ -164,7 +164,12 @@
 .lg-words h3 { font: 600 0.98rem/1.3 var(--font-body); letter-spacing: 0; margin: 0 0 0.5rem; }
 .lg-words ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; font-size: 0.95rem; line-height: 1.5; }
 .lg-words li { border-left: 3px solid var(--accent); padding-left: 0.8rem; }
-@media (max-width: 480px) { .lg-wrap { --yw: 2.1rem; } .lg-xlab { padding-left: 2.1rem; } .lg-y { padding-right: 0.3rem; font-size: 0.64rem; } .lg-c { font-size: 0.68rem; } .lg-xs > span:not(.lg-y) { font-size: 0.6rem; letter-spacing: -0.04em; } }
+/* A finger needs larger squares: every second row and column is left out. The table below still has them all. */
+@media (max-width: 560px) {
+  .lg-wrap { --yw: 2.3rem; --cols: var(--hx); --rows: var(--hy); --by: 2; }
+  .lg-wrap .lg-odd, .lg-wrap [role='row'] > :nth-child(2n + 3) { display: none; }
+  .lg-c { height: 44px; font-size: 0.84rem; } .lg-xlab { padding-left: 2.3rem; }
+}
 @media (pointer: coarse) { .lg-by button { min-height: 44px; } }
 
 /* ---- About the model ---- */
@@ -178,6 +183,9 @@
 }
 @media print {
   .lab { display: block; } .lab-stage { position: static; border: 0; padding: 0; } .lab .lc-plot { height: auto; }
-  .lab-print { display: block; margin: 0 0 6pt; font-size: 9.5pt; } .lab-switch, .lab-tools, .lg-by, .lab-more:not([open]) { display: none; }
+  .lab-print { display: block; margin: 0 0 6pt; font-size: 9.5pt; } .lab-switch, .lab-tools, .lg-by, .lab-more:not([open]), .ctl-foot { display: none; }
+  /* The full list of assumptions is printed further down. */
+  .lab-notes .assume { display: none; } .lab .readouts { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8pt; } .lab-about .eq { break-inside: avoid; white-space: pre-wrap; overflow: visible; }
+  .lab-says, .lab-range { min-height: 0 !important; }
   .lab-top, .lab-results { position: static; margin-top: 8pt; }
 }

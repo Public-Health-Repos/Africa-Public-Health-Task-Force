@@ -49,7 +49,7 @@ export function keptRun(def: ModelDef, p: P): Kept {
 export const strong = (say: string): string =>
   esc(say)
     .replace(/\b\d{1,3}(?:,\d{3})+\b|(?:fewer than |more than )?\b\d+ in 100\b/g, '<b>$&</b>')
-    .replace(/\bbetween (\d+) and (\d+\b)?/, (_, low, high) => `between <b>${low}</b> and ${high ? `<b>${high}</b>` : ''}`);
+    .replace(/\bbetween ((?:fewer than )?\d+) and (\d+\b)?/, (_, low, high) => `between <b>${low}</b> and ${high ? `<b>${high}</b>` : ''}`);
 
 /** The chart of this run, with the kept runs behind it and the doubt around it. The axis has room for all of them. */
 export function fullSpec(def: ModelDef, res: ModelResult, kept: Kept[], doubt?: DoubtResult): ChartSpec {
@@ -148,7 +148,7 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function gridHTML(def: ModelDef, at: number[][], axis: number): string {
   const g = def.grid!;
   const yp = paramOf(def, g.ys[axis].id);
-  const rows = at.map((row, r) => `<div role="row"><span role="rowheader" class="lg-y">${esc(g.ys[axis].values[r] === 0 ? (yp.unit === '%' ? '0%' : '0') : fmtParam(yp, g.ys[axis].values[r]))}</span>${row.map((v, c) => `<span role="gridcell" class="lg-c b${classOf(v)}" data-r="${r}" data-c="${c}">${inSquare(v)}</span>`).join('')}</div>`).reverse();
+  const rows = at.map((row, r) => `<div role="row"${r % 2 ? ' class="lg-odd"' : ''}><span role="rowheader" class="lg-y">${esc(g.ys[axis].values[r] === 0 ? (yp.unit === '%' ? '0%' : '0') : fmtParam(yp, g.ys[axis].values[r]))}</span>${row.map((v, c) => `<span role="gridcell" class="lg-c b${classOf(v)}" data-r="${r}" data-c="${c}">${inSquare(v)}</span>`).join('')}</div>`).reverse();
   const unit = paramOf(def, g.x.id).unit === '%' ? '%' : '';
   return `${rows.join('')}<div role="row" class="lg-xs"><span role="columnheader" class="lg-y"><span class="sr">${esc(g.ys[axis].label)}</span></span>${g.x.values.map((v) => `<span role="columnheader">${v}${unit}</span>`).join('')}</div>`;
 }
@@ -165,10 +165,15 @@ export function gridTableHTML(def: ModelDef, at: number[][], axis: number): stri
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 export const gridKeyHTML = (counts: string): string => `<span class="lg-what">${esc(capital(counts))}</span>${EDGE_LABELS.map((l, i) => `<span class="lc-key"><i class="lg-sw b${i + 1}"></i>${l}</span>`).join('')}`;
 
-/** Where the present settings stand on the picture, as shares of its width and height. Null when a slider is outside it. */
-export function dotAt(g: Grid, p: P, axis: number): { x: number; y: number } | null {
-  const place = (vs: number[], v: number) => (v < vs[0] || v > vs.at(-1)! ? null : ((v - vs[0]) / (vs.at(-1)! - vs[0])) * ((vs.length - 1) / vs.length) + 0.5 / vs.length);
+/** The number of squares across and up, for the style sheet: all of them, and every second one for a phone, where a finger needs larger squares. */
+export function gridSize(g: Grid, axis: number): string {
+  const [x, y] = [g.x.values.length, g.ys[axis].values.length];
+  return `--nx:${x};--hx:${Math.ceil(x / 2)};--ny:${y};--hy:${Math.ceil(y / 2)}`;
+}
+/** Where the present settings stand on the picture, counted in squares from its lower left corner. Empty when a slider is outside it. */
+export function dotAt(g: Grid, p: P, axis: number): string {
+  const place = (vs: number[], v: number) => (v < vs[0] || v > vs.at(-1)! ? null : +((v - vs[0]) / (vs[1] - vs[0])).toFixed(3));
   const x = place(g.x.values, p[g.x.id]);
   const y = place(g.ys[axis].values, p[g.ys[axis].id]);
-  return x == null || y == null ? null : { x, y: 1 - y };
+  return x == null || y == null ? '' : `--sx:${x};--sy:${y}`;
 }

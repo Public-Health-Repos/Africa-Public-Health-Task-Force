@@ -6,7 +6,7 @@
  */
 import { models, defaults, fmtParam, groupsOf, groupSays, isOn } from '../models/registry';
 import { renderLineChart } from '../lib/linechart';
-import { keyHTML, readoutsHTML, settingsSay, strong } from '../lib/labview';
+import { keyHTML, numbersHTML, readoutsHTML, settingsSay, strong } from '../lib/labview';
 import Assumptions from './Assumptions.astro';
 import TrialStamp from './TrialStamp.astro';
 import '../styles/lab.css';
@@ -36,7 +36,7 @@ const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
       <h2 class="lab-cap"><span class="lab-sim">Simulated</span> {def.chartTitle}</h2>
       <div class="lc" data-live="1"><div class="lc-plot" set:html={renderLineChart(res.spec, 760)} /></div>
       <div class="lab-key" data-l="key" set:html={keyHTML(res)} />
-      <div class="lab-tools">
+      <div class="lab-tools" data-needs-script>
         <button type="button" class="btn ghost sm" data-l="keep">Keep this run</button>
         <button type="button" class="btn ghost sm" data-l="clear" hidden>Clear</button>
         <label class="lab-switch"><input type="checkbox" role="switch" data-l="doubt" /><i aria-hidden="true"></i>Show the doubt</label>
@@ -50,14 +50,14 @@ const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
       <TrialStamp status={status} confirmedBy={confirmedBy} says="A teaching model with example settings. It is not a forecast, and nobody has checked it against a real outbreak yet." />
       <Assumptions list={assumptions} href={href} />
     </div>
-    <dl class="readouts" data-l="readouts" data-no-terms set:html={readoutsHTML(res.readouts)} />
   </div>
   <form class="controls" aria-label="Change the settings">
+    <noscript><p class="small muted mt0">The sliders need JavaScript. The result shown is for the settings listed here.</p></noscript>
     {groups.map((g, i) => (
       <section class="ctl-set">
         <h3>{g.group}</h3>
         {g.items.length > 0 && (
-          <div class="presets" role="group" aria-label={`Ready-made settings: ${lower(g.group)}`}>
+          <div class="presets" data-needs-script role="group" aria-label={`Ready-made settings: ${lower(g.group)}`}>
             {g.items.map((s, k) => <button type="button" data-set={`${i}.${k}`} aria-pressed={isOn(s, p) ? 'true' : 'false'}>{s.label}</button>)}
           </div>
         )}
@@ -77,18 +77,18 @@ const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
         <Fragment set:html={i > 0 ? '</details>' : ''} />
       </section>
     ))}
-    <div class="ctl-foot">
+    <div class="ctl-foot" data-needs-script>
       <button type="button" class="linkish" data-l="reset">Back to the first settings</button>
       <button type="button" class="linkish" data-l="share">Copy link</button>
     </div>
-    <noscript><p class="small muted mb0">The sliders need JavaScript. The result shown is for the settings listed here.</p></noscript>
   </form>
+  <dl class="readouts" data-l="readouts" data-no-terms set:html={readoutsHTML(res.readouts)} />
   <div class="lab-results">
     <p class="lab-print" data-l="print">{settingsSay(def, p)}</p>
     <div class="lab-compare table-wrap" data-l="compare" tabindex="0" role="region" aria-label="Kept runs compared" hidden></div>
     <details class="lab-more" data-l="numbers">
       <summary>Show the numbers</summary>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="The numbers in the chart"></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="The numbers in the chart" set:html={numbersHTML(res.spec)} />
     </details>
   </div>
   <p class="sr" aria-live="polite" data-l="live"></p>
