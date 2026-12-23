@@ -37,7 +37,7 @@ const numbers = [
 
 const paths = [
   { k: 'Climate → infection', t: 'Floods, drought and heat move infections', d: `Floods spread sewage into drinking water; drought crowds people around fewer water points; warmth lets mosquitoes and parasites thrive in new places. Two weeks after Cyclone Idai struck Mozambique in March 2019, cholera broke out in Beira; within seven weeks more than 6,700 suspected cases were reported.${cite('idai')} In the highlands of Ethiopia, malaria cases reached higher altitudes in warmer years.${cite('siraj')}`, edge: 'ci' },
-  { k: 'Climate → chronic disease', t: 'Heat strains hearts, lungs and kidneys', d: `Hot days raise deaths from heart disease and stroke. In low- and middle-income countries, each 1 °C rise has been linked to about 2% higher cardiovascular mortality.${cite('heat-cvd')} Worldwide, heat-related deaths among people over 65 are now 167% above the level of the 1990s.${cite('countdown')} Failing harvests push families towards undernutrition and cheap, unhealthy food at the same time.${cite('syndemic')}`, edge: 'cc' },
+  { k: 'Climate → chronic disease', t: 'Heat strains hearts, lungs and kidneys', d: `Hot days raise deaths from heart disease and stroke. In low- and middle-income countries, each 1 °C rise has been linked to about 2% higher cardiovascular mortality.${cite('heat-cvd')} Worldwide, heat-related deaths among people over 65 were 167% higher in 2023 than in the 1990s. Without warming, a rise of 65% would have been expected.${cite('countdown')} Failing harvests push families towards undernutrition and cheap, unhealthy food at the same time.${cite('syndemic')}`, edge: 'cc' },
   { k: 'Chronic disease → climate risk', t: 'Chronic illness makes every hazard more dangerous', d: `A person with heart disease, diabetes, kidney or lung disease is more at risk in a heatwave, and depends on medicines, power and clinics that floods and storms interrupt. Insulin and many vaccines must be kept cool, where temperatures often exceed 30 °C and power is unreliable.${cite('gavi')}`, edge: 'cc' },
   { k: 'Infection ↔ chronic disease', t: 'Each makes the other worse', d: `Diabetes roughly triples the risk of active tuberculosis.${cite('dm-tb')} Some infections cause chronic disease: the human papillomavirus causes most cervical cancer, and chronic hepatitis B causes liver cancer.${cite('who-cervical', 'who-hepb')} A clinic that treats one and misses the other fails the patient.`, edge: 'ic' },
   { k: 'Through people', t: 'When people must move, care breaks', d: `When harvests fail or homes flood, people move: to towns, to camps, to relatives. Crowding and poor water spread infection, and treatment for HIV, TB, diabetes or high blood pressure is interrupted.${cite('groundswell')}`, edge: 'centre' },
@@ -119,10 +119,10 @@ const videos = (await getCollection('videos', (v) => !v.data.draft && (v.data.se
     <div class="wrap split">
       <div>
         <p class="eyebrow">Why it matters for preparedness</p>
-        <h2>An outbreak after a flood is not a surprise. It is a forecast we did not act on.</h2>
+        <h2>After a flood, the risk of cholera rises. That is the time to check water, reports and supplies.</h2>
       </div>
       <div>
-        <p>Many climate-driven outbreaks give warning: the rain is forecast, the river rises, the heat arrives. The gap is turning that warning into action in the districts that will be hit. The IPCC's assessment of Africa notes that climate adaptation can also strengthen pandemic preparedness, and that One Health approaches link human, animal and environmental health.<Fragment set:html={cite('ipcc-africa')} /></p>
+        <p>Weather often gives warning: rain is forecast, a river rises, heat arrives. The gap is turning that warning into action in the districts that will be hit. The IPCC's assessment of Africa notes that climate adaptation can also strengthen pandemic preparedness, and that One Health approaches link human, animal and environmental health.<Fragment set:html={cite('ipcc-africa')} /></p>
         <p class="mt1">Our aim is simple to say and hard to do: no community should meet a climate-driven epidemic unprepared, and when one comes, a trained, multidisciplinary team should be ready to help the health system respond.</p>
       </div>
     </div>
@@ -162,7 +162,7 @@ const videos = (await getCollection('videos', (v) => !v.data.draft && (v.data.se
       <div>
         <p class="eyebrow">Who we need</p>
         <h2>Climate and health needs every discipline at one table</h2>
-        <p>Climate scientists who can read a forecast, environmental health practitioners who know the water points, clinicians and pharmacists who see what heat does to patients and medicines, veterinarians who track what crosses from animals, epidemiologists and engineers who turn it into warnings a district can use.</p>
+        <p>We are looking for climate scientists, environmental health practitioners, clinicians, pharmacists, veterinarians, epidemiologists and engineers. Together they can turn a forecast into a warning that a district can use.</p>
         <div class="btn-row mt2"><a class="btn" href={u('/join/')}>See open seats</a><a class="btn ghost" href={u('/partners/')}>Partner with us</a></div>
       </div>
       <div class="card flat">

@@ -147,7 +147,7 @@ export const corrections: Correction[] = [
     wrong: 'The goal of fewer than 70 maternal deaths per 100,000 live births is for the world as a whole. For any one country the limit is twice the global average, so 140. We had held each country to 70. For tuberculosis and malaria we used milestones for 2025, which have passed; the scorecard now uses the goals for 2030.',
     found: 'In the same audit, by reading each target in the publisher’s own words.',
     fix: 'The scorecard now uses 140 maternal deaths per 100,000 live births, 80% less tuberculosis than in 2015 and 90% less malaria than in 2015. On the new readings, 14 countries meet the maternal target instead of 8, and none yet meets the tuberculosis or malaria goal.',
-    where: [{ label: 'Health targets', href: '/watch/scorecard/' }, { label: 'Country profiles and briefs', href: '/watch/countries/' }, { label: 'Home page', href: '/' }],
+    where: [{ label: 'Health targets', href: '/watch/scorecard/' }, { label: 'Country profiles and briefs', href: '/watch/countries/' }, { label: 'Weekly bulletin', href: '/watch/bulletin/' }, { label: 'Home page', href: '/' }],
   },
   {
     id: 'wider-notices', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',
@@ -163,7 +163,7 @@ export const corrections: Correction[] = [
     wrong: 'On 7 December 2026 WHO split this measure by age group without a change of name. Our software, which expected one figure for each country, kept the last one it read: a single age group instead of everyone. The latest figure was wrong in all 54 countries, often two to four times too high. It came right on 16 December only because WHO changed the file again, and we did not notice at the time. The first copy we hold with the error is from 9 December. No copy was kept on 7 and 8 December, so we give the earlier date.',
     found: 'On 23 December 2026, when we compared each day’s saved copy of our data with the next.',
     fix: 'The measure is now fixed to all ages. More important, any measure that arrives with two different figures for the same country and year is refused, and the last good copy stays, with its date. The same rule now guards all 48 measures.',
-    where: [{ label: 'Data explorer and downloads', href: '/watch/explorer/?i=wash_mortality' }, { label: 'Unsafe water', href: '/watch/diseases/water-sanitation-and-diarrhoeal-disease/' }, { label: 'Country profiles', href: '/watch/countries/' }, { label: 'Countries', href: '/watch/' }],
+    where: [{ label: 'Data explorer and downloads', href: '/watch/explorer/?i=wash_mortality' }, { label: 'Unsafe water', href: '/watch/diseases/water-sanitation-and-diarrhoeal-disease/' }, { label: 'Country profiles, briefs and maps', href: '/watch/countries/' }],
     examples: { caption: 'Deaths per 100,000 people from unsafe water, sanitation and hygiene, latest year', head: ['Country', 'We showed', 'Correct'], rows: [['Zambia', '87.2', '22.7'], ['Tanzania', '55.3', '25.8'], ['Angola', '128.7', '35.6'], ['Guinea-Bissau', '139.9', '46.5']] },
   },
 ];

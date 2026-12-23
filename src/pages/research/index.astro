@@ -20,7 +20,7 @@ const stageClass = (s: string) => (s === 'Active' ? 'active' : s === 'Recruiting
 const lastUpdated = outputs.map((o) => o.updated ?? o.date).sort((a, b) => +b - +a)[0];
 ---
 <Base title="Research" description="Research programmes, publications and other outputs from the Africa Public Health Task Force and its members.">
-  <PageHero eyebrow="Research" title="Research programmes and publications" lede="The questions we are organising work around, and a register of everything the task force and its members have published: papers, preprints, theses, briefings, models, software and data.">
+  <PageHero eyebrow="Research" title="Research programmes and publications" lede="The questions we are organising work around, and a register of what the task force and its members have published or are working on: papers, briefings, models, software and data.">
     <p class="hero-meta mt2">{programmes.length} programmes, {programmes.filter((p) => p.p.data.stage === 'Active').length} active · {outputs.length} outputs on the register{pubs.length > 0 && <> · {pubs.length} publications</>} · Updated {fmtDate(lastUpdated)}</p>
   </PageHero>
 
@@ -85,7 +85,7 @@ const lastUpdated = outputs.map((o) => o.updated ?? o.date).sort((a, b) => +b - 
       <div>
         <p class="eyebrow">Work with us</p>
         <h2>Bring a question, a dataset or a study</h2>
-        <p class="lede">We co-author with ministries, universities, hospitals and independent researchers. Every joint output credits every contributor by name.</p>
+        <p class="lede">We want to write with ministries, universities, hospitals and independent researchers. Every contributor will be credited by name.</p>
       </div>
       <div class="btn-row" style="justify-content:flex-end"><a class="btn on-deep" href={u('/advisory/#request')}>Propose a collaboration</a><a class="btn ghost on-deep" href={u('/standards/')}>Our standards</a></div>
     </div>

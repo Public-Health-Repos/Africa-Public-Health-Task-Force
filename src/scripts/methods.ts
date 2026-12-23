@@ -1,36 +1,9 @@
 /** The methods page: open the method an address points to, open or print them all, and two things to try. */
 import { placesOf, quantile, type Ranged } from '../lib/stats';
 import { ordinal } from '../lib/format';
+import { folds } from './folds';
 
-const all = [...document.querySelectorAll<HTMLDetailsElement>('details.m')];
-
-// ---- Addresses such as /methods/#ranks open that method
-function openHash() {
-  const id = decodeURIComponent(location.hash.slice(1));
-  const el = id ? document.getElementById(id) : null;
-  if (!(el instanceof HTMLDetailsElement)) return;
-  el.open = true;
-  requestAnimationFrame(() => el.scrollIntoView({ block: 'start' }));
-}
-openHash();
-addEventListener('hashchange', openHash);
-
-const button = document.querySelector<HTMLButtonElement>('[data-m-all]');
-if (button) {
-  button.hidden = false;
-  const paint = () => {
-    const open = all.every((d) => d.open);
-    button.textContent = open ? 'Close all' : 'Open all';
-    button.setAttribute('aria-pressed', String(open));
-  };
-  button.addEventListener('click', () => { const open = !all.every((d) => d.open); all.forEach((d) => (d.open = open)); paint(); });
-  all.forEach((d) => d.addEventListener('toggle', paint));
-}
-
-// On paper everything is open.
-let closed: HTMLDetailsElement[] = [];
-addEventListener('beforeprint', () => { closed = [...document.querySelectorAll<HTMLDetailsElement>('main details:not([open])')]; closed.forEach((d) => (d.open = true)); });
-addEventListener('afterprint', () => { closed.forEach((d) => (d.open = false)); closed = []; });
+folds('details.m', '[data-m-all]');
 
 document.addEventListener('click', async (e) => {
   const b = (e.target as Element).closest<HTMLButtonElement>('[data-m-link]');

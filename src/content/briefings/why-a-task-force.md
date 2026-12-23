@@ -9,7 +9,7 @@ scope: Africa-wide
 tags: [preparedness, task force]
 featured: true
 ---
-Every large outbreak ends with the same sentence in the after-action review: *we should have been organised sooner*. The analysts who could read the epidemic curve were in one place, the clinicians who knew what the disease looked like at the bedside were in another, and the engineers who could have built the data system were not in the conversation at all.
+Reviews after large outbreaks often say the same thing: *we should have been organised sooner*. The analysts who could read the epidemic curve were in one place. The clinicians who knew the disease at the bedside were in another. The engineers who could have built the data system were not in the conversation at all.
 
 The Africa Public Health Task Force exists to fix that one problem. We are putting epidemiologists, biostatisticians, doctors, laboratory scientists, environmental health specialists and software engineers into one standing team, with shared tools and shared habits, before the next emergency rather than during it.
 
@@ -32,7 +32,7 @@ Independence matters for the same reason. We publish our data sources, our analy
 
 We are at the beginning. Today the task force is a founding member, a set of working tools and a list of [open seats](/task-force/#open-seats). We would rather say that plainly than pretend to a size we do not have.
 
-Our commitments for the first year are concrete: fill the founding seats across all six working groups, publish a regular reading of outbreak signals on the continent, bring each Model Lab model through peer review, and take one piece of software from prototype to a pilot with a health facility or district.
+In our first year we will do four things. We will fill the founding seats in all six working groups. We will publish a regular reading of outbreak notices. We will have every model in the Model Lab reviewed. We will take one piece of software to a pilot with a health facility or district.
 
 If you are a clinician, a field epidemiologist, a laboratory scientist, an environmental health officer, a modeller or an engineer, and you would rather be ready than sorry, [join us](/join/).
 

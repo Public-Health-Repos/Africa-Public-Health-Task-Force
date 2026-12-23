@@ -1356,15 +1356,7 @@ main:has(> .band:last-child) ~ .site-footer { margin-top: 0; border-top: 1px sol
 .who-quote footer { font-size: 0.8rem; color: var(--ink-3); }
 details.mentions { margin-top: 0.9rem; }
 .wider details summary, details.mentions summary { cursor: pointer; font-weight: 500; font-size: 0.92rem; padding: 0.35rem 0; }
-.correction h2 { margin: 0.5rem 0 0.2rem; }
 .uptime i.idle, .up-key i.idle { background: repeating-linear-gradient(135deg, var(--line) 0 2px, transparent 2px 5px); }
-.correction .table-wrap { width: fit-content; max-width: 100%; margin: 0.4rem 0 1.1rem; }
-.correction table.fit { width: auto; min-width: min(100%, 24rem); }
-.correction caption { text-align: left; font-size: 0.86rem; color: var(--ink-2); padding: 0.7rem 0.9rem 0.6rem; }
-.correction tbody th { font: 500 0.95rem var(--font-body); letter-spacing: 0; text-transform: none; color: var(--ink); background: none; text-align: left; }
-.correction s { color: var(--ink-3); }
-.correction .facts { margin: 1rem 0; display: grid; gap: 0.9rem; }
-.correction .facts dd { margin: 0; color: var(--ink-2); }
 .uptime { display: grid; gap: 5px; }
 .up-row { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); align-items: center; gap: 0.8rem; }
 .up-name { font-size: 0.88rem; }

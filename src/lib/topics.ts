@@ -96,7 +96,7 @@ export const topics: Topic[] = [
     reading: [
       'The mortality rate counts deaths from diarrhoea, intestinal worms and related causes that safe water and sanitation would have prevented.',
       'Basic drinking water means an improved source within a 30-minute round trip. Basic sanitation means an improved toilet not shared with other households.',
-      'Where both are low, cholera returns with every flood season.',
+      'Where both are low, a flood can bring cholera back.',
     ],
     caveats: ['The mortality estimate is available for 2019 only.', EST, 'Current cholera case counts are not published as open, machine-readable data, so they are not shown here.'],
     model: { slug: 'cholera-water-and-flood', label: 'Cholera, water and flood' },

@@ -9,7 +9,8 @@ import { u } from '../../lib/paths';
 
 const features = Object.values(LIMITS);
 const total = features.reduce((n, f) => n + f.limits.length, 0);
-const noSurvey = countries.filter((c) => !subnational.countries[c.iso3]);
+// The map draws no survey older than this (src/pages/data/atlas), so a country with only older ones has no figures either.
+const noSurvey = countries.filter((c) => !Object.values(subnational.countries[c.iso3]?.surveys ?? {}).some((s) => s.year >= 2010));
 const newer = newerBoundaries();
 const notes = Object.entries(BOUNDARY_NOTES).map(([iso, note]) => ({ c: byIso.get(iso)!, note })).filter((x) => x.c).sort((a, b) => a.c.name.localeCompare(b.c.name));
 ---
@@ -57,7 +58,7 @@ const notes = Object.entries(BOUNDARY_NOTES).map(([iso, note]) => ({ c: byIso.ge
       <div>
         <p class="eyebrow">Surveys</p>
         <h2>Countries with no figures below national level</h2>
-        <p>Province and county figures come from the Demographic and Health Surveys programme. Our sources hold no such survey for {noSurvey.length} of {countries.length} countries, so their areas are drawn without figures:</p>
+        <p>Province and county figures come from the Demographic and Health Surveys programme. Our sources hold no such survey since 2010 for {noSurvey.length} of {countries.length} countries, so their areas are drawn without figures:</p>
         <p>{noSurvey.map((c, i) => <><a href={u(`/watch/countries/?c=${c.slug}`)}>{c.name}</a>{i < noSurvey.length - 1 ? ', ' : '.'}</>)}</p>
       </div>
       <aside class="card flat">
