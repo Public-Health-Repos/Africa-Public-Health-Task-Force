@@ -10,6 +10,7 @@
  * the project in a folder of the system for passing files, changes the data in each the way the sources change them,
  * and runs every test there:
  *   - half of the measures get a figure for one more year, and all older figures move by a few percent;
+ *   - a figure that WHO gives only as a limit, such as "<500", mostly stays one, and nothing exact lies below it;
  *   - a few countries lose their newest figure;
  *   - WHO publishes one to five new outbreak notices, some about a whole region, and the oldest ones drop out;
  *   - it rains differently in every city.
@@ -22,6 +23,7 @@ import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, wr
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { limitOf } from '../src/lib/atmost.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), data = 'src/data/generated';
 const [copies = 6, first = 1] = process.argv.slice(2).map(Number);
@@ -42,12 +44,17 @@ function revised(number) {
   const z = () => (r() + r() + r() + r() - 2) * Math.sqrt(3);
   for (const [key, m] of Object.entries(d.indicators.indicators)) {
     const most = m.unit?.startsWith('%') ? 100 : Infinity, moreYears = r() < 0.5, jumpy = /cases|sickness/.test(key);
-    const print = (v) => Number(Math.min(most, Math.max(0, v)).toFixed(m.decimals));
+    // The limits this measure has now: under 100, 200 and 500 deaths, or over 98%.
+    const known = [...new Set(Object.values(m.series).flat().map(([, v]) => v))].filter((v) => limitOf(key, v)).sort((a, b) => a - b);
+    const under = known.filter((v) => limitOf(key, v) !== 'over'), over = known.find((v) => limitOf(key, v) === 'over') ?? Infinity;
+    const print = (v) => { const x = Number(Math.min(most, Math.max(0, v)).toFixed(m.decimals)); return x >= over ? over : under.find((l) => x <= l) ?? x; };
+    /** A limit stays the same limit in 19 of 20 cases. An exact figure moves with the others. */
+    const moved = (v, by) => (limitOf(key, v) && r() < 0.95 ? v : print(v * by));
     for (const [iso, s] of Object.entries(m.series)) {
       const range = m.range?.[iso], [year, was] = s.at(-1), shift = 1 + 0.04 * z();
       if (r() < 0.02 && s.length > 3) { s.pop(); if (range?.at(-1)?.[0] === year) range.pop(); continue; }
-      for (const p of s) p[1] = print(p[1] * shift);
-      for (const p of range ?? []) { p[1] = print(p[1] * shift); p[2] = print(p[2] * shift); }
+      for (const p of s) p[1] = moved(p[1], shift);
+      for (const p of range ?? []) { p[1] = moved(p[1], shift); p[2] = moved(p[2], shift); }
       if (!moreYears) continue;
       const now = print(s.at(-1)[1] * (jumpy ? Math.exp(z()) : 1 + 0.05 * z())), times = now / (was || 1) || 1;
       s.push([year + 1, now]);

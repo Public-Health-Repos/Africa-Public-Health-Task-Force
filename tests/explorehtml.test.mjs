@@ -11,6 +11,9 @@ const population = read('../src/data/generated/demographics.json').measures.popu
 const places = read('../src/data/countries.json').map((c) => ({ iso: c.iso3, name: c.name, slug: c.slug, region: c.region })).sort((a, b) => a.name.localeCompare(b.name));
 const byIso = new Map(places.map((p) => [p.iso, p]));
 const look = (key, c = {}) => X.look(indicators[key], population, places, { sex: 'B', region: '', year: 0, unit: 'rate', ...c });
+// Tests that name a figure work on a copy of the figures of 23 December 2026, so a revision by WHO cannot break them.
+const kept = read('./fixtures/explore.json');
+const then = (key, c = {}) => X.look({ ...indicators[key], range: undefined, bySex: undefined, ...kept.measures[key] }, kept.population, places, { sex: 'B', region: '', year: 0, unit: 'rate', ...c });
 const surely = (v, from) => { const q = X.placesQuestion(v, from); return q ? X.placesFrom(q, X.simulate(q)) : null; };
 const count = (s, what) => s.split(what).length - 1;
 /** One row of the list, taken apart. */
@@ -75,7 +78,7 @@ test('countries with the same figure share a place in the list, from either end'
 });
 
 test('a figure that is only a limit has no place, no bar and no range, and says that it is a limit', () => {
-  const v = look('hiv_deaths');
+  const v = then('hiv_deaths');
   const limits = new Set(v.rows.filter((r) => r.edge).map((r) => r.iso));
   assert.ok(limits.size > 3);
   for (const sort of ['high', 'low']) {
@@ -160,13 +163,14 @@ test('the table is a real table: a caption, headings for columns and rows, and b
 });
 
 test('a row that is heard says the place, the country, the figure with its unit, and how sure the place is', () => {
-  const says = (key, c) => { const v = look(key, c); return H.listHtml(v, 'high', [], byIso, surely(v, 'high')).split('<li ').slice(1).map(heard); };
+  const say = (v) => H.listHtml(v, 'high', [], byIso, surely(v, 'high')).split('<li ').slice(1).map(heard);
+  const says = (key, c) => say(then(key, c));
   assert.match(says('malaria_incidence')[0], /^1 Burkina Faso \d+ per 1,000 could be 1 to \d+$/);
   assert.match(says('hiv_prevalence')[0], /^1 Eswatini [\d.]+% almost surely 1$/);
   assert.match(says('hiv_deaths').at(-1), /^\D+ under [\d.]+ per 100,000$/);
   assert.match(says('hiv_deaths', { unit: 'number' })[0], /^1 South Africa [\d,]+ deaths$/);
   assert.match(says('ntd_interventions', { year: 2024 })[0], /^1 Central African Republic \(more than its whole population\) [\d,]+ per 100,000$/);
-  for (const m of Object.values(indicators)) for (const line of says(m.key)) assert.match(line, /^(\d+ )?\p{L}.*\d/u, m.key);
+  for (const m of Object.values(indicators)) for (const line of say(look(m.key))) assert.match(line, /^(\d+ )?\p{L}.*\d/u, m.key);
 });
 
 test('names with an apostrophe are safe inside the HTML', () => {
