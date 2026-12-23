@@ -44,6 +44,8 @@ const back = above?.pages.find((p) => !trustPages.some((t) => t.href === p.href)
     if (tab && tab.offsetLeft - row.offsetLeft + tab.offsetWidth > row.clientWidth - fade) row.scrollLeft = tab.offsetLeft - row.offsetLeft - (row.clientWidth + back - tab.offsetWidth) / 2;
     paint();
     row.addEventListener('scroll', paint, { passive: true });
+    // By keyboard: a tab that is half out of view comes in whole. Not on a press, or the tab would move from under the finger.
+    row.addEventListener('focusin', (e) => { const t = e.target as Element; if (t.matches(':focus-visible')) t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
     addEventListener('resize', paint);
   });
 </script>

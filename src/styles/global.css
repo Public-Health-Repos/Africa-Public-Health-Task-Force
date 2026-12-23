@@ -575,7 +575,9 @@ input[type='checkbox'] { width: auto; accent-color: var(--brand); }
 
 /* Tabs of the current group */
 .subnav { border-bottom: 1px solid var(--line); background: var(--surface); position: sticky; top: 64px; z-index: 30; }
-.subnav .wrap { display: flex; gap: 0.2rem; overflow-x: auto; scrollbar-width: none; }
+.subnav .wrap { display: flex; gap: 0.2rem; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 3.5rem; }
+/* A tab reached with the keyboard stops beside the way back, not under it. */
+.subnav .wrap:has(.back) { scroll-padding-left: 6.5rem; }
 .subnav .wrap::-webkit-scrollbar { display: none; }
 /* Set by SectionTabs when more tabs lie to the left or the right. */
 .subnav .wrap[data-more='end'] { mask-image: linear-gradient(to right, #000 calc(100% - 3.5rem), transparent); }
