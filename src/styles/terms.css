@@ -1,0 +1,5 @@
+/* Words that explain themselves: the first use of a hard word on a page (src/lib/terms.ts). Quiet on purpose. */
+a.term, .prose a.term { color: inherit; font: inherit; text-decoration: underline dotted from-font; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 0.22em; cursor: help; }
+a.term:hover { text-decoration-style: solid; text-decoration-color: currentColor; }
+#tip.wordy { max-width: min(21rem, calc(100vw - 16px)); }
+@media print { a.term, .prose a.term { text-decoration: none; } .prose a.term::after { content: none !important; } }

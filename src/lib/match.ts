@@ -17,3 +17,38 @@ export function fits(typed: string, text: string): boolean {
   const names = text.split(' | ');
   return names.some((n) => ` ${n}`.includes(` ${q}`)) || q.split(' ').every((w) => ` ${text}`.replace(/[|(']/g, ' ').includes(` ${w}`));
 }
+
+/** Letters wrong, missing, added or swapped: how many. Stops counting above `max`. */
+export function slips(a: string, b: string, max = 2): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let p2: number[] = [], p = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(p[j] + 1, row[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], p2[j - 2] + 1);
+    }
+    p2 = p; p = row;
+    if (Math.min(...row) > max) return max + 1;
+  }
+  return p[b.length];
+}
+/** How many letters may be wrong in a word before it is another word. */
+export const mayslip = (w: string): number => (w.length < 4 ? 0 : w.length > 6 ? 2 : 1);
+/** The names that come closest to what was typed, when none fits. One slip in a short word, two in a long one. */
+export function closest(typed: string, texts: string[]): number[] {
+  const q = norm(typed).split(' ').filter((w) => w.length > 3);
+  if (!q.length) return [];
+  let low = Infinity, best: number[] = [];
+  texts.forEach((text, i) => {
+    const words = text.replace(/[|(']/g, ' ').split(' ').filter((w) => w.length > 2);
+    let sum = 0;
+    for (const w of q) {
+      const max = mayslip(w), d = Math.min(...words.map((v) => (v[0] === w[0] || v[0] === w[1] ? Math.min(slips(w, v, max), v.length > w.length ? slips(w, v.slice(0, w.length), max - 1) + 0.5 : 99) : 99)));
+      if (d > max) return;
+      sum += d;
+    }
+    if (sum < low) { low = sum; best = [i]; } else if (sum === low) best.push(i);
+  });
+  return best;
+}

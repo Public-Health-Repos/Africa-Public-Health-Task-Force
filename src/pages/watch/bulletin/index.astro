@@ -4,7 +4,7 @@ import SectionTabs from '../../../components/SectionTabs.astro';
 import { getCollection } from 'astro:content';
 import { countries, byIso, signals, recentEvents, recentCountries, recentNamed, rainSummary, rainfall, indicatorList, indicatorsFetchedAt, refreshedAt, familyOf, ihr } from '../../../lib/data';
 import { targets, scorecard } from '../../../lib/targets';
-import { fmtDate, fmtNum, isoWeek, daysBetween } from '../../../lib/format';
+import { fmtDate, fmtNum, isoWeek, daysBetween, inSentence, listed } from '../../../lib/format';
 import { site } from '../../../site';
 import { u } from '../../../lib/paths';
 
@@ -20,8 +20,13 @@ const names = (isos: string[]) => isos.map((i) => byIso.get(i)?.name ?? i);
 
 const rain = rainSummary();
 const wetAhead = [...rain].sort((a, b) => b.next7 - a.next7).slice(0, 8);
-const heavy = rain.filter((r) => r.next7 >= 50).length;
-const wetNamed = wetAhead.filter((r) => named.includes(r.iso3) && r.next7 >= 25);
+const HEAVY = 50;
+const heavy = rain.filter((r) => r.next7 >= HEAVY).length;
+// Rain matters for some diseases and not for others. Only these are set beside the forecast.
+const RAIN_LINKED = /cholera|malaria|rift valley/i;
+const both = recentEvents(window).filter((e) => RAIN_LINKED.test(e.disease))
+  .flatMap((e) => [...new Set([...e.countries, ...(e.latest.named ?? [])])].map((iso) => ({ e, r: rain.find((x) => x.iso3 === iso) })))
+  .filter((x) => x.r && x.r.next7 >= HEAVY);
 
 const fresh = indicatorList.filter((i) => i.sourceUpdated).sort((a, b) => b.sourceUpdated!.localeCompare(a.sourceUpdated!)).slice(0, 8);
 const rows = scorecard(countries.map((c) => c.iso3));
@@ -46,7 +51,7 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
       <div class="numbers b-glance">
         <div><b>{events.length}</b><span>outbreak {events.length === 1 ? 'event' : 'events'} with a WHO notice in the last {window} days</span></div>
         <div><b>{named.length}</b><span>African {named.length === 1 ? 'country' : 'countries'} named in those notices{named.length > ownNotice && `, ${named.length - ownNotice} of them only in a regional one`}</span></div>
-        <div><b>{heavy}</b><span>capital {heavy === 1 ? 'city' : 'cities'} forecast 50 mm of rain or more in the next 7 days</span></div>
+        <div><b>{heavy}</b><span>capital {heavy === 1 ? 'city' : 'cities'} forecast {HEAVY} mm of rain or more in the next 7 days</span></div>
         <div><b>{fresh.filter((f) => daysBetween(f.sourceUpdated!, issued) <= 90).length}</b><span>of our indicators revised by WHO in the last 90 days</span></div>
       </div>
 
@@ -76,7 +81,7 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
             <footer>WHO Disease Outbreak News, {fmtDate(events[0].latest.date)}: <a href={events[0].latest.url} rel="noopener">{events[0].latest.title}</a></footer>
           </blockquote>
         )}
-        <p class="small muted">A notice is WHO's public statement about an event, not a count of cases, and many outbreaks never receive one. <a href={u('/watch/signals/')}>Full signals board</a></p>
+        <p class="small muted">A notice is WHO's public statement about an event, not a count of cases, and many outbreaks never receive one. <a href={u('/watch/signals/')}>All outbreak notices</a></p>
       </section>
 
       <section>
@@ -98,8 +103,8 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
             </tbody>
           </table>
         </div>
-        {wetNamed.length > 0 && <p class="callout mt1"><strong>Worth watching:</strong> {names(wetNamed.map((r) => r.iso3)).join(', ')} {wetNamed.length === 1 ? 'is' : 'are'} both named in a current WHO notice and forecast 25 mm of rain or more this week. That is a coincidence of two public signals, not a prediction.</p>}
-        <p class="small muted">One point per country, the capital, so this says little about rural districts. <a href={u('/watch/climate/')}>Climate page</a></p>
+        {both.length > 0 && <p class="callout mt1"><strong>Worth watching.</strong> {listed(both.map(({ e, r }) => `${r!.country.name} is named in a recent notice about ${inSentence(e.disease)}, and ${r!.city} may get ${fmtNum(r!.next7)} mm of rain`))}. These are two facts side by side, not a prediction.</p>}
+        <p class="small muted">One point per country, the capital, so this says little about rural districts. <a href={u('/watch/climate/')}>Rain watch, all 54 capitals</a></p>
       </section>
 
       <section>
@@ -110,7 +115,7 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
             <div><span>{p.t.short}</span><span class="b-bar"><i style={`width:${(p.met / Math.max(p.rated, 1)) * 100}%`}></i></span><b>{p.met}<small> / {p.rated}</small></b></div>
           ))}
         </div>
-        <p class="small muted">Our simplified reading, not an official assessment. <a href={u('/watch/scorecard/')}>Full scorecard and method</a></p>
+        <p class="small muted">Our simplified reading, not an official assessment. <a href={u('/watch/scorecard/')}>All 13 targets, and how each is read</a></p>
       </section>
 
       <section>

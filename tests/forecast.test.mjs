@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fit, slim, sampleFutures, outlook, chance, back, forward, gapOf, yearlyCut, whatIf, precedent, reliability, recentCuts, jump } from '../src/lib/forecast.ts';
-import { aimFor, outlookMeasures, chanceText, chanceShort, peopleOf } from '../src/lib/aims.ts';
+import { aimFor, outlookMeasures, chanceText, chanceShort, peopleOf, whyNone, gapText, zeroSince } from '../src/lib/aims.ts';
 
 const load = (f) => JSON.parse(readFileSync(new URL(`./fixtures/${f}.json`, import.meta.url)));
 const sample = load('series');
@@ -126,4 +126,24 @@ test('aims and chances are worded with care', () => {
   assert.equal(peopleOf(u5, 50, 1_000_000, 0), 50_000);
   const mcv = outlookMeasures.find((m) => m.key === 'mcv1');
   assert.equal(peopleOf(mcv, 80, 1_000_000, 0), 200_000);
+});
+
+test('a country with no projection says the right reason', () => {
+  const malaria = outlookMeasures.find((m) => m.key === 'malaria_incidence');
+  const unit = 'cases per 1,000 population at risk';
+  const free = [[2010, 3], [2013, 0], [2015, 0], [2025, 0]];
+  assert.equal(whyNone(malaria, free), 'free');
+  assert.equal(zeroSince(free), 2013);
+  assert.match(gapText(malaria, 'Algeria', unit, free), /has met this goal: WHO’s figure has been 0 since 2013\./);
+  // Zero in the baseline year but back again: not free of it.
+  assert.equal(whyNone(malaria, [[2015, 0], [2025, 0.8]]), 'few');
+  assert.match(gapText(malaria, 'Cabo Verde', unit, [[2015, 0.05], [2018, 0], [2025, 0.8]]), /too few cases to project.*0\.8 cases per 1,000 people at risk in 2025/);
+  assert.equal(whyNone(malaria, undefined), 'none');
+  assert.equal(whyNone(malaria, [[2015, 40], [2020, 30]]), 'none');
+  // A vaccine at 0% is not an achievement.
+  assert.equal(whyNone(outlookMeasures.find((m) => m.key === 'mcv1'), [[2015, 0], [2025, 0]]), 'none');
+});
+
+test('every goal names WHO’s own page for it', () => {
+  for (const m of outlookMeasures) assert.match(m.sourceUrl, /^https:\/\/(www\.who\.int\/.+|doi\.org\/.+)/, m.key);
 });

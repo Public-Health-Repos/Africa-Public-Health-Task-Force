@@ -20,7 +20,7 @@ const suggest = `mailto:${site.contactEmail}?subject=${encodeURIComponent('Video
 const count = (f: (v: (typeof videos)[number]) => boolean) => videos.filter(f).length;
 ---
 <Base title="Videos" description="Short videos from the Africa Public Health Task Force: the ideas behind our work, how our methods work, plain-language explainers on infectious and chronic disease, and climate and health.">
-  <PageHero eyebrow="Videos · Watch and share" title="Public health you can watch" lede="Short videos from the task force: the ideas behind our work, how our methods work, plain-language explainers on infectious and chronic disease, and how climate shapes our health. Free to watch and to share." crumbs={[{ href: '/videos/', label: 'Videos' }]}>
+  <PageHero eyebrow="Videos · Watch and share" title="Public health you can watch" lede="Short videos from the task force: the ideas behind our work, how our methods work, plain-language explainers on infectious and chronic disease, and how climate shapes our health. Free to watch and to share.">
     <div class="btn-row mt2">
       {videos.length > 0 && <a class="btn" href="#all">Browse {videos.length === 1 ? 'the video' : `all ${videos.length} videos`}</a>}
       <a class={videos.length ? 'btn ghost' : 'btn'} href={suggest}>Suggest a topic</a>

@@ -7,7 +7,7 @@ updated: 2026-12-03
 order: 3
 links:
   - { label: "Data explorer", href: "/watch/explorer/" }
-  - { label: "Disease atlas", href: "/watch/diseases/" }
+  - { label: "Diseases", href: "/watch/diseases/" }
 ---
 The data explorer now puts diabetes, hypertension, obesity and premature death from chronic disease beside malaria, tuberculosis and HIV for every country. This programme will turn that into country typologies and a first briefing on what a primary care clinic needs to manage both.
 

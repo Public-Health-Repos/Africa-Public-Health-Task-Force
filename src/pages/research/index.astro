@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
+import OnThisPage from '../../components/OnThisPage.astro';
 import FilterScript from '../../components/FilterScript.astro';
 import { getCollection, render } from 'astro:content';
 import { allOutputs } from '../../lib/outputs';
@@ -17,11 +18,25 @@ const cats = ['Publication', 'Briefing', 'Model', 'Software', 'Data and files'] 
 const years = [...new Set(outputs.map((o) => o.date.getUTCFullYear()))].sort((a, b) => b - a);
 const authors = people.filter((p) => outputs.some((o) => o.members.includes(p.id)));
 const stageClass = (s: string) => (s === 'Active' ? 'active' : s === 'Recruiting collaborators' ? 'recruiting' : s === 'Reporting' ? 'reporting' : '');
+/** The line of authors, with each member's own name linked to their page. */
+const credit = (o: (typeof outputs)[number]) => {
+  let parts: { text: string; id?: string }[] = [{ text: o.authorLine }];
+  for (const id of o.members) {
+    const name = person(id)?.data.name;
+    if (!name) continue;
+    const at = parts.findIndex((x) => !x.id && x.text.includes(name));
+    if (at < 0) { parts.push({ text: ' · ' }, { text: name, id }); continue; }
+    const [before, ...after] = parts[at].text.split(name);
+    parts = [...parts.slice(0, at), { text: before }, { text: name, id }, { text: after.join(name) }, ...parts.slice(at + 1)];
+  }
+  return parts.filter((x) => x.text);
+};
 const lastUpdated = outputs.map((o) => o.updated ?? o.date).sort((a, b) => +b - +a)[0];
 ---
-<Base title="Research and publications" description="Research programmes, publications and other outputs from the Africa Public Health Task Force and its members.">
-  <PageHero eyebrow="Research" title="Research programmes and publications" lede="The questions we are organising work around, and a register of everything the task force and its members have published: papers, preprints, theses, briefings, models, software and data." crumbs={[{ href: '/research/', label: 'Research' }]}>
+<Base title="Research" description="Research programmes, publications and other outputs from the Africa Public Health Task Force and its members.">
+  <PageHero eyebrow="Research" title="Research programmes and publications" lede="The questions we are organising work around, and a register of what the task force and its members have published or are working on: papers, briefings, models, software and data.">
     <p class="hero-meta mt2">{programmes.length} programmes, {programmes.filter((p) => p.p.data.stage === 'Active').length} active · {outputs.length} outputs on the register{pubs.length > 0 && <> · {pubs.length} publications</>} · Updated {fmtDate(lastUpdated)}</p>
+    <OnThisPage items={[{ id: 'programmes', label: 'Programmes' }, { id: 'register', label: 'Publications and outputs' }, { id: 'together', label: 'Work with us' }]} />
   </PageHero>
 
   <section class="section" id="programmes">
@@ -34,7 +49,7 @@ const lastUpdated = outputs.map((o) => o.updated ?? o.date).sort((a, b) => +b - 
             <h3>{p.data.title}</h3>
             <p><strong style="color:var(--ink)">{p.data.question}</strong></p>
             <div class="small muted stack"><Content /></div>
-            {p.data.links.length > 0 && <div class="tags">{p.data.links.map((l) => <a class="tag link" href={u(l.href)}>{l.label} →</a>)}</div>}
+            {p.data.links.length > 0 && <div class="tags">{p.data.links.map((l) => <a class="tag link" href={u(l.href)}>{l.label}&nbsp;→</a>)}</div>}
             <div class="foot">
               <span>{p.data.lead && person(p.data.lead) ? <>Lead: <a href={u(`/task-force/${p.data.lead}/`)}>{person(p.data.lead)!.data.name}</a></> : 'Lead: open'}</span>
               <span>Updated <time datetime={p.data.updated.toISOString()}>{fmtDate(p.data.updated)}</time></span>
@@ -65,7 +80,7 @@ const lastUpdated = outputs.map((o) => o.updated ?? o.date).sort((a, b) => +b - 
           <article class="pub" data-f-item data-cat={o.category} data-author={o.members.join('|')} data-year={String(o.date.getUTCFullYear())} data-text={`${o.title} ${o.authorLine} ${o.venue ?? ''} ${o.type} ${o.summary ?? ''}`}>
             <div class="tags"><span class="tag brand">{o.category}</span><span class="tag">{o.type}</span>{o.status && <span class="tag warn">{o.status}</span>}{!o.taskForce && <span class="tag">Member's own work</span>}</div>
             <h3>{o.href ? <a href={o.external ? o.href : u(o.href)} rel={o.external ? 'noopener' : undefined}>{o.title}</a> : o.title}</h3>
-            <p class="authors">{o.authorLine}{o.members.length > 0 && <> · {o.members.filter((id) => person(id)).map((id, i) => <>{i > 0 && ', '}<a href={u(`/task-force/${id}/`)}>{person(id)!.data.name}'s profile</a></>)}</>}</p>
+            <p class="authors">{credit(o).map((x) => (x.id ? <a href={u(`/task-force/${x.id}/`)}>{x.text}</a> : x.text))}</p>
             {o.summary && <p class="small muted" style="margin:0;max-width:80ch">{o.summary.length > 260 ? `${o.summary.slice(0, 257)}…` : o.summary}</p>}
             <p class="where">
               {o.venue && <span>{o.venue}</span>}
@@ -80,12 +95,12 @@ const lastUpdated = outputs.map((o) => o.updated ?? o.date).sort((a, b) => +b - 
     </div>
   </section>
 
-  <section class="section band">
+  <section class="section band" id="together">
     <div class="wrap split even" style="align-items:center">
       <div>
         <p class="eyebrow">Work with us</p>
         <h2>Bring a question, a dataset or a study</h2>
-        <p class="lede">We co-author with ministries, universities, hospitals and independent researchers. Every joint output credits every contributor by name.</p>
+        <p class="lede">We want to write with ministries, universities, hospitals and independent researchers. Every contributor will be credited by name.</p>
       </div>
       <div class="btn-row" style="justify-content:flex-end"><a class="btn on-deep" href={u('/advisory/#request')}>Propose a collaboration</a><a class="btn ghost on-deep" href={u('/standards/')}>Our standards</a></div>
     </div>

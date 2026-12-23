@@ -1,0 +1,28 @@
+---
+/**
+ * "Choose your country": a plain list that opens a country's page. It works without a script, by keyboard and
+ * with a thumb. The choice is remembered on the reader's own device, so the next visit starts there.
+ */
+import { countries } from '../lib/data';
+import { u } from '../lib/paths';
+interface Props {
+  id: string;
+  label?: string;
+  /** Hide the label where the text beside it already says what this is. It stays there for screen readers. */
+  quiet?: boolean;
+  button?: string;
+  /** Leave the page as it is and let the page's own script answer (home page). */
+  stay?: boolean;
+}
+const { id, label = 'Choose your country', quiet = false, button = 'Open', stay = false } = Astro.props;
+---
+<form class="cpick" action={u('/watch/countries/')} data-country-pick data-stay={stay ? '' : undefined}>
+  <label for={id} class={quiet ? 'sr' : undefined}>{label}</label>
+  <span class="cpick-row">
+    <select id={id} name="c">
+      <option value="">Choose a country</option>
+      {countries.map((c) => <option value={c.slug}>{c.name}</option>)}
+    </select>
+    <button class="btn" type="submit">{button}</button>
+  </span>
+</form>
