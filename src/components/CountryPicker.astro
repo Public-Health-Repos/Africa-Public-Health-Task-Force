@@ -1,9 +1,9 @@
 ---
 /**
- * "Choose another country": a list that opens the same page for another country.
+ * "Another country": a list that opens the same page for another country.
  * Choosing with a finger or a mouse goes there at once. With the arrow keys the list changes
  * country at every step, so there the reader presses Enter or the button.
- * Without a script it is a link to the list of countries.
+ * Without a script it is a link to the list of countries. The look is in src/styles/profile.css.
  */
 import { countries } from '../lib/data';
 import { u } from '../lib/paths';
@@ -13,31 +13,35 @@ interface Props {
   /** What comes after the country in the address: '' for the profile, 'brief/' for the printed brief. */
   page?: string;
 }
-const { iso, label = 'Choose another country', page = '' } = Astro.props;
+const { iso, label = 'Another country', page = '' } = Astro.props;
 ---
-<form class="cpick" data-cpick={u('/watch/countries/')} data-page={page}>
-  <label for="cpick">{label}</label>
-  <select id="cpick" name="country" hidden>
-    {countries.map((c) => <option value={c.slug} data-iso={c.iso3} selected={c.iso3 === iso}>{c.name}</option>)}
-  </select>
-  <button type="submit" class="btn ghost sm" hidden>Open</button>
-  <a class="btn ghost sm" href={u('/watch/countries/')}>All countries</a>
+<form class="cgo" data-cgo={u('/watch/countries/')} data-page={page}>
+  <label for="cgo">{label}</label>
+  <span class="cgo-line">
+    <select id="cgo" name="country" hidden>
+      {countries.map((c) => <option value={c.slug} selected={c.iso3 === iso}>{c.name}</option>)}
+    </select>
+    <button type="submit" class="btn ghost" hidden>Open</button>
+    <a class="btn ghost" href={u('/watch/countries/')}>All countries</a>
+  </span>
 </form>
 <script>
-  document.querySelectorAll<HTMLFormElement>('[data-cpick]').forEach((form) => {
+  import { keepMine } from '../scripts/mine';
+  document.querySelectorAll<HTMLFormElement>('[data-cgo]').forEach((form) => {
     const list = form.querySelector('select')!;
-    const start = list.value;
+    const start = [...list.options].find((o) => o.defaultSelected)!.value;
     let stepping = false;
-    form.classList.add('on');
     list.hidden = false;
     form.querySelector('button')!.hidden = false;
     form.querySelector('a')!.hidden = true;
     // Coming back with the Back button, a browser may keep the country that was chosen last. Show the one this page is about.
-    addEventListener('pageshow', () => { list.value = start; });
+    const reset = () => { list.value = start; };
+    reset();
+    addEventListener('pageshow', reset);
     const open = () => {
-      if (list.value === start) return;
-      try { localStorage.setItem('country', list.selectedOptions[0].dataset.iso!); } catch {}
-      location.href = `${form.dataset.cpick}${list.value}/${form.dataset.page}`;
+      if (list.value === start) return list.focus();
+      keepMine(list.value);
+      location.href = `${form.dataset.cgo}${list.value}/${form.dataset.page}`;
     };
     list.addEventListener('pointerdown', () => { stepping = false; });
     list.addEventListener('keydown', (e) => { stepping = e.key !== 'Enter'; });

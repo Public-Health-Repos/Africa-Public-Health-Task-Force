@@ -6,7 +6,7 @@ import borders from '../data/neighbours.json';
 import { countries, demo, byIso, type Indicator } from './data';
 import { besideOf, type Beside } from './neighbours.ts';
 import { standingOf, type Standing } from './standing';
-import { theName, inWords } from './format';
+import { theName, capital, inWords } from './format';
 import { listed } from './spoken.ts';
 
 const people = (iso: string) => demo('population', iso)?.value ?? 0;
@@ -36,16 +36,17 @@ export function panelsOf(isos: string[]): Panel[] {
   });
 }
 
-/** Who stands beside the country, and why these. */
-export function besideWords(iso: string): string {
+/** Who stands beside the country, and why these: the words before and after their names, so that a page can make the names links. */
+export function besideParts(iso: string): { before: string; isos: string[]; after: string } {
   const c = byIso.get(iso)!;
   const { isos, by, total } = besideIso(iso);
-  const names = listed(isos.map((x) => theName(byIso.get(x)!.name)));
-  const me = theName(c.name);
-  const Me = me.charAt(0).toUpperCase() + me.slice(1);
-  const Names = names.charAt(0).toUpperCase() + names.slice(1);
-  if (by === 'near') return `${Me} has no land border. ${Names} are the nearest countries in ${c.region === 'North' ? 'North' : c.region} Africa, measured between the main cities.`;
-  if (total === 1) return `${Names} is the only African country on its border.`;
-  if (total <= 3) return `${Names} are the African countries on its border.`;
-  return `${Names} have the most people of the ${inWords(total)} African countries on its border.`;
+  if (by === 'near') return { before: `${capital(theName(c.name))} has no land border. `, isos, after: ` are the nearest countries in ${c.region} Africa, measured between the main cities.` };
+  if (total === 1) return { before: '', isos, after: ' is the only African country on its border.' };
+  if (total <= 3) return { before: '', isos, after: ' are the African countries on its border.' };
+  return { before: '', isos, after: ` have the most people of the ${inWords(total)} African countries on its border.` };
+}
+/** The same as one sentence. */
+export function besideWords(iso: string): string {
+  const { before, isos, after } = besideParts(iso);
+  return `${before}${capital(listed(isos.map((x) => theName(byIso.get(x)!.name))))}${after}`;
 }

@@ -1,0 +1,32 @@
+---
+/**
+ * A block whose parts are closed lines on a phone and lie open on a wide screen.
+ *
+ * Put <details class="..." open> inside it. They are open in the page as it is sent, so nothing is hidden
+ * without a script and search engines read all of it. A few lines of script right behind the block close
+ * them on a phone before it is painted, and open them again when the page is printed or the screen is
+ * turned. Add `data-keep` to a part that starts open on a phone too.
+ */
+interface Props { class?: string; [key: string]: unknown }
+const { class: cls, ...rest } = Astro.props;
+---
+<div class:list={['fold', cls]} {...rest}><slot /></div>
+<script is:inline>
+  (function (box) {
+    var phone = matchMedia('(max-width: 699px)');
+    var parts = Array.prototype.slice.call(box.querySelectorAll('details')).filter(function (d) { return d.parentElement === box; });
+    var was = null;
+    function set() {
+      parts.forEach(function (d) {
+        d.open = !phone.matches || d.hasAttribute('data-keep');
+        d.querySelector('summary').tabIndex = phone.matches ? 0 : -1;
+      });
+    }
+    set();
+    phone.addEventListener('change', set);
+    // On a wide screen the line is a heading, not a button.
+    box.addEventListener('click', function (e) { var s = e.target.closest('summary'); if (s && !phone.matches && parts.indexOf(s.parentElement) >= 0) e.preventDefault(); });
+    addEventListener('beforeprint', function () { if (was) return; was = parts.map(function (d) { return d.open; }); parts.forEach(function (d) { d.open = true; }); });
+    addEventListener('afterprint', function () { if (!was) return; parts.forEach(function (d, i) { d.open = was[i]; }); was = null; });
+  })(document.currentScript.previousElementSibling);
+</script>

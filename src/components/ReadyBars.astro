@@ -1,0 +1,17 @@
+---
+/** Areas of emergency readiness as bars, from 0 to 100. The short name is printed whole; WHO's own name is in the tip. */
+import { areaName } from '../lib/readiness';
+import { capital } from '../lib/format';
+import { fmtNum } from '../lib/format';
+interface Props { rows: { id: string; name: string; value: number; note?: string }[] }
+const { rows } = Astro.props;
+---
+<ul class="rb">
+  {rows.map((r) => (
+    <li data-tip={`${r.name}|${fmtNum(r.value)} of 100${r.note ? `|${r.note}` : ''}`}>
+      <span class="rb-name">{capital(areaName[r.id])}</span>
+      <span class="rb-track" aria-hidden="true"><i style={`width:${Math.max(0.5, r.value).toFixed(0)}%`}></i></span>
+      <b>{fmtNum(r.value)}</b>
+    </li>
+  ))}
+</ul>

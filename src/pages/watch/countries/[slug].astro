@@ -12,9 +12,10 @@ import CountryPicker from '../../../components/CountryPicker.astro';
 import Locator from '../../../components/Locator.astro';
 import Neighbours from '../../../components/Neighbours.astro';
 import TargetCards from '../../../components/TargetCards.astro';
+import Fold from '../../../components/Fold.astro';
+import ReadyBars from '../../../components/ReadyBars.astro';
 import Assumptions from '../../../components/Assumptions.astro';
 import LineChart from '../../../components/LineChart.astro';
-import Bars from '../../../components/Bars.astro';
 import Stamp from '../../../components/Stamp.astro';
 import SectionTabs from '../../../components/SectionTabs.astro';
 import FilterScript from '../../../components/FilterScript.astro';
@@ -27,10 +28,10 @@ import { u } from '../../../lib/paths';
 import { targets, read, kinds, kindLabel, kindMark } from '../../../lib/targets';
 import { allStandings, standingOf, tallyOf } from '../../../lib/standing';
 import { spanText, ordinal } from '../../../lib/places';
-import { besideIso, besideWords, landNeighbours } from '../../../lib/beside';
+import { besideIso, besideParts, landNeighbours } from '../../../lib/beside';
 import { areaWords, capitalOf, hasSurvey } from '../../../lib/gazetteer';
-import { areasAt, areaName, points } from '../../../lib/readiness';
-import { listed, spoken } from '../../../lib/spoken';
+import { areasAt, areaName, pointsInWords } from '../../../lib/readiness';
+import { listed } from '../../../lib/spoken';
 import type { ChartSpec } from '../../../lib/linechart';
 import { getCollection } from 'astro:content';
 import { countryStory } from '../../../lib/story';
@@ -50,6 +51,7 @@ const borders = landNeighbours(c.iso3);
 const inside = areaWords((areas[c.iso3]?.areas ?? []).map((a) => a.type));
 const survey = hasSurvey(subnational.countries[c.iso3]?.surveys);
 const beside = besideIso(c.iso3);
+const between = besideParts(c.iso3);
 const writing = (await getCollection('briefings', (b) => !b.data.draft)).filter((b) => coverageOf(b.data).countries.some((x) => x.iso3 === c.iso3)).sort((a, b) => +b.data.date - +a.data.date);
 
 // Verdicts and targets.
@@ -77,14 +79,14 @@ const board = [
 ].sort((a, b) => b.date.localeCompare(a.date));
 // Notices about several regions that mention this country, with WHO's own sentence.
 const mentions = notices.wider.map((w) => ({ ...w, quote: w.quotes.find((q) => q.countries.includes(c.iso3)) }));
-const mcv2 = latest('mcv2', c.iso3) ?? latest('mcv1', c.iso3);
+const doses = { one: latest('mcv1', c.iso3), two: latest('mcv2', c.iso3) };
 
 // Emergency readiness.
 const myIhr = ihr.countries[c.iso3];
 const ihrAll = Object.values(ihrLatest()).map((v) => v.value);
 const total = myIhr?.total.at(-1);
 const ihrFirst = myIhr?.total[0];
-const caps = myIhr ? Object.entries(ihr.capacities).map(([id, name]) => ({ id, name, value: myIhr.caps[id] })).filter((r) => r.value != null).sort((a, b) => a.value - b.value) : [];
+const caps = myIhr ? Object.entries(ihr.capacities).map(([id, name]) => ({ id, name, value: myIhr.caps[id] })).filter((r) => r.value != null).sort((a, b) => a.value - b.value || a.id.localeCompare(b.id)) : [];
 const low = caps.length ? areasAt(caps, 'low') : null;
 const rain = rainSummary().find((r) => r.iso3 === c.iso3);
 const rainScale = rain ? Math.max(rain.wettest, 10) : 1;
@@ -109,7 +111,9 @@ const chart = (key: string): ChartSpec | null => {
     ...(ranges.some(Boolean) ? { bands: [{ name: 'WHO’s range', lo: ranges.map((r) => r?.lo ?? null), hi: ranges.map((r) => r?.hi ?? null), slot: 1 as const, tone: 'wide' as const }] } : {}),
   };
 };
-const trends = TRENDS.map((key) => ({ key, ind: indicators[key], spec: chart(key), s: standingOf(key, c.iso3), topic: topicFor(key) }));
+const trends = TRENDS.map((key) => ({ key, ind: indicators[key], spec: chart(key), line: seriesOf(key, c.iso3), s: standingOf(key, c.iso3), topic: topicFor(key) }));
+/** "worse than the African median", "too close to call beside the African median". */
+const besideMedian = (s: (typeof all)[number]) => `${s.word.toLowerCase()} ${s.tone === 'same' ? 'beside' : 'than'} the African median`;
 
 // The ten measures that the long table starts with. The rest open with one button.
 const MAIN = new Set(['life_expectancy', 'under5_mortality', 'maternal_mortality', 'uhc_index', 'malaria_incidence', 'tb_incidence', 'hiv_incidence', 'dtp3', 'ncd_premature', 'stunting']);
@@ -130,10 +134,10 @@ const parts = [
 ];
 ---
 <Base wide title={`${c.name}: health profile`} description={`Health in ${the} on one page: key figures beside the African median and beside its neighbours, 13 health targets, outbreak notices, trends and emergency readiness.`}>
-  <PageHero compact eyebrow={`Country profile · ${c.region} Africa`} title={c.name} crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/countries/', label: 'Countries' }, { href: `/watch/countries/${c.slug}/`, label: c.name }]}>
+  <PageHero compact eyebrow={`Country profile · ${c.region} Africa`} title={c.name} crumbs={[{ href: `/watch/countries/${c.slug}/`, label: c.name }]}>
     <div class="pr-act">
       <CountryPicker iso={c.iso3} />
-      <a class="btn sm" href={u(`/watch/countries/${c.slug}/brief/`)}>Two-page brief to print</a>
+      <a class="btn" href={u(`/watch/countries/${c.slug}/brief/`)}>Two-page brief to print</a>
     </div>
     <div class="pr-tiles">
       <a class="pr-tile pr-wide" href="#indicators">
@@ -184,7 +188,7 @@ const parts = [
         <dl class="pr-facts">
           <dt>Capital</dt><dd>{cap.name}{cap.city && <small>The map shows {c.city}, {cap.city}</small>}</dd>
           <dt>{borders.length ? (borders.length === 1 ? 'African neighbour' : 'African neighbours') : 'Neighbours'}</dt>
-          <dd>{borders.length ? borders.map((iso, i) => <><a href={u(`/watch/countries/${byIso.get(iso)!.slug}/`)}>{byIso.get(iso)!.name}</a>{i < borders.length - 1 && ', '}</>) : 'None on land: it is an island country'}</dd>
+          <dd>{borders.length ? borders.map((iso, i) => <Fragment><a href={u(`/watch/countries/${byIso.get(iso)!.slug}/`)}>{byIso.get(iso)!.name}</a>{i < borders.length - 1 ? ', ' : ''}</Fragment>) : 'None on land: it is an island country'}</dd>
           <dt>Inside it</dt><dd><a href={u(`${atlasHref(c.slug)}&t=inside`)}>{inside.all} on the map</a><small>{survey ? `With survey results by ${inside.one} for HIV, malaria, vaccines, nutrition and living conditions` : 'No survey results below national level since 2010 in our sources'}</small></dd>
         </dl>
         {writing.length > 0 && (
@@ -199,7 +203,10 @@ const parts = [
 
   <section class="section tight" id="neighbours">
     <div class="wrap">
-      <div class="section-head"><div><h2>Beside its neighbours</h2><p>{besideWords(c.iso3)}</p></div></div>
+      <div class="section-head"><div><h2>Beside its neighbours</h2><p>{between.before}{between.isos.map((iso, i) => {
+        const name = theName(byIso.get(iso)!.name);
+        return <Fragment>{i > 0 && (i === between.isos.length - 1 ? ' and ' : ', ')}<a href={u(`/watch/countries/${byIso.get(iso)!.slug}/`)}>{i ? name : capital(name)}</a></Fragment>;
+      })}{between.after}</p></div></div>
       <div class="figure">
         <Neighbours iso={c.iso3} isos={beside.isos} />
         <Assumptions id={['verdict']} line="Where two ranges overlap a lot, the order of the two countries is not certain." />
@@ -255,9 +262,9 @@ const parts = [
           <Assumptions id="events" />
         </div>
         <aside class="pr-next">
-          <h3>What a measles outbreak would do in one school</h3>
-          <p>{mcv2 ? `${fmtNum(mcv2.value)}% of children in ${the} ${mcv2 === latest('mcv2', c.iso3) || latest('mcv2', c.iso3) ? 'had a second measles vaccine dose' : 'had a first measles vaccine dose'} in ${mcv2.year}. ` : ''}See a simulated outbreak in one school at that level, and what changes when more children are vaccinated.</p>
-          <a href={u(`/models/measles-school/?c=${c.iso3}`)}>Measles in one school</a>
+          <h3>What measles would do in one school</h3>
+          <p>{doses.one && doses.two ? `In ${doses.two.year}, ${fmtNum(doses.one.value)}% of children in ${the} had a first dose of measles vaccine${doses.one.year === doses.two.year ? '' : ` (${doses.one.year})`} and ${fmtNum(doses.two.value)}% a second. ` : ''}See a simulated outbreak in a school whose pupils were vaccinated like children in {the}, and what changes when more of them are.</p>
+          <a href={u(`/models/measles-school/?c=${c.slug}`)}>Measles in one school</a>
         </aside>
       </div>
     </div>
@@ -265,18 +272,24 @@ const parts = [
 
   <section class="section tight" id="trends">
     <div class="wrap">
-      <div class="section-head"><div><h2>Trends</h2><p>{capital(the)} beside the African median, year by year. Each heading leads to the page about that disease in all of Africa.</p></div></div>
-      <div class="grid g2">
-        {trends.map((p) => (
-          <div class="figure">
-            <h3>{p.topic ? <a href={u(`/watch/diseases/${p.topic.slug}/`)}>{p.ind.label}</a> : p.ind.label}</h3>
-            <p class="sub">{p.ind.unit}{p.s.mine && `. ${p.s.text} in ${p.s.mine.year}`}{p.s.word && ` (${p.s.word.toLowerCase()} ${p.s.tone === 'same' ? 'beside' : 'than'} the African median)`}</p>
+      <div class="section-head"><div><h2>Trends</h2><p>{capital(the)} beside the African median, year by year.</p></div></div>
+      <Fold class="pr-trends">
+        {trends.map((p, i) => (
+          <details class="figure" open data-keep={i === 0 ? '' : undefined}>
+            <summary>
+              <h3>{p.ind.label}</h3>
+              <span class="sub">{p.ind.unit}{p.s.mine && `. ${p.s.text} in ${p.s.mine.year}`}{p.s.word && ` (${besideMedian(p.s)})`}</span>
+              {p.line.length > 2 && <svg class="spark" viewBox="0 0 90 24" aria-hidden="true"><path d={sparkPath(p.line, 90, 24, newMethod(p.key)?.from)} /></svg>}
+            </summary>
             {p.spec ? <LineChart spec={p.spec} /> : <p class="callout">WHO publishes no figures for {the}. {p.key === 'malaria_incidence' && 'For malaria this usually means that it is not passed on in the country.'}</p>}
-            {p.spec && <p class="pr-explore"><a href={u(`/watch/explorer/?i=${p.key}&c=${c.iso3}`)}>Open in the data explorer<span class="visually-hidden">: {p.ind.label}</span></a></p>}
+            <p class="pr-explore">
+              {p.topic && <a href={u(`/watch/diseases/${p.topic.slug}/`)}>{p.topic.name} in all of Africa</a>}
+              {p.spec && <a href={u(`/watch/explorer/?i=${p.key}&c=${c.iso3}`)}>Open in the data explorer<span class="visually-hidden">: {p.ind.label}</span></a>}
+            </p>
             <Stamp indicator={p.key} />
-          </div>
+          </details>
         ))}
-      </div>
+      </Fold>
     </div>
   </section>
 
@@ -294,21 +307,27 @@ const parts = [
         <div class="fmeta"><span data-f-count role="status"></span><button type="button" data-f-reset hidden>Clear filters</button></div>
       </div>
       <div class="table-wrap">
-        <table class="pr-table">
-          <thead><tr><th data-sort="text">Measure</th><th class="num" data-sort="num">{c.name}</th><th class="num" data-sort="num">African median</th><th data-sort="text">Compared</th><th data-sort="num">Place</th><th class="num" data-sort="num">Year</th><th>Trend</th></tr></thead>
-          <tbody>
+        <table class="pr-table" role="table">
+          <thead role="rowgroup"><tr role="row"><th data-sort="text">Measure</th><th class="num" data-sort="num"><span class="pr-far">{c.name}</span><span class="pr-near">Figure</span></th><th class="num pr-far" data-sort="num">African median</th><th data-sort="text">Compared</th><th class="pr-far" data-sort="num">Place</th><th class="num pr-far" data-sort="num">Year</th><th class="pr-far">Trend</th></tr></thead>
+          <tbody role="rowgroup">
             {all.map((s) => {
               const line = seriesOf(s.key, c.iso3);
               const kind = s.word === 'Too close to call' ? 'close' : s.tone ?? '';
+              const aside = s.place && [s.place.sharing > 1 && `shared by ${s.place.sharing}`, spanText(s.place)].filter(Boolean).join(', ');
+              const place = s.place && `${ordinal(s.place.rank)} of ${s.place.of}`;
               return (
-                <tr data-f-item data-main={MAIN.has(s.key) ? '' : undefined} data-family={s.ind.group} data-verdict={kind} data-text={`${s.ind.label} ${s.ind.unit} ${s.ind.group} ${topicFor(s.key)?.name ?? ''}`}>
-                  <td><a href={u(`/watch/explorer/?i=${s.key}&c=${c.iso3}`)}><i class={`fam f${familyOf(s.ind.group).slot}`}></i> {s.ind.label}</a><br /><small class="muted">{s.ind.unit}</small></td>
-                  <td class="num" data-v={s.mine?.value ?? ''}><strong class:list={[s.old && 'pr-old']}>{s.text}</strong></td>
-                  <td class="num" data-v={s.count ? '' : s.median}>{s.medianText}</td>
-                  <td>{s.word && <span class={`cmp ${s.tone}`}>{s.word}</span>}{s.old && <small class="muted">Too old to compare</small>}</td>
-                  <td data-v={s.place?.rank ?? ''}>{s.place && <>{ordinal(s.place.rank)} of {s.place.of}{(s.place.sharing > 1 || spanText(s.place)) && <small class="muted"><br />{[s.place.sharing > 1 && `shared by ${s.place.sharing}`, spanText(s.place)].filter(Boolean).join(', ')}</small>}</>}</td>
-                  <td class="num" data-v={s.mine?.year ?? ''}>{s.mine?.year ?? ''}{s.mine && s.ind.sourceUpdated && <small class="muted pr-upd"><br />source updated {fmtDate(s.ind.sourceUpdated)}</small>}</td>
-                  <td>{line.length > 2 && <svg class="spark" viewBox="0 0 90 24" role="img" aria-label={`From ${line[0][0]} to ${line.at(-1)![0]}`}><path d={sparkPath(line, 90, 24, newMethod(s.key)?.from)} /></svg>}</td>
+                <tr role="row" data-f-item data-main={MAIN.has(s.key) ? '' : undefined} data-family={s.ind.group} data-verdict={kind} data-text={`${s.ind.label} ${s.ind.unit} ${s.ind.group} ${topicFor(s.key)?.name ?? ''}`}>
+                  <td role="cell">
+                    <a href={u(`/watch/explorer/?i=${s.key}&c=${c.iso3}`)}><i class={`fam f${familyOf(s.ind.group).slot}`}></i> {s.ind.label}</a>
+                    <small class="muted">{s.ind.unit}{s.mine && <span class="pr-near">, {s.mine.year}</span>}</small>
+                    {(s.medianText || place) && s.mine && <small class="muted pr-near">{[s.medianText && `African median ${s.medianText}`, place && `${place}${aside ? ` (${aside})` : ''}`].filter(Boolean).join('. ')}</small>}
+                  </td>
+                  <td role="cell" class="num" data-v={s.mine?.value ?? ''}><strong class:list={[s.old && 'pr-old']}>{s.text}</strong></td>
+                  <td role="cell" class="num pr-far" data-v={s.count ? '' : s.median}>{s.medianText}</td>
+                  <td role="cell">{s.word && <span class={`cmp ${s.tone}`}>{s.word}</span>}{s.old && <small class="muted">Too old to compare</small>}</td>
+                  <td role="cell" class="pr-far" data-v={s.place?.rank ?? ''}>{place}{aside && <small class="muted">{aside}</small>}</td>
+                  <td role="cell" class="num pr-far" data-v={s.mine?.year ?? ''}>{s.mine?.year ?? ''}{s.mine && s.ind.sourceUpdated && <small class="muted pr-upd">source updated {fmtDate(s.ind.sourceUpdated)}</small>}</td>
+                  <td role="cell" class="pr-far">{line.length > 2 && <svg class="spark" viewBox="0 0 90 24" role="img" aria-label={`From ${line[0][0]} to ${line.at(-1)![0]}`}><path d={sparkPath(line, 90, 24, newMethod(s.key)?.from)} /></svg>}</td>
                 </tr>
               );
             })}
@@ -322,37 +341,47 @@ const parts = [
     </div>
   </section>
 
-  <section class="section tight">
-    <div class="wrap grid g2">
-      {myIhr && total && low && (
-        <div class="figure" id="readiness">
-          <h2 class="h3">Emergency readiness, {total[0]}</h2>
-          <p class="sub">{capital(the)} gives itself {fmtNum(total[1])} of 100{ihrFirst && ihrFirst[0] !== total[0] && ` (${points(ihrFirst[1], total[1])} points since ${ihrFirst[0]})`}. {low.ids.length === 1 ? `Its lowest score is for ${areaName[low.ids[0]]}, at ${fmtNum(low.value)}.` : `Its lowest score is ${fmtNum(low.value)}, given to ${low.ids.length > 4 ? `${inWords(low.ids.length)} areas` : listed(low.ids.map((id) => areaName[id]))}.`}</p>
-          <Bars rows={caps} ramp="cover" max={100} />
-          <p class="pr-explore"><a href={u('/watch/readiness/')}>All 54 countries</a></p>
-          <Assumptions id="readiness" />
-          <Stamp source={ihr.source} sourceUrl={ihr.sourceUrl} fetchedAt={ihr.fetchedAt} period={String(myIhr.capYear)} note="Scored by the government itself, not checked from outside" />
+  {myIhr && total && low && (
+    <section class="section tight" id="readiness">
+      <div class="wrap">
+        <div class="section-head">
+          <div><h2>Emergency readiness: {fmtNum(total[1])} of 100</h2><p>The government’s own score for {total[0]}{ihrFirst && ihrFirst[0] !== total[0] && `, ${pointsInWords(ihrFirst[1], total[1])}${Math.round(total[1]) === Math.round(ihrFirst[1]) ? ' as' : ' than'} in ${ihrFirst[0]}`}. {low.ids.length === 1 ? `The lowest of the ${caps.length} areas is ${areaName[low.ids[0]]}, at ${fmtNum(low.value)}.` : `The lowest score, ${fmtNum(low.value)}, goes to ${low.ids.length > 4 ? `${inWords(low.ids.length)} of the ${caps.length} areas` : listed(low.ids.map((id) => areaName[id]))}.`}</p></div>
+          <a class="more" href={u('/watch/readiness/')}>All 54 countries</a>
         </div>
-      )}
-      {rain && (
-        <div class="figure" id="rain">
-          <h2 class="h3">Rain in {rain.city}</h2>
-          <p class="sub">{fmtNum(rain.past30, 0)} mm estimated in the last 30 days{rain.missing > 0 && ` (${rain.missing} missing)`} · {fmtNum(rain.next7, 0)} mm forecast in the next 7</p>
-          <div class="rain" style="height:120px" role="img" aria-label={`Daily rain in ${rain.city}: ${fmtNum(rain.past30, 0)} millimetres estimated in the last 30 days, ${fmtNum(rain.next7, 0)} forecast in the next 7`}>
+        <Fold class="pr-ready figure">
+          <ReadyBars rows={caps.slice(0, 5)} />
+          <details open>
+            <summary>{caps.length - 5} more areas</summary>
+            <ReadyBars rows={caps.slice(5)} />
+          </details>
+        </Fold>
+        <Assumptions id="readiness" />
+        <Stamp source={ihr.source} sourceUrl={ihr.sourceUrl} fetchedAt={ihr.fetchedAt} period={String(myIhr.capYear)} note="Scored by the government itself, not checked from outside" />
+      </div>
+    </section>
+  )}
+
+  {rain && (
+    <section class="section tight" id="rain">
+      <div class="wrap">
+        <div class="section-head"><div><h2>Rain in {rain.city}</h2><p>{fmtNum(rain.past30, 0)} mm estimated in the last 30 days{rain.missing > 0 && ` (${rain.missing} missing)`}, and {fmtNum(rain.next7, 0)} mm forecast for the next 7.</p></div><a class="more" href={u('/watch/climate/')}>Rain in all the main cities</a></div>
+        <div class="figure">
+          <div class="rain pr-rain" role="img" aria-label={`Daily rain in ${rain.city}: ${fmtNum(rain.past30, 0)} millimetres estimated in the last 30 days, ${fmtNum(rain.next7, 0)} forecast for the next 7`}>
             {rain.days.map(([d, v]) => <i class:list={[d >= rainfall.today && 'fc', v == null && 'gap']} style={`height:${Math.max(1, ((v ?? 0) / rainScale) * 100).toFixed(0)}%`} data-tip={v == null ? `${fmtDate(d)}|no figure from the weather service` : `${fmtDate(d)}|${fmtNum(v, 1)} mm|${d >= rainfall.today ? 'forecast' : 'estimate'}`}></i>)}
           </div>
+          <p class="pr-days" aria-hidden="true" style={`--today:${((rain.days.filter(([d]) => d < rainfall.today).length / rain.days.length) * 100).toFixed(1)}%`}><span>{fmtDate(rain.days[0][0])}</span><span>Forecast</span></p>
+          <Assumptions id="rain" line={`From a weather model at one point in ${rain.city}, not from a rain gauge.`} />
           <Stamp source={rainfall.source} sourceUrl={rainfall.sourceUrl} fetchedAt={rainfall.fetchedAt} period="Last 30 days and next 7" note="Pale bars are weather-model estimates for past days, solid bars the forecast" />
-          <p class="pr-explore"><a href={u('/watch/climate/')}>Rain in all the main cities</a></p>
         </div>
-      )}
-    </div>
-  </section>
+      </div>
+    </section>
+  )}
 
   <nav class="section tight" aria-label="Other countries">
-    <div class="wrap btn-row pr-nav">
-      <a class="btn ghost" href={u(`/watch/countries/${prev.slug}/`)}>← {prev.name}</a>
-      <a class="btn ghost" href={u('/watch/countries/')}>All countries</a>
-      <a class="btn ghost" href={u(`/watch/countries/${next.slug}/`)}>{next.name} →</a>
+    <div class="wrap pr-nav">
+      <a href={u(`/watch/countries/${prev.slug}/`)}><small>Before it in the list</small>{prev.name}</a>
+      <a href={u('/watch/countries/')}><small>On the map</small>All countries</a>
+      <a href={u(`/watch/countries/${next.slug}/`)}><small>After it in the list</small>{next.name}</a>
     </div>
   </nav>
   <FilterScript />
