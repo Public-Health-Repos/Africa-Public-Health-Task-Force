@@ -23,9 +23,22 @@ test('the sentence says where the line starts, where it ends and its lowest year
   assert.equal(chartSentence(chart([45, 40, 85, 80], { yLabel: '% of children' })), 'Rose from 45% in 2000 to 80% in 2003, with the lowest value, 40%, in 2001 and the highest, 85%, in 2002.');
 });
 
-test('a tie names every year or the first of many', () => {
+test('a tie names every year, or says how many there are', () => {
   assert.match(chartSentence(chart([200, 100, 150, 100, 120])), /the lowest value, 100, in 2001 and 2003\./);
-  assert.match(chartSentence(chart([200, 100, 100, 100, 120])), /the lowest value, 100, first in 2001\./);
+  assert.match(chartSentence(chart([200, 100, 100, 100, 120])), /the lowest value, 100, from 2001 to 2003\./);
+  assert.match(chartSentence(chart([200, 100, 100, 150, 100, 120])), /the lowest value, 100, in 3 different years\./);
+});
+
+test('reported numbers that jump are never told as a rise or a fall', () => {
+  const s = (values, more = {}) => chartSentence(chart(values, { jumps: true, ...more }));
+  assert.equal(s([572, 31, 2574, 290]), 'Was lowest in 2001 (31) and highest in 2002 (2,574). In 2003 it was 290.');
+  // The latest figure is not told twice.
+  assert.equal(s([572, 31, 2574]), 'Was lowest in 2001 (31) and highest in 2002 (2,574).');
+  assert.equal(s([0, 0, 0, 0]), 'Was 0 in every year with a figure.');
+  assert.equal(s([5, null, null]), 'Was 5 in 2000, the only year with a figure.');
+  const total = chartSentence({ x: [2000, 2001, 2002, 2003], xFmt: 'year', jumps: true, series: [{ name: 'African total', values: [9, 4, 20, 7], slot: 'muted' }] });
+  assert.equal(total, 'The African total was lowest in 2001 (4) and highest in 2002 (20). In 2003 it was 7.');
+  assert.doesNotMatch(total, /rose|fell/);
 });
 
 test('a small difference is not called a rise or a fall', () => {

@@ -12,7 +12,7 @@ import LineChart from '../../../components/LineChart.astro';
 import Assumptions from '../../../components/Assumptions.astro';
 import Stamp from '../../../components/Stamp.astro';
 import { LIMITS } from '../../../lib/limits';
-import { topics } from '../../../lib/topics';
+import { factSheet, topics } from '../../../lib/topics';
 import { countries, demographics, familyOf, regions } from '../../../lib/data';
 import { fitted } from '../../../lib/outlooks';
 import { rangeName } from '../../../lib/levels';
@@ -35,8 +35,14 @@ const counts = measures.some((m) => m.count);
 // Reported numbers and estimates have different weak points. A page only warns of the ones it has.
 const warn = LIMITS.diseases.limits.filter((l) => (/^Reported cases/.test(l) ? measures.some((m) => !m.estimate) : /^Estimated figures/.test(l) ? measures.some((m) => m.estimate) : /African median/.test(l) ? measures.some((m) => !m.count) : true));
 const goals = measures.filter((m) => fitted.some((f) => f.m.key === m.key));
+const sheets = t.facts.map(factSheet);
+/** The columns of the table at the end, in order: the script finds the figure of the reader's own country there. */
+const column = new Map(measures.flatMap((m) => m.views).map((v, i) => [v, i]));
+const noticesHref = notice ? u(`/watch/signals/?disease=${encodeURIComponent(notice.disease)}#all`) : '';
+const lastNotice = notice ? `${fmtDate(notice.events[0].latest.date)}${notice.named ? `, naming ${notice.named}` : ''}` : '';
 /** What the script needs and the page does not show. */
 const cfg = {
+  profiles: u('/watch/countries/'),
   measures: measures.map((m) => ({ key: m.key, label: m.ind.label, count: m.count, src: u(`/data/${m.key}.json`), range: m.ranged ? rangeName(m.key) : null })),
   countries: countries.map((c) => [c.iso3, c.name]),
   population: counts ? u('/data/population.json') : null,
@@ -53,20 +59,20 @@ const items = [
 const off = (as: As) => as === 'number';
 ---
 <Base wide title={`${t.name} in Africa: data by country`} description={t.lede}>
-  <PageHero compact eyebrow={`Diseases · ${fam.short}`} title={`${t.name} in Africa`} lede={t.lede} crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/diseases/', label: 'Diseases' }, { href: `/watch/diseases/${t.slug}/`, label: t.name }]}>
+  <PageHero compact eyebrow={`Diseases · ${fam.short}`} title={`${t.name} in Africa`} lede={t.lede} crumbs={[{ href: `/watch/diseases/${t.slug}/`, label: t.name }]}>
     <div class="chips mt2">
       {siblings.map((x) => <a href={u(`/watch/diseases/${x.slug}/`)} aria-current={x.slug === t.slug ? 'page' : undefined}>{x.name}</a>)}
-      <a href={u('/watch/diseases/')}>All diseases →</a>
+      <a href={u('/watch/diseases/')}>All diseases</a>
     </div>
   </PageHero>
   <SectionTabs />
   <MapHatch />
   <div class="wrap">
     <OnThisPage items={items} />
-    {notice && (
-      <p class={`callout dz-notice${notice.recent ? ' alert' : ''}`}>
-        <span><strong>{notice.recent ? 'WHO outbreak notice' : 'The last WHO outbreak notice'}</strong> on {inSentence(notice.disease)}: {fmtDate(notice.events[0].latest.date)}{notice.named && `, naming ${notice.named}`}.</span>
-        <a href={u(`/watch/signals/?disease=${encodeURIComponent(notice.disease)}#all`)}>See {notice.events.length === 1 ? 'the notice' : 'these notices'}</a>
+    {notice?.recent && (
+      <p class="callout alert dz-notice">
+        <span><strong>WHO outbreak notice</strong> on {inSentence(notice.disease)}: {lastNotice}.</span>
+        <a href={noticesHref}>See {notice.events.length === 1 ? 'the notice' : 'these notices'}</a>
       </p>
     )}
   </div>
@@ -95,7 +101,7 @@ const off = (as: As) => as === 'number';
             <div class="tags">
               <span class="tag">{m.estimate ? 'Modelled estimate' : 'Reported by countries'}</span>
               {m.neutral ? <span class="tag">Neither better nor worse</span> : !m.count && <span class={`tag ${m.worse ? 'warn' : 'brand'}`}>{m.worse ? 'Higher is worse' : 'Higher is better'}</span>}
-              <a class="tag link" href={u(`/watch/explorer/?i=${m.key}`)}>Other years, regions and sexes in the explorer →</a>
+              <a class="tag link" href={u(`/watch/explorer/?i=${m.key}`)}>Other years, regions and sexes in the explorer</a>
             </div>
           </div>
           {m.count && (
@@ -108,6 +114,7 @@ const off = (as: As) => as === 'number';
               <div class="stats">
                 {v.tiles.map((x) => <div class:list={['stat', x.tone]}><div class="label">{x.label}</div><div class:list={['value', x.value.length > 9 && 'sm']}>{x.value}</div><div class="note">{x.note}</div></div>)}
               </div>
+              <p class="dz-own" data-own={column.get(v)} data-year={m.year} data-unit={v.unit} hidden></p>
               <div class="dz-detail">{v.detail.map((s) => <p>{s}</p>)}</div>
               <div class="grid x-main mt1">
                 <div class="figure">
@@ -183,6 +190,7 @@ const off = (as: As) => as === 'number';
         <h2 class="dz-h">How to read them</h2>
         <ul class="checks">{t.reading.map((r) => <li>{r}</li>)}</ul>
       </div>
+      {sheets.length > 0 && <p class="dz-facts">These notes were checked against WHO’s fact {sheets.length === 1 ? 'sheet' : 'sheets'}: {sheets.map((f, i) => <>{i > 0 && (i === sheets.length - 1 ? ' and ' : ', ')}<a href={f.href} rel="noopener">{f.name}</a></>)}.</p>}
     </div>
   </section>
 
@@ -193,7 +201,7 @@ const off = (as: As) => as === 'number';
         {t.slug === 'measles' && <li><a href={u('/models/measles-school/')}><b>Measles in one school</b><span>Watch one case spread, with your country’s vaccine coverage.</span></a></li>}
         {goals.map((m) => <li><a href={u(`/watch/outlook/?m=${m.key}`)}><b>Road to 2030: {fitted.find((f) => f.m.key === m.key)!.label}</b><span>Will a country reach its goal? Play 100 possible futures.</span></a></li>)}
         {t.model && <li><a href={u(`/models/${t.model.slug}/`)}><b>Model Lab: {t.model.label}</b><span>A model you can run yourself. It is on trial.</span></a></li>}
-        {notice && <li><a href={u(`/watch/signals/?disease=${encodeURIComponent(notice.disease)}#all`)}><b>Outbreak notices: {notice.disease}</b><span>What WHO has published about outbreaks in African countries.</span></a></li>}
+        {notice && <li><a href={noticesHref}><b>Outbreak notices: {notice.disease}</b><span>The last one from WHO: {lastNotice}.</span></a></li>}
         <li><a href={u('/watch/countries/')}><b>Countries</b><span>These figures beside every other one we have for a country.</span></a></li>
         <li><a href={u(`/watch/explorer/?i=${measures[0].key}`)}><b>Data explorer</b><span>Every year on the map, and a file to download.</span></a></li>
       </ul>
@@ -215,7 +223,7 @@ const off = (as: As) => as === 'number';
           <thead><tr><th data-sort="text">Country</th><th data-sort="text" class="col-region">Region</th>{measures.flatMap((m) => m.views.map((v) => <th class="num" data-sort="num">{v.title}{v.unit === '%' && ', %'} ({m.year})</th>))}</tr></thead>
           <tbody>
             {table.map((c) => (
-              <tr data-f-item data-region={c.region} data-text={c.name}>
+              <tr data-f-item data-iso={c.iso3} data-region={c.region} data-text={c.name}>
                 <th scope="row"><a href={u(`/watch/countries/${c.slug}/`)}>{c.name}</a></th><td class="col-region">{c.region}</td>
                 {measures.flatMap((m) => m.views.map((v) => {
                   const x = v.values[c.iso3];

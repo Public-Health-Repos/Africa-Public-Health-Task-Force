@@ -57,6 +57,8 @@ export interface ChartSpec {
   ahead?: { x: number; label: string };
   /** First year of a new method: no line is drawn from the years before it. */
   breakAt?: number;
+  /** Reported numbers that jump from year to year: the sentence gives the lowest, the highest and the latest, and calls nothing a rise or a fall. */
+  jumps?: boolean;
 }
 
 export function niceTicks(min: number, max: number, count = 5): number[] {

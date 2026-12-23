@@ -71,6 +71,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
       'Estimated figures come from models that fill gaps where countries report little. The less a country reports, the more the model is doing.',
       'Reported cases depend on testing and reporting. A rise can mean better detection, not more disease.',
       'The African median counts every country once and can hide what is happening in the largest ones.',
+      'For some countries WHO gives only an upper limit, such as “fewer than 100 deaths”. They are shown with that limit and are not ranked.',
       'Each topic page lists the caveats specific to that disease. Read them before quoting a number.',
     ],
   },

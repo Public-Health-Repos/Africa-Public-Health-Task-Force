@@ -1,0 +1,81 @@
+// The sentences on the disease pages: ties, limits, missing countries, and what may be compared.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { bigSay, change, counted, ends, figure, hasWords, list, moved, sayEnds, sayEndsOpen, sayMiddle, sayMissing, sayOwn, saySwing, sayTotal } from '../src/lib/diseasewords.ts';
+
+const pc = { decimals: 1, unit: '% of adults' };
+const whole = { decimals: 0, unit: 'cases per 1,000 population at risk' };
+const at = (name, value, under) => ({ name, value, under });
+const say = (v) => String(v);
+
+test('every measure on a disease page has a sentence of its own', () => {
+  const topics = readFileSync(new URL('../src/lib/topics.ts', import.meta.url), 'utf8');
+  const keys = [...topics.matchAll(/indicators: \[([^\]]+)\]/g)].flatMap((m) => [...m[1].matchAll(/'([a-z0-9_]+)'/g)].map((x) => x[1]));
+  assert.ok(keys.length > 40);
+  assert.deepEqual(keys.filter((k) => !hasWords(k)), []);
+});
+
+test('the middle country: the figure, its year, and a change only when there is one', () => {
+  assert.equal(sayMiddle('hiv_prevalence', 'HIV prevalence', pc, 2025, 1.3, { from: 2000, was: 2.1, now: 1.3 }), 'In the middle African country, 1.3% of adults aged 15 to 49 were living with HIV in 2025, down from 2.1% in 2000.');
+  assert.equal(sayMiddle('malaria_incidence', '', whole, 2025, 192, null), 'In the middle African country, there were 192 cases of malaria for every 1,000 people at risk in 2025.');
+  // Where the sentence has the year inside, it is not said twice.
+  assert.equal(sayMiddle('life_expectancy', '', { decimals: 1, unit: 'years' }, 2023, 65.3, null), 'In the middle African country, a baby born in 2023 could expect to live 65.3 years.');
+  assert.equal(moved({ from: 2000, was: 37.7, now: 37.3 }, pc), 'about the same as in 2000 (37.7%)');
+  assert.equal(moved({ from: 2000, was: 5, now: 5 }, pc), 'the same as in 2000');
+  assert.equal(sayMiddle('new_measure', 'New measure', pc, 2024, 4, null), 'In the middle African country, the figure for New measure was 4% in 2024.');
+});
+
+test('a total: estimates are rounded and compared, reported numbers are neither', () => {
+  assert.equal(sayTotal('malaria_deaths', '', true, { year: 2025, n: 619_462, rate: 40.71, countries: 49, was: { year: 2000, n: 806_671, rate: 99.5 } }), 'Malaria killed about 619,000 people in Africa in 2025, which is 40.7 for every 100,000 people. In 2000 it was about 807,000, or 99.5 for every 100,000.');
+  assert.equal(sayTotal('yellow_fever_cases', '', false, { year: 2025, n: 290, rate: 0.02, countries: 41, was: null }), 'African countries reported 290 cases of yellow fever in 2025, which is 0.02 for every 100,000 people.');
+  // Countries without an estimate have the disease too, so the sentence says how many countries it covers.
+  assert.match(sayTotal('hiv_deaths', '', true, { year: 2025, n: 344_240, rate: 22.8, countries: 51, was: null }), /killed about 344,000 people in the 51 African countries with a figure in 2025/);
+  // From one person in a hundred up, people understand "in every 100" better.
+  assert.match(sayTotal('ntd_interventions', '', false, { year: 2024, n: 529e6, rate: 34_984, countries: 54, was: null }), /^529 million people .* in 2024, which is 35 in every 100 people\.$/);
+  assert.equal(bigSay(806_671, true), '807,000');
+  assert.equal(bigSay(806_671), '806,671');
+  assert.equal(counted('hiv_deaths'), 'deaths');
+});
+
+test('the ends of a list name everyone who shares them', () => {
+  const xs = [at('Kenya', 3), at('Gambia', 3), at('Mali', 1), at('Democratic Republic of the Congo', 0)];
+  assert.equal(sayEnds(xs, say, 'cases'), 'The highest is 3 cases, in the Gambia and Kenya, and the lowest is 0, in the Democratic Republic of the Congo.');
+  assert.equal(sayEnds([at('Mali', 5), ...['A', 'B', 'C', 'D'].map((n) => at(n, 0))], say), 'The highest is 5, in Mali, and the lowest is 0, in four countries.');
+  assert.equal(sayEnds([at('Mali', 5), at('Kenya', 5)], say), 'Every country has the same figure, 5.');
+  assert.equal(sayEnds([], say), '');
+});
+
+test('an upper limit is never the highest, and it hides who is lowest', () => {
+  const xs = [at('Cabo Verde', 100, true), at('Mali', 60), at('Kenya', 40)];
+  assert.deepEqual(ends(xs, say).high.map((x) => x.name), ['Mali']);
+  assert.equal(sayEndsOpen(xs, say, 'deaths per 100,000 people', 1, 500, 'deaths'), 'The highest is 60 deaths per 100,000 people, in Mali. For one country WHO gives only an upper limit, such as “fewer than 500 deaths”, so the lowest rate is not known.');
+});
+
+test('missing countries are named when they are few', () => {
+  assert.equal(sayMissing([], 54, 2025), 'All 54 countries have a figure for 2025.');
+  assert.equal(sayMissing(['Gambia'], 54, 2025), 'The Gambia has no figure for 2025.');
+  assert.equal(sayMissing(['Libya', 'Morocco'], 54, 2025), 'Libya and Morocco have no figure for 2025.');
+  assert.equal(sayMissing(['a', 'b', 'c', 'd', 'e', 'f', 'g'], 54, 2025), '7 of 54 countries have no figure for 2025.');
+});
+
+test('a change can be checked by subtracting the two printed figures', () => {
+  assert.equal(change(2.14, 1.26, pc), '−0.8 points');
+  assert.equal(change(10, 11, pc), '+1 point');
+  assert.equal(change(10, 10.04, pc), 'No change');
+  assert.equal(change(328, 192, whole), '−41%');
+  assert.equal(change(0, 5, whole), '');
+  assert.equal(figure(0.02, pc), 'under 0.1%');
+  assert.equal(saySwing([2021, 29_104], [2019, 333_021], 'cases'), 'In the ten years before, the number of cases in a year was between 29,104 (2021) and 333,021 (2019).');
+  assert.equal(list(['a', 'b', 'c']), 'a, b and c');
+});
+
+test('the reader’s own country is placed without a judgement', () => {
+  const own = (value, text = String(value)) => ({ value, text });
+  assert.equal(sayOwn(own(38.5), 'deaths per 100,000 people', 2025, [50, 60, 1]), '38.5 deaths per 100,000 people in 2025. 2 of the 4 countries with a figure have a higher one.');
+  assert.equal(sayOwn(own(10.2), '%', 2025, [11, 1, 2]), '10.2% in 2025. 1 of the 4 countries with a figure has a higher one.');
+  assert.equal(sayOwn(own(9), '%', 2025, [1, 2]), '9% in 2025. No other country has a higher figure.');
+  assert.equal(sayOwn(own(0), 'cases', 2025, [1, 2]), '0 cases in 2025. Every other country with a figure has a higher one.');
+  assert.equal(sayOwn(own(100, 'under 100'), 'deaths', 2025, [1, 2]), 'under 100 deaths in 2025. WHO gives only an upper limit, so its place among the other countries is not known.');
+  assert.equal(sayOwn(null, '%', 2025, [1, 2]), 'no figure for 2025.');
+});

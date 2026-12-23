@@ -7,30 +7,16 @@ import PageHero from '../../../components/PageHero.astro';
 import SectionTabs from '../../../components/SectionTabs.astro';
 import FilterScript from '../../../components/FilterScript.astro';
 import { topics } from '../../../lib/topics';
-import { indicators, families, familyOf, fullYear, fullYears, atYear, continental, median, isCount, sparkPath, catalogue } from '../../../lib/data';
-import { fmtCompact } from '../../../lib/format';
+import { families, sparkPath, catalogue, indicators } from '../../../lib/data';
+import { headline, sayHeadlines } from '../../../lib/diseasepage';
 import { u } from '../../../lib/paths';
 
-const short = (unit: string) => (unit.startsWith('%') ? '%' : unit.replace(/, .*$/, '').replace(/ population.*/, ''));
-const cards = topics.map((t) => {
-  const key = t.indicators[0];
-  const ind = indicators[key];
-  const year = fullYear(key);
-  const vals = Object.values(atYear(key, year)).map((v) => v.value);
-  const count = isCount(key);
-  const full = new Set(fullYears(key));
-  const cont = continental(key, count ? 'sum' : 'median', count ? 1 : 20).filter(([y]) => !count || full.has(y));
-  const now = count ? vals.reduce((a, b) => a + b, 0) : median(vals);
-  const falling = cont.length > 1 && cont.at(-1)![1] < cont[0][1];
-  // Reported figures jump from year to year, so their lines are not coloured as better or worse.
-  const tone = ind.kind === 'reported' ? '' : falling === (ind.dir === 'worse') ? 'good' : 'bad';
-  return { t, ind, year, now, count, cont, tone, fam: familyOf(t.family) };
-});
+const cards = topics.map(headline);
 ---
-<Base wide title="Disease atlas: chronic and infectious diseases in Africa" description={`${topics.length} disease and health topics for 54 African countries, from malaria, HIV and tuberculosis to diabetes, hypertension and road injuries.`}>
-  <PageHero compact eyebrow={`Watch · ${topics.length} topics · ${catalogue.length} indicators`} title="Disease atlas" lede="Infectious and chronic disease side by side, for every African country. Each topic has maps, rankings, trends since 2000, and the caveats you need before quoting a number." crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/diseases/', label: 'Disease atlas' }]} />
+<Base wide title="Diseases in Africa: chronic and infectious" description={`${topics.length} disease and health topics for 54 African countries, from malaria, HIV and tuberculosis to diabetes, hypertension and road injuries.`}>
+  <PageHero compact eyebrow={`${topics.length} topics · ${catalogue.length} measures`} title="Diseases" lede="Infectious and chronic disease side by side, for every African country. Each topic has maps, lists, lines over time, and what to know before you quote a number." />
   <SectionTabs />
-  <Reading says={[`This atlas covers ${topics.length} disease topics with ${catalogue.length} indicators for all 54 countries, infectious and chronic side by side.`, 'Each card shows the African median for its headline measure and how it has moved since 2000.']} how="Pick a family to narrow the cards, or search for a disease. Each card opens a page of maps, rankings and trends." limits={LIMITS.diseases} />
+  <Reading says={[`Here are ${topics.length} topics with ${catalogue.length} measures, for all 54 African countries.`, sayHeadlines(cards)]} how="Choose a family, or search for a disease. A card opens a page of maps, lists and lines. The thin line on a card is green when the figure moves in the right direction and red in the wrong one. Grey means that it has hardly moved, or that it is not judged: reported cases jump from year to year." limits={LIMITS.diseases} />
   <section class="section tight">
     <div class="wrap" data-filter>
       <div class="filterbar">
@@ -47,23 +33,20 @@ const cards = topics.map((t) => {
         <div data-f-section>
           <div class="fam-head"><i class={`fam f${f.slot}`}></i><h2>{f.id}</h2><p>{f.blurb}</p></div>
           <div class="grid g3">
-            {cards.filter((c) => c.t.family === f.id).map(({ t, ind, year, now, count, cont, tone }) => (
+            {cards.filter((c) => c.topic.family === f.id).map(({ topic: t, value, what, line, moved, tone }) => (
               <a class={`card topic f${f.slot}`} href={u(`/watch/diseases/${t.slug}/`)} data-f-item data-family={t.family} data-text={`${t.name} ${t.lede} ${t.indicators.map((k) => indicators[k].label).join(' ')}`}>
                 <h3>{t.name}</h3>
                 <p>{t.lede}</p>
-                <div class="headline">
-                  <b>{fmtCompact(now)}</b>
-                  <span>{count ? 'Africa total' : 'African median'}: {ind.label} ({short(ind.unit)}), {year}</span>
-                </div>
-                {cont.length > 2 && <svg class="spark" viewBox="0 0 240 30" preserveAspectRatio="none" role="img" aria-label={`Trend ${cont[0][0]} to ${cont.at(-1)![0]}`}><path class={tone} d={sparkPath(cont, 240, 30)} /></svg>}
-                <div class="foot"><span>{t.indicators.length} {t.indicators.length === 1 ? 'measure' : 'measures'}{cont.length > 2 && ` · ${cont[0][0]} to ${cont.at(-1)![0]}`}</span><span>Open →</span></div>
+                <div class="headline"><b>{value}</b><span>{what}</span></div>
+                {line.length > 2 && <svg class="spark" viewBox="0 0 240 30" preserveAspectRatio="none" aria-hidden="true"><path class={tone} d={sparkPath(line, 240, 30)} /></svg>}
+                <div class="foot"><span>{moved}</span><span>{t.indicators.length} {t.indicators.length === 1 ? 'measure' : 'measures'}</span></div>
               </a>
             ))}
           </div>
         </div>
       ))}
       <p class="empty mt2" data-f-empty hidden>No topic matches. Try the <a href={u('/watch/explorer/')}>data explorer</a>, which lists every indicator.</p>
-      <p class="callout info mt2"><strong>What is not here yet.</strong> Current cholera and mpox case counts, cancer by site, and sickle cell disease are not published as open data that covers the continent. They are on the <a href={u('/roadmap/')}>roadmap</a>. Green trend lines are moving in the right direction, red in the wrong one. Grey lines are cases that countries report, which jump from year to year.</p>
+      <p class="callout info mt2"><strong>What is not here yet.</strong> Current cholera and mpox case counts, cancer by site, and sickle cell disease are not published as open data that covers the continent. They are on the <a href={u('/roadmap/')}>roadmap</a>.</p>
     </div>
   </section>
   <FilterScript />

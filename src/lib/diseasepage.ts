@@ -15,8 +15,8 @@ import { verdict } from './judge';
 import { exact } from './chartwords';
 import { limitOf, sayLimit } from './atmost';
 import { per100k, rateDecimals, rateText, sayRate, together, NUMBER, PER_PEOPLE, type Points } from './percapita';
-import { bigSay, change, counted, ends, figure, isPercent, list, printed, sayEnds, sayEndsOpen, sayMiddle, sayMissing, saySwing, sayTotal, type Move, type Place, type Unit } from './diseasewords';
-import { fmtCompact, theName } from './format';
+import { bigSay, change, counted, ends, figure, isPercent, list, moved, printed, sayEnds, sayEndsOpen, sayMiddle, sayMissing, saySwing, sayTotal, type Move, type Place, type Unit } from './diseasewords';
+import { capital, fmtCompact, inSentence, inWords, theName } from './format';
 
 export type As = '' | 'rate' | 'number';
 export interface Tile { label: string; value: string; note: string; tone?: 'good' | 'bad' }
@@ -54,6 +54,8 @@ export interface Measure {
   /** The sentence at the top of the page: one for each measure. */
   lead: string;
   views: View[];
+  /** The first and the last figure for the middle country, where they may be compared. */
+  move: Move | null;
   missing: string[];
   method: { from: number; note: string } | null;
   /** WHO publishes a range for this measure. */
@@ -101,7 +103,7 @@ function moveTiles(cont: Points, year: number, u: Unit, of: string, say: (v: num
 }
 
 /** A measure that is a rate, a percentage or an index: the middle African country stands for Africa. */
-function plainView(key: string, ind: Indicator, year: number, neutral: boolean): { view: View; lead: string } {
+function plainView(key: string, ind: Indicator, year: number, neutral: boolean): { view: View; lead: string; move: Move | null } {
   const u: Unit = { decimals: ind.decimals, unit: ind.unit };
   const pc = isPercent(u) ? '%' : '';
   const say = (v: number) => sayLimit(key, v, exact(v, ind.decimals, true));
@@ -133,6 +135,7 @@ function plainView(key: string, ind: Indicator, year: number, neutral: boolean):
     return v.length ? [{ name: `${r} Africa`, value: median(v), note: `${v.length} ${v.length === 1 ? 'country' : 'countries'}` }] : [];
   });
   return {
+    move,
     lead: sayMiddle(key, ind.label, u, year, now, move),
     view: {
       as: '', title: ind.label, unit: shortUnit(ind.unit), values, say, whole: false,
@@ -146,7 +149,7 @@ function plainView(key: string, ind: Indicator, year: number, neutral: boolean):
       top: top.map((x) => ({ name: x.name, value: x.value, href: href(x.iso), note: String(year) })),
       topTitle: `${worse ? 'Highest' : 'Lowest'} ten countries, ${year}`,
       regions: byRegion, regionTitle: `Median of each region, ${year}`,
-      spec: { x, xFmt: 'year', yLabel: `${ind.label}, ${ind.unit}`, decimals: ind.decimals, height: 300, breakAt: method?.from, series },
+      spec: { x, xFmt: 'year', yLabel: `${ind.label}, ${ind.unit}`, decimals: ind.decimals, height: 300, breakAt: method?.from, jumps: ind.kind === 'reported' || undefined, series },
       first: x[0] ?? year,
     },
   };
@@ -189,14 +192,18 @@ function countViews(key: string, ind: Indicator, year: number): { views: View[];
     const hi = lo ? pick((r) => (rate ? r.rate! : r.n), false) : null;
     const v = (r: (typeof totals)[number]) => (rate ? r.rate! : r.n);
     const unit = rate ? `${of} per 100,000 people` : ind.unit === 'people' ? of : ind.unit;
+    const tilesOfEnds = endTiles(places, say, short);
+    if (rate && limited.length) tilesOfEnds[1] = { label: 'Lowest', value: printed(ends(places, say).low[0], short), note: 'WHO gives only a limit' };
+    if (rate && over.some((c) => ends(places, say).high.some((x) => x.name === c.name))) tilesOfEnds[0].note += ', more than its population';
     return {
       as, unit, say, whole: !rate,
       title: rate ? `${ind.label} per 100,000 people` : `${ind.label}, number`,
       values: Object.fromEntries(here.map((c) => [c.iso, { year, value: val(c)!, under: c.under || undefined, range: c.lo != null && c.hi != null ? ([scale(c.lo, c.pop), scale(c.hi, c.pop)] as [number, number]) : undefined }])),
       tiles: [
         { label: rate ? 'Africa together' : 'African total', value: short(v(now)), note: `${unit} · ${year}` },
-        ...(rate && limited.length ? [endTiles(places, say, short)[0], { label: 'Lowest', value: printed(ends(places, say).low[0], short), note: 'WHO gives only a limit' }] : endTiles(places, say, short)),
-        ...(estimate ? moveTiles(cont, year, { decimals: 0, unit: '' }, rate ? 'Africa' : 'Total', rate ? sayRate : (n) => bigSay(n, true), ind, key, false) : []),
+        ...tilesOfEnds,
+        // A number of people grows with the population, so only the rate is called better or worse.
+        ...(estimate ? moveTiles(cont, year, { decimals: 0, unit: '' }, rate ? 'Africa' : 'Total', rate ? sayRate : (n) => bigSay(n, true), ind, key, !rate) : []),
         ...(lo && hi ? [{ label: 'Ten years before', value: `${short(v(lo))} to ${short(v(hi))}`, note: `Lowest in ${lo.y}, highest in ${hi.y}` }] : []),
         { label: 'Countries with a figure', value: String(items.length), note: `of ${countries.length}, for ${year}` },
       ],
@@ -218,14 +225,14 @@ function countViews(key: string, ind: Indicator, year: number): { views: View[];
       regionTitle: rate ? `Each region taken together, ${year}` : `Total of each region, ${year}`,
       mapNote: rate ? undefined : `Large countries have more ${of} because more people live there. Switch to “${PER_PEOPLE}” to compare countries.`,
       spec: {
-        x, xFmt: 'year', yLabel: rate ? `${ind.label} per 100,000 people` : `${ind.label}, ${ind.unit}`, decimals: rate ? Math.max(rateDecimals(Math.max(...cont.map(([, n]) => n))), rateDecimals(cont.at(-1)![1])) : 0, height: 300,
+        x, xFmt: 'year', yLabel: rate ? `${ind.label} per 100,000 people` : `${ind.label}, ${ind.unit}`, decimals: rate ? Math.max(rateDecimals(Math.max(...cont.map(([, n]) => n))), rateDecimals(cont.at(-1)![1])) : 0, height: 300, jumps: !estimate || undefined,
         series: [{ name: rate ? 'Africa together' : 'African total', values: onto(x, cont), slot: 'muted', says: rate ? 'The rate for Africa as a whole' : 'The African total' }],
       },
       first: x[0] ?? year,
     };
   };
   return {
-    lead: sayTotal(key, ind.label, estimate, { year, n: now.n, rate: now.rate, was: was && was.y < year ? { year: was.y, n: was.n, rate: was.rate } : null }),
+    lead: sayTotal(key, ind.label, estimate, { year, n: now.n, rate: now.rate, countries: items.length, was: was && was.y < year ? { year: was.y, n: was.n, rate: was.rate } : null }),
     views: [build('rate'), build('number')],
     limits: limited.length ? { n: limited.length, sum: limited.reduce((t, x) => t + x.n, 0) } : null,
   };
@@ -248,8 +255,55 @@ export function measuresOf(t: Topic): Measure[] {
       if (method) v.detail.push(method.note);
       if (neutral) v.detail.push('A higher figure is not simply worse: it stays high where treatment keeps people alive.');
     }
-    return { key, ind, year, count, estimate: ind.kind === 'estimate', neutral, worse: ind.dir === 'worse', lead: made?.lead ?? plain!.lead, views, missing, method, ranged: !!ind.range && Object.keys(ind.range).length > 0, limits: made?.limits ?? null };
+    return { key, ind, year, count, estimate: ind.kind === 'estimate', neutral, worse: ind.dir === 'worse', lead: made?.lead ?? plain!.lead, views, move: plain?.move ?? null, missing, method, ranged: !!ind.range && Object.keys(ind.range).length > 0, limits: made?.limits ?? null };
   });
+}
+
+/** The card of one topic on /watch/diseases/: its first measure in one figure, one thin line and a few words. */
+export interface Headline {
+  topic: Topic;
+  value: string;
+  what: string;
+  line: Points;
+  /** What happened since the first year, in the words the topic's own page uses. '' where years may not be compared. */
+  moved: string;
+  tone: 'good' | 'bad' | '';
+  /** The first year the figure is compared with. */
+  since: number | null;
+}
+export function headline(topic: Topic): Headline {
+  const [m] = measuresOf({ ...topic, indicators: topic.indicators.slice(0, 1) });
+  const { key, ind, year, move } = m;
+  const view = m.views.at(-1)!;
+  const line = (m.count ? view : m.views[0]).spec;
+  // Only the years of one method, so the line on the card never crosses a change of method.
+  const pts: Points = line.x.flatMap((y, i) => {
+    const v = line.series.map((s) => s.values[i]).find((n) => n != null);
+    return v == null || !comparable(key, y, year) ? [] : [[y, v] as [number, number]];
+  });
+  const u: Unit = { decimals: ind.decimals, unit: ind.unit };
+  return {
+    topic, line: pts,
+    value: m.count ? bigSay(pts.at(-1)![1]) : view.tiles[0].value,
+    what: `${ind.label}${m.count || isPercent(u) ? '' : `, ${shortUnit(ind.unit)}`}. ${m.count ? 'African total' : 'African median'}, ${year}.`,
+    moved: move ? capital(moved(move, u)) : m.count || ind.kind === 'reported' ? `Reported, ${pts[0][0]} to ${year}` : m.method ? `New method since ${m.method.from}` : '',
+    tone: move ? tone(move.was, move.now, ind, m.neutral) ?? '' : '',
+    since: move?.from ?? null,
+  };
+}
+/** "For 14 of these topics the main figure can be compared with 2000. In the middle African country it is better now for 11 of them, and worse for one: diabetes prevalence." */
+export function sayHeadlines(hs: Headline[]): string {
+  const old = hs.filter((h) => h.since === 2000 && !notRated.has(h.topic.indicators[0]));
+  const better = old.filter((h) => h.tone === 'good');
+  const worse = old.filter((h) => h.tone === 'bad');
+  const same = old.filter((h) => !h.tone);
+  const name = (l: Headline[]) => list(l.map((h) => inSentence(indicators[h.topic.indicators[0]].label)));
+  return [
+    `For ${old.length} of these topics the main figure can be compared with 2000. In the middle African country it is better now for ${better.length} of them`,
+    worse.length ? `, and worse for ${worse.length === 1 ? 'one' : worse.length}: ${name(worse)}` : '',
+    '.',
+    same.length ? ` ${same.length === 1 ? 'One has' : `${capital(inWords(same.length))} have`} hardly moved: ${name(same)}.` : '',
+  ].join('');
 }
 
 /** How to read the page, true for the measures it has. */
@@ -260,7 +314,7 @@ export function howTo(ms: Measure[]): string {
   const firsts = [...new Set(ms.flatMap((m) => m.views.map((v) => v.first)))].sort();
   return [
     ms.length > 1 ? 'Choose a measure first.' : '',
-    'On the map, darker is higher, and hatching means no data.',
+    'The key under the map says what each colour means. Hatching means no data.',
     high ? 'The list shows the ten highest countries.' : low ? 'The list shows the ten lowest countries, where there is most to gain.' : 'The list shows the ten countries with most to gain: the highest where less is better, the lowest where more is better.',
     `The line starts in ${firsts.length === 1 ? firsts[0] : 'the first year with figures from most countries'}.`,
     counts ? `Cases and deaths come first for every 100,000 people, so that a large country does not look worst because it is large. “${NUMBER}” shows how many there were.` : '',

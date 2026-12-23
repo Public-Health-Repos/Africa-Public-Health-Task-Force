@@ -53,10 +53,13 @@ const FIGURE: Record<string, string> = {
   health_spending: 'spending on health came to {v} of the economy',
   out_of_pocket: 'households paid {v} of all health spending from their own pockets',
 };
-/** Counts, for Africa as a whole. `{n}` is the number. `of` is what is counted, for "of these cases". */
+/**
+ * Counts, for Africa as a whole. `{n}` is the number, `{k}` how many countries have a figure, for a measure where
+ * a country without one has the disease too. `of` is what is counted, for "of these cases".
+ */
 const COUNT: Record<string, { say: string; of: string }> = {
   malaria_deaths: { say: 'Malaria killed {n} people in Africa', of: 'deaths' },
-  hiv_deaths: { say: 'Illness caused by HIV killed {n} people in Africa', of: 'deaths' },
+  hiv_deaths: { say: 'Illness caused by HIV killed {n} people in the {k} African countries with a figure', of: 'deaths' },
   ntd_interventions: { say: '{n} people in Africa needed treatment for at least one neglected tropical disease', of: 'people needing treatment' },
   leprosy_cases: { say: 'African countries reported {n} new cases of leprosy', of: 'cases' },
   sleeping_sickness: { say: 'African countries reported {n} new cases of the gambiense form of sleeping sickness', of: 'cases' },
@@ -99,13 +102,13 @@ export function sayMiddle(key: string, label: string, u: Unit, year: number, v: 
 }
 
 /** Africa taken together, for a count. `was` only for estimates: reported numbers jump from year to year, and so does the list of countries that report. */
-export interface Total { year: number; n: number; rate: number | null; was?: { year: number; n: number; rate: number | null } | null }
+export interface Total { year: number; n: number; rate: number | null; countries: number; was?: { year: number; n: number; rate: number | null } | null }
 export function sayTotal(key: string, label: string, estimate: boolean, t: Total): string {
   const n = `${estimate ? 'about ' : ''}${bigSay(t.n, estimate)}`;
   const say = COUNT[key]?.say ?? `${label}: {n}`;
   // From 1 in 100 people up, "35 in every 100" says more than "34,984 for every 100,000".
   const rate = (r: number | null) => (r == null ? '' : r >= 1000 ? `, which is ${Math.round(r / 1000)} in every 100 people` : `, which is ${rateText(r)} for every 100,000 people`);
-  const first = `${capital(say.replace('{n}', n))} in ${t.year}${rate(t.rate)}.`;
+  const first = `${capital(say.replace('{n}', n).replace('{k}', String(t.countries)))} in ${t.year}${rate(t.rate)}.`;
   if (!t.was) return first;
   return `${first} In ${t.was.year} it was about ${bigSay(t.was.n, true)}${t.was.rate == null ? '' : `, or ${rateText(t.was.rate)} for every 100,000`}.`;
 }
@@ -147,8 +150,8 @@ export function sayMissing(missing: string[], all: number, year: number): string
   if (missing.length <= 6) return `${capital(list(missing.map(theName)))} ${missing.length === 1 ? 'has' : 'have'} no figure for ${year}.`;
   return `${missing.length} of ${all} countries have no figure for ${year}.`;
 }
-/** "In the ten years before, the yearly number ran from 29,104 (2021) to 333,021 (2019)." */
-export const saySwing = (lo: [number, number], hi: [number, number], of: string): string => `In the ten years before, the number of ${of} in a year ran from ${bigSay(lo[1])} (${lo[0]}) to ${bigSay(hi[1])} (${hi[0]}).`;
+/** "In the ten years before, the number of cases in a year was between 29,104 (2021) and 333,021 (2019)." */
+export const saySwing = (lo: [number, number], hi: [number, number], of: string): string => `In the ten years before, the number of ${of} in a year was between ${bigSay(lo[1])} (${lo[0]}) and ${bigSay(hi[1])} (${hi[0]}).`;
 
 /**
  * A change between two figures as people say it: points for a percentage, a percentage for everything else.
@@ -163,4 +166,19 @@ export function change(was: number, now: number, u: Unit): string {
   const printed = (v: number) => Number(v.toFixed(u.decimals));
   if (isPercent(u)) return signed(printed(now) - printed(was), ' points');
   return was ? signed(((now - was) / was) * 100, '%') : '';
+}
+
+/**
+ * The reader's own country beside the others, without a judgement: "Zambia: 38.5 deaths per 100,000 people in 2025.
+ * 20 of the 49 countries with a figure have a higher one."
+ */
+export function sayOwn(own: { value: number; text: string } | null, unit: string, year: number, others: number[]): string {
+  if (!own) return `no figure for ${year}.`;
+  const first = `${own.text}${unit === '%' ? '%' : ` ${unit}`} in ${year}.`;
+  if (own.text.startsWith('under ')) return `${first} WHO gives only an upper limit, so its place among the other countries is not known.`;
+  const all = others.length + 1;
+  const more = others.filter((v) => v > own.value).length;
+  if (!more) return `${first} No other country has a higher figure.`;
+  if (more === others.length) return `${first} Every other country with a figure has a higher one.`;
+  return `${first} ${more} of the ${all} countries with a figure ${more === 1 ? 'has' : 'have'} a higher one.`;
 }

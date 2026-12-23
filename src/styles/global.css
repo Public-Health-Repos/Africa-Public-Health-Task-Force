@@ -361,6 +361,8 @@ a.bar-row:hover .name { text-decoration: underline; }
 .map a:focus-visible { outline: none; }
 .map-ring { fill: none; pointer-events: none; }
 .map g.map-ring { stroke: var(--ink); stroke-width: 3; }
+/* The reader's own country, outlined on top of its neighbours. */
+.map g.map-own { fill: none; stroke: var(--ink); stroke-width: 2.2; pointer-events: none; }
 .map .q0 { fill: url(#nodata) var(--nodata); }
 .map.burden .q1 { fill: var(--burden-1); } .map.burden .q2 { fill: var(--burden-2); } .map.burden .q3 { fill: var(--burden-3); } .map.burden .q4 { fill: var(--burden-4); } .map.burden .q5 { fill: var(--burden-5); }
 .map.cover .q1 { fill: var(--cover-1); } .map.cover .q2 { fill: var(--cover-2); } .map.cover .q3 { fill: var(--cover-3); } .map.cover .q4 { fill: var(--cover-4); } .map.cover .q5 { fill: var(--cover-5); }

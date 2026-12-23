@@ -79,7 +79,8 @@ export function alike(a: number, b: number, share: boolean, decimals: number): b
   const part = gap / Math.max(Math.abs(a), Math.abs(b));
   return part < 0.02 || (share && gap < 1 && part < 0.1);
 }
-const years = (l: number[]) => (l.length === 1 ? `in ${l[0]}` : l.length === 2 ? `in ${l[0]} and ${l[1]}` : `first in ${l[0]}`);
+/** "in 2004", "in 2014 and 2015", "from 2007 to 2010", "in 8 different years". */
+const years = (l: number[]) => (l.length === 1 ? `in ${l[0]}` : l.length === 2 ? `in ${l[0]} and ${l[1]}` : l.at(-1)! - l[0] === l.length - 1 ? `from ${l[0]} to ${l.at(-1)}` : `in ${l.length} different years`);
 
 /** What one line did, from its first figure to its last. */
 function lineWords(spec: ChartSpec, s: Series, subject: string, brief: boolean): string {
@@ -116,6 +117,25 @@ function lineWords(spec: ChartSpec, s: Series, subject: string, brief: boolean):
 }
 
 /**
+ * One line of numbers that jump: its lowest, its highest and its latest figure. Reported cases follow outbreaks and
+ * who sent in a report, so the first and the last year set side by side would look like a trend that is not there.
+ */
+function jumpWords(spec: ChartSpec, s: Series, subject: string, brief: boolean): string {
+  const d = spec.decimals ?? 0;
+  const say = (v: number) => `${inText(v, d)}${isShare(spec) ? '%' : ''}`;
+  const begin = (verb: string) => (subject ? `${subject} ${verb}` : upper(verb));
+  const k = known(s);
+  if (k.length < 3) return lineWords(spec, s, subject, brief);
+  const vals = k.map((i) => s.values[i]!);
+  const [low, high] = [Math.min(...vals), Math.max(...vals)];
+  const where = (v: number) => k.filter((i) => exact(s.values[i]!, d) === exact(v, d)).map((i) => spec.x[i]);
+  if (exact(low, d) === exact(high, d)) return `${begin('was')} ${say(low)} in every year with a figure.`;
+  const last = vals.at(-1)!;
+  const told = exact(last, d) === exact(low, d) || exact(last, d) === exact(high, d);
+  return `${begin('was')} lowest ${years(where(low))} (${say(low)}) and highest ${years(where(high))} (${say(high)}).${told ? '' : ` In ${spec.x[k.at(-1)!]} it was ${say(last)}.`}`;
+}
+
+/**
  * One sentence that says what happened, for a chart of past years: "Fell from 212 in 2000 to 118
  * in 2025, with the lowest value, 110, in 2023." With two or three countries chosen there is one
  * short sentence for each. A projection or a simulation gets none: its page has its own words.
@@ -129,7 +149,7 @@ export function chartSentence(spec: ChartSpec): string {
     .map((s) => {
       // A grey line is a summary ("African median"); a coloured one is a place.
       const subject = s.says ?? (spec.series.length === 1 && coloured.length ? '' : s.slot === 'muted' ? `The ${/^Africa/.test(s.name) ? s.name : lower(s.name)}` : `In ${theName(s.name)} it`);
-      return known(s).length ? lineWords(spec, s, subject, lead.length > 1) : `${upper(theName(s.name))} has no figures.`;
+      return known(s).length ? (spec.jumps ? jumpWords : lineWords)(spec, s, subject, lead.length > 1) : `${upper(theName(s.name))} has no figures.`;
     })
     .filter(Boolean)
     .join(' ');

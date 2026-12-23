@@ -11,7 +11,7 @@ export const PER_PEOPLE = 'Per 100,000 people';
 export type Points = [number, number][];
 
 /** null when the population of that year is not known: a rate is never worked out from another year's. */
-export const per100k = (n: number, people: number | null | undefined): number | null => (people && people > 0 ? (n / people) * 100_000 : null);
+export const per100k = (n: number, people: number | null | undefined): number | null => (people && people > 0 ? (n * 100_000) / people : null);
 
 /** Decimals that suit the size of a rate: two below 1, one below 100, none above. */
 export const rateDecimals = (v: number): number => (v === 0 || v >= 100 ? 0 : v >= 1 ? 1 : 2);

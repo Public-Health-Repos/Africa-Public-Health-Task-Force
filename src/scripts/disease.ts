@@ -6,11 +6,14 @@
  * JavaScript it shows them all.
  */
 import { mountChart } from './charts';
+import { mine } from './mine';
 import type { ChartSpec, Band } from '../lib/linechart';
 import { per100k, rateDecimals, rateSeries, type Points } from '../lib/percapita';
-import { possessive } from '../lib/format';
+import { sayOwn } from '../lib/diseasewords';
+import { capital, theName } from '../lib/format';
 
 interface Cfg {
+  profiles: string;
   measures: { key: string; label: string; count: boolean; src: string; range: string | null }[];
   countries: [string, string][];
   population: string | null;
@@ -129,7 +132,7 @@ async function draw(box: HTMLElement, m: Cfg['measures'][number]) {
     const of = new Map(pts);
     return base.x.map((y) => of.get(y) ?? null);
   };
-  const series = picked.map((p) => ({ name: p.name, slot: p.slot, values: onto(rate ? rateSeries(data!.series[p.iso] ?? [], people!.series[p.iso]) : data!.series[p.iso] ?? []) }));
+  const series = picked.map((p) => ({ name: p.name, slot: p.slot, says: `In ${theName(p.name)} it`, values: onto(rate ? rateSeries(data!.series[p.iso] ?? [], people!.series[p.iso]) : data!.series[p.iso] ?? []) }));
   // WHO's range is drawn for one country. Two or three would lie on top of each other.
   const one = picked.length === 1 ? data!.range?.[picked[0].iso] : undefined;
   const folk = new Map(rate && one ? people!.series[picked[0].iso] : []);
@@ -146,6 +149,55 @@ async function draw(box: HTMLElement, m: Cfg['measures'][number]) {
   c.update({ ...base, series: [...series, ...africa], bands, decimals: rate ? Math.max(0, ...tops.map(rateDecimals)) : base.decimals });
 }
 
+/**
+ * The reader's own country, where this browser remembers one: its figure under the tiles and its border on the map.
+ * The figures are read from the table at the end of the page, so nothing is downloaded for this.
+ */
+const home = mine();
+const homeIso = home.toUpperCase();
+function ownCountry() {
+  if (!nameOf.has(homeIso)) return;
+  const line = all<HTMLElement>('[data-own]').find((p) => !p.closest('[hidden]:not([data-own])'));
+  if (!line) return;
+  const picked = st.c.includes(homeIso);
+  if (!line.childNodes.length) {
+    const nth = `td:nth-child(${Number(line.dataset.own) + 3})`;
+    const row = document.querySelector<HTMLElement>(`#countries tr[data-iso="${homeIso}"]`);
+    const cell = row?.querySelector<HTMLElement>(nth);
+    const value = (c: Element) => (c as HTMLElement).dataset.v ?? '';
+    const own = cell && value(cell) !== '' ? { value: Number(value(cell)), text: cell.textContent!.trim() } : null;
+    const others = all(`#countries tbody tr:not([data-iso="${homeIso}"]) ${nth}`).map(value).filter((v) => v !== '').map(Number);
+    const link = Object.assign(document.createElement('a'), { href: `${cfg.profiles}${home}/`, textContent: capital(theName(nameOf.get(homeIso)!)) });
+    const words = sayOwn(own, line.dataset.unit!, Number(line.dataset.year), others);
+    line.append(link, own ? `: ${words} ` : ` has ${words} `);
+    if (own) {
+      const show = Object.assign(document.createElement('button'), { type: 'button', className: 'linkish', textContent: 'Show it over time' });
+      show.addEventListener('click', () => {
+        if (!st.c.includes(homeIso)) {
+          st.c = [homeIso, ...st.c.filter(Boolean)].slice(0, 3);
+          remember();
+          render();
+        }
+        const chart = document.querySelector<HTMLElement>(`[data-trend="${st.m}"]`)!;
+        chart.scrollIntoView({ block: 'start' });
+        chart.querySelector<HTMLElement>('select')?.focus({ preventScroll: true });
+      });
+      line.append(show);
+    }
+    line.hidden = false;
+    const svg = line.parentElement!.querySelector<SVGSVGElement>('.map > svg[role="group"]');
+    const shape = svg?.querySelector(`a[data-iso="${homeIso}"]`)?.firstElementChild;
+    if (svg && shape) {
+      const NS = 'http://www.w3.org/2000/svg';
+      const ring = svg.appendChild(document.createElementNS(NS, 'g'));
+      ring.setAttribute('class', 'map-own');
+      if (shape.tagName === 'circle') ring.append(shape.cloneNode());
+      else ring.appendChild(document.createElementNS(NS, 'use')).setAttribute('href', `#c-${homeIso}`);
+    }
+  }
+  line.querySelector<HTMLElement>('button')?.toggleAttribute('hidden', picked);
+}
+
 function render() {
   const m = cfg.measures.find((x) => x.key === st.m)!;
   for (const p of all<HTMLElement>('[data-part]')) p.hidden = p.dataset.part !== st.m;
@@ -155,6 +207,7 @@ function render() {
   const box = document.querySelector<HTMLElement>(`[data-trend="${st.m}"]`);
   if (!box) return;
   pickers(box);
+  ownCountry();
   void draw(box, m);
 }
 /** The button that was pressed stays under the finger, whatever changes above it. */
@@ -173,7 +226,7 @@ document.addEventListener('click', (ev) => {
   remember();
   holding(b, render);
   const label = cfg.measures.find((x) => x.key === st.m)!.label;
-  live.textContent = b.dataset.measure ? `Now showing ${label}.` : `${possessive(label)} map, lists and line now show ${st.as === 'rate' ? 'the rate per 100,000 people' : 'the number'}.`;
+  live.textContent = b.dataset.measure ? `Now showing ${label}.` : `${label}: the map, the lists and the line now show ${st.as === 'rate' ? 'the rate per 100,000 people' : 'the number'}.`;
 });
 addEventListener('popstate', () => {
   st = read();
