@@ -19,7 +19,7 @@ const jobs = Object.entries(flows).flatMap(([file, { y }]) => Object.entries(y.j
 const step = (file, name) => { const s = Object.values(flows[file].y.jobs).flatMap((j) => j.steps).find((x) => x.name === name || x.id === name); assert.ok(s, `${file} has no step "${name}"`); return s; };
 
 test('every workflow can be read, and every job has a time limit', () => {
-  assert.ok(jobs.length >= 5);
+  assert.ok(jobs.length >= 6);
   for (const { file, id, job } of jobs) {
     assert.ok(job.steps?.length && job['runs-on'], `${file} ${id}`);
     assert.ok(job['timeout-minutes'] > 0 && job['timeout-minutes'] <= 30, `${file} ${id}: no time limit`);

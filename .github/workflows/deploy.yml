@@ -61,9 +61,6 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
-          # Only needed when a rule on the main branch refuses ordinary pushes (docs/MEMBERS.md,
-          # one-time setup, step 2). Without this secret the ordinary token is used.
-          ssh-key: ${{ secrets.DATA_DEPLOY_KEY }}
       - name: Merge ${{ github.ref_name }} into the default branch and deploy from there
         run: |
           git fetch origin "$SOURCE"
@@ -73,8 +70,7 @@ jobs:
           fi
           git config user.name "aphtf-deploy-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # [skip ci]: the deploy is started by name below, and must not start twice.
-          git merge --no-edit -m "Publish $SOURCE [skip ci]" FETCH_HEAD
+          git merge --no-edit -m "Publish $SOURCE" FETCH_HEAD
           git push origin "HEAD:$DEFAULT"
           gh workflow run deploy.yml --ref "$DEFAULT"
           echo "Merged $SOURCE into $DEFAULT and started the deploy there." >> "$GITHUB_STEP_SUMMARY"
@@ -84,6 +80,9 @@ jobs:
     runs-on: ubuntu-latest
     # Only one run at a time may publish, so a run that hangs would keep an urgent correction waiting.
     timeout-minutes: 30
+    # The key that may push to a protected main is kept in this environment, which only runs
+    # on main may use (docs/MEMBERS.md, one-time setup). Without it the ordinary token is used.
+    environment: publish
     # How the steps that may fail without stopping the site have ended. The alarm below reads them.
     outputs:
       data: ${{ steps.data.outcome }}
@@ -93,7 +92,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ssh-key: ${{ secrets.DATA_DEPLOY_KEY }}
+          ssh-key: ${{ secrets.MAIN_DEPLOY_KEY }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -184,7 +183,7 @@ jobs:
           git config user.name "aphtf-data-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add src/data/generated
-          # [skip ci]: a push made with the key DATA_DEPLOY_KEY would otherwise start this workflow again, for ever.
+          # [skip ci]: a push made with the key MAIN_DEPLOY_KEY would otherwise start this workflow again, for ever.
           git commit -q -m "data: refresh snapshots $(date -u +%F) [skip ci]"
           tested=$(git rev-parse HEAD)
           saved=1
