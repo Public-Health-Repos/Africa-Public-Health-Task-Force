@@ -13,6 +13,8 @@ export interface Question {
   of: string;
   /** Printed after a value: "48%", "65 years". */
   suffix: string;
+  /** What a distance is counted in, where the suffix does not say it: "12 deaths per 1,000 births away". */
+  away?: string;
   /** Top of the axis, where a fixed one is clearer than one based on the figures shown. */
   top?: number;
   /** Is a rise good news? */
@@ -22,10 +24,10 @@ export interface Question {
 export const SHOWN_TO = 2005;
 
 export const questions: Question[] = [
-  { key: 'under5_mortality', ask: 'How many children die before their fifth birthday?', of: 'of every 1,000 born alive', suffix: '', up: false },
+  { key: 'under5_mortality', ask: 'How many children die before their fifth birthday?', of: 'of every 1,000 born alive', suffix: '', away: 'deaths per 1,000 births', up: false },
   { key: 'art_coverage', ask: 'How many people with HIV get treatment?', of: 'of every 100 people with HIV', suffix: '%', top: 100, up: true },
   { key: 'obesity', ask: 'How many adults live with obesity?', of: 'of every 100 adults, adjusted for age', suffix: '%', top: 50, up: false },
-  { key: 'malaria_incidence', ask: 'How many malaria cases are there in a year?', of: 'for every 1,000 people at risk', suffix: '', up: false },
+  { key: 'malaria_incidence', ask: 'How many malaria cases are there in a year?', of: 'for every 1,000 people at risk', suffix: '', away: 'cases per 1,000 people', up: false },
   { key: 'mcv1', ask: 'How many babies get a measles vaccine?', of: 'of every 100 one-year-olds, first dose', suffix: '%', top: 100, up: true },
   { key: 'hypertension_controlled', ask: 'High blood pressure: how many have it under control?', of: 'of every 100 adults aged 30 to 79 who have it', suffix: '%', top: 60, up: true },
   { key: 'sanitation_basic', ask: 'How many people have a basic toilet at home?', of: 'of every 100 people: an improved toilet, not shared with other households', suffix: '%', top: 100, up: true },
@@ -131,4 +133,16 @@ export function score(marks: Mark[]): string {
   if (!n) return `${same === 1 ? 'That was' : same === 2 ? 'Both were' : `All ${inWords(same)} were`} about the same as “nothing changes”, so ${same === 1 ? 'it does' : 'they do'} not count.`;
   const beat = `You beat “nothing changes” on ${marks.filter((m) => m.better).length} of ${n}.`;
   return same ? `${beat} ${capital(inWords(same))} more ${same === 1 ? 'was about the same and does' : 'were about the same and do'} not count.` : beat;
+}
+/**
+ * What goes along when a reader asks a friend. It says how far off the line was and never what the answer is:
+ * the friend still has it to draw. `all`: every mark so far, once the last question has been answered.
+ */
+export function challenge(q: Question, m: Mark, who: string, all?: Mark[]): string {
+  if (all && all.length > 2) {
+    const won = all.filter((x) => x.better).length;
+    return `I drew what happened to health in ${who} since 2000, and ${won ? `saw the change coming in ${won} of ${all.length} charts` : `did not see the change coming in any of ${all.length} charts`}. How many will you see coming?`;
+  }
+  const n = plain(m.off), what = q.suffix === '%' ? 'points' : q.away ?? q.suffix.trim();
+  return `${q.ask} I drew my guess for ${who}. On average my line was ${n} ${n === '1' ? what.replace(/^(\w+)s\b/, '$1') : what} away from WHO’s figures. Can you come closer?`;
 }

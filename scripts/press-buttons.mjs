@@ -335,6 +335,7 @@ const TOOLS = [
       await t.press('[data-g-show]', '“Show what happened”');
       await t.until('the answer', () => document.querySelector('[data-guess]').dataset.phase === 'shown');
       await t.says('the answer', '[data-g-say]');
+      t.expect(await t.page.locator('[data-g-friend]').isVisible(), 'there is no button to pass the question on');
       await t.look('after the answer');
       await t.press('[data-g-next]', '“Next question”');
       const second = await t.says('the second question', '[data-g-ask]');

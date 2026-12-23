@@ -24,7 +24,7 @@
 .g-end { display: grid; grid-template-columns: auto minmax(8rem, 14rem); gap: 0.4rem 0.8rem; align-items: center; font-weight: 400; color: var(--ink-2); }
 .g-end b { font-weight: 600; color: var(--ink); }
 .guess[data-phase='shown'] .g-end { display: none; }
-@media (max-width: 560px) { .g-end { grid-template-columns: 1fr; width: 100%; } .g-bar .btn { flex: 1 1 auto; justify-content: center; } }
+@media (max-width: 560px) { .g-end { grid-template-columns: 1fr; width: 100%; } .g-bar .btn { flex: 1 1 auto; justify-content: center; padding-inline: 0.8rem; } }
 /* The page: progress through the questions */
 .g-pick { display: flex; flex-wrap: wrap; gap: 0.8rem 1.6rem; align-items: end; justify-content: space-between; margin-bottom: 1rem; }
 .g-pick label { min-width: 0; max-width: 100%; }

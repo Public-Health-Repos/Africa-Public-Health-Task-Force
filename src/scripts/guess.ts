@@ -1,9 +1,10 @@
 /** Draw your guess: drawing on the chart, marking the drawing, and moving between questions. */
 import { mountChart } from './charts';
 import { scales, type ChartSpec } from '../lib/linechart';
-import { questions, blank, put, straight, finished, mark, figure, official, explain, score as tally, type Round, type Mark } from '../lib/guess';
+import { questions, blank, put, straight, finished, mark, figure, official, explain, challenge, score as tally, type Round, type Mark } from '../lib/guess';
 import { capital } from '../lib/format';
 import { keepMine, mine } from './mine';
+import { shareButton } from './share';
 import { asksFor } from '../lib/match';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -16,7 +17,7 @@ function start(root: HTMLElement) {
   const say = $('[data-g-say]'), ask = $('[data-g-ask]');
   const slider = $<HTMLInputElement>('[data-g-end]');
   const [show, again, more] = [$<HTMLButtonElement>('[data-g-show]'), $<HTMLButtonElement>('[data-g-again]'), $<HTMLAnchorElement>('[data-g-more]')];
-  const next = root.querySelector<HTMLButtonElement>('[data-g-next]');
+  const next = root.querySelector<HTMLButtonElement>('[data-g-next]'), friend = root.querySelector<HTMLButtonElement>('[data-g-friend]');
   const single = root.dataset.single != null;
   let rounds: Round[] = JSON.parse($('[data-g-data]').textContent!);
   let who = root.dataset.who!;
@@ -121,7 +122,11 @@ function start(root: HTMLElement) {
     say.innerHTML = `<b class="g-big"></b><span></span>`;
     say.querySelector('b')!.textContent = head;
     // The score stands above the chart. After the last question it is in the answer too, where the reader is looking.
-    say.querySelector('span')!.textContent = explain(q(), x, m, !single) + (!single && (at === rounds.length - 1 || marks.size === rounds.length) ? ` ${tally([...marks.values()])}` : '');
+    const end = !single && (at === rounds.length - 1 || marks.size === rounds.length);
+    say.querySelector('span')!.textContent = explain(q(), x, m, !single) + (end ? ` ${tally([...marks.values()])}` : '');
+    dare = challenge(q(), m, who, end ? [...marks.values()] : undefined);
+    // One answer: the link leads to that question. The whole score: it leads to the first one.
+    if (friend) { friend.hidden = false; friend.dataset.to = end && marks.size > 2 ? `?c=${now || MIDDLE}` : ''; }
     show.hidden = true;
     again.hidden = false;
     more.hidden = false;
@@ -144,6 +149,7 @@ function start(root: HTMLElement) {
     again.hidden = true;
     more.hidden = true;
     if (next) next.hidden = true;
+    if (friend) friend.hidden = true;
     const x = r();
     ask.textContent = q().ask;
     $('[data-g-of]').textContent = `${capital(q().of)}, in ${who}`;
@@ -162,6 +168,9 @@ function start(root: HTMLElement) {
   /** Go to a question: it stands clear below the bars at the top, and the reader's place, on screen and by ear, is on it. */
   const go = (i: number) => { load(i); root.scrollIntoView({ block: 'start' }); ask.focus({ preventScroll: true }); };
   again.addEventListener('click', () => go(at));
+  /** The words for a friend. The link leads to the question before its answer. */
+  let dare = '';
+  if (friend) { friend.hidden = false; shareButton(friend, () => dare); friend.hidden = true; }
   next?.addEventListener('click', () => { if (at === rounds.length - 1) marks.clear(); go((at + 1) % rounds.length); });
 
   // ---- The page around it: which country, which question, how many won

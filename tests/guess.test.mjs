@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { questions, toRound, put, blank, straight, finished, mark, figure, since, explain, score, SHOWN_TO } from '../src/lib/guess.ts';
+import { questions, toRound, put, blank, straight, finished, mark, figure, since, explain, score, SHOWN_TO, challenge } from '../src/lib/guess.ts';
 
 const data = JSON.parse(readFileSync(new URL('../src/data/generated/indicators.json', import.meta.url)));
 const ind = data.indicators ?? data;
@@ -86,6 +86,19 @@ test('A small figure never reads as 0, and a change is said only where there is 
   assert.equal(from(1000, 1), 'more than 99% lower than in 2000');
   assert.equal(from(0, 40), 'from 0 in 2000');
   assert.equal(from(20, 48, pct), 'from 20% in 2000');
+});
+
+test('A friend hears how far off the line was, and never the answer', () => {
+  const m = (off, better = true) => ({ off, flat: 10, better, same: false, end: 1, real: 48, year: 2024, close: false, went: 'better', inRange: null });
+  const by = (key) => questions.find((x) => x.key === key);
+  assert.equal(challenge(by('under5_mortality'), m(30.2), 'Zambia'), 'How many children die before their fifth birthday? I drew my guess for Zambia. On average my line was 30 deaths per 1,000 births away from WHO’s figures. Can you come closer?');
+  assert.match(challenge(by('mcv1'), m(1), 'the middle African country'), / my line was 1 point away /);
+  assert.match(challenge(by('life_expectancy'), m(2.34), 'Kenya'), / 2\.3 years away /);
+  for (const q of questions) assert.doesNotMatch(challenge(q, m(12), 'Mali'), /48|undefined|  /, q.key);
+  // At the end the whole score goes along, but one or two answers are no score.
+  assert.equal(challenge(by('mcv1'), m(3), 'Mali', [m(1), m(2), m(3, false)]), 'I drew what happened to health in Mali since 2000, and saw the change coming in 2 of 3 charts. How many will you see coming?');
+  assert.match(challenge(by('mcv1'), m(3), 'Mali', [m(1, false), m(2, false), m(3, false)]), /did not see the change coming in any of 3 charts/);
+  assert.match(challenge(by('mcv1'), m(3), 'Mali', [m(1)]), /^How many babies/);
 });
 
 test('No answer on the page is broken, for any country or question, whatever is drawn', () => {

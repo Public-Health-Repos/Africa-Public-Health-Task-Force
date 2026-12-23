@@ -197,7 +197,8 @@ test('the trend: one country has WHO’s range, two have none, a region shows al
   // Their height is that of the lines alone.
   assert.equal(two.yMax, Math.max(...two.series.flatMap((s) => s.values).filter((x) => x != null)));
   const west = look('malaria_incidence', { region: 'West' });
-  assert.equal(X.trend(west, ['GHA'], places).ghosts.length, west.rows.length - 1);
+  // A country without a figure for the newest year is not in the list, and still has its line.
+  assert.equal(X.trend(west, ['GHA'], places).ghosts.length, west.scope.filter((p) => west.at.has(p.iso)).length - 1);
   assert.equal(X.trend(west, ['GHA'], places).series.at(-1).name, 'West Africa median');
   // A total would dwarf single countries.
   assert.equal(X.trend(look('measles_cases', { unit: 'number' }), ['ZMB'], places).series.length, 1);

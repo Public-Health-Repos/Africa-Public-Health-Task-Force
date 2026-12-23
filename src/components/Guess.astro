@@ -41,6 +41,7 @@ const spec: ChartSpec = { x: r.years, series: [{ name: 'WHO', values: r.values.m
       <button type="button" class="btn ghost" data-g-again hidden>Draw again</button>
       {!single && <button type="button" class="btn" data-g-next hidden>Next question</button>}
       <a class="btn ghost" href={u(single ? '/watch/guess/' : `/watch/explorer/?i=${q.key}`)} data-g-more hidden>{single ? 'Seven more questions' : 'See every country'}</a>
+      {!single && <button type="button" class="btn ghost" data-g-friend data-phone="Ask a friend" hidden>Copy link</button>}
     </div>
   </div>
   <noscript><p class="small muted">Drawing needs JavaScript. From {r.years[0]} to {last} the figure went from {r.values[0]}{q.suffix} to {r.values.at(-1)}{q.suffix}.</p></noscript>
