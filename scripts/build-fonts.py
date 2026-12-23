@@ -23,9 +23,12 @@ JOBS = [
     ('@fontsource-variable/fraunces/files/fraunces-latin-wght-italic.woff2', 'display-italic', 'APHTF Display', PLAIN, {'wght': 420}),
     *[(f'@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-{w}-normal.woff2', f'sans-{w}', 'APHTF Sans', LATIN, None) for w in (400, 500, 600)],
     *[(f'@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-{w}-normal.woff2', f'mono-{w}', 'APHTF Mono', LATIN, None) for w in (400, 500)],
+    # For the pictures shown when a page is shared (src/lib/drawcard.ts). Never sent to a visitor.
+    ('@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2', 'share', 'APHTF Display', LATIN, {'wght': 600}),
+    ('@fontsource-variable/fraunces/files/fraunces-latin-wght-italic.woff2', 'share-italic', 'APHTF Display', PLAIN, {'wght': 420}),
 ]
 for path, name, family, chars, axes in JOBS:
-    font = TTFont(src / path)
+    font = TTFont(src / path, recalcTimestamp=False)  # the same input always gives the same file
     if axes:
         font = instancer.instantiateVariableFont(font, axes)
     opt = subset.Options()
@@ -41,6 +44,8 @@ for path, name, family, chars, axes in JOBS:
             font['name'].setName(family, rec.nameID, rec.platformID, rec.platEncID, rec.langID)
         elif rec.nameID == 6:
             font['name'].setName(family.replace(' ', '') + '-' + name, 6, rec.platformID, rec.platEncID, rec.langID)
-    font.flavor = 'woff2'
-    font.save(out / f'{name}.woff2')
-    print(f'{name:16} {(src / path).stat().st_size / 1024:5.1f} KB -> {(out / f"{name}.woff2").stat().st_size / 1024:5.1f} KB')
+    # The program that draws letters as shapes reads the older format.
+    font.flavor = 'woff' if name.startswith('share') else 'woff2'
+    file = out / f'{name}.{font.flavor}'
+    font.save(file)
+    print(f'{name:16} {(src / path).stat().st_size / 1024:5.1f} KB -> {file.stat().st_size / 1024:5.1f} KB')
