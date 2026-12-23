@@ -20,6 +20,12 @@ export function exact(v: number, decimals = 0, fixed = false): string {
   return (Object.is(v, -0) ? 0 : v).toLocaleString('en-GB', { minimumFractionDigits: fixed ? decimals : 0, maximumFractionDigits: decimals });
 }
 
+/**
+ * The number that a reader sees, for sums with it: 47.55 with one decimal is 47.6, as above. `toFixed` would make it
+ * 47.5, because a computer stores most decimals a little too small or too large.
+ */
+export const asPrinted = (v: number, decimals = 0): number => Number(v.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: decimals }));
+
 /** The same number inside a sentence: from a million up in words, "529 million", because nobody reads nine digits. */
 export function inText(v: number, decimals = 0): string {
   const size = Math.abs(v);

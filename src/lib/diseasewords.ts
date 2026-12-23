@@ -6,7 +6,7 @@
  * one set of rules. No data and no page code in here: tests/diseasewords.test.mjs checks the rules, and
  * that every measure on a disease page has its own words.
  */
-import { alike, exact, inText, percent } from './chartwords.ts';
+import { alike, asPrinted, exact, inText, percent } from './chartwords.ts';
 import { rateText } from './percapita.ts';
 import { capital, inWords, theName } from './format.ts';
 
@@ -200,8 +200,7 @@ export function change(was: number, now: number, u: Unit): string {
     const n = exact(size, size < 10 ? 1 : 0);
     return size < 0.05 ? 'No change' : `${d > 0 ? '+' : '−'}${n}${end === ' points' && n === '1' ? ' point' : end}`;
   };
-  const printed = (v: number) => Number(v.toFixed(u.decimals));
-  if (isPercent(u)) return signed(printed(now) - printed(was), ' points');
+  if (isPercent(u)) return signed(asPrinted(now, u.decimals) - asPrinted(was, u.decimals), ' points');
   return was ? signed(((now - was) / was) * 100, '%') : '';
 }
 

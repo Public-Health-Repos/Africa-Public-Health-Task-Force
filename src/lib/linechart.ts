@@ -89,12 +89,13 @@ export function niceTicks(min: number, max: number, count = 5): number[] {
   return ticks;
 }
 
+/** A short number for the axis and the read-out. Rounded as in the table and the sentences, so that no figure is 47.5 here and 47.6 there. */
 export function compact(v: number, decimals = 0): string {
   const a = Math.abs(v);
-  if (a >= 1e6) return `${+(v / 1e6).toFixed(1)}M`;
-  if (a >= 1e4) return `${+(v / 1e3).toFixed(a >= 1e5 ? 0 : 1)}K`;
-  if (a >= 100 || decimals === 0) return Math.round(v).toLocaleString('en-GB');
-  return (+v.toFixed(decimals)).toLocaleString('en-GB');
+  const say = (x: number, d: number) => x.toLocaleString('en-GB', { maximumFractionDigits: d });
+  if (a >= 1e6) return `${say(v / 1e6, 1)}M`;
+  if (a >= 1e4) return `${say(v / 1e3, a >= 1e5 ? 0 : 1)}K`;
+  return say(v, a >= 100 ? 0 : decimals);
 }
 
 /** Decimals the axis needs so that every tick reads differently. */

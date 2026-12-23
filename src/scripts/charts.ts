@@ -98,8 +98,8 @@ export function mountChart(el: HTMLElement, initial: ChartSpec, after?: After): 
     at = k;
     const d = spec.decimals ?? 0;
     const unit = /%/.test(spec.yLabel ?? '') ? '%' : '';
-    // Short numbers beside the finger; the table has them in full. Nothing above zero is written as 0.
-    const num = (v: number) => `${v > 0 && v < 0.5 / 10 ** d ? exact(v, d) : compact(v, d)}${unit}`;
+    // Beside the finger as in the table; only from 10,000 up in short, "16.5K". Nothing above zero is written as 0.
+    const num = (v: number) => `${v < 1e4 ? exact(v, d) : compact(v, d)}${unit}`;
     const L = layout(spec, width);
     const pw = L.w - L.l - L.r;
     const cx = L.l + (L.x1 === L.x0 ? pw / 2 : ((spec.x[k] - L.x0) / (L.x1 - L.x0)) * pw);

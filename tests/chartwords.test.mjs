@@ -1,8 +1,8 @@
 // The words of a chart: its label, its sentence and its table, all worked out from its own numbers.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alike, exact, chartLabel, chartSentence, chartTable, percent, nameX } from '../src/lib/chartwords.ts';
-import { legendHTML, renderLineChart } from '../src/lib/linechart.ts';
+import { alike, asPrinted, exact, chartLabel, chartSentence, chartTable, nameX, percent } from '../src/lib/chartwords.ts';
+import { compact, legendHTML, renderLineChart } from '../src/lib/linechart.ts';
 import { MARGIN, verdict } from '../src/lib/judge.ts';
 
 const years = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
@@ -16,6 +16,19 @@ test('a number that is not zero is never written as zero', () => {
   assert.equal(exact(1234567.4), '1,234,567');
   assert.equal(exact(12, 1), '12');
   assert.equal(exact(12, 1, true), '12.0');
+});
+
+test('a figure is rounded in one way everywhere: beside the finger, in the table and in the sentence', () => {
+  // toFixed(1) makes 47.55 into 47.5 and 0.35 into 0.3. A reader who opens the table would find 47.6 and 0.4.
+  assert.equal(compact(47.55, 1), '47.6');
+  assert.equal(asPrinted(47.55, 1), 47.6);
+  assert.equal(compact(1150000), '1.2M');
+  assert.equal(compact(11050), '11.1K');
+  for (let i = 5; i < 9995; i++) {
+    const v = i / 100;
+    assert.equal(compact(v, 1), v >= 100 ? exact(v, 0) : exact(v, 1), String(v));
+    assert.equal(asPrinted(v, 1), Number(exact(v, 1).replace(',', '')));
+  }
 });
 
 test('the sentence says where the line starts, where it ends and its lowest year', () => {

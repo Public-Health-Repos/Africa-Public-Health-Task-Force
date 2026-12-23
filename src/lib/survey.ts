@@ -8,6 +8,7 @@
  * surveywords.ts.
  */
 import { SPREAD, classes, keyLabels, keySteps } from './breaks.ts';
+import { asPrinted } from './chartwords.ts';
 import { Z, placesOf, quantile, seedOf } from './stats.ts';
 
 /**
@@ -282,7 +283,7 @@ const MARK: Record<Change, number> = { rise: 1, fall: -1, none: 0 };
 /** A region as a short list, so that a country's file stays small on a slow connection. */
 export type Packed = (string | number | null)[];
 export function pack(r: Found, decimals: number): Packed {
-  const x = (v: number | null | undefined) => (v == null ? null : Number(v.toFixed(decimals)));
+  const x = (v: number | null | undefined) => (v == null ? null : asPrinted(v, decimals));
   const out: Packed = [r.name, r.value, r.area, x(r.lo), x(r.hi), r.n, x(r.was?.value), x(r.was?.lo), x(r.was?.hi), r.change ? MARK[r.change] : null, r.inside];
   while (out.at(-1) == null) out.pop();
   return out;
