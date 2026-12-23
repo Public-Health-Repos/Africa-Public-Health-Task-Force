@@ -31,6 +31,8 @@ interface Props {
   /** 'burden' = higher is worse (warm ramp); 'cover' = higher is better (green ramp). */
   ramp?: 'burden' | 'cover';
   unit?: string;
+  /** Said after every figure in the read-out: "Adjusted for age". */
+  note?: string;
   decimals?: number;
   /** How a figure is written in the read-out. By default with `decimals`, and never as 0 when it is above zero. */
   say?: (v: number) => string;
@@ -52,7 +54,7 @@ interface Props {
   legend?: boolean;
   label: string;
 }
-const { values = {}, ramp = 'burden', unit = '', decimals = 0, counts = false, highlight, highlightLabel, mention = [], pulse = false, id, keys = false, legend = true, label } = Astro.props;
+const { values = {}, ramp = 'burden', unit = '', note, decimals = 0, counts = false, highlight, highlightLabel, mention = [], pulse = false, id, keys = false, legend = true, label } = Astro.props;
 
 // The mainland fills 560 by 600 units; scripts/build-geo.mjs cuts the areas of the atlas to the same measure.
 const W = 560;
@@ -106,7 +108,7 @@ const tipFor = (c: (typeof countries)[number]) => {
   // "range 119 to 268%" needs one sign, "range 0.1% or less to 0.2%" two.
   const from = v.range && (/[a-z]/.test(say(v.range[0])) ? text(v.range[0]) : say(v.range[0]));
   const span = v.range && say(v.range[0]) !== say(v.range[1]) ? `range ${from} to ${text(v.range[1])}|` : '';
-  return `${c.name}|${`${v.under ? 'under ' : ''}${text(v.value)}${unit === '%' ? '' : ` ${unit}`}`.trim()}|${v.under ? 'WHO gives only this upper limit|' : span}${v.year}`;
+  return `${c.name}|${`${v.under ? 'under ' : ''}${text(v.value)}${unit === '%' ? '' : ` ${unit}`}`.trim()}|${note ? `${note}|` : ''}${v.under ? 'WHO gives only this upper limit|' : span}${v.year}`;
 };
 const link = (c: (typeof countries)[number]) => ({ href: u(`/watch/countries/${c.slug}/`), class: cls(c.iso3), 'aria-label': tipFor(c).replaceAll('|', ', '), 'data-tip': tipFor(c), 'data-iso': c.iso3 });
 const steps = keySteps(scale);

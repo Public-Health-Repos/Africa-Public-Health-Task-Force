@@ -78,7 +78,7 @@ const mover = (key: string) => {
   const pct = ((v1 - v0) / v0) * 100;
   // The unit in plain words, after the figures: "124 in 2000 → 49 in 2024, deaths per 1,000 live births".
   const show = (v: number) => `${fmtNum(v, ind.decimals)}${ind.unit.startsWith('%') ? '%' : ''}`;
-  const unit = ind.unit.replace(/^% /, '').replace('age-standardised', 'age-adjusted').replace(/population( at risk)?$/, 'people$1');
+  const unit = ind.unit.replace(/^% /, '').replace('age-standardised', 'adjusted for age').replace(/population( at risk)?$/, 'people$1');
   // Under 5% either way is no change to speak of, the same margin as everywhere on the site.
   const tone = Math.abs(pct) < MARGIN * 100 ? 'same' : (pct < 0) === (ind.dir === 'worse') ? 'good' : 'bad';
   return { key, ind, cont, y0, y1, v0, v1, pct, tone, was: `${show(v0)} in ${y0}`, now: `${show(v1)} in ${y1}`, unit };

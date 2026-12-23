@@ -14,6 +14,8 @@ export interface Topic {
   caveats: string[];
   /** The WHO fact sheets that the notes above were checked against: the last part of each sheet's address. */
   facts: string[];
+  /** A figure that readers look for and our files do not have: read from its source on a day, with a link. */
+  beside?: { text: string; source: string; href: string; read: string };
   model?: { slug: string; label: string };
 }
 
@@ -41,7 +43,7 @@ export const topics: Topic[] = [
     indicators: ['malaria_incidence', 'malaria_deaths'],
     reading: [
       'Incidence is expressed per 1,000 people at risk, so countries can be compared whatever their size.',
-      'Deaths are absolute numbers, so large populations dominate the ranking.',
+      'Deaths come first for every 100,000 people, so large and small countries can be compared. “Number” shows how many people died, and there large countries lead.',
       'Watch for a flat line after years of decline. It means the fight against malaria has stopped gaining ground.',
     ],
     caveats: [EST, 'WHO lists some countries as free of malaria, such as Algeria, Cabo Verde and Egypt. They are shown as 0 or close to 0, or have no figure.', NAT],
@@ -98,7 +100,8 @@ export const topics: Topic[] = [
     indicators: ['ntd_interventions', 'leprosy_cases', 'sleeping_sickness'],
     reading: [
       'The headline number counts people who need mass or individual treatment for at least one neglected tropical disease.',
-      'It is a count of people, so large countries have large numbers. It falls when a disease has been stopped in a district and treatment there is no longer needed.',
+      'The map and the list show it for every 100,000 people. “Number” counts the people, and there large countries have large numbers.',
+      'It falls when a disease has been stopped in a district and treatment there is no longer needed.',
       'Sleeping sickness has fallen from more than 26,000 reported cases in 2001 to a few hundred a year. It is one of the successes of African public health.',
     ],
     caveats: ['People needing treatment is compiled by WHO from country programme reports.', REP, 'The sleeping sickness figures cover the gambiense form, which is found in 24 countries of West and Central Africa.'],
@@ -186,6 +189,7 @@ export const topics: Topic[] = [
     indicators: ['hypertension', 'hypertension_diagnosed', 'hypertension_controlled'],
     reading: [
       'Read the three together. Of adults with hypertension, some know they have it, and fewer have it under control. We do not show how many are treated.',
+      'All three are adjusted for age. To say how many people live with hypertension, use the figures that WHO calls “crude”, which are not adjusted.',
       'Untreated, hypertension leads to stroke, heart disease and kidney disease. Many people have no symptoms.',
       'A country can be in the middle for how common hypertension is, and still have fewer than one in ten of those adults under control.',
     ],
@@ -196,10 +200,10 @@ export const topics: Topic[] = [
     slug: 'diabetes-and-obesity',
     name: 'Diabetes and obesity',
     family: 'Chronic diseases',
-    lede: 'How many adults live with diabetes and with obesity. Since 2000, obesity has risen in every African country and diabetes in most.',
+    lede: 'How common diabetes and obesity are among adults. Since 2000, obesity has risen in every African country and diabetes in most.',
     indicators: ['diabetes', 'obesity'],
     reading: [
-      'Both measures are age-standardised, so countries with young and old populations can be compared.',
+      'Both measures are adjusted for age. To say how many people live with diabetes or obesity, use the figures that WHO calls “crude”, which are not adjusted.',
       'Obesity is a body mass index of 30 or more. In almost every African country it is more common among women than men.',
       'Obesity is most common in North Africa and southern Africa, but it is rising everywhere.',
     ],
@@ -231,7 +235,12 @@ export const topics: Topic[] = [
       'Deaths from air pollution combine smoke from cooking with solid fuels and outdoor pollution. In much of Africa the kitchen is the larger source.',
       'In every country with a figure, far more men than women use tobacco. The explorer shows both.',
       'Tobacco use has fallen in most African countries since 2000.',
+      'Both measures are adjusted for age. Such a rate is made for comparing countries. It does not say how many people died or smoke.',
     ],
+    beside: {
+      text: 'WHO estimates that air pollution killed about 1.2 million people in the 54 African countries in 2023. That is 81 in every 100,000 people.',
+      source: 'WHO, number of deaths from air pollution', href: 'https://www.who.int/data/gho/data/indicators/indicator-details/GHO/ambient-and-household-air-pollution-attributable-deaths', read: '2026-12-23',
+    },
     caveats: [EST, 'Tobacco estimates exist for a few years only, and some countries have none.', NAT],
     facts: ['household-air-pollution-and-health', 'ambient-(outdoor)-air-quality-and-health', 'tobacco'],
   },

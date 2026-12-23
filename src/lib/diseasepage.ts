@@ -13,6 +13,7 @@ import type { ChartSpec, Series } from './linechart';
 import type { Topic } from './topics';
 import { verdict } from './judge';
 import { exact } from './chartwords';
+import { ageUnit, isAdjusted } from './adjusted';
 import { limitOf, sayLimit } from './atmost';
 import { per100k, rateDecimals, rateText, sayRate, together, NUMBER, PER_PEOPLE, type Points } from './percapita';
 import { bigSay, change, counted, countName, ends, hiding, figure, isPercent, list, moved, named, printed, sayEnds, sayMiddle, sayMissing, saySwing, sayTotal, type Move, type Place, type Unit } from './diseasewords';
@@ -24,7 +25,7 @@ export interface View {
   as: As;
   /** The name of the measure as this view shows it: "Malaria deaths per 100,000 people". */
   title: string;
-  /** What the figures are in, in a few words, for read-outs and tiles. */
+  /** What the figures are in, in a few words, for read-outs and tiles. "%" stands alone; what it is a percentage of is in the unit of the measure. */
   unit: string;
   values: Record<string, { year: number; value: number; range?: [number, number]; under?: boolean; atMost?: boolean }>;
   say: (v: number) => string;
@@ -110,6 +111,7 @@ function moveTiles(cont: Points, year: number, u: Unit, of: string, say: (v: num
 function plainView(key: string, ind: Indicator, year: number, neutral: boolean): { view: View; lead: string; move: Move | null } {
   const u: Unit = { decimals: ind.decimals, unit: ind.unit };
   const pc = isPercent(u) ? '%' : '';
+  const short = `${shortUnit(ind.unit)}${isAdjusted(key) && !pc ? ' (adjusted for age)' : ''}`;
   // A limit is written as WHO writes it: "0.1 or less", without a zero behind it.
   const say = (v: number) => sayLimit(key, v, exact(v, ind.decimals, !limitOf(key, v)));
   const saying = (v: number) => sayLimit(key, v, figure(v, u));
@@ -145,18 +147,18 @@ function plainView(key: string, ind: Indicator, year: number, neutral: boolean):
     move,
     lead: sayMiddle(key, ind.label, u, year, now, move),
     view: {
-      as: '', title: ind.label, unit: shortUnit(ind.unit), values, say, whole: false,
+      as: '', title: ind.label, unit: short, values, say, whole: false,
       tiles: [
-        { label: 'African median', value: figure(now, u), note: `${shortUnit(ind.unit) === '%' ? 'The middle country' : shortUnit(ind.unit)} · ${year}` },
+        { label: 'African median', value: figure(now, u), note: `${pc ? 'The middle country' : short} · ${year}` },
         ...endTiles(items, say, saying),
         ...(ind.kind === 'estimate' ? moveTiles(cont, year, u, 'Median', (v) => figure(v, u), ind, key, neutral) : []),
         { label: 'Countries with a figure', value: String(items.length), note: `of ${countries.length}, for ${year}` },
       ],
-      detail: [sayEnds(items, saying, pc ? '' : shortUnit(ind.unit))],
+      detail: [sayEnds(items, saying, pc ? '' : short)],
       top: top.map((x) => ({ name: x.name, value: x.value, href: href(x.iso), note: String(year) })),
       topTitle: `${worse ? 'Highest' : 'Lowest'} ten countries, ${year}`,
       regions: byRegion, regionTitle: `Median of each region, ${year}`,
-      spec: { x, xFmt: 'year', yLabel: `${ind.label}, ${ind.unit}`, decimals: ind.decimals, height: 300, breakAt: method?.from, jumps: ind.kind === 'reported' || undefined, key: limited ? key : undefined, series },
+      spec: { x, xFmt: 'year', yLabel: `${ind.label}, ${ageUnit(key, ind.unit)}`, decimals: ind.decimals, height: 300, breakAt: method?.from, jumps: ind.kind === 'reported' || undefined, key: limited ? key : undefined, series },
       first: x[0] ?? year,
     },
   };
@@ -295,7 +297,7 @@ export function headline(topic: Topic): Headline {
   return {
     topic, line: pts,
     value: m.count ? bigSay(pts.at(-1)![1], m.estimate) : view.tiles[0].value,
-    what: `${m.count || isPercent(u) ? ind.label : named(ind.label, shortUnit(ind.unit))}. ${m.count ? 'African total' : 'African median'}, ${year}.`,
+    what: `${m.count || isPercent(u) ? `${ind.label}${isAdjusted(key) ? ', adjusted for age' : ''}` : named(ind.label, view.unit)}. ${m.count ? 'African total' : 'African median'}, ${year}.`,
     moved: move ? capital(moved(move, u)) : m.count || ind.kind === 'reported' ? `Reported, ${pts[0][0]} to ${year}` : m.method ? `New method since ${m.method.from}` : '',
     tone: way,
     since: move?.from ?? null,
@@ -324,7 +326,7 @@ export function howTo(ms: Measure[]): string {
   const firsts = [...new Set(ms.flatMap((m) => m.views.map((v) => v.first)))].sort();
   return [
     ms.length > 1 ? 'Choose a measure first.' : '',
-    'The key under the map says what each colour means. Stripes mean no data.',
+    'The key under the map says what each colour means. Stripes mean no figure.',
     high ? 'The list shows the ten highest countries.' : low ? 'The list shows the ten lowest countries, where there is most to gain.' : 'The list shows the ten countries with most to gain: the highest where less is better, the lowest where more is better.',
     `The line starts in ${firsts.length === 1 ? firsts[0] : 'the first year with figures from most countries'}.`,
     counts ? `Cases and deaths come first for every 100,000 people, so that a large country does not look worst because it is large. “${NUMBER}” shows how many there were.` : '',

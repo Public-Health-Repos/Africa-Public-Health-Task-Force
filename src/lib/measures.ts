@@ -7,7 +7,7 @@
  * measure on the site has its sentence.
  *
  * In a sentence {v} is the figure, {y} the year, {who} the people it is about, {case|cases} picks one or many, and {a} is
- * "a" or "an".
+ * "a" or "an". A figure that WHO adjusts for age (adjusted.ts) says so in its sentence: it is not a plain share of people.
  */
 export interface Words {
   /** The measure's name inside a sentence, where the label would read badly. */
@@ -82,17 +82,17 @@ export const words: Record<string, Words> = {
 
   // Chronic diseases
   ncd_premature: { says: 'a {who} aged 30 in {y} had {a} {v}% chance of dying before 70 from a chronic disease', who: ['person', 'woman', 'man'], unit: '%', change: POINTS },
-  diabetes: { says: '{v}% of {who} had diabetes in {y}', who: ADULTS, unit: '%', change: POINTS },
-  hypertension: { says: '{v}% of {who} aged 30 to 79 had high blood pressure in {y}', who: ADULTS, unit: '%', change: POINTS },
-  hypertension_diagnosed: { name: 'diagnosed hypertension', says: '{v}% of {who} with high blood pressure had a diagnosis in {y}', who: ADULTS, unit: '%', change: POINTS },
-  hypertension_controlled: { name: 'hypertension under control', says: '{v}% of {who} with high blood pressure had it under control in {y}', who: ADULTS, unit: '%', change: POINTS },
+  diabetes: { says: 'the rate of diabetes in {who}, adjusted for age, was {v}% in {y}', who: ADULTS, unit: '%', change: POINTS },
+  hypertension: { says: 'the rate of high blood pressure, adjusted for age, was {v}% in {y}. That is for {who} aged 30 to 79', who: ADULTS, unit: '%', change: POINTS },
+  hypertension_diagnosed: { name: 'diagnosed hypertension', says: 'among {who} with high blood pressure, {v}% had a diagnosis in {y}, adjusted for age', who: ADULTS, unit: '%', change: POINTS },
+  hypertension_controlled: { name: 'hypertension under control', says: 'among {who} with high blood pressure, {v}% had it under control in {y}, adjusted for age', who: ADULTS, unit: '%', change: POINTS },
   suicide: { says: 'there {was|were} {v} {death|deaths} by suicide for every 100,000 {who} in {y}', who: PEOPLE, unit: ' per 100,000', change: SHARE },
 
   // Risk factors and environment
-  obesity: { says: '{v}% of {who} were living with obesity in {y}', who: ADULTS, unit: '%', change: POINTS },
-  tobacco: { says: '{v}% of {who} aged 15 and over used tobacco in {y}', who: ['people', 'women', 'men'], unit: '%', change: POINTS },
+  obesity: { says: 'the rate of obesity in {who}, adjusted for age, was {v}% in {y}', who: ADULTS, unit: '%', change: POINTS },
+  tobacco: { says: 'the rate of tobacco use in {who} aged 15 and over, adjusted for age, was {v}% in {y}', who: ['people', 'women', 'men'], unit: '%', change: POINTS },
   alcohol: { says: 'people aged 15 and over drank {v} {litre|litres} of pure alcohol each in {y}, on average', unit: ' litres', change: { by: 'difference', one: 'litre', many: 'litres' } },
-  air_pollution_deaths: { says: 'air pollution caused {v} {death|deaths} for every 100,000 people in {y}', unit: ' per 100,000', change: SHARE },
+  air_pollution_deaths: { says: 'the death rate from air pollution, adjusted for age, was {v} for every 100,000 people in {y}', unit: ' per 100,000', change: SHARE },
   road_deaths: { says: 'there {was|were} {v} road {death|deaths} for every 100,000 {who} in {y}', who: PEOPLE, unit: ' per 100,000', change: SHARE },
   water_basic: { says: '{v}% of people had at least basic drinking water in {y}', unit: '%', change: POINTS },
   sanitation_basic: { says: '{v}% of people had at least basic sanitation in {y}', unit: '%', change: POINTS },

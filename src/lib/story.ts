@@ -31,10 +31,10 @@ const HUNDRED: { key: string; src?: 'demo'; of: string; text: string; tone: 'wor
   { key: 'stunting', of: 'children under 5', text: 'are too short for their age', tone: 'worse' },
   { key: 'hiv_prevalence', of: 'adults aged 15 to 49', text: 'are living with HIV', tone: 'worse' },
   { key: 'art_coverage', of: 'people living with HIV', text: 'are on treatment', tone: 'better' },
-  { key: 'hypertension', of: 'adults aged 30 to 79', text: 'have high blood pressure', tone: 'worse' },
-  { key: 'hypertension_controlled', of: 'adults with high blood pressure', text: 'have it under control', tone: 'better' },
-  { key: 'diabetes', of: 'adults', text: 'have diabetes', tone: 'worse' },
-  { key: 'tobacco', of: 'people aged 15 and over', text: 'use tobacco', tone: 'worse' },
+  { key: 'hypertension', of: 'adults aged 30 to 79', text: 'have high blood pressure, adjusted for age', tone: 'worse' },
+  { key: 'hypertension_controlled', of: 'adults with high blood pressure', text: 'have it under control, adjusted for age', tone: 'better' },
+  { key: 'diabetes', of: 'adults', text: 'have diabetes, adjusted for age', tone: 'worse' },
+  { key: 'tobacco', of: 'people aged 15 and over', text: 'use tobacco, adjusted for age', tone: 'worse' },
 ];
 export interface Hundred { key: string; n: number; exact: number; of: string; text: string; tone: string; year: number }
 export function hundreds(iso: string): Hundred[] {

@@ -8,6 +8,7 @@ import { countryLimits } from '../../../lib/limits';
 import { verdict } from '../../../lib/judge';
 import { limitOf, sayLimit } from '../../../lib/atmost';
 import { figure } from '../../../lib/diseasewords';
+import { ageUnit } from '../../../lib/adjusted';
 import { OLDEST, pack, resultOf, type Found, type SurveyResults, type SurveyRun } from '../../../lib/survey';
 import { areaName, regionName } from '../../../lib/surveywords';
 
@@ -40,7 +41,7 @@ function figureOf(key: string, iso: string) {
   const is = !values[iso] || isCount(key) ? null : verdict({ value: v.value, lo: range?.lo, hi: range?.hi }, middle, notRated.has(key) ? 'neutral' : ind.dir === 'better' ? 'high' : 'low');
   const med = `African median (${say(middle)})`;
   const words = !is ? 'Too old to compare' : is.is === 'better' ? `Better than the ${med}` : is.is === 'worse' ? `Worse than the ${med}` : is.is === 'unrated' ? `African median: ${say(middle)}` : is.by === 'range' ? `Too close to the ${med} to call` : `About the same as the ${med}`;
-  return [{ key, label: ind.label, unit: ind.unit.replace(/^% /, ''), v: sayLimit(key, v.value, say(v.value)), y: v.year, range: range ? `${say(range.lo)} to ${say(range.hi)}` : undefined, words, tone: is?.is === 'better' ? 'good' : is?.is === 'worse' ? 'bad' : '', reported: ind.kind === 'reported' || undefined, s: thin(seriesOf(key, iso)) }];
+  return [{ key, label: ind.label, unit: ageUnit(key, ind.unit).replace(/^% /, ''), v: sayLimit(key, v.value, say(v.value)), y: v.year, range: range ? `${say(range.lo)} to ${say(range.hi)}` : undefined, words, tone: is?.is === 'better' ? 'good' : is?.is === 'worse' ? 'bad' : '', reported: ind.kind === 'reported' || undefined, s: thin(seriesOf(key, iso)) }];
 }
 
 /** Everything surveys found inside a country, worked out by the rules in src/lib/survey.ts, so that the browser only has to show it. */
