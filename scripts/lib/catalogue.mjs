@@ -141,4 +141,4 @@ export const SUBNATIONAL = [
   D('ED_LITR_W_LIT', 'literacy_women', 'Women who can read', '% of women 15 to 49', 'Living conditions', 'better'),
 ];
 /** Countries whose map shows the borders from before a reform in the given year. */
-export const OLD_MAP = { SLE: 2017, TZA: 2016 };
+export const OLD_MAP = { COG: 2024, SLE: 2017, TZA: 2016 };

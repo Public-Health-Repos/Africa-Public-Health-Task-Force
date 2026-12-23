@@ -529,10 +529,11 @@ export function readSurveys(rows, { whole = [], measures: wanted, areas = [], ol
   const plain = (r) => String(r.CharacteristicLabel).replace(/^\.+/, '').trim();
   const labels = [...new Set(rows.map(plain))];
   const year = (s) => Number(/\((\d{4})\)\s*$/.exec(s)?.[1]) || null;
-  const bare = (s) => s.replace(/\s*\([^()]*\d{4}\)\s*$/, '').trim();
+  const bare = (s) => s.replace(/\s*(?:\([^()]*\d{4}\)|(?:before|pre)\s+\d{4})\s*$/i, '').trim();
   const newestYear = new Map();
   for (const l of labels) if (year(l)) newestYear.set(bare(l), Math.max(year(l), newestYear.get(bare(l)) ?? 0));
-  const mark = oldMap ? new RegExp(`\\((?:before|pre)\\s*${oldMap}\\)\\s*$`, 'i') : /\((?:post|>=|since)\s*\d{4}\)\s*$/i;
+  // Congo writes "Pool before 2024", without brackets.
+  const mark = oldMap ? new RegExp(`(?:\\(|\\s)(?:before|pre)\\s*${oldMap}\\)?\\s*$`, 'i') : /\((?:post|>=|since)\s*\d{4}\)\s*$/i;
   const today = (l) => mark.test(l) || (year(l) != null && newestYear.get(bare(l)) === year(l));
   const changed = new Set(labels.filter(today).map((l) => shortKey(bare(l))));
   const place = (label) => {

@@ -70,6 +70,10 @@ test('a region with new borders is drawn only where the map has those borders', 
   const sierraLeone = read('SL2016MIS');
   assert.equal(area(sierraLeone, 'malaria_children', 'Western Urban'), 'western-area-urban');
   assert.equal(area(sierraLeone, 'malaria_children', 'Western Rural'), 'western-area-rural');
+  // Congo writes the mark without brackets. Its map has the 12 departments from before 2024.
+  const list = (labels) => labels.map((CharacteristicLabel, i) => ({ SurveyId: 'CG2011DHS', SurveyYear: 2011, SurveyYearLabel: '2011-12', SurveyType: 'DHS', IndicatorId: 'CH_FEVR_C_FEV', CharacteristicLabel, CharacteristicOrder: i, Value: 20 + i, IsPreferred: 1, LevelRank: 1 }));
+  const congo = readSurveys(list(['Brazzaville 2009', 'Sud', '..Kouilou', '..Pool before 2024', 'Nord', '..Cuvette-Ouest']), { measures: SUBNATIONAL, areas: areas.COG.areas, oldMap: OLD_MAP.COG });
+  assert.deepEqual(congo.measures.fever[0].rows.map((r) => [r[0], r[2]]), [['Brazzaville 2009', null], ['Kouilou', 'kouilou'], ['Pool', 'pool'], ['Cuvette-Ouest', 'cuvette-ouest']]);
 });
 
 test('every row has six items, with nothing in place of what the survey does not give', () => {
@@ -89,7 +93,6 @@ test('every row has six items, with nothing in place of what the survey does not
 
 test('in the published file, no area on a map has two figures and no row is short', () => {
   const data = JSON.parse(readFileSync(new URL('../src/data/generated/subnational.json', import.meta.url)));
-  if (data.rowShape == null) return; // the copy from before the change of shape
   for (const [iso, c] of Object.entries(data.countries)) for (const [key, list] of Object.entries(c.measures)) for (const t of list) {
     const ids = t.rows.map((r) => r[2]).filter(Boolean);
     assert.equal(new Set(ids).size, ids.length, `${iso} ${key} ${t.survey}`);

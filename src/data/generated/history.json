@@ -15,6 +15,20 @@
  ],
  "runs": [
   {
+   "at": "2026-12-23T12:09:33.157Z",
+   "sources": {
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-23T12:08:15.649Z",
+   "sources": {
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
    "at": "2026-12-23T09:34:18.889Z",
    "sources": {
     "indicators": "ok",
