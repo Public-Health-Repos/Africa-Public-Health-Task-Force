@@ -77,9 +77,9 @@ export function olderWords(kept: Kept[], sources: number): { title: string; says
   return { title: `${parts} ${is(n, 'is', 'are')} older than the rest`, says: `${parts} of our data ${is(n, 'is', 'are')} older than the rest. The line under each chart says so, with the reason. Everything else is the newest its publisher has sent us.` };
 }
 
-// ------------------------------------------------------------------ The four answers
+// ------------------------------------------------------------------ The answers at the top
 
-export interface Answer { id: 'fresh' | 'held' | 'check' | 'drill'; asks: string; state: 'good' | 'watch' | 'bad'; word: string; says: string; href: string; go: string }
+export interface Answer { id: 'fresh' | 'held' | 'check' | 'drill' | 'pages'; asks: string; state: 'good' | 'watch' | 'bad'; word: string; says: string; href: string; go: string }
 export interface Day3 {
   /** From sourceStates() in scripts/lib/review.mjs. */
   states: { key: string; publisher: string; what: string; lastSuccess: string | null; behind: boolean; kind: string | null }[];
@@ -123,7 +123,21 @@ export function answers({ states, kept, doubtfulList, totals, checkedAt, drill }
     { id: 'drill', asks: 'Does our safety gate hold?', href: '#drill', go: 'What we broke, and what gets past', ...(drill.caught === drill.faults
       ? { state: 'good' as const, word: 'Yes', says: `We broke the data on purpose, in ${drill.faults} ways. All ${drill.faults} were caught.` }
       : { state: 'bad' as const, word: 'No', says: `We broke the data on purpose, in ${drill.faults} ways. ${drill.caught} were caught, ${drill.faults - drill.caught} got through.` }) },
+    { id: 'pages', asks: 'Did every finished page pass?', href: '#pages', go: 'What is looked for', ...pagesPassed() },
   ];
+}
+
+/** What scripts/check-site.mjs found in the finished pages: /data/page-check.json. */
+export interface PageCheck { checkedAt: string; pages: number; links: number; pictures: number; downloads: number; rules: { id: string; found: number }[]; notes: { rule: string; page: string; what: string; pages: number }[] }
+/**
+ * The last answer. The pages are read after they are made, so the page itself cannot know the result: the browser asks
+ * for it. Without it the sentence still holds, because a version with a serious fault is never published.
+ */
+export function pagesPassed(d?: PageCheck): Pick<Answer, 'state' | 'word' | 'says'> {
+  if (!d?.pages) return { state: 'good', word: 'Yes', says: 'Every page was read before this version went online. One serious fault would have stopped it.' };
+  const found = d.rules.reduce((t, r) => t + r.found, 0);
+  const read = `All ${d.pages.toLocaleString('en-GB')} pages were read on ${longDate(d.checkedAt)}.`;
+  return found ? { state: 'watch', word: 'Almost', says: `${read} ${found} small ${is(found, 'thing is', 'things are')} left to put right.` } : { state: 'good', word: 'Yes', says: `${read} Nothing was left to put right.` };
 }
 
 // ------------------------------------------------------------------ The record, day by day

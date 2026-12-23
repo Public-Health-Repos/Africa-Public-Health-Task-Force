@@ -1,17 +1,19 @@
 /** The page "Today's data check": what only the reader's browser can add. The page is complete without it. */
 import { LATE_AFTER_DAYS, daysBetween, daysSince, longDate } from '../lib/ages';
-import { lateSays } from '../lib/datacheck';
+import { lateSays, pagesPassed, type Answer, type PageCheck } from '../lib/datacheck';
+
+/** Puts another answer in the place of one that is already there. */
+const answer = (id: Answer['id'], a: Pick<Answer, 'state' | 'word' | 'says'>) => {
+  const box = document.querySelector<HTMLElement>(`[data-answer="${id}"]`);
+  if (!box) return;
+  box.dataset.state = a.state;
+  box.querySelector('b')!.textContent = `${a.word}.`;
+  box.querySelector('[data-says]')!.textContent = a.says;
+};
 
 // 1. The page is made when the data are read. When that stops, only the reader's clock can tell.
-const fresh = document.querySelector<HTMLElement>('[data-answer="fresh"]');
-if (fresh) {
-  const read = fresh.dataset.read!;
-  if (daysSince(read) >= LATE_AFTER_DAYS) {
-    fresh.dataset.state = 'bad';
-    fresh.querySelector('b')!.textContent = 'No.';
-    fresh.querySelector('[data-says]')!.textContent = lateSays(read, daysBetween(read, new Date().toISOString()));
-  }
-}
+const read = document.querySelector<HTMLElement>('[data-answer="fresh"]')?.dataset.read;
+if (read && daysSince(read) >= LATE_AFTER_DAYS) answer('fresh', { state: 'bad', word: 'No', says: lateSays(read, daysBetween(read, new Date().toISOString())) });
 
 // 2. Pick a day of the record: with the slider, or by touching or pointing at it.
 const record = document.querySelector<HTMLElement>('[data-record]');
@@ -38,13 +40,13 @@ if (record && slider) {
 }
 
 // 3. The last program to look is the one that reads the finished pages, this one included. Its result comes as a file.
-interface PageCheck { checkedAt: string; pages: number; links: number; pictures: number; downloads: number; rules: { id: string; found: number }[]; notes: { rule: string; page: string; what: string; pages: number }[] }
 const pages = document.querySelector<HTMLElement>('[data-page-check]');
 if (pages) {
   const n = (v: number, one: string, many: string) => `${v.toLocaleString('en-GB')} ${v === 1 ? one : many}`;
   fetch(pages.dataset.pageCheck!)
     .then((r) => (r.ok ? (r.json() as Promise<PageCheck>) : Promise.reject(new Error(String(r.status)))))
     .then((d) => {
+      answer('pages', pagesPassed(d));
       const found = d.rules.reduce((t, r) => t + r.found, 0);
       pages.querySelector('[data-pages-say]')!.textContent = `On ${longDate(d.checkedAt)} it read ${n(d.pages, 'page', 'pages')}, ${n(d.links, 'link', 'links')}, ${n(d.pictures, 'picture', 'pictures')} and ${n(d.downloads, 'download', 'downloads')}. ${found ? `It found ${n(found, 'thing', 'things')} to put right.` : 'It found nothing to put right.'}`;
       pages.querySelector('[data-pages-more]')!.textContent = ', and what it found';

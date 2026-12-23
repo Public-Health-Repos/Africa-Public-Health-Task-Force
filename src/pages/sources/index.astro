@@ -84,7 +84,7 @@ const flags = of('flag'), notes = of('note'), passed = of('ok');
 const SHOW = 40;
 const total = (c: Check) => c.items.length + (c.more ?? 0);
 
-const four = answers({ states, kept, doubtfulList: Boolean(status.signals?.held?.all), totals: review.totals, checkedAt: review.checkedAt, drill: { faults: result.faults.length, caught: result.caught } });
+const top = answers({ states, kept, doubtfulList: Boolean(status.signals?.held?.all), totals: review.totals, checkedAt: review.checkedAt, drill: { faults: result.faults.length, caught: result.caught } });
 const changes = changesByDay(history.runs);
 const older = olderWords(kept, states.length);
 const says = [
@@ -101,10 +101,10 @@ const onPage = [
   { id: 'how', label: 'How it works' },
 ];
 ---
-<Base title="Today’s data check: what is fresh, what was held back and what we tested" description={`${capital(READ_OFTEN)} we ask our sources for new figures and check them before they are used. This page shows how that went the last time.`}>
+<Base title="Today’s data check" description={`${capital(READ_OFTEN)} we ask our sources for new figures and check them before they are used. This page shows how that went the last time.`}>
   <PageHero compact title="Today’s data check" lede={`The figures on this site are copies of what public bodies publish. ${capital(READ_OFTEN)} a program asks for newer ones and checks them before they are used. This is how it went the last time.`}>
     <ul class="dc-answers">
-      {four.map((a) => (
+      {top.map((a) => (
         <li data-state={a.state} data-answer={a.id} data-read={a.id === 'fresh' ? refreshedAt : undefined}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" /><path class="tick" d="M7 12.5l3.4 3.4L17 9" /><path class="mark" d="M12 6.4v7M12 17.2v.1" /></svg>
           <div>
@@ -244,7 +244,7 @@ const onPage = [
     <div class="wrap">
       <div class="section-head"><div>
         <h2>The finished pages are read too</h2>
-        <p>Before a new version goes online, one more program opens every page. If it finds a missing number printed as text or a private address, the new version stays offline.</p>
+        <p>Before a new version goes online, a program opens every page. Then a browser uses every tool once, on a phone and on a laptop. A missing number, a private address or a broken tool keeps the new version offline.</p>
       </div></div>
       <p class="dc-say" data-pages-say>The result comes last, after this page is made. It is kept in a file of its own, /data/page-check.json.</p>
       <details class="dc-more"><summary><span>What it looks for<span data-pages-more></span></span></summary><ul class="dc-rules">{Object.entries(RULES).map(([id, says]) => <li data-rule={id}>{says.replace('or “1 countries”', 'or plural after “1”')} <span></span></li>)}</ul></details>

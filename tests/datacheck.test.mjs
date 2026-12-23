@@ -1,7 +1,7 @@
 /** Every sentence at the top of "Today's data check", for good and bad days. All days here are made up. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { answers, calendar, changesByDay, dayWords, gapDays, keptBack, lateSays, recordWords } from '../src/lib/datacheck.ts';
+import { answers, calendar, changesByDay, dayWords, gapDays, keptBack, lateSays, pagesPassed, recordWords } from '../src/lib/datacheck.ts';
 import { SOURCES, sourceStates } from '../scripts/lib/review.mjs';
 
 const now = Date.parse('2026-12-23T12:30:00Z');
@@ -13,12 +13,13 @@ const kept = (s) => keptBack(s, label, (k) => SOURCES[k].who);
 const say = (s, more = {}) => Object.fromEntries(answers({ states: sourceStates(s, now), kept: kept(s), totals: { flag: 0, note: 12, ok: 10 }, checkedAt: '2026-12-23T11:00:00Z', drill: { faults: 72, caught: 72 }, ...more }).map((a) => [a.id, a]));
 const line = (a) => `${a.state} ${a.word}. ${a.says}`;
 
-test('a good day: four good answers', () => {
+test('a good day: five good answers', () => {
   const a = say(status());
   assert.equal(line(a.fresh), 'good Yes. All 6 sources were read on 23 December 2026.');
   assert.equal(line(a.held), 'good No. Everything new that our sources sent is in use.');
   assert.equal(line(a.check), 'good Yes. 23 December 2026: none of 22 findings needs a person to step in. 12 are known gaps.');
   assert.equal(line(a.drill), 'good Yes. We broke the data on purpose, in 72 ways. All 72 were caught.');
+  assert.equal(line(a.pages), 'good Yes. Every page was read before this version went online. One serious fault would have stopped it.');
   // Sources read on different days are not all given the newest date.
   assert.match(say(status({ subnational: { ...good, lastSuccess: '2026-12-22T22:50:00.000Z' } })).fresh.says, /were read on 22 and 23 December 2026\.$/);
   assert.match(say(status({ ihr: { ...good, lastSuccess: '2027-01-01T00:50:00.000Z' }, signals: { ...good, lastSuccess: '2026-12-31T22:50:00.000Z' } })).fresh.says, /were read between 23 December 2026 and 1 January 2027\.$/);
@@ -67,6 +68,15 @@ test('a flag, and a fault that got through, are said as they are', () => {
   assert.equal(line(say(status(), { totals: { flag: 1, note: 12, ok: 9 } }).check), 'bad No. 1 of 22 findings on 23 December 2026 needs a person to look.');
   assert.equal(line(say(status(), { totals: { flag: 3, note: 12, ok: 9 } }).check), 'bad No. 3 of 24 findings on 23 December 2026 need a person to look.');
   assert.equal(line(say(status(), { drill: { faults: 72, caught: 70 } }).drill), 'bad No. We broke the data on purpose, in 72 ways. 70 were caught, 2 got through.');
+});
+
+test('the finished pages: the result comes as a file, and small things are said', () => {
+  const file = (...found) => ({ checkedAt: '2026-12-23T11:20:00Z', pages: 1312, links: 1, pictures: 1, downloads: 1, rules: found.map((n, i) => ({ id: String(i), found: n })), notes: [] });
+  assert.equal(line(pagesPassed(file(0, 0))), 'good Yes. All 1,312 pages were read on 23 December 2026. Nothing was left to put right.');
+  assert.equal(line(pagesPassed(file(0, 1))), 'watch Almost. All 1,312 pages were read on 23 December 2026. 1 small thing is left to put right.');
+  assert.equal(line(pagesPassed(file(2, 1))), 'watch Almost. All 1,312 pages were read on 23 December 2026. 3 small things are left to put right.');
+  // No file, or an empty one: what the page says of itself stays.
+  assert.deepEqual(pagesPassed({ ...file(0), pages: 0 }), pagesPassed());
 });
 
 const runs = [

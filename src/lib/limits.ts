@@ -174,8 +174,8 @@ export const LIMITS: Record<string, FeatureLimits> = {
     limits: [
       'The review compares publishers with each other and with the day before. It cannot check a figure against what is true on the ground.',
       'Two publishers often draw on the same surveys and registers, so agreement between them is weaker evidence than it looks.',
-      'A figure can be wrong and still sit inside its possible range. The review catches the impossible, not the merely unlikely.',
-      'What counts as a flag depends on thresholds we chose, such as a move of more than half in one year. They are published in the review script and can be argued with.',
+      'A small mistake can pass. A figure that is a tenth too high often looks like an ordinary change.',
+      'What needs a person to look depends on limits that we chose, such as a move of more than half in one year.',
       'The boundary check sees only files published by geoBoundaries. A reform that has not reached that source will not be noticed.',
     ],
   },

@@ -224,6 +224,7 @@ export const methods: Method[] = [
     line: 'From a sample of homes in the year shown, so a small gap or change can be chance.',
     steps: [
       'Household surveys ask people in a sample of homes in every province or region. We show the newest survey from 2010 or later.',
+      'Some surveys list a large area and also the smaller areas inside it. We keep the smaller ones only, so that no home is counted twice.',
       'We match each survey region to the area on the map with the same name and borders. When they do not match, the figure is in the list, and the map has no colour for it.',
       'The place of a region is counted among all regions of the survey, also those that the map cannot show.',
       'Where the survey programme publishes a range for a region, we use it. For other percentages we work the range out from the number of people who were asked. A survey asks many neighbours, and neighbours are often alike, so we make the range 1.5 times as wide as for people picked one by one. On average, 48 earlier surveys of this kind needed that.',
@@ -249,6 +250,7 @@ export const methods: Method[] = [
       'The rule for a clear change has to agree with a simulation of 2,000 draws, the one that other pages of this site use.',
       'What the sentences say about the highest and the lowest, and among how many, has its own tests.',
       'Names are matched by software, and mismatches are listed on each country’s page instead of being guessed.',
+      'The people asked in all regions are added up. If there are more than in the whole country, the new list waits until a person has looked.',
     ],
     refs: [REF.neighbours, REF.homes, REF.gap, REF.many, REF.season],
     used: [COUNTRIES],
@@ -526,16 +528,26 @@ export const methods: Method[] = [
     asks: 'What stops a mistake at the source from reaching this site?',
     line: 'Every new version is compared with the one we hold before it replaces it.',
     steps: [
-      'Impossible figures are refused: a negative rate, coverage far above 100%, a list with no countries.',
-      'Suspicious ones are held back: countries that vanish, years that disappear, or half of all past figures moving by more than a quarter. The old copy stays, marked with its date.',
-      'A held version is accepted only if the source sends the same thing on three different days. A slip is usually gone by then; a real revision is not.',
+      'Impossible figures are never used: a negative rate, vaccine coverage above 100%, a year in the future, a file with no countries in it.',
+      'Everything else is compared with the copy we have, country by country and year by year. How far a figure may move depends on how that measure, and that country, moved before.',
+      'If a few countries moved too far or are missing, the new version waits. It is used once the source has sent the same figures on three different days. A slip is usually gone by then.',
+      'If most countries changed at once, or the figures contradict each other, the new version waits until a person has looked.',
+      'Each measure is judged by itself, so one that waits does not hold up the others. Its last good copy stays on the site, with the day it was read and the reason.',
+      'New outbreak notices never wait. A notice that is no longer on WHO’s list stays here for three days, marked.',
       'Every refresh, and what it changed, is written to a public record.',
     ],
     assumes: [
-      'A mistake looks different from the day before. A figure that has been wrong all along will pass, which is why there is a second check.',
-      'The limits are our choice. They are strict enough to catch a wrong unit and loose enough to let real revisions through.',
+      'A mistake looks different from the day before. A figure that has been wrong all along will pass, which is why there is a second look.',
+      'The past shows how far a measure can move. A real change that is larger than any before has to wait, for three days or for a person.',
     ],
-    checked: ['Made-up faults, such as a changed unit or missing countries, have to be caught before each publication.'],
+    limits: [
+      'A small mistake can pass. A figure that is a tenth too high often looks like an ordinary change.',
+      'In an outbreak, cases can rise tenfold within a year. A wrong count for one country can then look like news.',
+    ],
+    checked: [
+      'Before every publication, a program damages our figures on purpose, in many ways. If one damaged copy gets through, nothing is published.',
+      'Real yearly updates from the World Bank since 2017 go through the same gate. None is refused, and most are used the same day.',
+    ],
     used: [CHECK],
   },
   {
@@ -544,8 +556,11 @@ export const methods: Method[] = [
     line: 'A separate program reads the figures again and compares them.',
     steps: [
       'Every night, separate code reads a sixth of our measures again from WHO and compares every figure. So each measure is checked at least once a week.',
-      'Our figures are compared with a second publisher, the World Bank, where both cover the same thing.',
-      'Readiness totals are added up again, impossible values are searched for, and new surveys and boundaries are looked for.',
+      'Four measures are compared with a second publisher, the World Bank: life expectancy, deaths before the age of five, maternal deaths and tuberculosis.',
+      'Readiness scores are added up again. Counts of people are compared with the population of the country.',
+      'WHO writes some very small figures only as a limit, such as “fewer than 100”. We check that we still show each of them that way.',
+      'New surveys and newer maps are looked for. Only a person changes a map.',
+      'When something needs a person, an alarm goes to the task force the same night.',
     ],
     assumes: [
       'It can show that we copied a figure correctly. It cannot show that the figure is true.',
