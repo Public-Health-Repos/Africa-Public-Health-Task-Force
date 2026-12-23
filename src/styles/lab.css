@@ -156,7 +156,8 @@
 .lg-xs { height: 1.3rem; } .lg-xs > span:not(.lg-y) { display: grid; place-content: center; font: 400 0.7rem/1 var(--font-mono); color: var(--ink-3); }
 :is(.lg-c, .lg-sw).b1 { background: var(--burden-1); } :is(.lg-c, .lg-sw).b2 { background: var(--burden-2); } :is(.lg-c, .lg-sw).b3 { background: var(--burden-3); } :is(.lg-c, .lg-sw).b5 { background: var(--burden-5); }
 /* A little nearer to the darkest step than on the maps, so that the figure inside can be read. */
-:is(.lg-c, .lg-sw).b4 { background: color-mix(in srgb, var(--burden-4) 80%, var(--burden-5)); }
+:is(.lg-c, .lg-sw).b4 { background: var(--burden-4); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { :is(.lg-c, .lg-sw).b4 { background: color-mix(in srgb, var(--burden-4) 80%, var(--burden-5)); } }
 .lg-c:is(.b1, .b2, .b3) { color: var(--ink); } .lg-c:is(.b4, .b5) { color: var(--surface); }
 .lg-c:hover, .lg-c:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; z-index: 1; position: relative; }
 .lg-dots { position: absolute; inset: 0 -2px calc(1.3rem + 2px) calc(var(--yw) + 2px); pointer-events: none; }

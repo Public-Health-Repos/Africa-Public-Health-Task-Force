@@ -14,6 +14,6 @@
 /* Two schools of 100 children. Same colours as on their own page: warm for those who caught it. */
 .mp-schools { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
 .mp-schools b { display: block; font: 600 0.8rem/1.3 var(--font-body); margin-bottom: 0.25rem; }
-.mp-schools .ms-room { fill: color-mix(in srgb, var(--ink) 3%, transparent); stroke: var(--line); stroke-width: 1.5; } .mp-schools .ms-wall { fill: none; stroke: var(--line-2); stroke-width: 2; }
+.mp-schools .ms-room { fill: none; stroke: var(--line); stroke-width: 1.5; } @supports (color: color-mix(in srgb, red 50%, blue)) { .mp-schools .ms-room { fill: color-mix(in srgb, var(--ink) 3%, transparent); } } .mp-schools .ms-wall { fill: none; stroke: var(--line-2); stroke-width: 2; }
 .mp-schools :is(.k-two, .k-one, .k-open) { fill: var(--cover-4); } .mp-schools :is(.k-ill, .k-been) { fill: var(--s2); }
 .mp-key .mp-been { width: 0.7rem; height: 0.7rem; background: var(--s2); transform: rotate(45deg) scale(0.8); } .mp-key .mp-safe { width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 2.5px solid var(--cover-4); }

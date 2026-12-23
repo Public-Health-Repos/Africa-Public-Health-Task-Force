@@ -27,7 +27,8 @@
 .tp tbody td { position: relative; padding-right: 3.4rem; }
 .tp-bar { display: block; position: relative; height: 1.35rem; }
 .tp-bar::before { content: ''; position: absolute; left: var(--zero); top: -0.2rem; bottom: -0.2rem; border-left: 1px solid var(--ink-3); }
-.tp-bar i { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--ink-3) 55%, var(--surface)); print-color-adjust: exact; -webkit-print-color-adjust: exact; forced-color-adjust: none; }
+.tp-bar i { position: absolute; top: 0; bottom: 0; background: var(--ink-3); print-color-adjust: exact; -webkit-print-color-adjust: exact; forced-color-adjust: none; }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .tp-bar i { background: color-mix(in srgb, var(--ink-3) 55%, var(--surface)); } }
 .tp td b { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font: 500 0.88rem/1 var(--font-mono); font-variant-numeric: tabular-nums; }
 .tp .ours th { color: var(--ink); font-weight: 600; } .tp .ours .tp-bar i { background: var(--brand); } .tp .ours td b { font-weight: 600; }
 .tp .loss .tp-bar i { background: var(--alert); }
