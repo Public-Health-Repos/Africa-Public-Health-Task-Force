@@ -15,7 +15,8 @@ assumptions:
   - "Three values are fixed. An infectious bite infects a person 3 times in 10. The parasite needs 10 days inside the mosquito. A bite on an infected person infects the mosquito 3 times in 10."
   - "At the start, malaria is as common as it would be with no nets at all."
 limitations:
-  - "Counting torn nets as no nets is the worst case, on purpose. With real nets the truth lies between the two solid lines."
+  - "Counting torn nets as no nets is the worst case, on purpose. If torn nets still protect a little, the model’s result lies between the two solid lines."
+  - "Nets do far more in this model than in real trials. There, treated nets cut the share of people with parasites by about 17%."
   - "People do not become partly immune, and ages and seasons are left out. So where malaria is common, the model shows too many people with parasites."
   - "Where and when mosquitoes bite is one number here. In life some bite outdoors or early in the evening, when a net cannot help."
   - "The settings are examples. They are not fitted to a real place."
@@ -33,6 +34,8 @@ So a programme needs both numbers: how many people sleep under a net, and **how 
 
 ### Where the fixed values come from
 
-A [review of malaria models](https://doi.org/10.1186/1475-2875-10-202) (Mandal, Sarkar and Sinha, 2011) lists the values that others have used. For the bite that infects a person it gives 2 to 5 times in 10. For the time inside the mosquito it gives 5 to 15 days. For the bite that infects the mosquito it gives 5 times in 10. We use less.
+A [review of malaria models](https://doi.org/10.1186/1475-2875-10-202) (Mandal, Sarkar and Sinha, 2011) lists the values that others have used. For the bite that infects a person it gives 2 to 5 times in 10. For the time inside the mosquito it gives 5 to 15 days. For the bite that infects the mosquito it gives 5 times in 10. We use 3 in 10, which is our own choice. With 5 in 10, 41 in 100 people would carry the parasite after three years, not 19.
+
+What nets did in trials: [Pryce and others, 2018](https://doi.org/10.1002/14651858.CD000363.pub3).
 
 *Updated on 23 December 2026. The three fixed values are now named. The model speaks of people who carry the parasite, and no longer of infectious people. An assumption says that a torn net still gives some protection.*

@@ -179,7 +179,7 @@ function readsTiming(at: number[][], x: GridAxis, y: GridAxis, calm: number, spr
     // A start that is too late even for the strongest response, and a clearly weaker response that starts early and does at least twice as well.
     if (at[top][late] < 0.1) continue;
     const row = at.findIndex((r, i) => r[early] <= at[top][late] / 2 && y.values[i] <= y.values[top] * 0.8);
-    if (row >= 0) out.push(`Starting on day ${x.values[early]} with ${y.says(y.values[row])} leaves ${outOf100(at[row][early])} people infected. Starting on day ${x.values[late]} with ${y.says(y.values[top])} leaves ${outOf100(at[top][late])}.`);
+    if (row >= 0) out.push(`Starting on day ${x.values[early]} with ${y.says(y.values[row])} leaves ${outOf100(at[row][early])} people infected after a year. Starting on day ${x.values[late]} with ${y.says(y.values[top])} leaves ${outOf100(at[top][late])}.`);
   }
   // The strongest response that fails even from day 0: at least half as many people infected as with nothing done.
   let weak = -1;
@@ -343,15 +343,15 @@ v = share of susceptible people vaccinated each day, once the response starts`,
     const after = before * (1 - p.contact / 100);
     const what = seirMeasures(p);
     const open = resp.end[1] + resp.end[2] >= 10;
-    const crest = base.curve.indexOf(Math.max(...base.curve));
+    const same = Math.abs(base.total - resp.total) < base.total * 0.01;
     const later = seirPath({ ...p, start: p.start + 7 }).total;
     const say = before < 1
       ? `Here one case infects fewer than one other person, so the outbreak dies out by itself. In a year about ${infected(resp.total)}.`
       : !what
         ? `With nothing done, about ${infected(base.total)} in a year. That is ${outOf100(base.total / N)}.`
-        : p.start > crest && saved < base.total * 0.01
-          ? `By day ${p.start} the outbreak has passed, so this response changes almost nothing. About ${infected(resp.total)}.`
-          : `With ${what} from day ${p.start}, about ${infected(resp.total)} in a year, instead of ${near(base.total)} if nothing is done.`;
+        : same
+          ? `With ${what} from day ${p.start}, almost nothing changes: about ${infected(resp.total)} in a year, with or without this response.`
+          : `With ${what} from day ${p.start}, about ${infected(resp.total)} in a year, instead of ${near(base.total)} if nothing is done.${open ? ' The outbreak is not over by then.' : ''}`;
     return {
       spec: {
         x: base.curve.map((_, i) => i),
@@ -403,7 +403,7 @@ v = share of susceptible people vaccinated each day, once the response starts`,
   },
   grid: {
     title: 'When, and how strong?',
-    sub: 'Each square is one simulated outbreak. Its number says how many people in 100 are infected in a year. The other sliders stay where you set them.',
+    sub: 'Each square is one simulated outbreak. Its number says how many people in 100 are infected in a year. Some outbreaks are not over by then. There, an earlier start may only delay infections. The other sliders stay where you set them.',
     counts: 'people infected',
     amount: (share, p) => `about ${people(share * p.population)} infected, ${outOf100(share)}`,
     x: { id: 'start', label: 'Day the response starts', values: steps(0, 200, 20), says: (v) => `from day ${v}` },
@@ -552,6 +552,9 @@ v = -ln(1 - coverage × effectiveness) / 14 for the 14 days of the campaign, the
     const later = siwrPath({ ...p, start: p.start + 7 }).total - resp.total;
     const r0 = p.rWater + p.rPerson;
     const what = choleraMeasures(p);
+    const open = resp.end[1] * N >= 10;
+    const same = Math.abs(base.total - resp.total) < base.total * 0.01;
+    const worse = resp.total > base.total + 0.5;
     const flood = p.floodDay > 0;
     const marks = [...(flood ? [{ x: p.floodDay, label: 'Flood' }] : []), ...(what ? [{ x: p.start, label: 'Response' }] : [])].sort((a, b) => a.x - b.x);
     // Two lines close together share one label, or their words would lie on top of each other on a phone.
@@ -561,7 +564,7 @@ v = -ln(1 - coverage × effectiveness) / 14 for the 14 days of the campaign, the
     }
     const say = !what
       ? `${flood ? `With a flood on day ${p.floodDay} and nothing done` : 'With nothing done'}, about ${infected(base.total)} in a year. That is ${outOf100(base.total / N)}.`
-      : `${flood ? `A flood comes on day ${p.floodDay}. ` : ''}With ${what} from day ${p.start}, about ${infected(resp.total)} in a year, instead of ${near(base.total)} if nothing is done.`;
+      : `${flood ? `A flood comes on day ${p.floodDay}. ` : ''}With ${what} from day ${p.start}, ${same ? `almost nothing changes: about ${infected(resp.total)} in a year, with or without this response.` : `about ${infected(resp.total)} in a year, instead of ${near(base.total)} if nothing is done.${open ? ' The outbreak is not over by then.' : ''}`}`;
     return {
       spec: {
         x: base.curve.map((_, i) => i),
@@ -578,9 +581,11 @@ v = -ln(1 - coverage × effectiveness) / 14 for the 14 days of the campaign, the
       short: `About ${people(resp.total)} infected`,
       main: `${near(resp.total)} infected`,
       readouts: [
-        { label: 'People infected', value: near(resp.total), note: `${outOf100(resp.total / N)} in a year; many have no symptoms` },
+        { label: 'People infected', value: near(resp.total), note: `${outOf100(resp.total / N)} in a year${open ? ', and not over yet' : ''}; many have no symptoms` },
         { label: 'Most new infections in a day', value: near(peak), note: peak > 0 ? `on day ${resp.curve.indexOf(peak)}` : 'nobody passes it on' },
-        { label: 'Infections avoided', value: near(saved), note: `${outOf100(saved / base.total)} of those with no response` },
+        worse
+          ? { label: 'Infections avoided', value: 'none', note: `${near(resp.total - base.total)} more than with no response: the flood finds more people still at risk` }
+          : { label: 'Infections avoided', value: near(saved), note: `${outOf100(saved / base.total)} of those with no response` },
         ...(what ? [{ label: 'If it starts a week later', value: near(resp.total + later), note: `people infected, ${more(later, ': the flood finds fewer people still at risk')}` }] : []),
         { label: 'One case infects', value: infects(r0, 2), note: r0 === 0 ? 'so nobody else is infected' : `${infects(r0, 2) === '1' ? 'person' : 'people'} at the start, ${p.rWater === 0 ? 'all directly' : p.rPerson === 0 ? 'all through water' : `${Math.round((p.rWater / r0) * 100)}% through water`}` },
       ],
@@ -606,7 +611,7 @@ v = -ln(1 - coverage × effectiveness) / 14 for the 14 days of the campaign, the
   },
   grid: {
     title: 'When, and how strong?',
-    sub: 'Each square is one simulated outbreak. Its number says how many people in 100 are infected in a year. The other sliders stay where you set them.',
+    sub: 'Each square is one simulated outbreak. Its number says how many people in 100 are infected in a year. Some outbreaks are not over by then. There, an earlier start may only delay infections. The other sliders stay where you set them.',
     counts: 'people infected',
     amount: (share, p) => `about ${people(share * p.population)} infected, ${outOf100(share)}`,
     x: { id: 'start', label: 'Day the response starts', values: steps(0, 200, 20), says: (v) => `from day ${v}` },
@@ -749,7 +754,7 @@ Effective coverage = people under a net × nets intact`,
         yMax: Math.max(10, Math.ceil(none.share[0] * 10) * 10),
         series: [
           { name: 'No nets', values: pct(none.share), slot: 'muted', dashed: true },
-          { name: 'What the survey suggests', values: pct(paper.share), slot: 3 },
+          { name: 'If every net were intact', values: pct(paper.share), slot: 3 },
           { name: 'With torn nets counted out', values: pct(real.share), slot: 2 },
         ],
       },
@@ -772,7 +777,7 @@ Effective coverage = people under a net × nets intact`,
     inputs: (p) => [
       { id: 'b', label: 'Chance that an infectious bite infects a person', lo: 20, hi: 50, unit: '%', basis: 'published' },
       { id: 'tau', label: 'Time the parasite needs in the mosquito', lo: 5, hi: 15, unit: ' days', basis: 'published' },
-      { id: 'c', label: 'Chance that a bite on an infected person infects the mosquito', lo: 24, hi: 36, unit: '%', basis: 'example' },
+      { id: 'c', label: 'Chance that a bite on an infected person infects the mosquito', lo: 24, hi: 50, unit: '%', basis: 'example' },
       ...['biting', 'lifespan', 'recovery', 'kill'].filter((id) => p[id] > 0).map((id) => fifth(NETS, p, id)),
     ],
     one(p, drawn) {
@@ -782,7 +787,7 @@ Effective coverage = people under a net × nets intact`,
       return { curve: real.map((v) => v * 100), main: real.at(-1)!, hit: real.at(-1)! - paper.at(-1)! >= 0.01 };
     },
     says: ({ low, high, hits, runs }) => `9 in 10 runs give between ${outOf100(low).replace(' in 100', '')} and ${outOf100(high)} people carrying parasites after three years. In ${hits} of ${runs} runs the torn nets cost at least 1 more in 100.`,
-    why: () => `The two ranges marked “published” are those a review found in malaria models. ${EXAMPLE}`,
+    why: () => `The two ranges marked “published” are those a review found in malaria models. For the bite that infects the mosquito, the range ends at the 5 times in 10 that this review gives. ${EXAMPLE}`,
     sources: () => [MANDAL, WHO_EBOLA],
   },
   grid: {
@@ -944,22 +949,30 @@ Cases are random draws from a Poisson distribution around a seasonal average, wi
     const delay = found ? d.hits[0] + 1 - p.onset : 0;
     const alarms = `${d.falseAlarms} false ${d.falseAlarms === 1 ? 'alarm' : 'alarms'} in ${d.ordinary} ordinary weeks`;
     const say = `${found ? `The rule finds this outbreak in its ${nth(delay + 1)} week.` : 'The rule misses this outbreak.'} It ${found ? 'also ' : ''}raises ${alarms}.`;
+    // At 1 times the usual number no case is added, so there is nothing to find and every alert is a false alarm.
+    const none = p.size === 1;
+    const lined = d.threshold.filter((t) => t != null).length;
+    const allFalse = `${d.flags.length} false ${d.flags.length === 1 ? 'alarm' : 'alarms'}`;
+    const short = none ? `No outbreak, ${allFalse}` : `Outbreak ${found ? `found in week ${d.hits[0] + 1}` : 'missed'}, ${d.falseAlarms} false ${d.falseAlarms === 1 ? 'alarm' : 'alarms'}`;
     return {
       spec: {
         x: d.counts.map((_, i) => i + 1),
         xFmt: 'week',
         xLabel: 'Week',
         yLabel: 'Cases',
-        marks: [{ x: p.onset, label: 'Outbreak starts' }],
+        marks: none ? [] : [{ x: p.onset, label: 'Outbreak starts' }],
         series: [
           { name: 'Cases', values: d.counts, kind: 'bar', slot: 'muted', flags: d.flags },
-          { name: 'Alert line', values: d.threshold.map((t) => (t == null ? null : +t.toFixed(1))), slot: 'alert' },
+          { name: 'Alert line', values: d.threshold.map((t) => (t == null ? null : Math.floor(t))), slot: 'alert' },
         ],
       },
-      say,
-      short: `Outbreak ${found ? `found in week ${d.hits[0] + 1}` : 'missed'}, ${d.falseAlarms} false ${d.falseAlarms === 1 ? 'alarm' : 'alarms'}`,
-      main: `${found ? `found in week ${d.hits[0] + 1}` : 'missed'}, ${d.falseAlarms} false ${d.falseAlarms === 1 ? 'alarm' : 'alarms'}`,
-      readouts: [
+      say: none ? `There is no outbreak in this run. Every alert is a false alarm: ${d.flags.length} in ${lined} weeks.` : say,
+      short,
+      main: short.replace(/^Outbreak /, ''),
+      readouts: none ? [
+        { label: 'Outbreak found?', value: 'No outbreak', note: 'cases at the peak are as usual' },
+        { label: 'False alarms', value: String(d.flags.length), note: `in ${lined} weeks with an alert line` },
+      ] : [
         { label: 'Outbreak found?', value: found ? 'Yes' : 'No', note: found ? `first alert in week ${d.hits[0] + 1}` : 'no outbreak week crossed the alert line' },
         { label: 'Time to the first alert', value: !found ? 'none' : delay === 0 ? 'same week' : plural(delay, 'week'), note: 'after the outbreak starts' },
         { label: 'Outbreak weeks with an alert', value: `${d.hits.length} of ${weeks}` },
@@ -975,7 +988,9 @@ Cases are random draws from a Poisson distribution around a seasonal average, wi
       const d = detect(p, 1_000_003 + i * 7919);
       return { curve: d.counts, main: d.falseAlarms, hit: d.hits.length > 0 };
     },
-    says: ({ low, high, hits, runs }) => `With other luck the rule finds this outbreak in ${hits} of ${runs} runs. 9 in 10 runs raise between ${Math.round(low)} and ${Math.round(high)} false alarms.`,
+    says: ({ low, high, hits, runs }, p) => p.size === 1
+      ? `There is no outbreak here. Chance alone still raises an alert in weeks ${p.onset} to ${p.onset + p.duration - 1} in ${hits} of ${runs} runs.`
+      : `With other luck the rule finds this outbreak in ${hits} of ${runs} runs. 9 in 10 runs raise between ${Math.round(low)} and ${Math.round(high)} false alarms.`,
     why: () => 'Here nothing is drawn from a range. Each run keeps your settings and draws every week’s cases again, so the band shows luck alone.',
     sources: () => [],
   },

@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { models, defaults, malariaPath, seirPath } from '../src/models/registry.ts';
+import { models, defaults, malariaPath, seirPath, siwrPath } from '../src/models/registry.ts';
 import { doubtRuns, doubtSummary } from '../src/lib/labruns.ts';
 
 const text = (id) => readFileSync(new URL(`../src/content/models/${id}.md`, import.meta.url), 'utf8');
@@ -29,6 +29,10 @@ test('when the response starts: the runs the text describes give the numbers it 
   has(page, `about ${infected(seir, weak)} people are infected, then about ${infected(seir, weak, { start: 60 })}.`);
   const p = defaults(seir);
   assert.ok(seirPath({ ...p, ...weak }).total > p.population / 2, 'most people are still infected');
+  has(page, `about ${infected(seir, weak, { start: 120 })} people are infected, and the peak is no lower.`);
+  const top = (o) => Math.max(...o.curve);
+  assert.ok(top(seirPath({ ...p, ...weak, start: 120 })) > 0.99 * top(seirPath({ ...p, ...weak }, { respond: false })), 'the late start leaves the peak as it is');
+  for (const l of ['Early: day 14', 'Day 40']) assert.match(run(seir, button(seir, l)).say, /The outbreak is not over by then\.$/, `${l}: the text says that it is not over`);
   // "Each week of waiting costs more than the last", early in an outbreak.
   const totals = [0, 7, 14, 21, 28, 35, 42, 49].map((start) => seirPath({ ...p, start }).total);
   const cost = totals.slice(1).map((t, i) => t - totals[i]);
@@ -45,6 +49,11 @@ test('cholera and a flood: the same', () => {
   assert.deepEqual({ ...early, start: 0 }, { ...late, start: 0 }, 'only the day differs');
   assert.ok(early.start < flood.floodDay && flood.floodDay < late.start, 'one before the flood, one after');
   has(page, `About ${infected(cholera, flood, late)} people are infected in the year.`, `leave about ${infected(cholera, flood, early)} people infected.`);
+  // The start and the flood are told apart: the same two starts with no flood, and what the flood adds to each.
+  has(page, `about ${infected(cholera, early)} people instead of ${infected(cholera, late)}.`);
+  const total = (...values) => siwrPath(Object.assign(defaults(cholera), ...values)).total;
+  const adds = (start) => Number((total(flood, start) - total(start)).toPrecision(3)).toLocaleString('en-GB');
+  has(page, `The flood adds about ${adds(early)} people when the response starts on day ${early.start}, and about ${adds(late)} when it starts on day ${late.start}.`);
 });
 
 test('coverage is not protection: the same', () => {
@@ -57,6 +66,7 @@ test('coverage is not protection: the same', () => {
   has(page, `leads to ${at(95).Rc.toFixed(2)} others, and then to ${at(50).Rc.toFixed(2)}.`);
   has(page, `After three years ${Math.round(at(50).share.at(-1) * 100)} in 100 people carry the parasite, instead of fewer than 1 in 100.`);
   assert.ok(at(95).share.at(-1) < 0.01);
+  has(page, `With 5 in 10, ${Math.round(malariaPath({ ...p, c: 0.5 }, (p.usage / 100) * 0.5).share.at(-1) * 100)} in 100 people would carry the parasite after three years, not ${Math.round(at(50).share.at(-1) * 100)}.`);
 });
 
 test('the detection sandbox: the same, with the luck of 200 runs', () => {
@@ -70,6 +80,8 @@ test('the detection sandbox: the same, with the luck of 200 runs', () => {
   has(page, 'in its sixth week', `raises ${alarms(three)} false alarms, the sensitive rule ${alarms(two)}.`);
   const found = (values) => { const p = { ...defaults(detection), ...values }; return doubtSummary(detection, p, [...doubtRuns(detection, p)]).hits; };
   has(page, `in ${found(three)} of 200 runs, and the sensitive rule in ${found(two)}.`);
+  // The same rules in the same weeks when no case is added: what luck alone gives.
+  has(page, `in ${found({ ...three, size: 1 })} of 200 runs with the standard rule, and in ${found({ ...two, size: 1 })} with the sensitive rule.`);
 });
 
 test('no sentence about the models is longer than 25 words, and every name in italics is on the page', () => {

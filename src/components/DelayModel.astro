@@ -33,7 +33,7 @@ const href = `/models/seir-response-timing/?contact=30&vaccination=0.5&start=${r
 ---
 <div class="figure delay" data-delay>
   <h3>The same response, sooner or later</h3>
-  <p class="sub">People infectious at the same time, in a model city of {fmtNum(setting.population)}. The response cuts spread by {setting.contact}% and has a vaccine ready.</p>
+  <p class="sub">People infectious at the same time, in a model city of {fmtNum(setting.population)}. The response cuts spread by {setting.contact}% and has a vaccine ready. Without the vaccine, an earlier start would change little.</p>
   <LineChart spec={spec(START)} />
   <label class="d-slide" for="delay-start"><span>The response starts in <b data-d-week>week {runs[START].d / 7}</b></span><input id="delay-start" type="range" min="0" max={runs.length - 1} step="1" value={START} aria-valuetext={`week ${runs[START].d / 7}`} /></label>
   <p class="d-says" aria-live="polite" data-d-says><b>About {near(runs[START].n)} people infected</b> by the end. Started in week {runs[0].d / 7}: about {near(runs[0].n)}.</p>

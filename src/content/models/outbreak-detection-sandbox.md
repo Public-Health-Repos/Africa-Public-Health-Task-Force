@@ -9,9 +9,10 @@ updated: 2026-12-23
 authors: [moses-chisunka]
 question: "How many false alarms is an earlier warning worth?"
 assumptions:
-  - "Ordinary weeks differ only by chance. Real reports vary more than that, so real false alarms are more frequent than shown here."
+  - "Ordinary weeks here differ only by chance. In real reports neighbouring weeks are often alike. Then this rule raises more false alarms than shown here."
   - "The usual number of cases rises and falls once a year."
   - "The outbreak adds cases that rise to a peak and then fall again, in the shape of a bell."
+  - "Any alert in a week of the outbreak counts as finding it, even when it comes by chance."
   - "The rule is in the style of EARS C2. It learns what is normal from the weeks before, and leaves out the last two."
   - "The rule never takes ordinary weeks to vary by less than 0.5 cases. The first weeks have no alert line, because there is nothing to compare them with yet."
 limitations:
@@ -27,6 +28,8 @@ Every week a surveillance team asks the same question: are these more cases than
 Choose *Small and slow*, first with *Standard: 3 SD* and then with *Sensitive: 2 SD*. Both find this outbreak in its sixth week. The standard rule raises 2 false alarms, the sensitive rule 7.
 
 That is one run of luck. Turn on *Show the doubt* to repeat it 200 times. The standard rule then finds the outbreak in 136 of 200 runs, and the sensitive rule in 196. So the sensitive rule misses fewer outbreaks, and pays for it with more false alarms.
+
+Part of this is luck. With no outbreak at all, an alert still falls in those 14 weeks by chance. That happens in 64 of 200 runs with the standard rule, and in 150 with the sensitive rule.
 
 ### From here to real reports
 

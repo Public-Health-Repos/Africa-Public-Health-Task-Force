@@ -139,7 +139,7 @@ export function rangesHTML(def: ModelDef, p: P): string {
     ? `<table class="lab-table"><thead><tr><th scope="col">Input</th><th scope="col">Drawn between</th><th scope="col">Range</th></tr></thead><tbody>${inputs.map((u) => `<tr><th scope="row">${esc(u.label)}</th><td class="num">${esc(rangeText(u))}</td><td>${from(u)}</td></tr>`).join('')}</tbody></table>`
     : '';
   const links = def.doubt.sources(p).map((s) => `<a href="${s.url}" rel="noopener">${esc(s.text)}</a>`);
-  return `<p>${inputs.length ? 'Nobody knows these inputs exactly. Each of 200 runs draws all of them at random, each from its own range.' : ''} ${esc(def.doubt.why(p))}</p>${table}${links.length ? `<p class="lab-from">Sources: ${links.join(', ')}.</p>` : ''}`;
+  return `<p>${inputs.length ? 'Nobody knows these inputs exactly. Each of 200 runs draws all of them at random, each from its own range. What the model leaves out is not part of this range, so real life can fall outside it.' : ''} ${esc(def.doubt.why(p))}</p>${table}${links.length ? `<p class="lab-from">Sources: ${links.join(', ')}.</p>` : ''}`;
 }
 
 // ------------------------------------------------------------------ The picture of every choice

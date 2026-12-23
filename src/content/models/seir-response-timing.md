@@ -27,9 +27,9 @@ Early in an outbreak, each group of cases is larger than the one before. So each
 
 ### Try it
 
-Choose *Early: day 14* and press *Keep this run*. Then choose *Day 40*. The first run ends with about 1,800 people infected, the second with about 20,900.
+Choose *Early: day 14* and press *Keep this run*. Then choose *Day 40*. The first run ends with about 1,800 people infected, the second with about 20,900. That is after one year. Neither outbreak is over by then.
 
-Now choose *Early but weak*, and move the start from day 14 to day 60. Almost nothing changes: about 356,000 people are infected, then about 358,000. A weak response slows the outbreak, but most people are still infected. It matters little whether it starts early or late.
+Now choose *Early but weak*, and move the start from day 14 to day 60. Almost nothing changes: about 356,000 people are infected, then about 358,000. A weak response slows the outbreak, but most people are still infected. From day 14 to day 60 the start matters little. On day 120 it is too late: about 436,000 people are infected, and the peak is no lower.
 
 ### How to read it
 

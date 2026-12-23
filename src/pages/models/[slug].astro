@@ -23,6 +23,14 @@ const names = d.authors.map((id) => people.find((p) => p.id === id)?.data.name ?
 const def = models[d.engine];
 const rv = reviewStatus(d, people, `Model ${m.id}`);
 const page = `/models/${m.id}/`;
+/** A model runs on example settings. This is where the real figures on its subject are. */
+const REAL: Record<string, { says: string; href: string; link: string }> = {
+  seir: { says: 'This model runs on example settings. We also show what WHO has reported about real outbreaks in Africa.', href: '/watch/signals/', link: 'Outbreak notices' },
+  cholera: { says: 'This model runs on example settings. We also show how many people in each country have safe water and a toilet.', href: '/watch/diseases/water-sanitation-and-diarrhoeal-disease/', link: 'Water, sanitation and diarrhoea' },
+  'malaria-nets': { says: 'This model runs on example settings. We also show malaria and bed nets in each country, as WHO reports them.', href: '/watch/diseases/malaria/', link: 'Malaria in Africa' },
+  detection: { says: 'This model invents its weekly reports. We also show what WHO has reported about real outbreaks in Africa.', href: '/watch/signals/', link: 'Outbreak notices' },
+};
+const real = REAL[d.engine];
 ---
 <Base wide title={`${d.title}: a model you can run`} description={d.summary}>
   <PageHero compact eyebrow={d.disease} title={d.title} lede={d.question} crumbs={[{ href: page, label: d.title }]} />
@@ -61,6 +69,13 @@ const page = `/models/${m.id}/`;
           <p class="small muted"><Declared authors={d.authors} funding={d.funding} /> Our words may be reused with credit. Using the model’s code needs written permission: see our <a href={u('/standards/#licence')}>licence</a>.</p>
           <p class="small muted mb0">Found a mistake? <a href={u('/corrections/#report')}>Tell us</a>, and we will correct it in public.</p>
         </div>
+        {real && (
+          <div class="card no-print">
+            <h2>The real figures</h2>
+            <p>{real.says}</p>
+            <p class="mb0"><a href={u(real.href)}>{real.link}</a></p>
+          </div>
+        )}
         <div class="card no-print">
           <h2>Use it with your own figures</h2>
           <p>Agencies and districts can ask for help to set this model up for their own setting.</p>

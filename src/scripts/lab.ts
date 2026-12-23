@@ -101,6 +101,8 @@ function init(root: HTMLElement) {
   }
 
   function draw() {
+    // The shading belongs to the settings before. doubt() draws it again where it is wanted.
+    band = undefined;
     res = def.run(v.p);
     $('says').innerHTML = strong(res.say);
     settle($('says'));
@@ -381,6 +383,18 @@ function init(root: HTMLElement) {
       if (seen && made !== want()) make();
     }, { rootMargin: '200px' }).observe(fig);
 
+    // Paper cannot scroll: a picture that is not made yet is made at once before printing.
+    addEventListener('beforeprint', () => {
+      if (made === want() && !fig.hasAttribute('aria-busy')) return;
+      stop();
+      made = want();
+      const p = { ...v.p };
+      for (const { row, col, share } of g.fill(p, v.axis)) paint(row, col, share);
+      fig.removeAttribute('aria-busy');
+      $('reads').innerHTML = g.reads(at, p, v.axis).map((t) => `<li>${t}</li>`).join('');
+      table();
+      mark();
+    });
     let axis = 0;
     return {
       follow() {

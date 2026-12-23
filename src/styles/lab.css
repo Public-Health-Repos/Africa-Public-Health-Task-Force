@@ -107,7 +107,8 @@
 @media (min-width: 980px) {
   .lab-work { grid-template-columns: minmax(0, 1fr) 22.5rem; }
 }
-@media (min-width: 980px) and (min-height: 560px) { .lab-top { position: sticky; top: calc(var(--head) + 0.75rem); } }
+/* With the assumptions open the column is taller than the window, so it scrolls like the rest. */
+@media (min-width: 980px) and (min-height: 560px) { .lab-top { position: sticky; top: calc(var(--head) + 0.75rem); } .lab-top:has(.assume[open]) { position: static; } }
 
 /* One column: a phone, or a tablet held upright. */
 @media (max-width: 979px) {
