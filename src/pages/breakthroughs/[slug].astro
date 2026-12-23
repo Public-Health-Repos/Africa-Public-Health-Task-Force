@@ -1,13 +1,17 @@
 ---
+/** One method: what it is for, what the trials found, then the whole text with its sources. */
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import TrialStamp from '../../components/TrialStamp.astro';
-import { getCollection, render } from 'astro:content';
-import { fmtDate } from '../../lib/format';
-import { u } from '../../lib/paths';
-import { reviewStatus } from '../../lib/review';
+import Tested from '../../components/Tested.astro';
 import ReviewBadge from '../../components/ReviewBadge.astro';
 import Declared from '../../components/Declared.astro';
+import '../../styles/trials.css';
+import { getCollection, render } from 'astro:content';
+import { TRIALS, notDrawn } from '../../lib/trials';
+import { fmtDate, listed } from '../../lib/format';
+import { u } from '../../lib/paths';
+import { reviewStatus } from '../../lib/review';
 
 export async function getStaticPaths() {
   return (await getCollection('breakthroughs')).map((b) => ({ params: { slug: b.id }, props: { b } }));
@@ -15,49 +19,57 @@ export async function getStaticPaths() {
 const { b } = Astro.props;
 const { Content } = await render(b);
 const people = await getCollection('people');
-const names = (ids: string[]) => ids.map((id) => people.find((p) => p.id === id)?.data.name ?? id).join(', ');
 const d = b.data;
+const names = d.authors.map((id) => people.find((p) => p.id === id)?.data.name ?? id);
 const rv = reviewStatus(d, people, `Breakthrough ${b.id}`);
+const t = TRIALS[b.id];
+const rest = notDrawn(d.evidence, t);
 ---
 <Base wide title={`${d.title}: ${d.product.name}`} description={d.summary}>
-  <PageHero compact eyebrow={`Breakthroughs · ${d.product.name}`} title={d.title} lede={d.problem} crumbs={[{ href: '/breakthroughs/', label: 'Breakthroughs' }, { href: `/breakthroughs/${b.id}/`, label: d.title }]}>
-    <div class="mt1"><TrialStamp status={d.status} confirmedBy={d.confirmedBy} kind="method" /></div>
-    <p class="review-line mt1"><ReviewBadge s={rv} /></p>
-  </PageHero>
-  {d.evidence.length > 0 && (
-    <section class="section tight">
-      <div class="wrap">
-        <p class="eyebrow">What the tests show so far</p>
-        <div class="bt-figures">{d.evidence.map((e) => <div><b>{e.figure}</b><span>{e.label}</span>{e.detail && <span class="small muted"> {e.detail}</span>}</div>)}</div>
-      </div>
-    </section>
-  )}
-  <section class="section">
+  <PageHero compact eyebrow={`A method in ${d.product.name}`} title={d.title} lede={d.problem} crumbs={[{ href: `/breakthroughs/${b.id}/`, label: d.title }]} />
+  <section class="section tight" aria-labelledby="bt-found">
+    <div class="wrap">
+      <h2 id="bt-found" class="visually-hidden">What the trials found</h2>
+      <TrialStamp status={d.status} confirmedBy={d.confirmedBy} kind="method" />
+      {t && <div class="card mt1"><Tested t={t}><p class="tr-for mt0"><strong>{d.summary}</strong></p></Tested></div>}
+      {rest.length > 0 && <div class="bt-figures tr-rest">{rest.map((e) => <div><b>{e.figure}</b><span>{e.label}</span>{e.detail && <span class="small muted"> {e.detail}</span>}</div>)}</div>}
+    </div>
+  </section>
+  <section class="section tr-about">
     <div class="wrap split wide-left">
       <div class="prose">
         <Content />
       </div>
       <div class="stack">
         <div class="card">
-          <span class="kicker">Builds on</span>
+          <h2>What it starts from</h2>
           <ul class="checks">{d.builtOn.map((x) => <li><strong>{x.name}.</strong> {x.url ? <a href={x.url}>{x.citation}</a> : x.citation}</li>)}</ul>
         </div>
         <div class="card">
-          <span class="kicker">What we changed</span>
+          <h2>What we changed</h2>
           <ul class="checks">{d.changed.map((c) => <li>{c}</li>)}</ul>
         </div>
         {d.sources.length > 0 && (
           <div class="card">
-            <span class="kicker">Check every claim</span>
+            <h2>Check every claim</h2>
             <ul class="checks plain">{d.sources.map((s) => <li><a href={s.url}>{s.label}</a></li>)}</ul>
           </div>
         )}
         <div class="card">
-          <span class="kicker">Use it</span>
-          <p>Part of <a href={d.product.url}>{d.product.name}</a>. Agencies and districts can ask for access, help with setup or a place in a partner trial.</p>
+          <h2>Who made it</h2>
+          <dl class="tr-made">
+            {names.length > 0 && <><dt>Made by</dt><dd>{listed(names)}</dd></>}
+            <dt>Updated</dt><dd>{fmtDate(d.updated)}</dd>
+            <dt>Checked by</dt><dd class="review-line"><ReviewBadge s={rv} /></dd>
+          </dl>
+          <p class="small muted"><Declared authors={d.authors} funding={d.funding} /></p>
+          <p class="small muted mb0">Found a mistake? <a href={u('/corrections/#report')}>Tell us</a>, and we will correct it in public.</p>
+        </div>
+        <div class="card">
+          <h2>Use it</h2>
+          <p>It is part of <a href={d.product.url}>{d.product.name}</a>. Agencies and districts can ask for access, help with setup or a place in a partner trial.</p>
           <p class="mb0"><a class="btn" href={u('/breakthroughs/#access')}>Ask for access or help</a></p>
         </div>
-        <p class="small muted">Updated {fmtDate(d.updated)}{d.authors.length > 0 && <> · By {names(d.authors)}</>}. <Declared authors={d.authors} funding={d.funding} /></p>
       </div>
     </div>
   </section>

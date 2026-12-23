@@ -24,15 +24,15 @@ export const TRIALS: Record<string, Tested> = {
     pictures: [
       {
         kind: 'gain',
-        when: 'Outbreaks found with the rule, compared with none',
-        trial: 'Trial T1, 10 repeats each. The rows say how many of the cases from missed weeks arrive late.',
+        when: 'Extra outbreaks found with the rule, of every 100',
+        trial: 'Trial T1, 10 repeats each. Each row says how many cases from missed weeks arrive late. Three quarters was tested too, but our text gives no figure for it.',
         rows: [
           { name: 'All of them', points: 12.5 },
           { name: 'Half', points: 7.9 },
           { name: 'A quarter', points: 3.0 },
           { name: 'None', points: -1.8 },
         ],
-        result: 'The more cases arrive late, the more the rule helps. With none, it costs a little.',
+        result: 'The more cases arrive late, the more the rule helps. With none, it finds fewer outbreaks.',
       },
     ],
   },
@@ -88,3 +88,9 @@ export const TRIALS: Record<string, Tested> = {
 
 /** "+12.5" and "−1.8", with a real minus sign. */
 export const points = (v: number): string => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}`;
+
+/** The figures of a list of evidence that no picture of the same method shows yet, so that nothing is said twice. */
+export function notDrawn<T extends { figure: string }>(evidence: T[], t: Tested | undefined): T[] {
+  const drawn = new Set((t?.pictures ?? []).flatMap((p) => p.rows.map((r) => Math.abs('found' in r ? r.found : r.points))));
+  return evidence.filter((e) => !(e.figure.match(/\d+(?:\.\d+)?/g) ?? []).every((n) => drawn.has(Number(n))));
+}

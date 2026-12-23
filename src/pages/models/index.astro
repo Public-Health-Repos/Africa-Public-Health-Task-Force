@@ -80,7 +80,7 @@ const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
   <section class="section tight" aria-labelledby="models-list">
     <div class="wrap">
       <h2 id="models-list" class="visually-hidden">The models, by the question they answer</h2>
-      <TrialStamp status="On trial" says={waiting === cards.length ? `All ${inWords(cards.length)} are on trial. Nobody outside the task force has checked them yet, and no picture here is a forecast.` : `${upper(inWords(waiting))} of the ${inWords(cards.length)} are on trial: nobody outside the task force has checked them yet. No picture here is a forecast.`} />
+      <TrialStamp status="On trial" says={`${waiting === cards.length ? `All ${inWords(waiting)}` : `${upper(inWords(waiting))} of the ${inWords(cards.length)}`} are on trial. Nobody outside the task force has checked them yet. None of them can say what will happen.`} />
       <div class="mp-grid">
         {cards.map((c) => (
           <article class="card link mp-card">

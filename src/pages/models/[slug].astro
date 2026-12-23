@@ -56,7 +56,7 @@ const page = `/models/${m.id}/`;
           <dl class="lab-facts">
             {names.length > 0 && <><dt>Made by</dt><dd>{listed(names)}</dd></>}
             <dt>Version</dt><dd>{d.version}, of {fmtDate(d.updated)}</dd>
-            <dt>Checked by</dt><dd><ReviewBadge s={rv} /></dd>
+            <dt>Checked by</dt><dd class="review-line"><ReviewBadge s={rv} /></dd>
           </dl>
           <p class="small muted"><Declared authors={d.authors} funding={d.funding} /> Our words may be reused with credit. Using the model’s code needs written permission: see our <a href={u('/standards/#licence')}>licence</a>.</p>
           <p class="small muted mb0">Found a mistake? <a href={u('/corrections/#report')}>Tell us</a>, and we will correct it in public.</p>
