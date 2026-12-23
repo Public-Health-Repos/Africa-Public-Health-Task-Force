@@ -71,6 +71,10 @@ test('One rule turns a number into a word, and it is read from the rounded figur
   assert.equal(C.wordFor(0.45, -0.02, 0.7), 'none');
   assert.equal(C.wordFor(0.45, 0.004, 0.7), 'none'); // printed as 0.00
   assert.equal(C.wordFor(NaN, NaN, NaN), 'none');
+  // The short form that stands above the chart on a phone uses the same word and figure, and is silent when there is no answer.
+  assert.equal(C.shortAnswer({ rho: -0.674, lo: -0.83, hi: -0.43, n: 52, word: 'clear' }), 'A clear link: \u22120.67');
+  assert.equal(C.shortAnswer({ rho: 0.02, lo: -0.3, hi: 0.3, n: 52, word: 'none' }), 'No clear link: 0.02');
+  assert.equal(C.shortAnswer({ rho: NaN, lo: NaN, hi: NaN, n: 30, word: 'none' }), '');
 });
 
 test('Numbers of cases, deaths and people are divided by the population of the same year', () => {
