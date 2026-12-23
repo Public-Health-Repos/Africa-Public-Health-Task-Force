@@ -1,15 +1,23 @@
 /**
  * Model Lab engines.
  *
- * Every model is a pure function from parameters to a chart and a few read-outs,
- * so the same code runs at build time (the default scenario is visible without
- * JavaScript) and in the browser (sliders). To add a model: write a ModelDef
- * here, register it in `models`, and add a page under src/content/models/.
+ * Every model is a pure function from settings to a chart, a sentence and a few read-outs,
+ * so the same code runs when the site is built (the first scenario is visible without
+ * JavaScript), in the browser (sliders) and in the tests (tests/models.test.mjs).
  *
- * These are teaching and exploration tools. They are deliberately simple and
- * are NOT calibrated to any real outbreak.
+ * To add a model: write a ModelDef here, register it in `models`, and add a page under
+ * src/content/models/. Its assumptions live in that page's front matter.
+ *
+ * These are teaching tools. They are deliberately simple and are NOT fitted to any real outbreak.
+ *
+ * Two promises to people who hold an old link, because a link stores only what differs from
+ * the defaults: never rename a setting's `id`, and never change its default `value`.
  */
 import type { ChartSpec } from '../lib/linechart';
+import { stepper, stepsPerDay, type Rates } from '../lib/ode.ts';
+import { rng } from '../lib/stats.ts';
+
+export type P = Record<string, number>;
 
 export interface Param {
   id: string;
@@ -20,7 +28,12 @@ export interface Param {
   value: number;
   unit?: string;
   help?: string;
-  group?: string;
+  /** Heading the slider sits under. The first group holds what a reader can decide. */
+  group: string;
+  /** Words shown in place of the number at 0, for example "no flood". */
+  zero?: string;
+  /** This setting in a few words, for the label of a kept run and for what a scenario sets. */
+  tag: (v: number) => string;
 }
 export interface Readout {
   label: string;
@@ -30,423 +43,893 @@ export interface Readout {
 export interface ModelResult {
   spec: ChartSpec;
   readouts: Readout[];
+  /** The result in one or two plain sentences, every number computed. */
+  say: string;
+  /** The same in a few words: read out after a change, and printed beside a kept run. */
+  short: string;
 }
+
+export interface Source { text: string; url: string }
+export interface Scenario {
+  label: string;
+  values: P;
+  /** Published ranges for a real disease. "Show the doubt" uses them while the sliders still hold this scenario's disease. */
+  published?: { ranges: Record<string, [number, number]>; sources: Source[] };
+}
+/** Scenarios that answer one question. Every scenario in a group sets the same sliders, so nothing is left over from the one before. */
+export interface ScenarioGroup { label: string; items: Scenario[] }
+
+/** An input nobody knows exactly, and the range it is drawn from. */
+export interface Uncertain {
+  id: string;
+  label: string;
+  lo: number;
+  hi: number;
+  unit?: string;
+  /** 'published' comes from a paper. 'example' is our own: one fifth either side of the slider. */
+  basis: 'published' | 'example';
+}
+export interface Draw { curve: ArrayLike<number>; main: number; hit?: boolean }
+export interface Doubt {
+  /** The uncertain inputs and their ranges, given where the sliders stand. Empty when the doubt is luck alone. */
+  inputs(p: P): Uncertain[];
+  /** One run with the drawn inputs. `i` numbers the runs, for a model whose doubt is luck. */
+  one(p: P, drawn: P, i: number): Draw;
+  /** What the runs say. `low` and `high` hold 9 runs in 10. */
+  says(r: { low: number; high: number; hits: number; runs: number }, p: P): string;
+  /** Where the ranges come from, in one or two sentences. */
+  why(p: P): string;
+  sources(p: P): Source[];
+}
+
+export interface GridAxis {
+  id: string;
+  label: string;
+  values: number[];
+  /** The setting inside a sentence: "spread cut by 60%". */
+  says: (v: number) => string;
+}
+/** The whole choice in one picture: two settings against each other, coloured by the share of people affected. */
+export interface Grid {
+  title: string;
+  sub: string;
+  x: GridAxis;
+  /** What the other setting can be. With more than one, the reader picks. */
+  ys: GridAxis[];
+  /** Fills the picture one cell at a time, so that a slow phone can take a breath in between. `row` 0 is the lowest value. */
+  fill(p: P, axis: number): Generator<{ col: number; row: number; share: number }>;
+  /** What the picture shows, in words, from its own numbers. `at[row][col]` is a share of people. */
+  reads(at: number[][], p: P, axis: number): string[];
+  /** What is counted, for the key and the table: "people infected". */
+  counts: string;
+  /** One square in words: "about 20,900 people infected, 4 in 100". */
+  amount(share: number, p: P): string;
+}
+
 export interface ModelDef {
   id: string;
   chartTitle: string;
-  chartSub: string;
   params: Param[];
-  presets: { label: string; values: Record<string, number> }[];
-  /** A short line under the scenario buttons, when one is needed to use them well. */
-  presetNote?: string;
+  scenarios: ScenarioGroup[];
   equations: string;
-  run(p: Record<string, number>): ModelResult;
-}
-type P = Record<string, number>;
-
-const int = (v: number) => Math.round(v).toLocaleString('en-GB');
-const pct = (v: number, d = 0) => `${(v * 100).toFixed(d)}%`;
-
-/** Classic fourth-order Runge-Kutta step for a system of ODEs. */
-function rk4(f: (t: number, y: number[]) => number[], t: number, y: number[], h: number): number[] {
-  const add = (a: number[], b: number[], s: number) => a.map((v, i) => v + b[i] * s);
-  const k1 = f(t, y);
-  const k2 = f(t + h / 2, add(y, k1, h / 2));
-  const k3 = f(t + h / 2, add(y, k2, h / 2));
-  const k4 = f(t + h, add(y, k3, h));
-  return y.map((v, i) => Math.max(0, v + (h / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i])));
+  run(p: P): ModelResult;
+  /** Which line "Keep this run" keeps, by its place in the chart. */
+  keep: number;
+  doubt: Doubt;
+  grid?: Grid;
 }
 
-// ---------------------------------------------------------------------------
-// 1. SEIR with a timed response
-// ---------------------------------------------------------------------------
-function seirRun(p: P, withResponse: boolean) {
+// ------------------------------------------------------------------ Words and numbers
+
+/** Three significant figures. A teaching model does not know more than that. */
+export const near = (v: number): string => (Math.abs(v) < 1000 ? Math.round(v) : Number(v.toPrecision(3))).toLocaleString('en-GB');
+/** "41 in 100", and never "0 in 100" when somebody is counted. */
+export const outOf100 = (share: number): string => (share <= 0 ? '0 in 100' : share < 0.01 ? 'fewer than 1 in 100' : share > 0.99 && share < 1 ? 'more than 99 in 100' : `${Math.round(share * 100)} in 100`);
+const trim = (v: number, d = 2): string => String(+v.toFixed(d));
+const people = (n: number): string => `${near(n)} ${Math.round(n) === 1 ? 'person' : 'people'}`;
+const plural = (n: number, one: string, many = `${one}s`): string => `${trim(n)} ${n === 1 ? one : many}`;
+const listed = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
+const ORDER = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
+const nth = (n: number): string => ORDER[n - 1] ?? `${n}th`;
+const steps = (from: number, to: number, by: number): number[] => Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => +(from + i * by).toFixed(4));
+
+const DAYS = 365;
+/** A grid row where this measure is switched off and the others stay as they are. */
+const ALONE = 'the other measures alone';
+
+/** Our example range: one fifth either side of the slider. */
+function fifth(params: Param[], p: P, id: string): Uncertain {
+  const d = params.find((x) => x.id === id)!;
+  return { id, label: d.label, lo: p[id] * 0.8, hi: d.unit === '%' ? Math.min(100, p[id] * 1.2) : p[id] * 1.2, unit: d.unit, basis: 'example' };
+}
+const EXAMPLE = 'Where no paper is named, each input is drawn from one fifth below its slider to one fifth above it. That is our own example. Estimates for Ebola in three countries in 2014 differed about as much: from 1.44 to 2.26 people infected by one case.';
+const WHO_EBOLA: Source = { text: 'WHO Ebola Response Team, 2014', url: 'https://doi.org/10.1056/NEJMoa1411100' };
+
+/**
+ * What a grid of start day against strength shows, from its own numbers. It says both halves of the truth:
+ * a good response that starts early beats a stronger one that starts late, and a weak one fails however early it starts.
+ * `calm` is the share infected with nothing done, and `spreads` the people one case infects at the start.
+ */
+function readsTiming(at: number[][], x: GridAxis, y: GridAxis, calm: number, spreads: number): string[] {
+  if (spreads <= 1) return ['This outbreak dies out by itself, so the response changes very little.'];
+  if (calm < 0.01) return ['This outbreak is so slow that fewer than 1 in 100 people are infected in a year, whatever the response.'];
+  const out: string[] = [];
+  const top = at.length - 1;
+  const early = 1;
+  for (let late = early + 1; late < x.values.length && !out.length; late++) {
+    // A start that is too late even for the strongest response, and a clearly weaker response that starts early and does at least twice as well.
+    if (at[top][late] < 0.1) continue;
+    const row = at.findIndex((r, i) => r[early] <= at[top][late] / 2 && y.values[i] <= y.values[top] * 0.8);
+    if (row >= 0) out.push(`Starting on day ${x.values[early]} with ${y.says(y.values[row])} leaves ${outOf100(at[row][early])} people infected. Starting on day ${x.values[late]} with ${y.says(y.values[top])} leaves ${outOf100(at[top][late])}.`);
+  }
+  // The strongest response that fails even from day 0: at least half as many people infected as with nothing done.
+  let weak = -1;
+  for (const [i, r] of at.entries()) if (y.values[i] > 0 && r[0] >= calm / 2) weak = i;
+  if (weak >= 0) out.push(`Starting early is not enough by itself: ${y.says(y.values[weak])} from day 0 still leaves ${outOf100(at[weak][0])} infected.`);
+  // Without a flood an earlier start never does harm. With one it can, and then the reader has to be told why.
+  if (at.some((r) => r.some((v, i) => v > Math.min(...r.slice(i)) + 0.01))) {
+    out.push('With this flood an earlier start is not always better. A response that starts early slows the outbreak, so more people can still be infected when the flood comes.');
+  }
+  if (!out.length) {
+    const all = at.flat();
+    const [best, worst] = [outOf100(Math.min(...all)), outOf100(Math.max(...all))];
+    out.push(best === worst ? `Every square here leaves ${best} people infected.` : `The best square leaves ${best} people infected, and the worst ${worst}.`);
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------ 1. SEIR with a timed response
+
+export interface Outbreak {
+  /** One value a day: people infectious, or people newly infected. */
+  curve: number[];
+  /** Everyone infected in the time shown, counting those already infected on day 0. */
+  total: number;
+  /** The state at the end, in the order of the equations, with the running count of infections last. */
+  end: Float64Array;
+}
+interface RunOptions {
+  respond?: boolean;
+  days?: number;
+  /** Multiplies the steps in a day. The tests use it to check that finer steps change nothing. */
+  fine?: number;
+}
+
+/** A SEIR outbreak that moves one day at a time, so it can be stopped, copied and carried on with another response. State: S, E, I, R, infections so far. */
+function seirSim(p: P, fine = 1) {
   const N = p.population;
   const sigma = 1 / p.latent;
   const gamma = 1 / p.infectious;
-  const beta0 = p.r0 * gamma;
-  const days = 365;
-  const h = 0.25;
-  let y = [N * (1 - p.immune / 100) - p.seed, 0, p.seed, N * (p.immune / 100), 0]; // S E I R, cumulative infections
-  const I: number[] = [];
-  const cum: number[] = [];
-  const f = (t: number, [S, E, Inf]: number[]) => {
-    const on = withResponse && t >= p.start;
-    const beta = beta0 * (on ? 1 - p.contact / 100 : 1);
-    const vax = on ? (p.vaccination / 100) * S : 0;
-    const inc = (beta * S * Inf) / N;
-    return [-inc - vax, inc - sigma * E, sigma * E - gamma * Inf, gamma * Inf + vax, inc];
+  const beta = (p.r0 * gamma) / N;
+  const n = stepsPerDay(Math.max(p.r0 * gamma, sigma + gamma)) * fine;
+  const go = stepper(5);
+  let spread = beta;
+  let pace = 0;
+  const rates: Rates = (y, out) => {
+    const infections = spread * y[0] * y[2];
+    const doses = pace * y[0];
+    out[0] = -infections - doses;
+    out[1] = infections - sigma * y[1];
+    out[2] = sigma * y[1] - gamma * y[2];
+    out[3] = gamma * y[2] + doses;
+    out[4] = infections;
   };
-  for (let d = 0; d <= days; d++) {
-    I.push(y[2]);
-    cum.push(y[4] + p.seed);
-    for (let k = 0; k < 1 / h; k++) y = rk4(f, d + k * h, y, h);
+  const immune = N * (p.immune / 100);
+  const first = Math.min(p.seed, N - immune);
+  return {
+    first,
+    start: Float64Array.of(N - immune - first, 0, first, immune, 0),
+    day(y: Float64Array, on: boolean) {
+      spread = on ? beta * (1 - p.contact / 100) : beta;
+      pace = on ? p.vaccination / 100 : 0;
+      for (let k = 0; k < n; k++) go(rates, y, 1 / n);
+    },
+  };
+}
+export function seirPath(p: P, { respond = true, days = DAYS, fine = 1 }: RunOptions = {}): Outbreak {
+  const sim = seirSim(p, fine);
+  const y = sim.start.slice();
+  const curve = [y[2]];
+  for (let d = 0; d < days; d++) {
+    sim.day(y, respond && d >= p.start);
+    curve.push(y[2]);
   }
-  return { I, cum, total: cum.at(-1)! };
+  return { curve, total: y[4] + sim.first, end: y };
+}
+
+const SEIR: Param[] = [
+  { id: 'start', label: 'Response starts on day', min: 0, max: 200, step: 1, value: 40, group: 'The response', tag: (v) => `from day ${v}` },
+  { id: 'contact', label: 'Cut in spread', min: 0, max: 90, step: 1, value: 60, unit: '%', group: 'The response', help: 'Isolation, contact tracing, distance and hygiene, all together.', tag: (v) => (v ? `spread cut ${v}%` : 'no cut in spread') },
+  { id: 'vaccination', label: 'Vaccinated each day', min: 0, max: 3, step: 0.05, value: 0, unit: '%', group: 'The response', help: 'Share of the people who can still catch it. The vaccine works at once.', zero: 'nobody', tag: (v) => (v ? `${trim(v)}% vaccinated a day` : 'no vaccine') },
+  { id: 'r0', label: 'People one case infects (R0)', min: 0.5, max: 18, step: 0.1, value: 2.5, group: 'The disease', help: 'When nobody is immune and nothing is done.', tag: (v) => `R0 ${trim(v)}` },
+  { id: 'latent', label: 'Infected, not yet infectious', min: 1, max: 14, step: 0.5, value: 5, unit: ' days', group: 'The disease', tag: (v) => `${plural(v, 'day')} before infectious` },
+  { id: 'infectious', label: 'Infectious for', min: 1, max: 14, step: 0.5, value: 6, unit: ' days', group: 'The disease', tag: (v) => `infectious ${plural(v, 'day')}` },
+  { id: 'ifr', label: 'Deaths per 100 people infected', min: 0, max: 90, step: 0.5, value: 1, group: 'The disease', tag: (v) => `${plural(v, 'death')} per 100 infected` },
+  { id: 'population', label: 'Population', min: 10_000, max: 2_000_000, step: 10_000, value: 500_000, group: 'The place', tag: (v) => `${v.toLocaleString('en-GB')} people` },
+  { id: 'immune', label: 'Already immune', min: 0, max: 90, step: 1, value: 0, unit: '%', group: 'The place', help: 'From past infection or vaccination, before the outbreak.', tag: (v) => (v ? `${v}% immune already` : 'nobody immune') },
+  { id: 'seed', label: 'Infectious people on day 0', min: 1, max: 200, step: 1, value: 10, group: 'The place', tag: (v) => `${v} infectious on day 0` },
+];
+const SEIR_SCENARIOS: ScenarioGroup[] = [
+  {
+    label: 'Disease',
+    items: [
+      { label: 'Respiratory virus', values: { r0: 2.5, latent: 5, infectious: 6, ifr: 1, immune: 0, start: 40, contact: 60, vaccination: 0 } },
+      {
+        label: 'Measles-like',
+        // Latent plus infectious days make the time from one case to the next, which is published. So the two add up to it.
+        values: { r0: 15, latent: 8, infectious: 4, ifr: 1, immune: 70, start: 21, contact: 0, vaccination: 2 },
+        published: {
+          ranges: { r0: [12, 18], cycle: [11, 12] },
+          sources: [
+            { text: 'Guerra and others, 2017', url: 'https://doi.org/10.1016/S1473-3099(17)30307-9' },
+            { text: 'Klinkenberg and Nishiura, 2011', url: 'https://doi.org/10.1016/j.jtbi.2011.06.015' },
+          ],
+        },
+      },
+      {
+        label: 'Ebola-like',
+        values: { r0: 1.8, latent: 8.5, infectious: 7, ifr: 50, immune: 0, start: 60, contact: 50, vaccination: 0.5 },
+        published: {
+          ranges: { r0: [1.44, 2.26], latent: [7.7, 9.2], cycle: [13.2, 17.5] },
+          sources: [WHO_EBOLA, { text: 'Nash and others, 2024', url: 'https://doi.org/10.1016/S1473-3099(24)00374-8' }],
+        },
+      },
+    ],
+  },
+  { label: 'Timing', items: [{ label: 'Early response', values: { start: 14 } }, { label: 'Late response', values: { start: 120 } }] },
+];
+/** The scenario whose disease the sliders still hold, if papers give its ranges. */
+const seirPublished = (p: P) => SEIR_SCENARIOS[0].items.find((s) => s.published && ['r0', 'latent', 'infectious'].every((id) => s.values[id] === p[id]))?.published;
+
+/** "spread cut by 60%", and the vaccine if there is one. */
+function seirMeasures(p: P): string {
+  const parts: string[] = [];
+  if (p.contact > 0) parts.push(`spread cut by ${p.contact}%`);
+  if (p.vaccination > 0) parts.push(`${trim(p.vaccination)}% of the people still at risk vaccinated each day`);
+  return listed(parts);
 }
 
 const seir: ModelDef = {
   id: 'seir',
-  chartTitle: 'People infectious at the same time',
-  chartSub: 'With the response you set, against no response at all',
-  params: [
-    { id: 'population', label: 'Population', min: 10_000, max: 2_000_000, step: 10_000, value: 500_000, group: 'Setting' },
-    { id: 'immune', label: 'Already immune', min: 0, max: 90, step: 1, value: 0, unit: '%', help: 'From past infection or vaccination, before the outbreak.' },
-    { id: 'seed', label: 'Infectious people on day 0', min: 1, max: 200, step: 1, value: 10 },
-    { id: 'r0', label: 'Basic reproduction number (R0)', min: 0.5, max: 18, step: 0.1, value: 2.5, group: 'Disease', help: 'New infections caused by one case in a fully susceptible population.' },
-    { id: 'latent', label: 'Latent period', min: 1, max: 14, step: 0.5, value: 5, unit: ' days', help: 'Infected but not yet infectious.' },
-    { id: 'infectious', label: 'Infectious period', min: 1, max: 14, step: 0.5, value: 6, unit: ' days' },
-    { id: 'ifr', label: 'Deaths per 100 people infected', min: 0, max: 90, step: 0.5, value: 1 },
-    { id: 'start', label: 'Response starts on day', min: 0, max: 200, step: 1, value: 40, group: 'Response' },
-    { id: 'contact', label: 'Reduction in transmission', min: 0, max: 90, step: 1, value: 60, unit: '%', help: 'Combined effect of isolation, contact tracing, distancing and hygiene.' },
-    { id: 'vaccination', label: 'Vaccination pace', min: 0, max: 3, step: 0.05, value: 0, unit: '% of susceptibles per day', help: 'Assumes an all-or-nothing vaccine that works immediately.' },
-  ],
-  presets: [
-    // Each disease sets everything it depends on, so no setting is left over from the one before.
-    { label: 'Respiratory virus', values: { r0: 2.5, latent: 5, infectious: 6, ifr: 1, immune: 0, contact: 60, vaccination: 0, start: 40 } },
-    { label: 'Measles-like', values: { r0: 15, latent: 10, infectious: 8, ifr: 1, immune: 70, contact: 0, vaccination: 2, start: 21 } },
-    { label: 'Ebola-like', values: { r0: 1.8, latent: 9, infectious: 7, ifr: 50, immune: 0, contact: 50, vaccination: 0.5, start: 60 } },
-    { label: 'Late response', values: { start: 120 } },
-    { label: 'Early response', values: { start: 14 } },
-  ],
-  presetNote: '“Late” and “Early” change only the day the response starts.',
+  chartTitle: 'People infectious on each day',
+  params: SEIR,
+  scenarios: SEIR_SCENARIOS,
   equations: `dS/dt = -β(t)·S·I/N - v(t)·S
 dE/dt =  β(t)·S·I/N - σ·E
 dI/dt =  σ·E - γ·I
 dR/dt =  γ·I + v(t)·S
 
-β = R0·γ before the response, R0·γ·(1 - reduction) after
-σ = 1 / latent period      γ = 1 / infectious period`,
+β = R0·γ before the response, R0·γ·(1 - cut in spread) after
+σ = 1 / days infected but not yet infectious      γ = 1 / days infectious
+v = share of susceptible people vaccinated each day, once the response starts`,
   run(p) {
-    const base = seirRun(p, false);
-    const resp = seirRun(p, true);
-    const x = base.I.map((_, i) => i);
-    const peak = Math.max(...resp.I);
-    const peakDay = resp.I.indexOf(peak);
-    const averted = Math.max(0, base.total - resp.total);
-    const s0 = 1 - p.immune / 100;
+    const base = seirPath(p, { respond: false });
+    const resp = seirPath(p);
+    const N = p.population;
+    const peak = Math.max(...resp.curve);
+    const saved = Math.max(0, base.total - resp.total);
+    const before = p.r0 * (1 - p.immune / 100);
+    const after = before * (1 - p.contact / 100);
+    const what = seirMeasures(p);
+    const open = resp.end[1] + resp.end[2] >= 10;
+    const crest = base.curve.indexOf(Math.max(...base.curve));
+    const say = before < 1
+      ? `Here one case infects fewer than one other person, so the outbreak dies out by itself. In a year about ${people(resp.total)} ${Math.round(resp.total) === 1 ? 'is' : 'are'} infected.`
+      : !what
+        ? `With nothing done, about ${near(base.total)} people are infected in a year. That is ${outOf100(base.total / N)}.`
+        : p.start > crest && saved < base.total * 0.01
+          ? `By day ${p.start} the outbreak has passed, so this response changes almost nothing. About ${near(resp.total)} people are infected.`
+          : `With ${what} from day ${p.start}, about ${near(resp.total)} people are infected in a year, instead of ${near(base.total)} if nothing is done.`;
     return {
       spec: {
-        x,
+        x: base.curve.map((_, i) => i),
         xFmt: 'day',
-        xLabel: 'Days since first cases',
+        xLabel: 'Days since the first cases',
         yLabel: 'People infectious',
-        marks: [{ x: p.start, label: 'Response starts' }],
+        marks: what ? [{ x: p.start, label: 'Response starts' }] : [],
         series: [
-          { name: 'No response', values: base.I.map(Math.round), slot: 'muted', dashed: true },
-          { name: 'With response', values: resp.I.map(Math.round), slot: 2 },
+          { name: 'No response', values: base.curve.map(Math.round), slot: 'muted', dashed: true },
+          { name: 'With response', values: resp.curve.map(Math.round), slot: 2 },
         ],
       },
+      say,
+      short: `About ${people(resp.total)} infected`,
       readouts: [
-        { label: 'Peak infectious', value: int(peak), note: `on day ${peakDay}` },
-        { label: 'Total infected', value: int(resp.total), note: `${pct(resp.total / p.population)} of the population` },
-        { label: 'Infections averted', value: int(averted), note: 'against no response, in one year' },
-        { label: 'Deaths averted', value: int((averted * p.ifr) / 100), note: `at ${p.ifr} deaths per 100 infected` },
-        { label: 'Effective R at start', value: (p.r0 * s0).toFixed(2), note: p.r0 * s0 > 1 ? 'above 1: the outbreak grows' : 'below 1: it fades out' },
-        { label: 'Herd immunity threshold', value: p.r0 > 1 ? pct(1 - 1 / p.r0) : 'n/a', note: 'share immune needed to stop spread' },
+        { label: 'Most infectious at once', value: near(peak), note: `on day ${resp.curve.indexOf(peak)}` },
+        { label: 'People infected', value: near(resp.total), note: `${outOf100(resp.total / N)} in a year${open ? ', and not over yet' : ''}` },
+        { label: 'Infections avoided', value: near(saved), note: 'compared with no response' },
+        { label: 'Deaths avoided', value: near((saved * p.ifr) / 100), note: `with ${plural(p.ifr, 'death')} per 100 people infected` },
+        { label: 'One case infects', value: p.contact > 0 ? `${trim(before, 1)}, then ${trim(after, 1)}` : trim(before, 1), note: `${p.contact > 0 ? 'before and after the response starts; ' : ''}below 1 an outbreak shrinks` },
+        { label: 'Immune share that stops it', value: p.r0 > 1 ? `${Math.round((1 - 1 / p.r0) * 100)}%` : 'none', note: 'if nothing else is done' },
       ],
     };
   },
+  keep: 1,
+  doubt: {
+    inputs(p) {
+      const known = seirPublished(p)?.ranges ?? {};
+      const paper = (id: string, label: string, unit?: string): Uncertain => ({ id, label, lo: known[id][0], hi: known[id][1], unit, basis: 'published' });
+      return [
+        known.r0 ? paper('r0', SEIR[3].label) : fifth(SEIR, p, 'r0'),
+        known.latent ? paper('latent', SEIR[4].label, ' days') : fifth(SEIR, p, 'latent'),
+        known.cycle ? paper('cycle', 'Time from one case to the next', ' days') : fifth(SEIR, p, 'infectious'),
+        ...(p.contact > 0 ? [fifth(SEIR, p, 'contact')] : []),
+      ];
+    },
+    one(p, drawn) {
+      const q = { ...p, ...drawn };
+      if (drawn.cycle) q.infectious = Math.min(14, Math.max(1, drawn.cycle - q.latent));
+      const o = seirPath(q);
+      return { curve: o.curve, main: o.total };
+    },
+    says: ({ low, high }) => `9 in 10 runs give between ${near(low)} and ${near(high)} people infected.`,
+    why: (p) => (seirPublished(p) ? `The ranges marked “published” come from the papers named here. ${EXAMPLE}` : EXAMPLE),
+    sources: (p) => seirPublished(p)?.sources ?? [WHO_EBOLA],
+  },
+  grid: {
+    title: 'When, and how strong?',
+    sub: 'Each square is one simulated outbreak. Darker means more people infected. The other sliders stay where you set them.',
+    counts: 'people infected',
+    amount: (share, p) => `about ${people(share * p.population)} infected, ${outOf100(share)}`,
+    x: { id: 'start', label: 'Day the response starts', values: steps(0, 200, 20), says: (v) => `from day ${v}` },
+    ys: [
+      { id: 'contact', label: 'Cut in spread', values: steps(0, 90, 10), says: (v) => (v ? `spread cut by ${v}%` : ALONE) },
+      { id: 'vaccination', label: 'Vaccinated each day', values: steps(0, 3, 0.3), says: (v) => (v ? `${trim(v)}% vaccinated each day` : ALONE) },
+    ],
+    *fill(p, axis) {
+      // Until the response starts, every outbreak in a column is the same one. So run it once, and copy it.
+      const { id, values } = this.ys[axis];
+      const calm = seirSim(p);
+      const y = calm.start.slice();
+      let day = 0;
+      for (const [col, start] of this.x.values.entries()) {
+        for (; day < start; day++) calm.day(y, false);
+        for (const [row, v] of values.entries()) {
+          const sim = seirSim({ ...p, [id]: v });
+          const z = y.slice();
+          for (let d = start; d < DAYS; d++) sim.day(z, true);
+          yield { col, row, share: (z[4] + sim.first) / p.population };
+        }
+      }
+    },
+    reads(at, p, axis) {
+      const calm = seirPath(p, { respond: false }).total / p.population;
+      const spreads = p.r0 * (1 - p.immune / 100);
+      const out = readsTiming(at, this.x, this.ys[axis], calm, spreads);
+      if (this.ys[axis].id === 'contact' && p.vaccination === 0 && spreads > 1 && calm >= 0.01) out.push(`At the start one case infects ${trim(spreads, 1)} people, so the outbreak shrinks only when spread is cut by more than ${trim((1 - 1 / spreads) * 100, 1)}%.`);
+      return out;
+    },
+  },
 };
 
-// ---------------------------------------------------------------------------
-// 2. Cholera: SIWR (person-to-person plus a water reservoir)
-// ---------------------------------------------------------------------------
-function siwrRun(p: P, withResponse: boolean) {
-  const N = p.population;
+// ------------------------------------------------------------------ 2. Cholera: SIWR, from person to person and through water
+
+const FLOOD_DAYS = 30;
+const CAMPAIGN_DAYS = 14;
+
+/** State, as shares of the population: S, I, R, germs in the water, infections so far. */
+function siwrSim(p: P, fine = 1) {
   const gamma = 1 / p.infectious;
   const xi = 1 / p.decay;
-  const bI = p.rPerson * gamma;
-  const bW0 = p.rWater * gamma;
-  const days = 365;
-  const h = 0.25;
-  const veff = (p.coverage / 100) * (p.effectiveness / 100);
-  // Fractions of the population: S, I, R, W (scaled water contamination), cumulative incidence.
-  let y = [1 - p.seed / N, p.seed / N, 0, 0, 0];
-  const inc: number[] = [];
-  const f = (t: number, [S, I, , W]: number[]) => {
-    const on = withResponse && t >= p.start;
-    const flood = p.floodDay > 0 && t >= p.floodDay && t < p.floodDay + 30 ? p.floodBoost : 1;
-    const bW = bW0 * flood * (on ? 1 - p.wash / 100 : 1);
-    // A two-week vaccination campaign moves people from S to R.
-    const vax = on && t < p.start + 14 ? (veff / 14) * (S > 0 ? 1 : 0) : 0;
-    const force = bI * S * I + bW * S * W;
-    return [-force - Math.min(vax, S), force - gamma * I, gamma * I + Math.min(vax, S), xi * (I - W), force];
+  const direct = p.rPerson * gamma;
+  const water = p.rWater * gamma;
+  // Doses go to everyone alike, whether or not they have been infected. So the campaign protects the same share of the
+  // people still at risk each day, and by its last day it has protected coverage × effectiveness of them.
+  const protects = Math.min((p.coverage / 100) * (p.effectiveness / 100), 0.99);
+  const campaign = -Math.log(1 - protects) / CAMPAIGN_DAYS;
+  const boost = p.floodDay > 0 ? p.floodBoost : 1;
+  const n = stepsPerDay(Math.max(direct + water * Math.max(1, boost), gamma + xi, campaign)) * fine;
+  const go = stepper(5);
+  let wet = water;
+  let pace = 0;
+  const rates: Rates = (y, out) => {
+    const infections = y[0] * (direct * y[1] + wet * y[3]);
+    const doses = pace * y[0];
+    out[0] = -infections - doses;
+    out[1] = infections - gamma * y[1];
+    out[2] = gamma * y[1] + doses;
+    out[3] = xi * (y[1] - y[3]);
+    out[4] = infections;
   };
-  let prev = 0;
-  for (let d = 0; d <= days; d++) {
-    for (let k = 0; k < 1 / h; k++) y = rk4(f, d + k * h, y, h);
-    inc.push((y[4] - prev) * N);
-    prev = y[4];
+  const first = Math.min(1, p.seed / p.population);
+  return {
+    first,
+    start: Float64Array.of(1 - first, first, 0, 0, 0),
+    day(y: Float64Array, d: number, on: boolean, since: number) {
+      const flood = p.floodDay > 0 && d >= p.floodDay && d < p.floodDay + FLOOD_DAYS;
+      wet = water * (flood ? p.floodBoost : 1) * (on ? 1 - p.wash / 100 : 1);
+      pace = on && d < since + CAMPAIGN_DAYS ? campaign : 0;
+      for (let k = 0; k < n; k++) go(rates, y, 1 / n);
+    },
+  };
+}
+export function siwrPath(p: P, { respond = true, days = DAYS, fine = 1 }: RunOptions = {}): Outbreak {
+  const N = p.population;
+  const sim = siwrSim(p, fine);
+  const y = sim.start.slice();
+  const curve: number[] = [];
+  for (let d = 0; d < days; d++) {
+    const before = y[4];
+    sim.day(y, d, respond && d >= p.start, p.start);
+    curve.push((y[4] - before) * N);
   }
-  return { inc, total: y[4] * N };
+  return { curve, total: (y[4] + sim.first) * N, end: y };
+}
+
+const CHOLERA: Param[] = [
+  { id: 'start', label: 'Response starts on day', min: 0, max: 200, step: 1, value: 60, group: 'The response', tag: (v) => `from day ${v}` },
+  { id: 'wash', label: 'Cut in infection through water', min: 0, max: 90, step: 1, value: 50, unit: '%', group: 'The response', help: 'Chlorine, safe water points and toilets.', tag: (v) => (v ? `water infection cut ${v}%` : 'water not made safer') },
+  { id: 'coverage', label: 'People given the oral vaccine', min: 0, max: 90, step: 1, value: 0, unit: '%', group: 'The response', help: 'Given over two weeks, from the day the response starts.', zero: 'nobody', tag: (v) => (v ? `${v}% given the vaccine` : 'no vaccine') },
+  { id: 'effectiveness', label: 'People it protects, of those given it', min: 0, max: 100, step: 1, value: 60, unit: '%', group: 'The response', tag: (v) => `vaccine protects ${v}%` },
+  { id: 'floodDay', label: 'Flood begins on day', min: 0, max: 200, step: 5, value: 0, group: 'The flood', zero: 'no flood', tag: (v) => (v ? `flood on day ${v}` : 'no flood') },
+  { id: 'floodBoost', label: 'Spread through water in the flood', min: 1, max: 3, step: 0.1, value: 1.8, unit: '× normal', group: 'The flood', help: 'For 30 days from the start of the flood.', tag: (v) => `flood ${trim(v)}×` },
+  { id: 'rWater', label: 'People one case infects through water', min: 0, max: 4, step: 0.05, value: 2, group: 'The disease', help: 'When nobody is immune and nothing is done.', tag: (v) => `${trim(v)} infected through water` },
+  { id: 'rPerson', label: 'People one case infects directly', min: 0, max: 2, step: 0.05, value: 0.5, group: 'The disease', help: 'By touch, by food and in the home.', tag: (v) => `${trim(v)} infected directly` },
+  { id: 'infectious', label: 'Infectious for', min: 2, max: 10, step: 0.5, value: 5, unit: ' days', group: 'The disease', tag: (v) => `infectious ${plural(v, 'day')}` },
+  { id: 'decay', label: 'Germs survive in water for', min: 2, max: 60, step: 1, value: 10, unit: ' days', group: 'The disease', help: 'The longer they survive, the slower and longer the outbreak.', tag: (v) => `germs survive ${plural(v, 'day')}` },
+  { id: 'population', label: 'People at risk', min: 5_000, max: 1_000_000, step: 5_000, value: 200_000, group: 'The place', tag: (v) => `${v.toLocaleString('en-GB')} people` },
+  { id: 'seed', label: 'Infected people on day 0', min: 1, max: 100, step: 1, value: 10, group: 'The place', tag: (v) => `${v} infected on day 0` },
+];
+const BI: Source = { text: 'Bi and others, 2017', url: 'https://doi.org/10.1016/S1473-3099(17)30359-6' };
+
+function choleraMeasures(p: P): string {
+  const parts: string[] = [];
+  if (p.wash > 0) parts.push(`infection through water cut by ${p.wash}%`);
+  if (p.coverage > 0 && p.effectiveness > 0) parts.push(`${p.coverage}% of people given the vaccine`);
+  return listed(parts);
 }
 
 const cholera: ModelDef = {
   id: 'cholera',
-  chartTitle: 'New cholera cases per day',
-  chartSub: 'With the response you set, against no response at all',
-  params: [
-    { id: 'population', label: 'Population at risk', min: 5_000, max: 1_000_000, step: 5_000, value: 200_000, group: 'Setting' },
-    { id: 'seed', label: 'Cases on day 0', min: 1, max: 100, step: 1, value: 10 },
-    { id: 'rWater', label: 'Waterborne transmission (R0 share)', min: 0, max: 4, step: 0.05, value: 2, group: 'Disease', help: 'Infections each case causes through contaminated water.' },
-    { id: 'rPerson', label: 'Person-to-person transmission (R0 share)', min: 0, max: 2, step: 0.05, value: 0.5, help: 'Infections each case causes through direct contact, food and households.' },
-    { id: 'infectious', label: 'Infectious period', min: 2, max: 10, step: 0.5, value: 5, unit: ' days' },
-    { id: 'decay', label: 'Vibrio survival in water', min: 2, max: 60, step: 1, value: 10, unit: ' days', help: 'Longer survival means a slower, longer outbreak.' },
-    { id: 'floodDay', label: 'Flood begins on day (0 = no flood)', min: 0, max: 200, step: 5, value: 0, group: 'Climate shock' },
-    { id: 'floodBoost', label: 'Waterborne spread during flood', min: 1, max: 3, step: 0.1, value: 1.8, unit: '× normal', help: 'Applied for 30 days from the flood.' },
-    { id: 'start', label: 'Response starts on day', min: 0, max: 200, step: 1, value: 60, group: 'Response' },
-    { id: 'wash', label: 'WASH: cut in waterborne exposure', min: 0, max: 90, step: 1, value: 50, unit: '%', help: 'Chlorination, safe water points, sanitation.' },
-    { id: 'coverage', label: 'Oral vaccine campaign coverage', min: 0, max: 90, step: 1, value: 0, unit: '%', help: 'Delivered over two weeks from the start of the response.' },
-    { id: 'effectiveness', label: 'Vaccine effectiveness', min: 0, max: 100, step: 1, value: 60, unit: '%' },
+  chartTitle: 'People newly infected each day',
+  params: CHOLERA,
+  scenarios: [
+    {
+      label: 'Compare',
+      items: [
+        { label: 'Safer water only', values: { start: 60, wash: 50, coverage: 0, effectiveness: 60, floodDay: 0, floodBoost: 1.8 } },
+        { label: 'Safer water and vaccine', values: { start: 60, wash: 50, coverage: 60, effectiveness: 60, floodDay: 0, floodBoost: 1.8 } },
+        { label: 'A flood on day 40', values: { start: 60, wash: 50, coverage: 60, effectiveness: 60, floodDay: 40, floodBoost: 1.8 } },
+        { label: 'Same flood, response before it', values: { start: 20, wash: 50, coverage: 60, effectiveness: 60, floodDay: 40, floodBoost: 1.8 } },
+      ],
+    },
   ],
-  presets: [
-    { label: 'WASH only', values: { wash: 50, coverage: 0, start: 60, floodDay: 0 } },
-    { label: 'WASH and vaccine', values: { wash: 50, coverage: 60, start: 60, floodDay: 0 } },
-    { label: 'Flood at day 40', values: { floodDay: 40, floodBoost: 1.8 } },
-    { label: 'Response before the rains', values: { start: 20, wash: 50, coverage: 60, floodDay: 40 } },
-  ],
-  equations: `dS/dt = -βI·S·I - βW(t)·S·W - campaign
-dI/dt =  βI·S·I + βW(t)·S·W - γ·I
-dR/dt =  γ·I + campaign
-dW/dt =  ξ·(I - W)
+  equations: `dS/dt = -βp·S·I - βw(t)·S·W - v(t)·S
+dI/dt =  βp·S·I + βw(t)·S·W - γ·I
+dR/dt =  γ·I + v(t)·S
+dW/dt =  ξ·(I - W)            W = germs in the water, scaled
 
-R0 = (βI + βW) / γ        ξ = 1 / survival time in water
-βW is multiplied by the flood factor for 30 days, and cut by WASH after the response starts`,
+R0 = (βp + βw) / γ      γ = 1 / days infectious      ξ = 1 / days the germs survive
+βw is multiplied by the flood factor for 30 days, and cut by safer water once the response starts
+v = -ln(1 - coverage × effectiveness) / 14 for the 14 days of the campaign, then 0`,
   run(p) {
-    const base = siwrRun(p, false);
-    const resp = siwrRun(p, true);
-    const x = base.inc.map((_, i) => i);
-    const peak = Math.max(...resp.inc);
-    const marks = [{ x: p.start, label: 'Response' }];
+    const base = siwrPath(p, { respond: false });
+    const resp = siwrPath(p);
+    const N = p.population;
+    const peak = Math.max(...resp.curve);
+    const saved = base.total - resp.total;
+    const r0 = p.rWater + p.rPerson;
+    const what = choleraMeasures(p);
+    const marks = what ? [{ x: p.start, label: 'Response' }] : [];
     if (p.floodDay > 0) marks.push({ x: p.floodDay, label: 'Flood' });
-    const averted = Math.max(0, base.total - resp.total);
+    const flood = p.floodDay > 0;
+    const say = !what
+      ? `${flood ? `With a flood on day ${p.floodDay} and nothing done` : 'With nothing done'}, about ${people(base.total)} are infected in a year. That is ${outOf100(base.total / N)}.`
+      : `${flood ? `A flood comes on day ${p.floodDay}. ` : ''}With ${what} from day ${p.start}, about ${people(resp.total)} are infected in a year, instead of ${near(base.total)} if nothing is done.`;
     return {
       spec: {
-        x,
+        x: base.curve.map((_, i) => i),
         xFmt: 'day',
-        xLabel: 'Days since first cases',
-        yLabel: 'New cases per day',
-        marks,
+        xLabel: 'Days since the first infections',
+        yLabel: 'People newly infected each day',
+        marks: marks.sort((a, b) => a.x - b.x),
         series: [
-          { name: 'No response', values: base.inc.map((v) => Math.round(v)), slot: 'muted', dashed: true },
-          { name: 'With response', values: resp.inc.map((v) => Math.round(v)), slot: 1 },
+          { name: 'No response', values: base.curve.map(Math.round), slot: 'muted', dashed: true },
+          { name: 'With response', values: resp.curve.map(Math.round), slot: 1 },
         ],
       },
+      say,
+      short: `About ${people(resp.total)} infected`,
       readouts: [
-        { label: 'R0 (both routes)', value: (p.rWater + p.rPerson).toFixed(2), note: `${pct(p.rWater / Math.max(0.01, p.rWater + p.rPerson))} through water` },
-        { label: 'Total cases', value: int(resp.total), note: `attack rate ${pct(resp.total / p.population, 1)}` },
-        { label: 'Peak cases per day', value: int(peak), note: `on day ${resp.inc.indexOf(peak)}` },
-        { label: 'Cases averted', value: int(averted), note: base.total > 0 ? `${pct(averted / base.total)} of the no-response total` : '' },
+        { label: 'People infected', value: near(resp.total), note: `${outOf100(resp.total / N)} in a year; most have no symptoms` },
+        { label: 'Most new infections in a day', value: near(peak), note: `on day ${resp.curve.indexOf(peak)}` },
+        { label: 'Infections avoided', value: near(Math.max(0, saved)), note: `${outOf100(Math.max(0, saved) / base.total)} of those with no response` },
+        { label: 'One case infects', value: trim(r0), note: r0 === 0 ? 'so nobody else is infected' : `people at the start, ${p.rWater === 0 ? 'all of them directly' : p.rPerson === 0 ? 'all of them through water' : `${Math.round((p.rWater / r0) * 100)}% of them through water`}` },
       ],
     };
   },
+  keep: 1,
+  doubt: {
+    inputs(p) {
+      const ids = ['rWater', 'rPerson', 'infectious', 'decay', ...(p.wash > 0 ? ['wash'] : [])].filter((id) => p[id] > 0);
+      const vaccine: Uncertain[] = p.coverage === 0 || p.effectiveness === 0 ? []
+        : p.effectiveness === 60 ? [{ id: 'effectiveness', label: CHOLERA[3].label, lo: 42, hi: 69, unit: '%', basis: 'published' }]
+          : [fifth(CHOLERA, p, 'effectiveness')];
+      return [...ids.map((id) => fifth(CHOLERA, p, id)), ...vaccine];
+    },
+    one(p, drawn) {
+      const o = siwrPath({ ...p, ...drawn });
+      return { curve: o.curve, main: o.total };
+    },
+    says: ({ low, high }) => `9 in 10 runs give between ${near(low)} and ${near(high)} people infected.`,
+    why: (p) => `${p.coverage > 0 && p.effectiveness === 60 ? 'The range for the vaccine comes from trials: two doses cut the risk of cholera by 58%, and the true figure probably lies between 42% and 69%. ' : ''}${EXAMPLE}`,
+    sources: (p) => (p.coverage > 0 && p.effectiveness === 60 ? [BI, WHO_EBOLA] : [WHO_EBOLA]),
+  },
+  grid: {
+    title: 'When, and how strong?',
+    sub: 'Each square is one simulated outbreak. Darker means more people infected. The other sliders stay where you set them.',
+    counts: 'people infected',
+    amount: (share, p) => `about ${people(share * p.population)} infected, ${outOf100(share)}`,
+    x: { id: 'start', label: 'Day the response starts', values: steps(0, 200, 20), says: (v) => `from day ${v}` },
+    ys: [
+      { id: 'wash', label: 'Cut in infection through water', values: steps(0, 90, 10), says: (v) => (v ? `infection through water cut by ${v}%` : ALONE) },
+      { id: 'coverage', label: 'People given the oral vaccine', values: steps(0, 90, 10), says: (v) => (v ? `the vaccine given to ${v}% of people` : ALONE) },
+    ],
+    *fill(p, axis) {
+      const { id, values } = this.ys[axis];
+      const calm = siwrSim(p);
+      const y = calm.start.slice();
+      let day = 0;
+      for (const [col, start] of this.x.values.entries()) {
+        for (; day < start; day++) calm.day(y, day, false, 0);
+        for (const [row, v] of values.entries()) {
+          const sim = siwrSim({ ...p, [id]: v });
+          const z = y.slice();
+          for (let d = start; d < DAYS; d++) sim.day(z, d, true, start);
+          yield { col, row, share: z[4] + sim.first };
+        }
+      }
+    },
+    reads(at, p, axis) {
+      return readsTiming(at, this.x, this.ys[axis], siwrPath(p, { respond: false }).total / p.population, p.rWater + p.rPerson);
+    },
+  },
 };
 
-// ---------------------------------------------------------------------------
-// 3. Malaria: Ross-Macdonald with reported versus effective net coverage
-// ---------------------------------------------------------------------------
-function malariaRun(p: P, coverage: number) {
+// ------------------------------------------------------------------ 3. Malaria: Ross-Macdonald, reported against effective net coverage
+
+/** Fixed values. The page names them among the assumptions, with their source (Mandal, Sarkar and Sinha, 2011). */
+export const MALARIA = {
+  /** Chance that an infectious bite infects the person. Published models use 0.2 to 0.5. */
+  b: 0.3,
+  /** Chance that a bite on an infected person infects the mosquito. The review lists 0.5; we use less. */
+  c: 0.3,
+  /** Days the parasite needs inside the mosquito. Published models use 5 to 15. */
+  tau: 10,
+};
+const MONTHS = 36;
+const MONTH = 30;
+
+export function malariaPath(p: P, coverage: number, { fine = 1, months = MONTHS }: { fine?: number; months?: number } = {}) {
+  const b = p.b ?? MALARIA.b;
+  const c = p.c ?? MALARIA.c;
+  const tau = p.tau ?? MALARIA.tau;
   const a0 = p.biting;
-  const b = 0.3; // mosquito-to-human transmission probability per infectious bite
-  const c = 0.3; // human-to-mosquito transmission probability per bite
-  const r = 1 / p.recovery;
   const mu0 = 1 / p.lifespan;
-  const tau = 10; // days for the parasite to develop in the mosquito
-  const R = (a: number, mu: number) => (p.density * a * a * b * c * Math.exp(-mu * tau)) / (r * mu);
-  const R0 = R(a0, mu0);
-  // Start at the no-net equilibrium.
-  let x = R0 > 1 ? (R0 - 1) / (R0 + (a0 * c) / mu0) : 0.001;
-  let yv = (a0 * c * x) / (a0 * c * x + mu0);
+  const r = 1 / p.recovery;
+  const reproduction = (a: number, mu: number) => (p.density * a * a * b * c * Math.exp(-mu * tau)) / (r * mu);
+  const R0 = reproduction(a0, mu0);
   const a = a0 * (1 - (p.indoor / 100) * coverage);
   const mu = mu0 * (1 + (p.kill / 100) * coverage);
-  const f = (_t: number, [X, Y]: number[]) => [p.density * a * b * Math.exp(-mu * tau) * Y * (1 - X) - r * X, a * c * X * (1 - Y) - mu * Y];
-  const months = 36;
-  const prev: number[] = [];
-  let y = [x, yv];
-  for (let m = 0; m <= months; m++) {
-    prev.push(y[0] * 100);
-    for (let k = 0; k < 60; k++) y = rk4(f, 0, y, 0.5); // 30 days in half-day steps
+  // Start where malaria settles with no nets. Where it cannot last even then, start with 1 infected person in 1,000.
+  const x0 = R0 > 1 ? (R0 - 1) / (R0 + (a0 * c) / mu0) : 0.001;
+  const y = Float64Array.of(x0, (a0 * c * x0) / (a0 * c * x0 + mu0));
+  const bites = p.density * a * b * Math.exp(-mu * tau);
+  const catches = a * c;
+  const rates: Rates = (s, out) => {
+    out[0] = bites * s[1] * (1 - s[0]) - r * s[0];
+    out[1] = catches * s[0] * (1 - s[1]) - mu * s[1];
+  };
+  const n = stepsPerDay(Math.max(bites + r, catches + mu)) * fine;
+  const go = stepper(2);
+  const share = [y[0]];
+  for (let m = 0; m < months; m++) {
+    for (let k = 0; k < MONTH * n; k++) go(rates, y, 1 / n);
+    share.push(y[0]);
   }
-  return { prev, R0, Rc: R(a, mu) };
+  return { share, R0, Rc: reproduction(a, mu) };
 }
+
+const NETS: Param[] = [
+  { id: 'usage', label: 'People sleeping under a net', min: 0, max: 100, step: 1, value: 80, unit: '%', group: 'The nets', help: 'What a survey usually reports.', tag: (v) => `${v}% under a net` },
+  { id: 'intact', label: 'Nets still intact', min: 0, max: 100, step: 1, value: 50, unit: '%', group: 'The nets', help: 'The model counts a torn net as no net. A real torn net still helps: keep using it until it is replaced.', tag: (v) => `${v}% of nets intact` },
+  { id: 'indoor', label: 'Bites a net can stop', min: 30, max: 100, step: 1, value: 80, unit: '%', group: 'The nets', help: 'Those taken indoors, at sleeping time.', tag: (v) => `nets can stop ${v}% of bites` },
+  { id: 'kill', label: 'Extra mosquito deaths from the insecticide', min: 0, max: 100, step: 5, value: 30, unit: '%', group: 'The nets', help: 'If everyone slept under an intact net. Lower where mosquitoes resist it.', tag: (v) => `insecticide adds ${v}% deaths` },
+  { id: 'density', label: 'Mosquitoes per person', min: 1, max: 60, step: 1, value: 2, group: 'The place', tag: (v) => `${plural(v, 'mosquito', 'mosquitoes')} per person` },
+  { id: 'biting', label: 'Bites per mosquito each day', min: 0.05, max: 0.5, step: 0.01, value: 0.3, group: 'The place', tag: (v) => `${trim(v)} bites a day` },
+  { id: 'lifespan', label: 'Mosquito lifespan', min: 4, max: 20, step: 0.5, value: 8, unit: ' days', group: 'The place', tag: (v) => `mosquitoes live ${plural(v, 'day')}` },
+  { id: 'recovery', label: 'Time to clear an infection', min: 30, max: 300, step: 5, value: 100, unit: ' days', group: 'The place', tag: (v) => `infections last ${plural(v, 'day')}` },
+];
+const MANDAL: Source = { text: 'Mandal, Sarkar and Sinha, 2011', url: 'https://doi.org/10.1186/1475-2875-10-202' };
 
 const malaria: ModelDef = {
   id: 'malaria-nets',
-  chartTitle: 'Share of people carrying malaria parasites',
-  chartSub: 'Three years after a net distribution, starting from the no-net equilibrium',
-  params: [
-    { id: 'usage', label: 'People sleeping under a net', min: 0, max: 100, step: 1, value: 80, unit: '%', group: 'Nets', help: 'What a coverage survey usually reports.' },
-    { id: 'intact', label: 'Nets still intact', min: 0, max: 100, step: 1, value: 50, unit: '%', help: 'A torn net lets some mosquitoes through, but it is still better than no net. Effective coverage = usage × intact.' },
-    { id: 'indoor', label: 'Bites that nets can block', min: 30, max: 100, step: 1, value: 80, unit: '%', help: 'Share of bites taken indoors during sleeping hours.' },
-    { id: 'kill', label: 'Added mosquito mortality at full coverage', min: 0, max: 100, step: 5, value: 30, unit: '%', help: 'Insecticide effect; lower where resistance is common.' },
-    { id: 'density', label: 'Mosquitoes per person', min: 1, max: 60, step: 1, value: 2, group: 'Transmission setting' },
-    { id: 'biting', label: 'Bites per mosquito per day', min: 0.05, max: 0.5, step: 0.01, value: 0.3 },
-    { id: 'lifespan', label: 'Mosquito lifespan', min: 4, max: 20, step: 0.5, value: 8, unit: ' days' },
-    { id: 'recovery', label: 'Time to clear infection', min: 30, max: 300, step: 5, value: 100, unit: ' days' },
-  ],
-  presets: [
-    { label: 'Nets look fine on paper', values: { usage: 80, intact: 50 } },
-    { label: 'Nets repaired or replaced', values: { usage: 80, intact: 95 } },
-    { label: 'Insecticide resistance', values: { kill: 5 } },
-    { label: 'Intense transmission', values: { density: 10 } },
+  chartTitle: 'People in 100 who carry malaria parasites',
+  params: NETS,
+  scenarios: [
+    {
+      label: 'Compare',
+      items: [
+        { label: 'Nets look fine on paper', values: { usage: 80, intact: 50, kill: 30, density: 2 } },
+        { label: 'Nets repaired or replaced', values: { usage: 80, intact: 95, kill: 30, density: 2 } },
+        { label: 'Mosquitoes resist the insecticide', values: { usage: 80, intact: 50, kill: 5, density: 2 } },
+        { label: 'Many more mosquitoes', values: { usage: 80, intact: 50, kill: 30, density: 10 } },
+      ],
+    },
   ],
   equations: `dx/dt = m·a·b·e^(-μτ)·y·(1 - x) - r·x      x = share of people infected
-dy/dt = a·c·x·(1 - y) - μ·y                y = share of mosquitoes infectious
+dy/dt = a·c·x·(1 - y) - μ·y                y = share of mosquitoes infected
 
 R0 = m·a²·b·c·e^(-μτ) / (r·μ)
-Nets:  a → a·(1 - blockable × coverage)     μ → μ·(1 + kill × coverage)
-Effective coverage = usage × share of nets intact`,
+m = mosquitoes per person      a = bites per mosquito per day      μ = 1 / lifespan      r = 1 / time to clear an infection
+b = ${MALARIA.b}, chance that an infectious bite infects a person
+c = ${MALARIA.c}, chance that a bite on an infected person infects the mosquito
+τ = ${MALARIA.tau} days, time the parasite needs inside the mosquito (e^(-μτ) is the share of mosquitoes that live that long)
+
+Nets:  a → a·(1 - bites a net can stop × coverage)     μ → μ·(1 + extra deaths × coverage)
+Effective coverage = people under a net × nets intact`,
   run(p) {
     const reported = p.usage / 100;
     const effective = reported * (p.intact / 100);
-    const none = malariaRun(p, 0);
-    const rep = malariaRun(p, reported);
-    const eff = malariaRun(p, effective);
-    const x = none.prev.map((_, i) => i);
-    const end = (s: number[]) => `${s.at(-1)!.toFixed(1)}%`;
+    const none = malariaPath(p, 0);
+    const paper = malariaPath(p, reported);
+    const real = malariaPath(p, effective);
+    const last = (r: { share: number[] }) => r.share.at(-1)!;
+    const rule = (R: number) => (R < 1 ? 'below 1, so malaria dies out in time' : 'above 1, so malaria stays');
+    const pct = (s: number[]) => s.map((v) => +(v * 100).toFixed(2));
+    const say = none.R0 <= 1
+      ? 'With these settings malaria cannot last here, even with no nets.'
+      : p.usage === 0
+        ? `With no nets, ${outOf100(last(none))} people carry malaria parasites, year after year.`
+        : `${p.usage} in 100 people sleep under a net, and ${p.intact} in 100 nets are intact. After three years ${outOf100(last(real))} people carry malaria parasites, instead of ${outOf100(last(paper))} if every net were intact.`;
     return {
       spec: {
-        x,
+        x: none.share.map((_, i) => i),
         xFmt: 'num',
-        xLabel: 'Months since distribution',
-        yLabel: 'Prevalence (%)',
+        xLabel: 'Months since the nets were given out',
+        yLabel: 'People in 100 who carry malaria parasites',
         decimals: 1,
-        yMax: Math.max(10, Math.ceil(none.prev[0] / 10) * 10),
+        yMax: Math.max(10, Math.ceil(none.share[0] * 10) * 10),
         series: [
-          { name: 'No nets', values: none.prev, slot: 'muted', dashed: true },
-          { name: 'Reported coverage (all nets assumed intact)', values: rep.prev, slot: 3 },
-          { name: 'Effective coverage (damaged nets counted out)', values: eff.prev, slot: 2 },
+          { name: 'No nets', values: pct(none.share), slot: 'muted', dashed: true },
+          { name: 'What the survey suggests', values: pct(paper.share), slot: 3 },
+          { name: 'With torn nets counted out', values: pct(real.share), slot: 2 },
         ],
       },
+      say,
+      short: `${outOf100(last(real))} people carry parasites after three years`,
       readouts: [
-        { label: 'Reported coverage', value: pct(reported), note: 'what the survey says' },
-        { label: 'Effective coverage', value: pct(effective), note: 'usage × intact nets' },
-        { label: 'R0 without nets', value: none.R0.toFixed(1) },
-        { label: 'Rc, reported', value: rep.Rc.toFixed(2), note: rep.Rc < 1 ? 'below 1: elimination possible' : 'above 1: malaria persists' },
-        { label: 'Rc, effective', value: eff.Rc.toFixed(2), note: eff.Rc < 1 ? 'below 1: elimination possible' : 'above 1: malaria persists' },
-        { label: 'Prevalence at 3 years', value: end(eff.prev), note: `${end(rep.prev)} if every net were intact` },
+        { label: 'On paper', value: `${p.usage}%`, note: 'of people sleep under a net' },
+        { label: 'Protected', value: `${Math.round(effective * 100)}%`, note: 'sleep under a net that is intact' },
+        { label: 'One infection leads to', value: trim(none.R0, 1), note: `more with no nets; ${rule(none.R0)}` },
+        { label: 'If every net were intact', value: trim(paper.Rc, 2), note: rule(paper.Rc) },
+        { label: 'With torn nets counted out', value: trim(real.Rc, 2), note: rule(real.Rc) },
+        { label: 'After three years', value: outOf100(last(real)), note: 'people carry malaria parasites' },
       ],
     };
   },
+  keep: 2,
+  doubt: {
+    inputs: (p) => [
+      { id: 'b', label: 'Chance that an infectious bite infects a person', lo: 20, hi: 50, unit: '%', basis: 'published' },
+      { id: 'tau', label: 'Time the parasite needs in the mosquito', lo: 5, hi: 15, unit: ' days', basis: 'published' },
+      ...['biting', 'lifespan', 'recovery', 'kill'].filter((id) => p[id] > 0).map((id) => fifth(NETS, p, id)),
+    ],
+    one(p, drawn) {
+      const q = { ...p, ...drawn, b: drawn.b / 100 };
+      const real = malariaPath(q, (p.usage / 100) * (p.intact / 100)).share;
+      const paper = malariaPath(q, p.usage / 100).share;
+      return { curve: real.map((v) => v * 100), main: real.at(-1)!, hit: real.at(-1)! - paper.at(-1)! >= 0.01 };
+    },
+    says: ({ low, high, hits, runs }) => `9 in 10 runs give between ${outOf100(low)} and ${outOf100(high)} people carrying parasites after three years. In ${hits} of ${runs} runs the torn nets cost at least 1 more in 100.`,
+    why: () => `The two ranges marked “published” are those a review found in malaria models. ${EXAMPLE}`,
+    sources: () => [MANDAL, WHO_EBOLA],
+  },
+  grid: {
+    title: 'More nets, or better nets?',
+    sub: 'Each square is one simulated place, three years after the nets were given out. Darker means more people carry malaria parasites.',
+    counts: 'people who carry parasites',
+    amount: (share) => `${outOf100(share)} people carry parasites`,
+    x: { id: 'usage', label: 'People sleeping under a net', values: steps(0, 100, 10), says: (v) => `${v} in 100 people under a net` },
+    ys: [{ id: 'intact', label: 'Nets still intact', values: steps(0, 100, 10), says: (v) => `${v} in 100 nets intact` }],
+    *fill(p) {
+      // Only the product of the two matters in this model, so each product is worked out once.
+      const done = new Map<number, number>();
+      for (const [col, usage] of this.x.values.entries()) {
+        for (const [row, intact] of this.ys[0].values.entries()) {
+          const both = usage * intact;
+          if (!done.has(both)) done.set(both, malariaPath(p, both / 10_000).share.at(-1)!);
+          yield { col, row, share: done.get(both)! };
+        }
+      }
+    },
+    reads(at) {
+      const top = at.length - 1;
+      const right = this.x.values.length - 1;
+      if (at[0][0] < 0.01) return ['Malaria cannot last in this simulated place, even with no nets.'];
+      const under = (i: number) => (this.x.values[i] === 100 ? 'everyone sleeps' : `${this.x.values[i]} in 100 sleep`);
+      const enough = at[top].findIndex((v) => v < 0.01);
+      if (enough < 0) return [`Nets alone are not enough in this simulated place. When everyone sleeps under an intact net, ${outOf100(at[top][right])} people still carry parasites after three years.`];
+      const half = this.ys[0].values.indexOf(50);
+      const torn = at[half].findIndex((v) => v < 0.01);
+      return [
+        `In this simulated place, with every net intact, fewer than 1 in 100 people carry parasites after three years when ${under(enough)} under a net.`,
+        torn < 0
+          ? `With half the nets torn, ${outOf100(at[half][right])} still carry parasites even when everyone sleeps under a net.`
+          : `With half the nets torn, that takes ${this.x.values[torn]} in 100 people under a net.`,
+      ];
+    },
+  },
 };
 
-// ---------------------------------------------------------------------------
-// 4. Aberration detection sandbox (EARS C2-style rule on weekly counts)
-// ---------------------------------------------------------------------------
-function rng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+// ------------------------------------------------------------------ 4. Detection sandbox: a rule in the style of EARS C2, on weekly counts
+
+const WEEKS = 104;
+const GAP = 2;
+/** The rule never takes ordinary weeks to vary by less than this, or one quiet spell would make every week an alert. */
+const LEAST_SD = 0.5;
+
+/** The count in a week when `mean` cases are expected, for one random number. With the same luck, more expected cases never give fewer. */
+function poissonAt(u: number, mean: number): number {
+  let p = Math.exp(-mean);
+  let sum = p;
+  let k = 0;
+  while (sum < u && k < 2000) {
+    k++;
+    p *= mean / k;
+    sum += p;
+  }
+  return k;
+}
+
+export interface Detection {
+  counts: number[];
+  outbreak: boolean[];
+  threshold: (number | null)[];
+  flags: number[];
+  hits: number[];
+  falseAlarms: number;
+  /** Ordinary weeks in which the rule could have raised an alert. The first weeks have too little history for a threshold. */
+  ordinary: number;
+}
+export function detect(p: P, seed: number): Detection {
+  const luck = rng(seed);
+  const counts: number[] = [];
+  const outbreak: boolean[] = [];
+  for (let w = 1; w <= WEEKS; w++) {
+    const usual = p.baseline * (1 + (p.season / 100) * Math.sin((2 * Math.PI * (w - 10)) / 52));
+    // The middle of each week decides, so an outbreak of eight weeks covers exactly eight.
+    const rel = (w - p.onset + 0.5) / p.duration;
+    const active = rel > 0 && rel < 1;
+    const extra = active ? p.baseline * (p.size - 1) * Math.sin(Math.PI * rel) : 0;
+    outbreak.push(active);
+    counts.push(poissonAt(luck(), Math.max(0.1, usual + extra)));
+  }
+  const threshold: (number | null)[] = [];
+  const flags: number[] = [];
+  for (let i = 0; i < WEEKS; i++) {
+    const from = i - GAP - p.window;
+    if (from < 0) {
+      threshold.push(null);
+      continue;
+    }
+    const past = counts.slice(from, i - GAP);
+    const mean = past.reduce((a, b) => a + b, 0) / past.length;
+    const sd = Math.sqrt(past.reduce((a, b) => a + (b - mean) ** 2, 0) / (past.length - 1));
+    const limit = mean + p.k * Math.max(sd, LEAST_SD);
+    threshold.push(limit);
+    if (counts[i] > limit) flags.push(i);
+  }
+  return {
+    counts,
+    outbreak,
+    threshold,
+    flags,
+    hits: flags.filter((i) => outbreak[i]),
+    falseAlarms: flags.filter((i) => !outbreak[i]).length,
+    ordinary: threshold.filter((t, i) => t != null && !outbreak[i]).length,
   };
 }
-function poisson(lambda: number, rand: () => number): number {
-  if (lambda > 60) {
-    // Normal approximation for large means.
-    const u = Math.sqrt(-2 * Math.log(rand() || 1e-9)) * Math.cos(2 * Math.PI * rand());
-    return Math.max(0, Math.round(lambda + Math.sqrt(lambda) * u));
-  }
-  const L = Math.exp(-lambda);
-  let k = 0;
-  let prod = 1;
-  do {
-    k++;
-    prod *= rand();
-  } while (prod > L);
-  return k - 1;
-}
+
+const RULE: Param[] = [
+  { id: 'k', label: 'Alert line', min: 1, max: 4, step: 0.25, value: 3, unit: ' SD above normal', group: 'The rule', help: 'SD, the standard deviation, measures how much ordinary weeks vary. A lower line finds more outbreaks and raises more false alarms.', tag: (v) => `line at ${trim(v)} SD` },
+  { id: 'window', label: 'Weeks used to learn what is normal', min: 4, max: 12, step: 1, value: 7, unit: ' weeks', group: 'The rule', help: 'The two weeks just before are left out, so that a slow outbreak does not pass for normal.', tag: (v) => `learns from ${v} weeks` },
+  { id: 'size', label: 'Cases at the peak', min: 1, max: 5, step: 0.1, value: 2.2, unit: '× usual', group: 'The outbreak', tag: (v) => `peak ${trim(v)}× usual` },
+  { id: 'duration', label: 'It lasts', min: 2, max: 16, step: 1, value: 8, unit: ' weeks', group: 'The outbreak', tag: (v) => `lasts ${v} weeks` },
+  { id: 'onset', label: 'It starts in week', min: 20, max: 95, step: 1, value: 70, group: 'The outbreak', tag: (v) => `starts in week ${v}` },
+  { id: 'baseline', label: 'Usual cases per week', min: 2, max: 100, step: 1, value: 20, group: 'The place', tag: (v) => `${v} usual cases` },
+  { id: 'season', label: 'Seasonal swing', min: 0, max: 80, step: 5, value: 30, unit: '%', group: 'The place', help: 'How far the high season rises above the average, and the low season falls below it.', zero: 'none', tag: (v) => (v ? `seasons ±${v}%` : 'no seasons') },
+  { id: 'seed', label: 'Luck: random draw number', min: 1, max: 50, step: 1, value: 7, group: 'The place', help: 'Move it to see the same place with other luck.', tag: (v) => `draw ${v}` },
+];
 
 const detection: ModelDef = {
   id: 'detection',
-  chartTitle: 'Weekly reported cases and the alert threshold',
-  chartSub: 'Simulated data. Ringed weeks are the ones the rule would flag.',
-  params: [
-    { id: 'baseline', label: 'Usual cases per week', min: 2, max: 100, step: 1, value: 20, group: 'Background' },
-    { id: 'season', label: 'Seasonal swing', min: 0, max: 80, step: 5, value: 30, unit: '%', help: 'Peak-to-mean variation over a 52-week cycle.' },
-    { id: 'seed', label: 'Random draw', min: 1, max: 50, step: 1, value: 7, help: 'Change this to see how much is luck.' },
-    { id: 'onset', label: 'Outbreak starts in week', min: 20, max: 95, step: 1, value: 70, group: 'Outbreak' },
-    { id: 'size', label: 'Peak size', min: 1, max: 5, step: 0.1, value: 2.2, unit: '× usual' },
-    { id: 'duration', label: 'Outbreak length', min: 2, max: 16, step: 1, value: 8, unit: ' weeks' },
-    { id: 'k', label: 'Threshold', min: 1, max: 4, step: 0.25, value: 3, unit: ' SD above baseline', group: 'Detection rule', help: 'Lower catches more outbreaks and raises more false alarms.' },
-    { id: 'window', label: 'Baseline window', min: 4, max: 12, step: 1, value: 7, unit: ' weeks', help: 'Weeks used to learn what "normal" looks like, after a 2-week gap.' },
-  ],
-  presets: [
-    { label: 'Standard rule (3 SD)', values: { k: 3, window: 7 } },
-    { label: 'Sensitive rule (2 SD)', values: { k: 2, window: 7 } },
-    { label: 'Small, slow outbreak', values: { size: 1.5, duration: 14 } },
-    { label: 'Sharp outbreak', values: { size: 4, duration: 4 } },
-    { label: 'Strong seasonality', values: { season: 70 } },
+  chartTitle: 'Cases each week, and the alert line',
+  params: RULE,
+  scenarios: [
+    { label: 'Rule', items: [{ label: 'Standard rule, 3 SD', values: { k: 3, window: 7 } }, { label: 'Sensitive rule, 2 SD', values: { k: 2, window: 7 } }] },
+    {
+      label: 'Outbreak',
+      items: [
+        { label: 'Medium', values: { size: 2.2, duration: 8, season: 30 } },
+        { label: 'Small and slow', values: { size: 1.5, duration: 14, season: 30 } },
+        { label: 'Sharp', values: { size: 4, duration: 4, season: 30 } },
+        { label: 'Hidden by strong seasons', values: { size: 2.2, duration: 8, season: 70 } },
+      ],
+    },
   ],
   equations: `For each week t:
-  baseline = counts in weeks t-2-w … t-3   (w = window, 2-week guard band)
-  threshold(t) = mean(baseline) + k · SD(baseline)
-  flag week t if count(t) > threshold(t)
+  normal weeks  = weeks t-${GAP}-w to t-${GAP + 1}      w = weeks used to learn what is normal
+  alert line(t) = mean(normal weeks) + k · SD(normal weeks)
+  alert in week t if cases(t) > alert line(t)
 
-Counts are Poisson draws around a seasonal mean, with a bell-shaped outbreak added.`,
+The SD is never taken below ${LEAST_SD} cases.
+Cases are random draws from a Poisson distribution around a seasonal average, with a bell-shaped outbreak added.`,
   run(p) {
-    const weeks = 104;
-    const rand = rng(Math.round(p.seed) * 7919);
-    const counts: number[] = [];
-    const inOutbreak: boolean[] = [];
-    for (let w = 1; w <= weeks; w++) {
-      const seasonal = p.baseline * (1 + (p.season / 100) * Math.sin((2 * Math.PI * (w - 10)) / 52));
-      const rel = (w - p.onset) / p.duration;
-      const active = rel >= 0 && rel <= 1;
-      const bump = active ? p.baseline * (p.size - 1) * Math.sin(Math.PI * rel) : 0;
-      inOutbreak.push(active);
-      counts.push(poisson(Math.max(0.1, seasonal + bump), rand));
-    }
-    const threshold: (number | null)[] = [];
-    const flags: number[] = [];
-    for (let i = 0; i < weeks; i++) {
-      const from = i - 2 - p.window;
-      if (from < 0) {
-        threshold.push(null);
-        continue;
-      }
-      const base = counts.slice(from, i - 2);
-      const mean = base.reduce((a, b) => a + b, 0) / base.length;
-      const sd = Math.sqrt(base.reduce((a, b) => a + (b - mean) ** 2, 0) / (base.length - 1));
-      const th = mean + p.k * Math.max(sd, 0.5);
-      threshold.push(Math.round(th * 10) / 10);
-      if (counts[i] > th) flags.push(i);
-    }
-    const hits = flags.filter((i) => inOutbreak[i]);
-    const falseAlarms = flags.filter((i) => !inOutbreak[i]).length;
-    const delay = hits.length ? hits[0] + 1 - p.onset : null;
-    const outbreakWeeks = inOutbreak.filter(Boolean).length;
+    const d = detect(p, Math.round(p.seed) * 7919);
+    const weeks = d.outbreak.filter(Boolean).length;
+    const found = d.hits.length > 0;
+    const delay = found ? d.hits[0] + 1 - p.onset : 0;
+    const alarms = `${d.falseAlarms} false ${d.falseAlarms === 1 ? 'alarm' : 'alarms'} in ${d.ordinary} ordinary weeks`;
+    const say = `${found ? `The rule finds this outbreak in its ${nth(delay + 1)} week.` : 'The rule misses this outbreak.'} It ${found ? 'also ' : ''}raises ${alarms}.`;
     return {
       spec: {
-        x: counts.map((_, i) => i + 1),
+        x: d.counts.map((_, i) => i + 1),
         xFmt: 'week',
         xLabel: 'Week',
         yLabel: 'Cases',
         marks: [{ x: p.onset, label: 'Outbreak starts' }],
         series: [
-          { name: 'Weekly cases', values: counts, kind: 'bar', slot: 'muted', flags },
-          { name: 'Alert threshold', values: threshold, slot: 'alert' },
+          { name: 'Cases', values: d.counts, kind: 'bar', slot: 'muted', flags: d.flags },
+          { name: 'Alert line', values: d.threshold.map((t) => (t == null ? null : +t.toFixed(1))), slot: 'alert' },
         ],
       },
+      say,
+      short: `${found ? `Found in week ${d.hits[0] + 1}` : 'Missed'}, ${d.falseAlarms} false ${d.falseAlarms === 1 ? 'alarm' : 'alarms'}`,
       readouts: [
-        { label: 'Detected?', value: hits.length ? 'Yes' : 'Missed', note: hits.length ? `first flag in week ${hits[0] + 1}` : 'no outbreak week crossed the threshold' },
-        { label: 'Detection delay', value: delay == null ? 'n/a' : `${delay} wk`, note: 'from true start to first flag' },
-        { label: 'Outbreak weeks flagged', value: `${hits.length} of ${outbreakWeeks}` },
-        { label: 'False alarms', value: String(falseAlarms), note: `in ${weeks - outbreakWeeks} ordinary weeks` },
+        { label: 'Outbreak found?', value: found ? 'Yes' : 'No', note: found ? `first alert in week ${d.hits[0] + 1}` : 'no outbreak week crossed the alert line' },
+        { label: 'Time to the first alert', value: !found ? 'none' : delay === 0 ? 'same week' : plural(delay, 'week'), note: 'after the outbreak starts' },
+        { label: 'Outbreak weeks with an alert', value: `${d.hits.length} of ${weeks}` },
+        { label: 'False alarms', value: String(d.falseAlarms), note: `in ${d.ordinary} ordinary weeks with an alert line` },
       ],
     };
+  },
+  keep: 1,
+  doubt: {
+    inputs: () => [],
+    one(p, _drawn, i) {
+      const d = detect(p, 1_000_003 + i * 7919);
+      return { curve: d.counts, main: d.falseAlarms, hit: d.hits.length > 0 };
+    },
+    says: ({ low, high, hits, runs }) => `With other luck the rule finds this outbreak in ${hits} of ${runs} runs. 9 in 10 runs raise between ${Math.round(low)} and ${Math.round(high)} false alarms.`,
+    why: () => 'Here nothing is drawn from a range. Each run keeps your settings and draws every week’s cases again, so the band shows luck alone.',
+    sources: () => [],
   },
 };
 
 export const models: Record<string, ModelDef> = { seir, cholera, 'malaria-nets': malaria, detection };
 
-export function defaults(def: ModelDef): Record<string, number> {
-  return Object.fromEntries(def.params.map((p) => [p.id, p.value]));
-}
+// ------------------------------------------------------------------ Helpers for the page
+
+export const defaults = (def: ModelDef): P => Object.fromEntries(def.params.map((p) => [p.id, p.value]));
 
 export function fmtParam(p: Param, v: number): string {
-  const n = Number.isInteger(p.step) ? Math.round(v).toLocaleString('en-GB') : String(+v.toFixed(2));
-  return `${n}${p.unit ?? ''}`;
+  if (v === 0 && p.zero) return p.zero;
+  const n = Number.isInteger(p.step) ? Math.round(v).toLocaleString('en-GB') : trim(v);
+  return `${n}${v === 1 && p.unit === ' days' ? ' day' : p.unit ?? ''}`;
 }
+
+/** Is this scenario what the sliders show? A plain comparison, so the right button is lit however the settings were reached. */
+export const isOn = (s: Scenario, p: P): boolean => Object.entries(s.values).every(([id, v]) => Math.abs(p[id] - v) < 1e-9);
+
+/** What a scenario sets, in words. */
+export const setsWhat = (def: ModelDef, s: Scenario): string => def.params.filter((d) => d.id in s.values).map((d) => d.tag(s.values[d.id])).join(', ');
+
+/** The label of a kept run: the first sliders, which hold the response or the rule, and anything else that is not at its default. */
+export function runLabel(def: ModelDef, p: P): string {
+  const main = def.params[0].group;
+  return def.params.filter((d) => (d.group === main ? p[d.id] !== 0 || d.id === 'start' : p[d.id] !== d.value)).map((d) => d.tag(p[d.id])).join(', ');
+}
+
+/** The settings that differ from the defaults, for the address of a link. */
+export const changed = (def: ModelDef, p: P): [string, string][] => def.params.filter((d) => p[d.id] !== d.value).map((d) => [d.id, trim(p[d.id], 4)]);
