@@ -26,12 +26,12 @@ const newestOf = (events: OutbreakEvent[]) => events.filter((e) => e.latest.date
 const placeOf = (e: OutbreakEvent) => (e.countries.length ? list(e.countries.map(nameOf)) : 'the WHO African Region');
 
 export function sayContinent(): string[] {
-  const life = median(Object.values(latestMap('life_expectancy').values).map((v) => v.value));
+  const lives = latestMap('life_expectancy'), life = median(Object.values(lives.values).map((v) => v.value));
   const recent = recentEvents(120);
   const named = recentNamed(120);
   return [
     `Africa is home to about ${fmtNum(africaPopulation() / 1e9, 2)} billion people in ${countries.length} countries.`,
-    `In the middle African country, a baby born today can expect to live about ${fmtNum(life, 0)} years if today’s death rates stay as they are.`,
+    `In the middle African country, a baby born in ${lives.year} could expect to live about ${fmtNum(life, 0)} years.`,
     recent.length
       ? `In the last 120 days WHO has published notices on ${recent.length} outbreak ${recent.length === 1 ? 'event' : 'events'}${named.length ? `, naming ${named.length} ${named.length === 1 ? 'country' : 'countries'}` : ''}. The latest ${newestOf(recent).length === 1 ? 'is' : 'are'} about ${list(newestOf(recent).map((e) => inSentence(e.disease)))}.`
       : 'WHO has published no outbreak notice naming an African country in the last 120 days.',
@@ -116,6 +116,6 @@ export function sayClimate(): string[] {
   return [
     `The most rain forecast for the coming week is in ${ahead.city}, ${theName(ahead.country.name)}: ${fmtNum(ahead.next7)} mm.`,
     `Over the last 30 days the most rain is estimated to have fallen in ${behind.city}, ${theName(behind.country.name)}: ${fmtNum(behind.past30)} mm.`,
-    `${dry} of ${all.length} capital cities expect less than 5 mm in the coming week.`,
+    `${dry} of ${all.length} cities expect less than 5 mm in the coming week.`,
   ];
 }

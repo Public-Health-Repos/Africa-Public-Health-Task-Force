@@ -6,13 +6,13 @@
 import { byIso, latest, demo, noticesOf } from './data';
 import { fmtDate, theName, capital, inSentence } from './format';
 import { standingOf, extremesOf } from './standing';
-import { placeInside } from './places.ts';
+import { placeText } from './places.ts';
 import { limitOf } from './atmost.ts';
 import { listed, spoken } from './spoken.ts';
 
 export { ordinal } from './places.ts';
 const n0 = (v: number, d = 0) => new Intl.NumberFormat('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
-export const bigNumber = (v: number) => (v >= 1e9 ? `${n0(v / 1e9, 2)} billion` : v >= 1e6 ? `${n0(v / 1e6, 1)} million` : n0(v));
+export const bigNumber = (v: number) => (v >= 1e9 ? `${n0(v / 1e9, 2)} billion` : v >= 1e6 ? `${n0(v / 1e6, 1)} million` : v >= 1e4 ? n0(Math.round(v / 1e3) * 1e3) : n0(v));
 
 /** A share as people say it: "about 1 in 12", "about 4 in 10". `p` is a proportion from 0 to 1. */
 export function oneIn(p: number): string {
@@ -60,7 +60,7 @@ export function peopleStory(iso: string): string[] {
   const u15 = demo('under15', iso);
   const o65 = demo('over65', iso);
   if (pop) {
-    let s = `${who} is home to ${bigNumber(pop.value)} people.`;
+    let s = `${who} is home to about ${bigNumber(pop.value)} people.`;
     if (u15 && o65) s += ` ${Math.round(u15.value)} in every 100 are under 15, and ${o65.value < 1.5 ? 'about 1 in 100 is' : `about ${Math.round(o65.value)} in 100 are`} 65 or older.`;
     out.push(s);
   }
@@ -68,15 +68,15 @@ export function peopleStory(iso: string): string[] {
   if (le.mine) {
     const [mine, mid] = [Math.round(le.mine.value), Math.round(le.median)];
     const gap = Math.abs(mine - mid);
-    const beside = le.tone === 'same' || gap === 0
-      ? `The middle African country is ${gap === 0 ? 'also ' : ''}at ${mid}.${gap === 0 ? '' : ' That is too close to call.'}`
+    const beside = gap === 0 ? `The middle African country is also at ${mid}.`
+      : le.tone === 'same' ? `The middle African country is at ${mid}. ${le.word === 'Too close to call' ? 'WHO’s range is too wide to say which is higher.' : 'That is about the same.'}`
       : `That is ${gap} ${gap === 1 ? 'year' : 'years'} ${mine > mid ? 'more' : 'less'} than in the middle African country.`;
-    out.push(`A baby born today can expect to live about ${mine} years if today’s death rates stay as they are. ${beside}`);
+    out.push(`A baby born in ${le.mine.year} could expect to live about ${mine} years at the death rates of that year. ${beside}`);
   }
   const u5 = latest('under5_mortality', iso);
   if (u5) out.push(`About 1 child in ${n0(Math.round(1000 / u5.value))} dies before the age of five.`);
   const ncd = latest('ncd_premature', iso);
-  if (ncd) out.push(`Of every 100 people aged 30, about ${Math.round(ncd.value)} will die before 70 from heart disease, cancer, diabetes or lung disease if today’s death rates stay as they are.`);
+  if (ncd) out.push(`At ${ncd.year} death rates, about ${Math.round(ncd.value)} of every 100 people aged 30 will die before 70 from heart disease, cancer, diabetes or lung disease.`);
   return out;
 }
 
@@ -86,11 +86,12 @@ export function countryStory(iso: string): string[] {
   const who = capital(theName(c.name));
   const out = peopleStory(iso);
   const { best, lowest } = extremesOf(iso, 2);
-  const say = (xs: typeof best) => listed(xs.map((x) => `${spoken(x.key)} (${placeInside(x.place!)})`));
+  // One sentence for each measure, because a place can carry a range and the number of countries that share it.
+  const say = (xs: typeof best) => `${spoken(xs[0].key)}: ${placeText(xs[0].place!)}.${xs.slice(1).map((x) => ` On ${spoken(x.key)} it is ${placeText(x.place!)}.`).join('')}`;
   if (best.length + lowest.length) {
     const lines = ['First place goes to the healthiest figure.'];
-    if (best.length) lines.push(`${who} ranks best on ${say(best)}.`);
-    if (lowest.length) lines.push(`${best.length ? 'It' : who} ranks lowest on ${say(lowest)}.`);
+    if (best.length) lines.push(`${who} ranks best on ${say(best)}`);
+    if (lowest.length) lines.push(`${best.length ? 'It' : who} ranks lowest on ${say(lowest)}`);
     out.push(lines.join(' '));
   }
   // One entry for each disease, with the last day a notice named this country for it.

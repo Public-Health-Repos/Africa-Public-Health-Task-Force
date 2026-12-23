@@ -192,7 +192,7 @@ const parts = [
         <dl class="pr-facts">
           <dt>Capital</dt><dd>{cap.name}{cap.city && <small>The map shows {c.city}, {cap.city}</small>}</dd>
           <dt>{borders.length ? (borders.length === 1 ? 'African neighbour' : 'African neighbours') : 'Neighbours'}</dt>
-          <dd>{borders.length ? borders.map((iso, i) => <Fragment><a href={u(`/watch/countries/${byIso.get(iso)!.slug}/`)}>{byIso.get(iso)!.name}</a>{i < borders.length - 1 ? ', ' : ''}</Fragment>) : 'None on land: it is an island country'}</dd>
+          <dd>{borders.length ? borders.map((iso, i) => <span><a href={u(`/watch/countries/${byIso.get(iso)!.slug}/`)}>{byIso.get(iso)!.name}</a>{i < borders.length - 1 && <i>, </i>}</span>) : 'None on land: it is an island country'}</dd>
           <dt>Inside it</dt><dd><a href={u(`${atlasHref(c.slug)}&t=inside`)}>{inside.all} on the map</a><small>{survey ? `With survey results by ${inside.one} for HIV, malaria, vaccines, nutrition and living conditions` : 'No survey results below national level since 2010 in our sources'}</small></dd>
         </dl>
         {writing.length > 0 && (
@@ -267,8 +267,8 @@ const parts = [
         </div>
         <aside class="pr-next">
           <h3>What measles would do in one school</h3>
-          <p>{doses.one && doses.two ? `In ${doses.two.year}, ${fmtNum(doses.one.value)}% of children in ${the} had a first dose of measles vaccine${doses.one.year === doses.two.year ? '' : ` (${doses.one.year})`} and ${fmtNum(doses.two.value)}% a second. ` : ''}See a simulated outbreak in a school whose pupils were vaccinated like children in {the}, and what changes when more of them are.</p>
-          <a href={u(`/models/measles-school/?c=${c.slug}`)}>Measles in one school</a>
+          <p>{doses.one && doses.two ? `In ${doses.two.year}, ${fmtNum(doses.one.value)}% of children in ${the} had a first dose of measles vaccine${doses.one.year === doses.two.year ? '' : ` (${doses.one.year})`} and ${fmtNum(doses.two.value)}% a second. ` : ''}See a simulated outbreak in a school with the same share of vaccinated pupils. Then see what changes when more of them are vaccinated.</p>
+          <a href={u(`/models/measles-school/?c=${c.slug}${doses.one && doses.two ? `&d=${Math.round(doses.one.value)}-${Math.round(doses.two.value)}` : ''}`)}>Measles in one school</a>
         </aside>
       </div>
     </div>
@@ -312,7 +312,7 @@ const parts = [
       </div>
       <div class="table-wrap">
         <table class="pr-table" role="table">
-          <thead role="rowgroup"><tr role="row"><th data-sort="text">Measure</th><th class="num" data-sort="num"><span class="pr-far">{c.name}</span><span class="pr-near">Figure</span></th><th class="num pr-far" data-sort="num">African median</th><th data-sort="text">Compared</th><th class="pr-far" data-sort="num">Place</th><th class="num pr-far" data-sort="num">Year</th><th class="pr-far">Trend</th></tr></thead>
+          <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" data-sort="text">Measure</th><th role="columnheader" scope="col" class="num" data-sort="num">Figure</th><th role="columnheader" scope="col" class="num pr-far" data-sort="num">African median</th><th role="columnheader" scope="col" data-sort="text">Compared</th><th role="columnheader" scope="col" class="pr-far" data-sort="num">Place</th><th role="columnheader" scope="col" class="num pr-far" data-sort="num">Year</th><th role="columnheader" scope="col" class="pr-far">Trend</th></tr></thead>
           <tbody role="rowgroup">
             {all.map((s) => {
               const line = seriesOf(s.key, c.iso3);
@@ -338,7 +338,7 @@ const parts = [
           </tbody>
         </table>
       </div>
-      <p class="pr-all" hidden><button type="button" class="btn ghost">Show all {all.length} measures</button><span>These are {main} main ones.</span></p>
+      <p class="pr-all" hidden><button type="button" class="btn ghost">Show all {all.length} measures</button><span>The {inWords(main)} main ones are shown.</span></p>
       <p class="empty mt1" data-f-empty hidden>No measure matches these filters.</p>
       <Assumptions id={['verdict', 'ranks']} />
       <Stamp source="WHO Global Health Observatory" sourceUrl="https://www.who.int/data/gho" fetchedAt={indicatorsFetchedAt} note="Counts of cases, deaths and people, and adults living with HIV, are not called better or worse" />

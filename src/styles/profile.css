@@ -33,10 +33,13 @@ body.wide .pr-first { padding-top: 0.4rem; }
 .pr-where { padding: 0; overflow: hidden; gap: 0; }
 .pr-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.55rem 1rem; margin: 0; padding: 0.9rem 1.1rem 1rem; border-top: 1px solid var(--line); font-size: 0.92rem; line-height: 1.45; }
 .pr-facts dt { color: var(--ink-3); max-width: 7.5rem; }
-.pr-facts dd { margin: 0; }
+.pr-facts dd { margin: 0; } .pr-facts dd i { font-style: normal; }
 /* Taller to the finger than to the eye: the words stay in line, with the comma behind its name. */
 .pr-facts dd a { padding-block: 0.55rem; }
-@media (max-width: 699px) { .pr-facts dd { line-height: 1.9; } .pr-facts dd small { margin-top: 0.2rem; } }
+@media (max-width: 699px) {
+  .pr-facts dt { padding-top: 0.7rem; } .pr-facts dt:first-child { padding: 0; } .pr-facts { row-gap: 0.2rem; }
+  .pr-facts dd a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; } .pr-facts dd > span { display: inline-block; margin-right: 0.9rem; } .pr-facts dd i { display: none; }
+}
 .pr-facts small { display: block; color: var(--ink-2); line-height: 1.4; }
 .pr-writing { padding: 0.8rem 1.1rem 1rem; border-top: 1px solid var(--line); }
 .pr-writing h3 { font: 600 0.92rem/1.3 var(--font-body); letter-spacing: 0; }
@@ -51,8 +54,8 @@ body.wide .pr-first { padding-top: 0.4rem; }
 .loc .loc-far { opacity: 0.6; }
 .loc a:hover path { fill: var(--line-2); }
 .loc .loc-me { fill: color-mix(in srgb, var(--brand) 34%, var(--surface)); stroke: var(--brand); stroke-width: 1.4; }
-.loc text { font: 400 12px var(--font-body); fill: var(--ink-2); text-anchor: middle; pointer-events: none; }
-.loc .loc-city { font-weight: 600; fill: var(--ink); text-anchor: start; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.loc text { font: 400 12px var(--font-body); fill: var(--ink-2); text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: var(--surface-2); stroke-width: 3px; stroke-linejoin: round; }
+.loc .loc-city { font-weight: 600; fill: var(--ink); text-anchor: start; stroke: var(--surface); }
 .loc .loc-city[text-anchor='end'] { text-anchor: end; }
 .loc circle { fill: var(--ink); stroke: var(--surface); stroke-width: 1.5; }
 .loc .loc-bar { fill: none; stroke: var(--ink-3); stroke-width: 1; }
@@ -111,6 +114,7 @@ body.wide .pr-first { padding-top: 0.4rem; }
 /* ---- Outbreak notices ---- */
 .pr-out { display: grid; gap: 1.4rem 2.5rem; align-items: start; }
 @media (min-width: 900px) { .pr-out { grid-template-columns: minmax(0, 1fr) 20rem; } }
+.pr-out .board { margin-top: 0; } .pr-out .callout + .board { margin-top: 1.4rem; }
 .pr-out .board-row a { color: inherit; text-decoration-color: var(--line-2); }
 .pr-quote { margin: 0.4rem 0 0.1rem; padding: 0.1rem 0 0.1rem 0.8rem; border-left: 3px solid var(--line-2); font-size: 0.9rem; line-height: 1.5; color: var(--ink-2); }
 .pr-next { border-top: 2px solid var(--ink); padding-top: 0.8rem; }
@@ -119,7 +123,7 @@ body.wide .pr-first { padding-top: 0.4rem; }
 .pr-next a, .pr-explore a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; font-size: 0.92rem; }
 .pr-explore { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 0.2rem 0 0; }
 #outbreaks h2 { scroll-margin-top: 8.5rem; }
-
+@media (max-width: 699px) { .pr-out .mentions summary { min-height: 44px; padding-block: 0.65rem; } .section-head > .more:is([href*='/watch/']) { display: inline-block; padding-block: 0.85rem; margin-block: -0.7rem; } }
 
 /* ---- Trends ---- */
 .pr-trends { display: grid; gap: 1.2rem; }
@@ -165,7 +169,7 @@ body.wide .pr-first { padding-top: 0.4rem; }
   .pr-table :is(th, td) { padding: 0; border: 0; }
   .pr-table thead tr { padding-block: 0.4rem; background: var(--surface-2); align-items: center; }
   .pr-table td:first-child { display: contents; }
-  .pr-table td:first-child > a { grid-area: 1 / 1; font-weight: 600; line-height: 1.35; color: var(--ink); text-decoration-color: var(--line-2); }
+  .pr-table td:first-child > a { grid-area: 1 / 1; font-weight: 600; line-height: 1.35; color: var(--ink); text-decoration-color: var(--line-2); padding-block: 0.8rem; margin-block: -0.8rem; }
   .pr-table td:first-child > small { grid-column: 1 / -1; font-size: 0.8rem; line-height: 1.45; }
   .pr-table td:nth-child(2) { grid-area: 1 / 2; }
   .pr-table td:nth-child(4) { grid-area: 1 / 3; line-height: 1.2; }

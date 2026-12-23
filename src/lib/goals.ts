@@ -65,13 +65,13 @@ export const targets: Target[] = [
     quote: 'the targets are a 90% reduction of the number of people acquiring HIV',
     note: 'The goal was set for the world and counts people. We read each country against it, on the rate per 1,000 people, so that a growing population does not hide progress. The step for 2025 is a single number for the whole world, so it cannot be read for one country.' },
   { id: 'tbt', key: 'tb_treatment', short: 'TB treatment', label: 'Tuberculosis treatment coverage', goal: 'At least 90% of people who fall ill found and treated by 2027', source: 'United Nations meeting on tuberculosis, 2023', sourceUrl: 'https://www.who.int/news/item/22-09-2023-world-leaders-commit-to-new-targets-to-end-tb', kind: 'min', threshold: 90, due: 2027, decimals: 0,
-    note: 'World leaders agreed this for the world. WHO “does not recommend that countries set specific targets for TB treatment coverage”, so take a country’s mark as a rough guide.' },
-  { id: 'tbi', key: 'tb_incidence', short: 'TB cases', label: 'Tuberculosis incidence', goal: '80% lower than in 2015 by 2030', source: 'WHO End TB Strategy', sourceUrl: 'https://www.who.int/teams/global-programme-on-tuberculosis-and-lung-health/tb-reports/global-tuberculosis-report-2026/tb-disease-burden/1-1-tb-incidence', kind: 'cut', baseYear: 2015, cut: 0.8, step: { year: 2025, cut: 0.5 }, due: 2030, decimals: 0,
+    note: 'World leaders agreed this for the world. WHO “does not recommend that countries set specific targets for TB treatment coverage”, so take a country’s mark as a rough guide. How many people fell ill is an estimate, so the share can pass 100%.' },
+  { id: 'tbi', key: 'tb_incidence', short: 'New TB cases', label: 'Tuberculosis incidence', goal: '80% lower than in 2015 by 2030', source: 'WHO End TB Strategy', sourceUrl: 'https://www.who.int/teams/global-programme-on-tuberculosis-and-lung-health/tb-reports/global-tuberculosis-report-2026/tb-disease-burden/1-1-tb-incidence', kind: 'cut', baseYear: 2015, cut: 0.8, step: { year: 2025, cut: 0.5 }, due: 2030, decimals: 0,
     also: { text: 'The 80% for 2030', url: 'https://www.who.int/data/gho/data/themes/topics/sdg-target-3_3-communicable-diseases' },
     note: 'The same strategy set a step on the way: 50% lower by 2025.' },
-  { id: 'mal', key: 'malaria_incidence', short: 'Malaria cases', label: 'Malaria incidence', goal: '90% lower than in 2015 by 2030', source: 'WHO Global technical strategy for malaria', sourceUrl: 'https://www.who.int/docs/default-source/documents/global-technical-strategy-for-malaria-2016-2030.pdf', kind: 'cut', baseYear: 2015, cut: 0.9, step: { year: 2025, cut: 0.75 }, due: 2030, decimals: 0,
+  { id: 'mal', key: 'malaria_incidence', short: 'Malaria', label: 'Malaria incidence', goal: '90% lower than in 2015 by 2030', source: 'WHO Global technical strategy for malaria', sourceUrl: 'https://www.who.int/docs/default-source/documents/global-technical-strategy-for-malaria-2016-2030.pdf', kind: 'cut', baseYear: 2015, cut: 0.9, step: { year: 2025, cut: 0.75 }, due: 2030, decimals: 0,
     note: 'Set for the world, with a step on the way: at least 75% lower by 2025. Countries can set other targets of their own.' },
-  { id: 'ncd', key: 'ncd_premature', short: 'Chronic disease deaths', label: 'Early death from chronic disease', goal: 'One third lower than in 2015 by 2030', source: 'Sustainable Development Goal 3.4', sourceUrl: 'https://www.who.int/news/item/27-05-2021-world-health-assembly-approves-development-of-implementation-roadmap-for-achieving-sdg-target-on-noncommunicable-diseases', kind: 'cut', baseYear: 2015, cut: 1 / 3, due: 2030, decimals: 1 },
+  { id: 'ncd', key: 'ncd_premature', short: 'Early chronic-disease death', label: 'Early death from chronic disease', goal: 'One third lower than in 2015 by 2030', source: 'Sustainable Development Goal 3.4', sourceUrl: 'https://www.who.int/news/item/27-05-2021-world-health-assembly-approves-development-of-implementation-roadmap-for-achieving-sdg-target-on-noncommunicable-diseases', kind: 'cut', baseYear: 2015, cut: 1 / 3, due: 2030, decimals: 1 },
   { id: 'hwf', key: 'workforce', short: 'Health workers', label: 'Doctors, nurses and midwives', goal: 'At least 44.5 per 10,000 people', source: 'WHO benchmark of 2016', sourceUrl: 'https://doi.org/10.1136/bmjgh-2021-008310', kind: 'min', threshold: 44.5, decimals: 1,
     note: 'A guide that WHO worked out in 2016. It has no date.' },
 ];
@@ -176,7 +176,7 @@ export function judge(t: Target, f: Facts, seed = 1): Reading {
   // What WHO says when a figure is too small, or too close to 100%, to be given: "0.1 or less", "over 98%".
   const edge = limitOf(t.key, now.value);
   const only = (note: string, more: Partial<Reading> = {}) => none(edge === 'over' ? 'Only a limit is known' : 'Too low to measure', `${note}, so we cannot say how far there is to go.`, inShort, { limit: true, ...more });
-  const range = now.lo != null && now.hi != null ? `WHO’s range, ${x(now.lo)} to ${x(now.hi)}, leaves more than 1 chance in 10 that the answer is the other way round.` : '';
+  const range = now.lo != null && now.hi != null ? `WHO’s range, ${withSign(t.key, x(now.lo))} to ${withSign(t.key, x(now.hi))}, leaves more than 1 chance in 10 that the answer is the other way round.` : '';
 
   if (t.kind !== 'cut') {
     const line = t.threshold!;

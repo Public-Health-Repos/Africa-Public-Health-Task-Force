@@ -72,8 +72,6 @@ export const spanText = (p: Place): string => (p.lo == null || p.hi == null || p
 const aside = (p: Place): string => [p.sharing > 1 ? `shared by ${p.sharing}` : '', spanText(p)].filter(Boolean).join(', ');
 /** "12th of 54 (could be 8th to 17th)", "1st of 49 (shared by 3)", "3rd of 54". */
 export const placeText = (p: Place): string => `${ordinal(p.rank)} of ${p.of}${aside(p) ? ` (${aside(p)})` : ''}`;
-/** The same for a place that already stands in brackets: "12th of 54, could be 8th to 17th". */
-export const placeInside = (p: Place): string => [`${ordinal(p.rank)} of ${p.of}`, aside(p)].filter(Boolean).join(', ');
 /**
  * From 0, the best place, to 1, the last. Lets a measure with 44 countries stand beside one with 54.
  * Countries that share a place count as standing in the middle of it, so a first place shared by 14

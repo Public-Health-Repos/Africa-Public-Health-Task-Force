@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { sharedPlaces, placeText, placeInside, spanText, shareOf, ordinal, verdictWord, verdictTone, changeOver, changeWord, cutInDoubt, shareOfPairs, SHARED, ordering, figureText, exactText, signedText, measuredText } from '../src/lib/places.ts';
+import { sharedPlaces, placeText, spanText, shareOf, ordinal, verdictWord, verdictTone, changeOver, changeWord, cutInDoubt, shareOfPairs, SHARED, ordering, figureText, exactText, signedText, measuredText } from '../src/lib/places.ts';
 import { verdict, tooClose } from '../src/lib/judge.ts';
 import { rankRanges } from '../src/lib/stats.ts';
 import { levelOf } from '../src/lib/levels.ts';
@@ -38,8 +38,6 @@ test('a place always lies inside its own range, on the real data', () => {
 });
 test('a place is said in words', () => {
   assert.equal(placeText({ rank: 12, of: 54, sharing: 1, lo: 8, hi: 17 }), '12th of 54 (could be 8th to 17th)');
-  assert.equal(placeInside({ rank: 12, of: 54, sharing: 1, lo: 8, hi: 17 }), '12th of 54, could be 8th to 17th');
-  assert.equal(placeInside({ rank: 4, of: 51, sharing: 4, lo: 2, hi: 11 }), '4th of 51, shared by 4, could be 2nd to 11th');
   assert.equal(placeText({ rank: 3, of: 54, sharing: 1 }), '3rd of 54');
   assert.equal(spanText({ rank: 1, of: 54, sharing: 1, lo: 1, hi: 1 }), '');
   assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111, 112].map(ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '101st', '111th', '112th']);

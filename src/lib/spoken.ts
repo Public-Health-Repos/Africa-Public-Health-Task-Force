@@ -14,7 +14,7 @@ const adults = '% of adults';
 const say: Record<string, Said> = {
   malaria_incidence: { name: 'malaria cases', after: ' per 1,000 people at risk' },
   malaria_deaths: { name: 'malaria deaths', after: ' deaths' },
-  tb_incidence: { name: 'TB cases', after: ' per 100,000 people' },
+  tb_incidence: { name: 'new TB cases', after: ' per 100,000 people' },
   tb_deaths: { name: 'TB deaths', after: ' per 100,000 people' },
   tb_treatment: { name: 'TB treatment', after: '% of people who fell ill' },
   hiv_incidence: { name: 'new HIV infections', after: ' per 1,000 people without HIV' },
