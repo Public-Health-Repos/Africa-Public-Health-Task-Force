@@ -1157,7 +1157,8 @@ body.wide .section.tight { padding-block: clamp(1rem, 2.2vw, 1.5rem); }
 .listen.playing .on { animation: listen 1.2s ease-in-out infinite alternate; }
 @keyframes listen { from { opacity: 0.25; } }
 .being-read { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: 0 0 0 0.3rem color-mix(in srgb, var(--accent) 16%, transparent); border-radius: 2px; }
-.reading .kicker .listen { margin: -0.55rem 0 -0.1rem 0.6rem; }
+.reading .kicker.with-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; margin-top: -0.3rem; }
+.with-pills > span { display: inline-flex; gap: 0.45rem; }
 @media (pointer: coarse) { .listen { min-height: 40px; padding: 0.3rem 0.9rem 0.3rem 0.7rem; font-size: 0.9rem; } }
 @media (prefers-reduced-motion: reduce) { .listen.playing .on { animation: none; } }
 .reading-says p { margin: 0 0 0.4rem; font-size: 1.02rem; line-height: 1.5; color: var(--ink); max-width: 72ch; }

@@ -10,7 +10,8 @@ import { QUESTIONS, START, inText, wordsOf } from '../lib/comparewords';
 import { esc } from '../lib/linechart';
 import { fits } from '../lib/match';
 import { mine as remembered } from './mine';
-import { sentenceOf, shareButton } from './share';
+import { sentenceOf } from '../lib/passon';
+import { shareButton } from './share';
 
 interface Cfg { places: [iso: string, name: string, region: string, slug: string, text: string][]; pop: Yearly; income: Yearly; data: string; base: string; credit: Omit<Credit, 'page'> }
 /** What the reader has chosen. `year` null means the newest; `raw` shows plain numbers in place of rates. */

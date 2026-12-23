@@ -6,7 +6,8 @@ import { viewOf, chartOf, goalText, needText, paceNote, paceFacts, jumpText, pre
 import { methodOf } from '../lib/methods';
 import { theName, soften } from '../lib/format';
 import { keepMine, mine } from './mine';
-import { sentenceOf, shareButton } from './share';
+import { sentenceOf } from '../lib/passon';
+import { shareButton } from './share';
 
 interface Cfg { goals: (Goal & { key: string })[]; places: (Place & { slug: string })[]; matrix: Record<string, ([number, number] | Gap)[]>; start: { iso: string; key: string }; data: string }
 type Loaded = Data & { key: string };
