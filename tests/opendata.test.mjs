@@ -12,6 +12,8 @@ import { xlsx, letters } from '../src/lib/xlsx.ts';
 import { MEANINGS, MEASURE_COLUMNS, READINESS, SHELVES, SOURCES, TABLES, latestColumns, whoPage } from '../src/lib/dictionary.ts';
 import { datapackage, catalogue, longText } from '../src/lib/describe.ts';
 import { noticeList, noticeFeed, aboutNotice, listed } from '../src/lib/feed.ts';
+import { valueIs, endIs, valueSign, endSign, limitFields, sayEnd } from '../src/lib/signs.ts';
+import { limitOf } from '../src/lib/atmost.ts';
 
 const load = (p) => JSON.parse(readFileSync(new URL(`../src/data/${p}`, import.meta.url), 'utf8'));
 const indicators = load('generated/indicators.json');
@@ -86,7 +88,7 @@ test('an Excel file keeps numbers, dates, accents and empty cells', () => {
 const every = [...Object.values(TABLES), READINESS];
 test('the first eight columns of a measure stay where they always were', () => {
   assert.deepEqual(MEASURE_COLUMNS.slice(0, 8).map((c) => c.name), ['iso3', 'country', 'year', 'sex', 'value', 'indicator', 'unit', 'who_gho_code']);
-  assert.deepEqual(MEASURE_COLUMNS.slice(8, 16).map((c) => c.name), ['region', 'kind', 'low', 'high', 'range_level', 'year_method_changed', 'source_url', 'retrieved']);
+  assert.deepEqual(MEASURE_COLUMNS.slice(8).map((c) => c.name), ['region', 'kind', 'low', 'high', 'range_level', 'year_method_changed', 'source_url', 'retrieved', 'measure', 'source', 'value_is', 'low_is', 'high_is']);
   assert.deepEqual(READINESS.columns.slice(0, 4).map((c) => c.name), ['iso3', 'country', 'year', 'ihr_spar_average_score']);
   assert.deepEqual(TABLES.outbreak_signals.columns.slice(0, 7).map((c) => c.name), ['date', 'disease', 'countries_iso3', 'title', 'url', 'regional', 'named_in_text_iso3']);
 });
@@ -140,6 +142,53 @@ test('the list of countries has a name, a code and a capital for all 54', () => 
 });
 test('one row of latest.csv has two columns for each measure', () => {
   assert.deepEqual(latestColumns([{ id: 'a', title: 'A', unit: '%' }]).slice(-2).map((c) => c.name), ['a', 'a_year']);
+});
+
+// ---------------------------------------------------------------- Figures that are only a limit
+test('“<100” in WHO’s text is never handed on as exactly 100', () => {
+  assert.equal(valueIs('hiv_deaths', 100), 'less than');
+  assert.equal(valueIs('hiv_deaths', 101), null);
+  assert.equal(valueIs('hiv_incidence', 0.1), 'this or less');
+  assert.equal(valueIs('art_coverage', 98), 'more than');
+  assert.equal(valueIs('tb_deaths', 100), null, 'only the measures for which WHO does this');
+  assert.equal(valueIs('hiv_deaths', null), null);
+});
+test('the words for the ends of a range are true in the few rows where WHO means the number itself', () => {
+  assert.equal(endIs('hiv_deaths', 500), 'this or less');
+  assert.equal(endIs('art_coverage', 98), 'this or more');
+  assert.equal(endIs('art_coverage', undefined), null);
+  assert.equal(sayEnd('art_coverage', 98, '98'), '98 or more');
+  assert.equal(sayEnd('hiv_deaths', 500, '500'), 'under 500');
+});
+test('a JSON file lists the numbers that are only limits, and lists nothing where there are none', () => {
+  assert.deepEqual(limitFields('hiv_deaths', [500, 100, 101, 100]), { atMost: [100, 500] });
+  assert.deepEqual(limitFields('art_coverage', [98, 97]), { atLeast: [98] });
+  assert.deepEqual(limitFields('malaria_incidence', [100, 0.1]), {});
+});
+test('an Excel cell shows the sign and keeps the plain number', () => {
+  assert.deepEqual([valueSign('hiv_deaths', 200), endSign('hiv_deaths', 200), valueSign('art_coverage', 98), endSign('art_coverage', 98), valueSign('hiv_prevalence', 0.1), valueSign('hiv_deaths', 7)], ['<', '≤', '>', '≥', '≤', '']);
+  const book = unzip(xlsx([{ name: 'One', columns: [{ title: 'Deaths', format: 'whole' }], rows: [[{ value: 100, format: '<whole' }], [120]] }], { title: 'T', author: 'A', when: new Date('2026-12-23T00:00:00Z') }));
+  const sheet = book.get('xl/worksheets/sheet1.xml').toString();
+  const styles = book.get('xl/styles.xml').toString();
+  const [, style] = sheet.match(/<c r="A2" s="(\d+)"><v>100<\/v><\/c>/);
+  const formats = [...styles.match(/<cellXfs[\s\S]*?<\/cellXfs>/)[0].matchAll(/<xf numFmtId="(\d+)"/g)].map((m) => m[1]);
+  assert.match(styles.match(new RegExp(`<numFmt numFmtId="${formats[+style]}" formatCode="([^"]+)"`))[1], /&lt;.*#,##0/);
+});
+test('a measure says in words that it has limits exactly when its figures do', () => {
+  for (const [key, ind] of Object.entries(indicators.indicators ?? indicators)) {
+    if (!ind?.series) continue;
+    const all = [ind.series, ind.female, ind.male].filter(Boolean).flatMap((s) => Object.values(s).flat()).map((p) => p[1]);
+    const limits = [...new Set(all.filter((v) => limitOf(key, v)))];
+    assert.equal(Boolean(MEANINGS[key].limits), limits.length > 0, key);
+    for (const v of limits) assert.ok(MEANINGS[key].limits.includes(String(v)), `${key}: ${v}`);
+  }
+});
+test('the lists that repeat such a figure repeat the word for it', () => {
+  assert.deepEqual(latestColumns([{ id: 'hiv_deaths', title: 'HIV deaths', unit: 'estimated deaths' }]).slice(-3).map((c) => c.name), ['hiv_deaths', 'hiv_deaths_year', 'hiv_deaths_is']);
+  const at = (t) => TABLES[t].columns.map((c) => c.name);
+  assert.equal(at('health_targets')[at('health_targets').indexOf('latest_value') + 1], 'latest_value_is');
+  assert.equal(at('health_targets')[at('health_targets').indexOf('start_value') + 1], 'start_value_is');
+  assert.equal(at('outlook_2030').at(-1), 'latest_value_is');
 });
 
 // ---------------------------------------------------------------- For programs and search engines

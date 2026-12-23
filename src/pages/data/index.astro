@@ -164,7 +164,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
       `There are ${measures.length + 1} measures here for ${COUNTRIES} countries: ${fmtNum(figures)} figures from the year 2000 on. WHO publishes ${measures.filter((t) => t.source === 'who').length} of them, the World Bank ${measures.filter((t) => t.source === 'bank').length}, and one is worked out from governments’ own reports to WHO.`,
       `The last time a source changed a figure was ${fmtDate(lastChange)}. We last read all of them on ${fmtDate(newest())}.`,
     ]}
-    how="Pick a measure on the left, or type its name with a country. The small map and the bars show where and when there are figures, before you take the file."
+    how="Choose a topic, or type the name of a measure and, if you like, a country. The small map and the bars show where and when there are figures, before you take the file."
     limits={LIMITS.data} />
 
   <section class="section tight" id="all">

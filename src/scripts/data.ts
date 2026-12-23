@@ -157,10 +157,12 @@ function init(root: HTMLElement) {
     const q = p.toString();
     return `${location.pathname}${q ? `?${q}` : ''}`;
   };
+  /** Each choice is a step that Back undoes. The country is kept with it, because a remembered one is not in the address. */
+  const step = () => history.pushState({ m: st.m, c: st.c }, '', address());
   function choose(id: string, move: boolean) {
     const same = id === st.m;
     st.m = id;
-    if (!same) history.pushState(null, '', address());
+    if (!same) step();
     open(false);
     show(id, move);
   }
@@ -168,13 +170,14 @@ function init(root: HTMLElement) {
     if (iso === st.c) return;
     st.c = iso;
     keepMine(iso);
-    if (push) history.pushState(null, '', address());
+    if (push) step();
     paintCountry();
     if (iso) { el.pack.value = iso; paintPack(); }
   }
-  addEventListener('popstate', () => {
-    if (location.hash && !location.search && st.m === cfg.start.id) return;
-    const to = fromAddress();
+  addEventListener('popstate', (e) => {
+    // A link to a part of this page also ends here. It has no state of its own, and leaves the country as it is.
+    const read = fromAddress();
+    const to: { m: string; c: string } = e.state ?? { m: read.m, c: read.c || st.c };
     const other = to.m !== st.m;
     st.c = to.c;
     st.m = to.m;
@@ -310,6 +313,7 @@ function init(root: HTMLElement) {
 
   // ---------------------------------------------------------------- Start
   root.classList.add('ready');
+  history.replaceState({ m: st.m, c: st.c }, '');
   pick('excel');
   $('cite').textContent = citation(card, today);
   if (st.c) { el.pack.value = st.c; paintPack(); }
