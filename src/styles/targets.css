@@ -1,0 +1,33 @@
+/* One reading against one health target: the mark, the card and the small scale. Used by the country
+   profiles, the printed briefs and the health targets page. The four older marks are in global.css. */
+.sc.open { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 34%, var(--surface)) 0 3px, var(--surface) 3px 6px); color: var(--ink); }
+.sc.met, .sc.near, .sc.open, .sc.far, .sc.none { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.legend.sc-legend i.sc.open { box-shadow: inset 0 0 0 1px var(--line-2); }
+
+.tcards { list-style: none; padding: 0; margin: 1rem 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); gap: 0.7rem; }
+.tcard { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr); gap: 0.75rem; padding: 0.8rem 0.85rem 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.tcard .sc { width: 1.9rem; height: 1.9rem; border-radius: 50%; }
+.tcard h3 { font: 600 0.95rem/1.25 var(--font-body); letter-spacing: 0; margin: 0; }
+.tcard p { margin: 0; font-size: 0.82rem; line-height: 1.45; color: var(--ink-2); }
+.tcard .tcard-is { font: 500 0.76rem/1.4 var(--font-mono); color: var(--ink); margin-bottom: 0.1rem; }
+.tcard.none { background: transparent; }
+.tcard a { display: inline-flex; align-items: center; min-height: 32px; font-size: 0.82rem; }
+
+/* The scale runs from 0. The pale side of the line is where the target is met. */
+.tstrip { position: relative; height: 18px; margin: 0.35rem 0 0.4rem; border-radius: 3px; background: var(--surface-2); }
+.tstrip i { position: absolute; }
+.ts-good { top: 0; bottom: 0; background: color-mix(in srgb, var(--ok) 20%, transparent); border-radius: 3px; }
+.ts-range { top: 7px; height: 4px; border-radius: 2px; background: var(--ink-3); opacity: 0.45; }
+.ts-line { top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--ok); }
+.ts-start { top: 4px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; border: 2px solid var(--ink-3); background: var(--surface); }
+.ts-now { top: 3px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--ink); border: 2px solid var(--surface); }
+.ts-key { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; font-size: 0.8rem; color: var(--ink-2); margin: 0; }
+.ts-key span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.ts-key i { position: static; margin: 0; flex: none; display: inline-block; }
+.ts-key .ts-good { width: 16px; height: 12px; } .ts-key .ts-range { width: 18px; } .ts-key .ts-line { height: 14px; }
+@media print {
+  .tcards { grid-template-columns: repeat(3, 1fr); gap: 5pt; }
+  .tcard { break-inside: avoid; padding: 5pt; }
+  .tcard a, .ts-key { display: none; }
+  .tstrip, .tstrip i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

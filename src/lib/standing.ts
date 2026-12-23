@@ -78,6 +78,15 @@ export function standingOf(key: string, iso: string): Standing {
 /** One country on all measures, in the order of the catalogue. */
 export const allStandings = (iso: string): Standing[] => indicatorList.map((i) => standingOf(i.key, iso));
 
+/** How many measures fall on each side of the African median, for the line at the top of a profile. */
+export interface Tally { better: number; worse: number; close: number; same: number; compared: number; all: number }
+export function tallyOf(iso: string): Tally {
+  const all = allStandings(iso);
+  const n = (word: string) => all.filter((s) => s.word === word).length;
+  const [better, worse, close, same] = ['Better', 'Worse', 'Too close to call', 'About the same'].map(n);
+  return { better, worse, close, same, compared: better + worse + close + same, all: all.length };
+}
+
 export interface TenYears { change: Change; from: number; to: number }
 /**
  * The latest figure against the newest one that is at least ten years older, when both were made

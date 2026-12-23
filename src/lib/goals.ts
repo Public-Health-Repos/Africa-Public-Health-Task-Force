@@ -84,6 +84,9 @@ export interface Reading {
   label: string;
   value?: number;
   year?: number;
+  /** WHO's range for the figure. */
+  lo?: number;
+  hi?: number;
   /** The figure in the first year of a cut. */
   base?: number;
   /** The figure the country has to reach. */
@@ -104,6 +107,13 @@ export interface Reading {
 
 export const statusLabel: Record<Status, string> = { met: 'Target met', near: 'Close', far: 'Far from target', none: 'Not rated' };
 export const statusMark: Record<Status, string> = { met: '●', near: '◐', far: '○', none: '·' };
+
+/** How a reading is drawn. "Too close to call" counts as close, and gets a mark of its own, because it says something else. */
+export type Kind = 'met' | 'near' | 'open' | 'far' | 'none';
+export const kinds: Kind[] = ['met', 'near', 'open', 'far', 'none'];
+export const kindOf = (r: Reading): Kind => (r.status === 'near' && r.tooClose ? 'open' : r.status);
+export const kindLabel: Record<Kind, string> = { met: 'Target met', near: 'Close', open: 'Too close to call', far: 'Far from target', none: 'Not rated' };
+export const kindMark: Record<Kind, string> = { met: '●', near: '◐', open: '?', far: '○', none: '·' };
 
 /** A figure is not rated when it is more than this many years older than the newest one for its measure. */
 export const MAX_AGE = 3;
@@ -138,7 +148,7 @@ export function judge(t: Target, f: Facts, seed = 1): Reading {
   const { now, first, newest, level } = f;
   const x = (v: number) => exactText(v, t.decimals);
   const by = t.due ? ` by ${t.due}` : '';
-  const none = (label: string, note: string, brief: string, more: Partial<Reading> = {}): Reading => ({ status: 'none', label, note, why: 'Not rated.', brief, value: now?.value, year: now?.year, ...more });
+  const none = (label: string, note: string, brief: string, more: Partial<Reading> = {}): Reading => ({ status: 'none', label, note, why: 'Not rated.', brief, value: now?.value, year: now?.year, lo: now?.lo, hi: now?.hi, ...more });
   if (!now) return none('No data', t.key === 'malaria_incidence' ? 'WHO publishes no estimate. For malaria this usually means that it is not passed on in the country.' : 'WHO publishes no figure for this country.', 'No figure');
   const said = `${withUnit(t.key, x(now.value))} in ${now.year}`;
   if (newest - now.year > MAX_AGE) return none('Old figure', `${said}. That is too old to say whether the target is met today.`, `${x(now.value)} in ${now.year}`, { old: true });
@@ -151,7 +161,7 @@ export function judge(t: Target, f: Facts, seed = 1): Reading {
     const met = max ? reaches(line, now.value) : reaches(now.value, line);
     const near = max ? reaches(line * NEAR.max, now.value) : reaches(now.value, line * NEAR.min);
     const doubt = tooClose(now, line, level);
-    const base = { value: now.value, year: now.year, need: line, brief: `${withSign(t.key, x(now.value))} in ${now.year}`, note: `${said}. ${t.due ? 'Target' : 'Benchmark'}: ${withSign(t.key, x(line))} or ${max ? 'less' : 'more'}${by}.` };
+    const base = { value: now.value, year: now.year, lo: now.lo, hi: now.hi, need: line, brief: `${withSign(t.key, x(now.value))} in ${now.year}`, note: `${said}. ${t.due ? 'Target' : 'Benchmark'}: ${withSign(t.key, x(line))} or ${max ? 'less' : 'more'}${by}.` };
     if (doubt) return { ...base, status: 'near', label: 'Too close to call', why: range, tooClose: true };
     if (met) return { ...base, status: 'met', label: statusLabel.met, why: `At or ${max ? 'below' : 'above'} ${what}.` };
     if (near) return { ...base, status: 'near', label: statusLabel.near, why: max ? `Above ${what}, by no more than half of it.` : `Below ${what}, but at nine tenths of it or more.` };
@@ -175,7 +185,7 @@ export function judge(t: Target, f: Facts, seed = 1): Reading {
   // The unit is said once, after the second number. A percentage needs its sign on both.
   const percent = withSign(t.key, '1') !== '1';
   const path = a === b ? `${percent ? `${b}%` : withUnit(t.key, b)} in ${now.year}` : `from ${withSign(t.key, a)} to ${percent ? `${b}%` : withUnit(t.key, b)} in ${now.year}`;
-  const base = { value: now.value, year: now.year, base: first.value, need: first.value * (1 - cut), fall, brief: cap(change), note: `${cap(change)}: ${path}. ${goal}` };
+  const base = { value: now.value, year: now.year, lo: now.lo, hi: now.hi, base: first.value, need: first.value * (1 - cut), fall, brief: cap(change), note: `${cap(change)}: ${path}. ${goal}` };
   const open = (what: string, label = 'Too close to call'): Reading => ({ ...base, status: 'near', label, tooClose: true, why: `WHO’s ranges for ${from} and ${now.year} leave more than 1 chance in 10 that ${what}.` });
   const met = reaches(fall, cut);
   if (!low && cutInDoubt(first, now, cut, level, seed)) return open(met ? 'the cut is not complete' : 'the whole cut has been made');
@@ -191,4 +201,27 @@ export function judge(t: Target, f: Facts, seed = 1): Reading {
   return reaches(fall, cut * NEAR.cut)
     ? { ...base, status: 'near', label: statusLabel.near, why: 'Nine tenths of the cut or more has been made.' }
     : { ...base, status: 'far', label: statusLabel.far, why: fall > 0.005 ? 'Less than nine tenths of the cut has been made.' : 'Nothing has been cut yet.' };
+}
+
+/** A reading as places on a line that runs from 0 to `max`, all of them shares of its length. */
+export interface Strip {
+  now: number;
+  lo?: number;
+  hi?: number;
+  /** The target or the benchmark. */
+  line: number;
+  /** The figure in the first year of a cut. */
+  start?: number;
+  /** The side of the line on which the target is met. */
+  good: 'below' | 'above';
+  max: number;
+}
+/** Nothing to draw when there is no figure, no line to hold it against, or nothing to cut. */
+export function stripOf(t: Target, r: Reading): Strip | null {
+  if (r.value == null || !r.need) return null;
+  const all = [r.value, r.hi ?? 0, r.need, r.base ?? 0];
+  // A percentage runs to 100 when it is a share of people reached. Everything else runs to a little past its largest value.
+  const max = t.kind === 'min' && withSign(t.key, '1') === '1%' ? 100 : Math.max(...all) * 1.04;
+  const at = (v: number) => Math.min(1, Math.max(0, v / max));
+  return { now: at(r.value), ...(r.lo != null && r.hi != null ? { lo: at(r.lo), hi: at(r.hi) } : {}), line: at(r.need), ...(r.base != null ? { start: at(r.base) } : {}), good: t.kind === 'min' ? 'above' : 'below', max };
 }

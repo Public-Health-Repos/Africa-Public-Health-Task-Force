@@ -1,0 +1,35 @@
+---
+/**
+ * One country against the 13 health targets: a card for each, with the mark, the figure, a small
+ * scale and how the mark follows. The rules are in src/lib/goals.ts.
+ */
+import { targets, read, kindOf, kindMark, stripOf } from '../lib/targets';
+import { chances } from '../lib/outlooks';
+import { u } from '../lib/paths';
+interface Props { iso: string }
+const { iso } = Astro.props;
+const cards = targets.map((t) => { const r = read(t, iso); return { t, r, k: kindOf(r), strip: stripOf(t, r) }; });
+const p = (v: number) => `${(v * 100).toFixed(1)}%`;
+---
+<ul class="tcards">
+  {cards.map(({ t, r, k, strip }) => (
+    <li class={`tcard ${k}`}>
+      <i class={`sc ${k}`} aria-hidden="true">{kindMark[k]}</i>
+      <div>
+        <h3>{t.short}</h3>
+        <p class="tcard-is">{r.label}</p>
+        {strip && (
+          <div class="tstrip" aria-hidden="true">
+            <i class="ts-good" style={strip.good === 'above' ? `left:${p(strip.line)};right:0` : `left:0;right:calc(100% - ${p(strip.line)})`}></i>
+            {strip.lo != null && <i class="ts-range" style={`left:${p(strip.lo)};right:calc(100% - ${p(strip.hi!)})`}></i>}
+            <i class="ts-line" style={`left:${p(strip.line)}`}></i>
+            {strip.start != null && <i class="ts-start" style={`left:${p(strip.start)}`}></i>}
+            <i class="ts-now" style={`left:${p(strip.now)}`}></i>
+          </div>
+        )}
+        <p>{r.note}{r.status !== 'none' && ` ${r.why}`}</p>
+        {chances[iso]?.[t.key] && r.status !== 'none' && <a href={u(`/watch/outlook/?c=${iso}&m=${t.key}`)}>Where it is heading<span class="visually-hidden">: {t.label}</span></a>}
+      </div>
+    </li>
+  ))}
+</ul>

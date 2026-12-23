@@ -803,14 +803,7 @@ dialog.search::backdrop { background: rgb(10 16 14 / 0.55); backdrop-filter: blu
   .prose a[href^='http']::after { content: ' (' attr(href) ')'; font-size: 0.8em; color: #555; word-break: break-all; }
 }
 
-/* ---------- Country target cards, citation, home strips, governance ---------- */
-.tcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 0.6rem; margin: 0.9rem 0 1rem; }
-.tcard { display: grid; grid-template-columns: 1.9rem 1fr; gap: 0.7rem; padding: 0.7rem 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
-.tcard .sc { width: 1.9rem; height: 1.9rem; border-radius: 50%; }
-.tcard strong { display: block; font-size: 0.9rem; line-height: 1.25; }
-.tcard span { display: block; font: 500 0.68rem var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); margin: 0.15rem 0; }
-.tcard.met span { color: var(--ok); } .tcard.far span { color: var(--alert); }
-.tcard small { display: block; font-size: 0.78rem; color: var(--ink-2); line-height: 1.35; }
+/* ---------- Citation, home strips, governance ---------- */
 .cite { display: grid; grid-template-columns: auto 1fr auto; gap: 0.5rem 0.9rem; align-items: center; margin-top: 0.8rem; padding: 0.7rem 0.9rem; background: var(--bg); border: 1px dashed var(--line-2); border-radius: 8px; font-size: 0.82rem; color: var(--ink-2); }
 .cite b { font: 500 0.68rem var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
 .cite span { overflow-wrap: anywhere; user-select: all; }

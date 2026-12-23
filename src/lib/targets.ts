@@ -7,8 +7,8 @@ import { targets, judge, type Target, type Reading, type Facts } from './goals.t
 import { levelOf } from './levels.ts';
 import { seedOf } from './stats.ts';
 
-export { targets, dated, benchmarks, statusLabel, statusMark, changeText, MAX_AGE, NEAR } from './goals.ts';
-export type { Target, Reading, Status } from './goals.ts';
+export { targets, dated, benchmarks, statusLabel, statusMark, kinds, kindOf, kindLabel, kindMark, stripOf, changeText, MAX_AGE, NEAR } from './goals.ts';
+export type { Target, Reading, Status, Kind, Strip } from './goals.ts';
 
 const newestOf = new Map<string, number>();
 /** The newest year any country has for a measure. */
@@ -50,6 +50,6 @@ export function scorecard(isos: string[]) {
   return isos.map((iso) => {
     const cells = targets.map((t) => ({ t, r: read(t, iso) }));
     const n = (s: Reading['status']) => cells.filter((c) => c.r.status === s).length;
-    return { iso, country: byIso.get(iso)!, cells, met: n('met'), near: n('near'), rated: cells.length - n('none') };
+    return { iso, country: byIso.get(iso)!, cells, met: n('met'), near: n('near'), open: cells.filter((c) => c.r.tooClose).length, rated: cells.length - n('none') };
   });
 }

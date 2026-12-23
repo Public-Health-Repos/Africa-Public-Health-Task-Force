@@ -1,0 +1,33 @@
+---
+/**
+ * A small map of one country among its neighbours, with its place in Africa in the corner.
+ * Drawn while the site is built (src/lib/locator.ts), so it needs no script. A neighbour can be
+ * clicked to open its profile. The words beside it say the same, so screen readers skip the picture.
+ */
+import { countries, type Country } from '../lib/data';
+import { locatorOf, insetOf } from '../lib/locator';
+import { u } from '../lib/paths';
+interface Props { c: Country }
+const { c } = Astro.props;
+const l = locatorOf(c, countries);
+const i = insetOf(c, countries);
+const slug = new Map(countries.map((x) => [x.iso3, x]));
+const LINE = 13;
+---
+<div class="loc">
+  <svg viewBox={`0 0 ${l.w} ${l.h}`} aria-hidden="true">
+    {l.near.map((n) => {
+      const to = n.iso3 && slug.get(n.iso3);
+      return to ? <a href={u(`/watch/countries/${to.slug}/`)} tabindex="-1" data-tip={`${to.name}|Open its profile`}><path d={n.d} /></a> : <path class="loc-far" d={n.d} />;
+    })}
+    <path class="loc-me" d={l.d} />
+    {l.near.filter((n) => n.at).map((n) => (
+      <text x={n.at![0]} y={n.at![1] - ((n.lines.length - 1) / 2) * LINE + 4}>{n.lines.map((s, k) => <tspan x={n.at![0]} dy={k ? LINE : 0}>{s}</tspan>)}</text>
+    ))}
+    <circle cx={l.city.x} cy={l.city.y} r="4" />
+    <text class="loc-city" x={l.city.x + (l.city.side === 'start' ? 8 : -8)} y={l.city.y + 4} text-anchor={l.city.side}>{l.city.name}</text>
+    <path class="loc-bar" d={`M10 ${l.h - 14}v5h${l.bar.px}v-5`} />
+    <text class="loc-km" x="14" y={l.h - 14}>{l.bar.km} km</text>
+    <svg class="loc-inset" x={l.inset.x} y={l.inset.y} width={i.w} height={i.h} viewBox={`0 0 ${i.w} ${i.h}`}><rect width={i.w} height={i.h} rx="6" /><path d={i.d} /><path class="loc-me" d={i.mine} />{i.ring && <circle cx={i.dot[0]} cy={i.dot[1]} r="5" />}</svg>
+  </svg>
+</div>
