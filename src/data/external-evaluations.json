@@ -1,0 +1,239 @@
+{
+ "what": "Joint External Evaluations: the report WHO lists for each country, with the year of the visit",
+ "source": "https://www.who.int/emergencies/operations/international-health-regulations-monitoring-evaluation-framework/joint-external-evaluations",
+ "checked": "2026-12-23",
+ "reports": {
+  "DZA": {
+   "url": "https://www.who.int/fr/publications-detail/9789240062023",
+   "year": 2022,
+   "lang": "fr"
+  },
+  "AGO": {
+   "url": "https://www.who.int/publications-detail-redirect/9789240018266",
+   "year": 2019,
+   "lang": "pt"
+  },
+  "BEN": {
+   "url": "https://www.who.int/fr/publications/i/item/9789240087477",
+   "year": 2023,
+   "lang": "fr"
+  },
+  "BWA": {
+   "url": "https://www.who.int/publications/i/item/9789240109087",
+   "year": 2024
+  },
+  "BFA": {
+   "url": "https://www.who.int/publications/i/item/9789240110793",
+   "year": 2024,
+   "lang": "fr"
+  },
+  "BDI": {
+   "url": "https://www.who.int/fr/publications-detail/WHO-WHE-CPI-REP-2018.19",
+   "year": 2018,
+   "lang": "fr"
+  },
+  "CPV": {
+   "url": "https://www.who.int/publications-detail-redirect/9789240014435",
+   "year": 2019,
+   "lang": "pt"
+  },
+  "CMR": {
+   "url": "https://www.who.int/publications/i/item/WHO-WHE-CPI-REP-2017.60",
+   "year": 2017,
+   "lang": "fr"
+  },
+  "CAF": {
+   "url": "https://www.who.int/fr/publications/i/item/9789240099340",
+   "year": 2023,
+   "lang": "fr"
+  },
+  "TCD": {
+   "url": "https://www.who.int/fr/publications/i/item/9789240090262",
+   "year": 2023,
+   "lang": "fr"
+  },
+  "COM": {
+   "url": "https://www.who.int/fr/publications/i/item/WHO-WHE-CPI-REP-2018.6",
+   "year": 2017,
+   "lang": "fr"
+  },
+  "COG": {
+   "url": "https://www.who.int/publications-detail-redirect/WHO-WHE-CPI-2019.60",
+   "year": 2019,
+   "lang": "fr"
+  },
+  "CIV": {
+   "url": "https://www.who.int/fr/publications/i/item/9789240107786",
+   "year": 2023,
+   "lang": "fr"
+  },
+  "COD": {
+   "url": "https://www.who.int/fr/publications/i/item/9789240112537",
+   "year": 2023,
+   "lang": "fr"
+  },
+  "DJI": {
+   "url": "https://www.who.int/fr/publications-detail/WHO-WHE-CPI-REP-2018.29",
+   "year": 2018,
+   "lang": "fr"
+  },
+  "ERI": {
+   "url": "https://www.who.int/publications/i/item/9789240119284",
+   "year": 2025
+  },
+  "SWZ": {
+   "url": "https://www.who.int/publications/i/item/9789240113695",
+   "year": 2024
+  },
+  "ETH": {
+   "url": "https://www.who.int/publications/i/item/9789240113237",
+   "year": 2023
+  },
+  "GAB": {
+   "url": "https://www.who.int/fr/publications-detail/WHO-WHE-CPI-2019.18",
+   "year": 2019,
+   "lang": "fr"
+  },
+  "GMB": {
+   "url": "https://www.who.int/publications/i/item/9789240112551",
+   "year": 2024
+  },
+  "GHA": {
+   "url": "https://www.who.int/publications/i/item/9789240113404",
+   "year": 2025
+  },
+  "GIN": {
+   "url": "https://www.who.int/fr/publications-detail/9789240079816",
+   "year": 2023,
+   "lang": "fr"
+  },
+  "GNB": {
+   "url": "https://www.who.int/pt/publications/i/item/WHO-WHE-CPI-2019.17",
+   "year": 2019,
+   "lang": "pt"
+  },
+  "KEN": {
+   "url": "https://www.who.int/publications/i/item/9789240114265",
+   "year": 2024
+  },
+  "LSO": {
+   "url": "https://www.who.int/publications/i/item/WHO-WHE-CPI-REP-2017.47",
+   "year": 2017
+  },
+  "LBR": {
+   "url": "https://www.who.int/publications-detail-redirect/WHO-WHE-CPI-2017.23",
+   "year": 2016
+  },
+  "LBY": {
+   "url": "https://www.who.int/publications-detail-redirect/WHO-WHE-CPI-2019.37",
+   "year": 2018
+  },
+  "MDG": {
+   "url": "https://www.who.int/fr/publications-detail/WHO-WHE-CPI-REP-2017.66",
+   "year": 2017,
+   "lang": "fr"
+  },
+  "MWI": {
+   "url": "https://www.who.int/publications/i/item/9789240114081",
+   "year": 2024
+  },
+  "MLI": {
+   "url": "https://www.who.int/fr/publications-detail/WHO-WHE-CPI-REP-2017.58",
+   "year": 2017,
+   "lang": "fr"
+  },
+  "MRT": {
+   "url": "https://www.who.int/fr/publications-detail/WHO-WHE-CPI-2017.28",
+   "year": 2017,
+   "lang": "fr"
+  },
+  "MUS": {
+   "url": "https://www.who.int/publications-detail-redirect/WHO-WHE-CPI-2019.55",
+   "year": 2018
+  },
+  "MAR": {
+   "url": "https://www.who.int/publications-detail-redirect/WHO-WHE-CPI-2017.3",
+   "year": 2016
+  },
+  "MOZ": {
+   "url": "https://www.who.int/publications-detail-redirect/WHO-WHE-CPI-2017.19",
+   "year": 2016
+  },
+  "NAM": {
+   "url": "https://www.who.int/publications-detail-redirect/WHO-WHE-CPI-REP-2017.36",
+   "year": 2016
+  },
+  "NER": {
+   "url": "https://www.who.int/fr/publications-detail/WHO-WHE-CPI-2018.33",
+   "year": 2018,
+   "lang": "fr"
+  },
+  "NGA": {
+   "url": "https://www.who.int/publications/i/item/9789240102989",
+   "year": 2023
+  },
+  "RWA": {
+   "url": "https://www.who.int/publications/i/item/9789240117761",
+   "year": 2025
+  },
+  "STP": {
+   "url": "https://www.who.int/publications/i/item/WHO-WHE-CPI-2019.10",
+   "year": 2019,
+   "lang": "pt"
+  },
+  "SEN": {
+   "url": "https://www.who.int/fr/publications/i/item/9789240095618",
+   "year": 2023,
+   "lang": "fr"
+  },
+  "SYC": {
+   "url": "https://www.who.int/publications/i/item/WHO-WHE-CPI-REP-2018.21",
+   "year": 2018
+  },
+  "SLE": {
+   "url": "https://www.who.int/publications-detail-redirect/9789240081376",
+   "year": 2023
+  },
+  "SOM": {
+   "url": "https://www.who.int/publications-detail-redirect/WHO-WHE-CPI-2017.17",
+   "year": 2016
+  },
+  "ZAF": {
+   "url": "https://www.who.int/publications/i/item/9789240110410",
+   "year": 2024
+  },
+  "SSD": {
+   "url": "https://www.who.int/publications/i/item/9789240114241",
+   "year": 2024
+  },
+  "SDN": {
+   "url": "https://www.who.int/publications-detail-redirect/WHO-WHE-CPI-2017.15",
+   "year": 2016
+  },
+  "TZA": {
+   "url": "https://www.who.int/publications/i/item/9789240101296",
+   "year": 2023
+  },
+  "TGO": {
+   "url": "https://www.who.int/fr/publications/i/item/9789240107366",
+   "year": 2024,
+   "lang": "fr"
+  },
+  "TUN": {
+   "url": "https://www.who.int/publications-detail-redirect/WHO-WHE-CPI-REP-2017.45",
+   "year": 2016
+  },
+  "UGA": {
+   "url": "https://www.who.int/publications/i/item/9789240112971",
+   "year": 2023
+  },
+  "ZMB": {
+   "url": "https://www.who.int/publications/i/item/9789240094222",
+   "year": 2023
+  },
+  "ZWE": {
+   "url": "https://www.who.int/publications-detail-redirect/WHO-WHE-CPI-REP-2018.24",
+   "year": 2018
+  }
+ }
+}
