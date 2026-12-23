@@ -1,0 +1,112 @@
+/*
+ * The two-page country brief. On a wide screen and on paper it is two A4 sheets, and what is written in millimetres and
+ * points is measured to fit all 54 countries. On a phone it is read, not printed: normal text, one column, no sheets.
+ * The page size is in print.css (@page brief).
+ */
+.brief-bar { border-bottom: 1px solid var(--line); background: var(--surface); }
+.brief-bar .wrap { padding-block: 0.7rem 0.9rem; }
+.brief-tools { display: flex; gap: 0.7rem 1.6rem; align-items: center; flex-wrap: wrap; margin-top: 0.6rem; font-size: 0.95rem; }
+.brief-tools > a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
+.brief-tools > .btn { min-height: 44px; }
+.sheets { padding: clamp(1rem, 3vw, 2.5rem) var(--gut) 4rem; display: grid; grid-template-columns: minmax(0, auto); gap: 2rem; justify-items: center; background: var(--surface-2); overflow-x: hidden; }
+
+.sheet { min-width: 0; color: var(--ink); display: flex; flex-direction: column; font-size: 9.4pt; line-height: 1.36; }
+/* Paper is white in the dark theme too. */
+@media print, (min-width: 701px) {
+  .sheet { --ink: #14211c; --ink-2: #3f4b45; --ink-3: #5b6660; --line: #d5d0c4; --line-2: #bdb7a8; --surface: #fff; --surface-2: #efede6; --ok: #1d7a55; --ok-ink: #14664a; --alert: #b0391f; --alert-bg: #f8e4dc; --accent: #b86e0e; --nodata: #e6e1d5; --brand: #0e5a48; --bg: #fff;
+    width: min(210mm, 100%); min-height: 297mm; background: var(--surface); padding: 12mm 14mm 10mm; box-shadow: var(--shadow); }
+  .sheet .sc.met, .sheet .sc.far { color: var(--surface); }
+}
+.sheet-head { display: flex; align-items: center; gap: 3mm; border-bottom: 1.5pt solid var(--ink); padding-bottom: 2.5mm; }
+.sheet-head .sheet-mark { width: 9mm; height: 9mm; color: var(--brand); flex: none; }
+.sheet-head strong { display: block; font: 600 10pt var(--font-body); }
+.sheet-head span { display: block; font-size: 8pt; line-height: 1.35; color: var(--ink-2); }
+.sheet-head .right { margin-left: auto; text-align: right; } .sheet-head .right span { white-space: nowrap; }
+.sheet h1 { font-size: 25pt; line-height: 1.05; margin: 3.8mm 0 2mm; letter-spacing: -0.03em; }
+.sheet h1 small { display: block; font: 400 9pt var(--font-body); letter-spacing: 0; color: var(--ink-2); margin-top: 1.2mm; }
+.sheet h2 { font: 600 10.5pt var(--font-body); letter-spacing: 0; margin: 3.8mm 0 1.6mm; padding-bottom: 0.8mm; border-bottom: 0.5pt solid var(--line-2); }
+.sheet h2.first { margin-top: 4mm; }
+.sheet p { margin: 0 0 1.5mm; }
+.sheet .muted { color: var(--ink-2); }
+.sheet small { font-size: 8.2pt; line-height: 1.3; }
+.b-lead { max-width: none; }
+.b-facts { display: grid; grid-template-columns: repeat(4, 1fr); border: 0.5pt solid var(--line-2); border-radius: 2mm; margin-top: 1.5mm; }
+.b-facts > div { padding: 2.2mm 2.8mm; border-right: 0.5pt solid var(--line); display: grid; align-content: start; justify-items: start; }
+.b-facts > div:last-child { border-right: 0; }
+.b-facts span { font-size: 8.4pt; font-weight: 600; line-height: 1.25; }
+.b-facts b { font: 560 19pt/1.1 var(--font-display); letter-spacing: -0.02em; margin-top: 0.6mm; }
+.b-facts small { color: var(--ink-2); font-size: 7.6pt; }
+.b-facts em { font-style: normal; } .b-facts p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.6mm; margin: 0.8mm 0 0.5mm; line-height: 1.3; }
+.sheet-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 7mm; }
+.b-points { list-style: none; padding: 0; margin: 0; display: grid; gap: 1.1mm; }
+.b-points li { padding-left: 4mm; position: relative; }
+.b-points li::before { content: ''; position: absolute; left: 0; top: 0.5em; width: 2mm; height: 2mm; border-radius: 50%; background: var(--ok); }
+.b-points.bad li::before { background: var(--alert); }
+.b-points small { display: block; color: var(--ink-2); }
+.b-tgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5mm 4mm; }
+.b-tgrid > div { display: flex; gap: 2mm; align-items: start; }
+.b-tgrid .sc { width: 5.4mm; height: 5.4mm; border-radius: 50%; flex: none; font-size: 6.5pt; margin-top: 0.4mm; }
+.b-tgrid strong { display: block; font-size: 8.8pt; line-height: 1.2; }
+.b-tgrid small { display: block; color: var(--ink-2); font-size: 7.6pt; line-height: 1.25; }
+.b-plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 1.3mm; }
+.b-plain small { display: block; color: var(--ink-2); }
+.b-score { display: flex; align-items: center; gap: 3mm; }
+.b-score b { font: 560 24pt/1 var(--font-display); }
+.b-score span { font-size: 8.4pt; color: var(--ink-2); line-height: 1.3; }
+.b-table { width: 100%; border-collapse: collapse; font-size: 8.4pt; }
+@media print, (min-width: 701px) {
+  .b-table { table-layout: fixed; }
+  .b-table thead th:nth-child(1) { width: 27.4%; } .b-table thead th:nth-child(2) { width: 9.6%; } .b-table thead th:nth-child(3) { width: 7%; } .b-table thead th:nth-child(4) { width: 13.8%; }
+  .b-table thead th:nth-child(5) { width: 19%; } .b-table thead th:nth-child(6) { width: 9%; } .b-table thead th:nth-child(7) { width: 14.2%; }
+  .b-table td:nth-child(5) small { white-space: nowrap; }
+}
+.b-table :is(th, td) { padding: 0.5mm 1.4mm; border-bottom: 0.5pt solid var(--line); text-align: left; vertical-align: middle; background: none; line-height: 1.2; }
+.b-table thead th { font: 500 7.6pt var(--font-body); letter-spacing: 0; text-transform: none; color: var(--ink-2); border-bottom: 1pt solid var(--ink); white-space: nowrap; }
+.b-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.b-table td small { display: block; color: var(--ink-2); font-size: 7.2pt; line-height: 1.2; }
+.b-table .grp th { font: 600 7.8pt var(--font-body); letter-spacing: 0; text-transform: none; background: var(--surface-2); color: var(--ink); padding-block: 0.7mm; }
+.b-table .spark { width: 100%; height: 20px; display: block; }
+.sheet .cmp { font: 500 7.4pt/1.25 var(--font-body); padding: 0.3mm 1mm; }
+.sheet .cmp.same { padding: 0; color: var(--ink-2); }
+.b-near { display: none !important; }
+.b-notes { margin-top: 3mm; font-size: 7.7pt; color: var(--ink-2); line-height: 1.4; }
+.b-notes p { overflow-wrap: anywhere; margin-bottom: 1mm; }
+.sheet-foot { margin-top: auto; padding-top: 1.6mm; border-top: 0.5pt solid var(--line-2); display: flex; justify-content: space-between; gap: 4mm; font-size: 7.4pt; color: var(--ink-2); }
+
+@media screen and (max-width: 700px) {
+  .brief-tools > .btn { flex: 1 1 auto; justify-content: center; }
+  .sheets { padding: 0 var(--gut) 2.5rem; background: none; gap: 0; }
+  .sheet { font-size: 1rem; line-height: 1.5; padding-top: 1.2rem; }
+  .sheet + .sheet { margin-top: 1.6rem; }
+  .sheet-head { gap: 0.7rem; padding-bottom: 0.6rem; } .sheet-head .sheet-mark { width: 2rem; height: 2rem; } .sheet-head strong { font-size: 0.95rem; } .sheet-head span { font-size: 0.82rem; }
+  .sheet h1 { font-size: 2rem; margin: 1.1rem 0 0.7rem; } .sheet h1 small { font-size: 0.95rem; margin-top: 0.3rem; }
+  .sheet h2 { font-size: 1.1rem; margin: 1.5rem 0 0.6rem; padding-bottom: 0.3rem; } .sheet h2.first { margin-top: 1.2rem; }
+  .sheet p { margin-bottom: 0.6rem; }
+  .sheet small, .sheet .cmp, .b-score span, .b-notes, .sheet-foot, .b-facts small, .b-tgrid small, .b-table td small { font-size: 0.82rem; line-height: 1.4; }
+  .b-facts { grid-template-columns: 1fr 1fr; border-radius: 8px; } .b-facts > div { padding: 0.7rem 0.8rem; } .b-facts > div:nth-child(2) { border-right: 0; } .b-facts > div:nth-child(-n + 2) { border-bottom: 1px solid var(--line); }
+  .b-facts span { font-size: 0.86rem; } .b-facts b { font-size: 1.7rem; } .b-facts p { margin: 0.25rem 0; }
+  .sheet-cols { grid-template-columns: minmax(0, 1fr); }
+  .b-points, .b-plain { gap: 0.6rem; } .b-points li { padding-left: 1.1rem; } .b-points li::before { width: 0.5rem; height: 0.5rem; }
+  .b-tgrid { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; } .b-tgrid > div { gap: 0.7rem; } .b-tgrid .sc { width: 1.7rem; height: 1.7rem; font-size: 0.8rem; } .b-tgrid strong { font-size: 0.95rem; }
+  .b-score b { font-size: 2rem; }
+  /* Each measure is a block: name, figure and verdict on one line, everything else below them. */
+  .b-table, .b-table :is(thead, tbody) { display: block; }
+  .b-table { font-size: 0.95rem; }
+  .b-table .b-far { display: none; }
+  .b-table small.b-near { display: block !important; }
+  .b-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto 5.6rem; gap: 0 0.7rem; padding: 0.55rem 0; border-bottom: 1px solid var(--line); }
+  .b-table :is(th, td) { padding: 0; border: 0; }
+  .b-table thead tr { border-bottom: 1.5px solid var(--ink); } .b-table thead th { font-size: 0.82rem; border: 0; }
+  .b-table .grp { display: block; padding: 0.35rem 0.6rem; background: var(--surface-2); } .b-table .grp th { font-size: 0.9rem; display: block; }
+  .b-table td:first-child { display: contents; } .b-table td:first-child strong { grid-area: 1 / 1; line-height: 1.35; } .b-table td:first-child small { grid-column: 1 / -1; }
+  .b-table td:nth-child(2) { grid-area: 1 / 2; } .b-table td:nth-child(4) { grid-area: 1 / 3; } .b-table .cmp { white-space: normal; }
+  .b-notes { margin-top: 1.2rem; } .b-notes p { margin-bottom: 0.6rem; }
+  .sheet-foot { flex-wrap: wrap; margin-top: 0.8rem; padding-top: 0.6rem; }
+}
+@media print {
+  .brief-bar { display: none !important; }
+  body:has(.sheets) .print-head { display: none; }
+  .sheets { padding: 0; gap: 0; background: none; display: block; overflow: visible; }
+  .sheet { width: 210mm; height: 297mm; min-height: 0; box-shadow: none; break-after: page; overflow: hidden; }
+  .sheet:last-child { break-after: auto; }
+}

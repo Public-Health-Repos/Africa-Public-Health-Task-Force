@@ -1,0 +1,50 @@
+---
+/**
+ * One country against the 13 health targets: a card for each, with the mark, the figure, a small
+ * scale and how the mark follows. On a phone the cards are closed lines that open one by one
+ * (Fold.astro). The rules are in src/lib/goals.ts, the look in src/styles/targets.css.
+ */
+import Fold from './Fold.astro';
+import { targets, read, kindOf, kindMark, stripOf } from '../lib/targets';
+import { chances } from '../lib/outlooks';
+import { theName, inWords } from '../lib/format';
+import { byIso } from '../lib/data';
+import { u } from '../lib/paths';
+interface Props { iso: string }
+const { iso } = Astro.props;
+const the = theName(byIso.get(iso)!.name);
+const cards = targets.map((t) => { const r = read(t, iso); return { t, r, k: kindOf(r), strip: stripOf(t, r) }; });
+const ahead = Object.values(chances[iso] ?? {}).filter(Boolean).length;
+const p = (v: number) => `${(v * 100).toFixed(1)}%`;
+---
+<Fold class="tcards" data-no-terms>
+  {cards.map(({ t, r, k, strip }) => (
+    <details class={`tcard ${k}`} open>
+      <summary>
+        <i class={`sc ${k}`} aria-hidden="true">{kindMark[k]}</i>
+        <h3>{t.short}</h3>
+        <span class="tcard-is">{r.label}</span>
+        <span class="tcard-short" aria-hidden="true">{r.brief}</span>
+      </summary>
+      <div class="tcard-in">
+        {strip && (
+          <div class="tstrip" aria-hidden="true">
+            <i class="ts-good" style={strip.good === 'above' ? `left:${p(strip.line)};right:0` : `left:0;right:calc(100% - ${p(strip.line)})`}></i>
+            {strip.lo != null && <i class="ts-range" style={`left:${p(strip.lo)};right:calc(100% - ${p(strip.hi!)})`}></i>}
+            <i class="ts-line" style={`left:${p(strip.line)}`}></i>
+            {strip.start != null && <i class="ts-start" style={`left:${p(strip.start)}`}></i>}
+            <i class="ts-now" style={`left:${p(strip.now)}`}></i>
+          </div>
+        )}
+        <p>{r.note}{r.status !== 'none' && ` ${r.why}`}</p>
+        {chances[iso]?.[t.key] && r.status !== 'none' && <a href={u(`/watch/outlook/?c=${iso.toLowerCase()}&m=${t.key}`)}>Where it is heading<span class="visually-hidden">: {t.label}</span></a>}
+      </div>
+    </details>
+  ))}
+  {ahead > 0 && (
+    <a class="tcard-next" href={u(`/watch/outlook/?c=${iso.toLowerCase()}`)}>
+      <strong>Where {the} is heading by 2030</strong>
+      <span>Road to 2030 carries {ahead === 1 ? 'one measure' : `${inWords(ahead)} measures`} forward from WHO’s past figures, with a range, and gives the chance of reaching each goal.</span>
+    </a>
+  )}
+</Fold>

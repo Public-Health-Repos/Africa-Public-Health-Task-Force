@@ -25,6 +25,32 @@ export interface Correction {
 
 export const corrections: Correction[] = [
   {
+    id: 'too-close-to-call', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-24',
+    title: 'We said “better” or “worse” where WHO’s range leaves the answer open',
+    wrong: 'Country profiles and briefs set each figure beside the African median. We wrote “Better” or “Worse” whenever the two were 5% or more apart. Most of these figures are estimates, and WHO gives a range for many of them. For 574 of the 1,622 verdicts on the profiles, that range also holds the median. So nobody can say on which side the country is. In the briefs this concerns 353 of 1,069 verdicts. The briefs also called 993 changes over ten years “Improved” or “Got worse”. For 251 of them the direction is not clear.',
+    found: 'In our audit of December 2026, by setting each verdict beside the range that WHO gives with the figure.',
+    fix: '“Better” and “Worse” now stand only where the whole range is on one side of the median. Otherwise the page says “Too close to call”. A change over ten years gets a direction only when 9 in 10 values drawn from WHO’s ranges agree. Where WHO gives no range, the 5% rule stays. Tests compare the rule with random draws. If you printed a country brief, please print it again.',
+    where: [{ label: 'Country profiles and briefs', href: '/watch/countries/' }],
+    examples: { caption: 'Three figures whose range also holds the African median', head: ['Country and measure', 'We showed', 'Correct'], rows: [['Benin, malaria cases per 1,000 people at risk in 2025: 335, range 181 to 582. Median 192', 'Worse', 'Too close to call'], ['Burkina Faso, deaths before age five per 1,000 live births in 2024: 75, range 47 to 119. Median 49', 'Worse', 'Too close to call'], ['Libya, new TB cases per 100,000 people in 2025: 63, range 40 to 155. Median 137', 'Better', 'Too close to call']] },
+  },
+  {
+    id: 'targets-and-ranges', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-24',
+    title: 'Some health targets were called met on figures that leave the answer open',
+    wrong: 'The health targets page marks each country “Target met”, “Close” or “Off track”. It read WHO’s figures as if they were exact. For 14 of the 80 marks “Target met”, WHO’s range also holds values that miss the target. Libya’s mark for health workers rested on figures from 2017. “Close” was too easy as well, because half of a needed cut was enough. So 25 countries were “Close” on new HIV infections that are still far from the goal.',
+    found: 'In our audit of December 2026, by reading each mark beside WHO’s range, and beside the steps in WHO’s own plans.',
+    fix: 'A target is now met only when at least 9 in 10 values from WHO’s range meet it. Otherwise the mark says “Too close to call”. “Close” asks for nine tenths of a cut, or for the step that WHO’s plan set for 2025. Of the 669 marks, 62 now say “Target met” and 104 say “Too close to call”. A figure more than three years older than the newest one is not rated. Tests check each rule.',
+    where: [{ label: 'Health targets', href: '/watch/scorecard/' }, { label: 'Country profiles and briefs', href: '/watch/countries/' }, { label: 'Weekly bulletin', href: '/watch/bulletin/' }],
+    examples: { caption: 'Three marks that said “Target met”', head: ['Country and target', 'We showed', 'Correct'], rows: [['Namibia, maternal deaths per 100,000 live births in 2023: 139, range 91 to 223. Target: 140 or less', 'Target met', 'Too close to call'], ['Egypt, deaths before age five per 1,000 live births in 2024: 22, range 16 to 31. Target: 25 or less', 'Target met', 'Too close to call'], ['Kenya, people with HIV on treatment in 2025: 91%, range 84% to 98%. Target: 90% or more', 'Target met', 'Too close to call']] },
+  },
+  {
+    id: 'places-without-doubt', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-24',
+    title: 'Places in our rankings left out ties and doubt',
+    wrong: 'Each country profile names the measures on which the country ranks best and lowest. We gave 266 such places as if they were certain. Once WHO’s ranges are allowed for, 112 of them could lie anywhere within ten places or more. South Sudan was “54th of 54” on newborn deaths, but it could be anywhere from 7th to last. We also gave 46 places without saying that other countries share them. Of these, 27 had the wrong number. The two lists of best and worst measures in the briefs had 322 entries. For 52 of them WHO’s range also holds the median.',
+    found: 'In our audit of December 2026, by working out each ranking 1,000 times with values drawn from WHO’s ranges.',
+    fix: 'Countries with the same figure now share a place, and the page says how many share it. After each place stand the places it could be, such as “43rd of 50 (could be 42nd to 44th)”. A measure whose range holds the median is no longer named among the best or the lowest. Tests check ties and ranges on the real figures.',
+    where: [{ label: 'Country profiles and briefs', href: '/watch/countries/' }],
+  },
+  {
     id: 'mixed-regions', fixed: '2026-12-23', origin: 'source', wrongFrom: '2026-12-09', wrongTo: '2026-12-23',
     title: 'In a survey of Sierra Leone, regions had each other’s figures',
     wrong: 'We copy survey results from the survey programme’s data service. There, the regions of Sierra Leone’s 2013 survey have each other’s names. The figures of the capital’s area stand under two other districts, Bo and Bonthe. So in Bonthe, a rural district, electricity at home seemed to fall from 67% of people in 2013 to 5% in 2016. On the Countries page, 133 changes in Sierra Leone rested on this survey.',
@@ -229,7 +255,7 @@ export const corrections: Correction[] = [
     title: 'Countries without malaria were marked “No data”',
     wrong: 'WHO’s estimate of malaria is zero for Algeria, Egypt and Morocco, in 2015 and in 2025. The scorecard called this “No data. No 2015 baseline”. Very small figures were also rounded to zero, so Cabo Verde was said to have “1 in 2025, 1500% higher than 0 in 2015”.',
     found: 'In our audit of December 2026, by reading every cell of the scorecard that said “No data”.',
-    fix: 'A country with none at the start and none now meets the target. Small figures keep their decimals, and a large rise from a tiny figure is given as “times”, not as a percentage.',
+    fix: 'A country with none at the start and none now is marked “No malaria”. Small figures keep their decimals, and a large rise from a tiny figure is given as “times”, not as a percentage.',
     where: [{ label: 'Health targets', href: '/watch/scorecard/' }, { label: 'Algeria', href: '/watch/countries/dza/' }, { label: 'Egypt', href: '/watch/countries/egy/' }, { label: 'Morocco', href: '/watch/countries/mar/' }],
   },
   {
@@ -256,7 +282,7 @@ export const corrections: Correction[] = [
     found: 'In our audit of December 2026, by comparing each label with the last ten years of its own figures.',
     fix: 'The column now covers the last ten years, and says so. It sets the latest figure against the one about ten years earlier, and calls a change under 5% little change. It is blank where no figure is that old. Please replace any brief you have printed.',
     where: [{ label: 'Country briefs', href: '/watch/countries/' }],
-    examples: { caption: 'The last ten years, 2015 to 2025', head: ['Country and measure', 'We showed', 'Correct'], rows: [['Zambia, malaria cases per 1,000 people at risk: 243, then 268', 'Improving', 'Got worse'], ['Tanzania, measles vaccine coverage: 95%, then 84%', 'Improving', 'Got worse'], ['Democratic Republic of the Congo, measles vaccine coverage: 65%, then 55%', 'Improving', 'Got worse']] },
+    examples: { caption: 'The last ten years, 2015 to 2025', head: ['Country and measure', 'We showed', 'Correct'], rows: [['Angola, malaria cases per 1,000 people at risk: 169, then 229', 'Improving', 'Got worse'], ['Tanzania, measles vaccine coverage: 95%, then 84%', 'Improving', 'Got worse'], ['Democratic Republic of the Congo, measles vaccine coverage: 65%, then 55%', 'Improving', 'Got worse']] },
   },
   {
     id: 'air-pollution-method', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',
@@ -305,7 +331,7 @@ export const corrections: Correction[] = [
     title: 'Three scorecard targets were not the right ones for a single country in 2026',
     wrong: 'The goal of fewer than 70 maternal deaths per 100,000 live births is for the world as a whole. For any one country the limit is twice the global average, so 140. We had held each country to 70. For tuberculosis and malaria we used milestones for 2025, which have passed; the scorecard now uses the goals for 2030.',
     found: 'In our audit of December 2026, by reading each target in the publisher’s own words.',
-    fix: 'The scorecard now uses 140 maternal deaths per 100,000 live births, 80% less tuberculosis than in 2015 and 90% less malaria than in 2015. On the new readings, 14 countries meet the maternal target instead of 8. No country yet meets the tuberculosis goal. Only the three with no malaria to reduce meet the malaria goal: Algeria, Egypt and Morocco.',
+    fix: 'The scorecard now uses 140 maternal deaths per 100,000 live births, 80% less tuberculosis than in 2015 and 90% less malaria than in 2015. On the new readings, 14 countries met the maternal target instead of 8. Since then we also read WHO’s ranges: 11 clearly meet it, and 11 are too close to call. No country yet meets the tuberculosis goal. Algeria, Egypt and Morocco have no malaria to reduce, and are marked so.',
     where: [{ label: 'Health targets', href: '/watch/scorecard/' }, { label: 'Country profiles and briefs', href: '/watch/countries/' }, { label: 'Weekly bulletin', href: '/watch/bulletin/' }, { label: 'Home page', href: '/' }],
   },
   {

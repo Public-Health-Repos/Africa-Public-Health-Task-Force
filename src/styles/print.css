@@ -19,6 +19,8 @@
   .seg, .presets, .chips, .cpick, .onpage, .touch-note, .assume-btn, .assume-more, .ol-pick, .ol-range, [data-o='pace-hint'], .rw-play, .g-end, .g-step, .g-grab, .d-slide,
   .h-find, .h-or, .h-doors, main button:not(th button), main input[type='range'], main select { display: none !important; }
   details:not([open]), .no-print, .reading-more { display: none; }
+  /* The words of a button print on the first page only, those of a plain head on every page. */
+  .th-sort { display: contents; } .th-sort::after { content: none !important; }
 
   /* Keep a chart whole. Only the tallest panels run on to the next page, so that they do not leave a hole. */
   .ol-stage, .rw-list, .figure:has(table) { break-inside: auto; }

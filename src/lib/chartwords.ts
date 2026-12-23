@@ -166,8 +166,11 @@ function lineWords(spec: ChartSpec, s: Series, subject: string, brief: boolean):
     const between = [showLow ? `lowest ${years(where(low))} (${say(low)})` : '', showHigh ? `highest ${years(where(high))} (${say(high)})` : ''].filter(Boolean).join(' and ');
     return `${same}. Between them it was ${between}.${note}`;
   }
-  const extremes = brief ? [] : [showLow ? `the lowest value, ${say(low)}, ${years(where(low))}` : '', showHigh ? `the highest${showLow ? '' : ' value'}, ${say(high)}, ${years(where(high))}` : ''].filter(Boolean);
-  return `${begin(b > a ? 'rose' : 'fell')} from ${text(k[0])} in ${ya} to ${text(k.at(-1)!)} in ${yb}${extremes.length ? `, with ${extremes.join(' and ')}` : ''}.${note}`;
+  const told = `${begin(b > a ? 'rose' : 'fell')} from ${text(k[0])} in ${ya} to ${text(k.at(-1)!)} in ${yb}`;
+  if (brief || (!showLow && !showHigh)) return `${told}.${note}`;
+  // Both in one sentence with the change made up to 29 words, so they get a sentence of their own.
+  if (showLow && showHigh) return `${told}. Between them it was lowest ${years(where(low))} (${say(low)}) and highest ${years(where(high))} (${say(high)}).${note}`;
+  return `${told}, with the ${showLow ? `lowest value, ${say(low)}, ${years(where(low))}` : `highest value, ${say(high)}, ${years(where(high))}`}.${note}`;
 }
 
 /**

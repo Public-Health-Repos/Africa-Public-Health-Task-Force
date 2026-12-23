@@ -3,14 +3,16 @@
  * "out of every 100" pictures. Every statement is computed from the same
  * snapshots as the charts, so the words can never drift from the numbers.
  */
-import { byIso, indicators, latest, latestMap, median, demo, noticesOf } from './data';
-import { fmtDate, theName, capital, inSentence } from './format';
-import { titleNamed } from './yours';
+import { byIso, latest, demo, noticesOf } from './data';
+import { fmtDate, theName, capital } from './format';
+import { standingOf, extremesOf } from './standing';
+import { placeText } from './places.ts';
 import { limitOf } from './atmost.ts';
+import { called, listed, sayNotices, spoken } from './spoken.ts';
 
+export { ordinal } from './places.ts';
 const n0 = (v: number, d = 0) => new Intl.NumberFormat('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
-export const bigNumber = (v: number) => (v >= 1e9 ? `${n0(v / 1e9, 2)} billion` : v >= 1e6 ? `${n0(v / 1e6, 1)} million` : n0(v));
-export const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+export const bigNumber = (v: number) => (v >= 1e9 ? `${n0(v / 1e9, 2)} billion` : v >= 1e6 ? `${n0(v / 1e6, 1)} million` : v >= 1e4 ? n0(Math.round(v / 1e3) * 1e3) : n0(v));
 
 /** A share as people say it: "about 1 in 12", "about 4 in 10". `p` is a proportion from 0 to 1. */
 export function oneIn(p: number): string {
@@ -41,61 +43,60 @@ export function hundreds(iso: string): Hundred[] {
   return HUNDRED.flatMap((h) => {
     const v = h.src === 'demo' ? demo(h.key, iso) : latest(h.key, iso);
     if (!v || v.value < 0 || v.value > 100) return [];
-    return [{ key: h.key, n: Math.round(v.value), exact: v.value, of: h.of, text: h.text, tone: h.tone, year: v.year }];
+    // "Over 98%": the picture shows 98, and the words say that it may be more.
+    return [{ key: h.key, n: Math.round(v.value), exact: v.value, of: h.of, text: limitOf(h.key, v.value) === 'over' ? `${h.text}, or more` : h.text, tone: h.tone, year: v.year }];
   });
 }
 
-const soft = (label: string) => {
-  const l = label.replace(/\s*\(.*?\)/g, '').replace(/,.*$/, '');
-  return /^[A-Z][a-z]/.test(l) ? l[0].toLowerCase() + l.slice(1) : l;
-};
-/** Where a country stands in Africa on one measure. Rank 1 is the best-placed. No place where WHO gives only a limit: several countries share it. */
-function standing(key: string, iso: string) {
-  const ind = indicators[key];
-  if (!ind || ind.dir === 'neutral') return null;
-  const all = Object.entries(latestMap(key).values).map(([k, x]) => [k, x.value] as [string, number]).sort((a, b) => (ind.dir === 'better' ? b[1] - a[1] : a[1] - b[1]));
-  const rank = all.findIndex(([k, v]) => k === iso && !limitOf(key, v)) + 1;
-  return rank ? { key, label: soft(ind.label), rank, of: all.length, share: rank / all.length } : null;
-}
-const RANKED = ['malaria_incidence', 'tb_incidence', 'hiv_incidence', 'art_coverage', 'mcv1', 'dtp3', 'ncd_premature', 'diabetes', 'hypertension', 'hypertension_controlled', 'obesity', 'tobacco', 'maternal_mortality', 'under5_mortality', 'neonatal_mortality', 'stunting', 'uhc_index', 'doctors', 'water_basic', 'sanitation_basic'];
-const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
-
-/** A short reading of one country, as sentences. */
-export function countryStory(iso: string): string[] {
+/** Who lives in a country and how long: its people, life expectancy, and the chances of dying young. */
+export function peopleStory(iso: string): string[] {
   const c = byIso.get(iso)!;
+  const who = capital(theName(c.name));
   const out: string[] = [];
   const pop = demo('population', iso);
   const u15 = demo('under15', iso);
   const o65 = demo('over65', iso);
   if (pop) {
-    let s = `${c.name} is home to ${bigNumber(pop.value)} people.`;
-    if (u15 && o65) s += ` ${Math.round(u15.value)} in every 100 are under 15, and ${o65.value < 1.5 ? 'about 1' : Math.round(o65.value)} in 100 ${o65.value < 1.5 ? 'is' : 'are'} 65 or older.`;
+    let s = `${who} is home to about ${bigNumber(pop.value)} people.`;
+    if (u15 && o65) s += ` ${Math.round(u15.value)} in every 100 are under 15, and ${o65.value < 1.5 ? 'about 1 in 100 is' : `about ${Math.round(o65.value)} in 100 are`} 65 or older.`;
     out.push(s);
   }
-  const le = latest('life_expectancy', iso);
-  if (le) {
-    const med = median(Object.values(latestMap('life_expectancy').values).map((v) => v.value));
-    const gap = le.value - med;
-    out.push(`A baby born today can expect to live about ${Math.round(le.value)} years, ${Math.abs(gap) < 1 ? 'close to' : `${n0(Math.abs(gap), 0)} ${Math.round(Math.abs(gap)) === 1 ? 'year' : 'years'} ${gap > 0 ? 'more than' : 'less than'}`} the African median.`);
+  const le = standingOf('life_expectancy', iso);
+  if (le.mine) {
+    const [mine, mid] = [Math.round(le.mine.value), Math.round(le.median)];
+    const gap = Math.abs(mine - mid);
+    const beside = gap === 0 ? `The middle African country is also at ${mid}.`
+      : le.tone === 'same' ? `The middle African country is at ${mid}. ${le.word === 'Too close to call' ? 'WHO’s range is too wide to say which is higher.' : 'That is about the same.'}`
+      : `That is ${gap} ${gap === 1 ? 'year' : 'years'} ${mine > mid ? 'more' : 'less'} than in the middle African country.`;
+    out.push(`A baby born in ${le.mine.year} could expect to live about ${mine} years at the death rates of that year. ${beside}`);
   }
   const u5 = latest('under5_mortality', iso);
+  if (u5) out.push(`About 1 child in ${n0(Math.round(1000 / u5.value))} dies before the age of five.`);
   const ncd = latest('ncd_premature', iso);
-  if (u5) {
-    const p = u5.value / 1000;
-    out.push(p >= 0.095 ? `About ${Math.round(p * 10)} in 10 children die before turning five.` : `About 1 child in ${Math.round(1 / p)} dies before turning five.`);
+  if (ncd) out.push(`At ${ncd.year} death rates, about ${Math.round(ncd.value)} of every 100 people aged 30 will die before 70 from heart disease, cancer, diabetes or lung disease.`);
+  return out;
+}
+
+/** A short reading of one country, as sentences: its people, where it ranks best and lowest, and its outbreak notices. */
+export function countryStory(iso: string): string[] {
+  const c = byIso.get(iso)!;
+  const who = capital(theName(c.name));
+  const out = peopleStory(iso);
+  const { best, lowest } = extremesOf(iso, 2);
+  // One sentence for each measure, because a place can carry a range and the number of countries that share it.
+  const say = (xs: typeof best) => `${spoken(xs[0].key)}: ${placeText(xs[0].place!)}.${xs.slice(1).map((x) => ` On ${spoken(x.key)} it is ${placeText(x.place!)}.`).join('')}`;
+  if (best.length + lowest.length) {
+    const lines = ['First place goes to the healthiest figure.'];
+    if (best.length) lines.push(`${who} ranks best on ${say(best)}`);
+    if (lowest.length) lines.push(`${best.length ? 'It' : who} ranks lowest on ${say(lowest)}`);
+    out.push(lines.join(' '));
   }
-  if (ncd) out.push(`Of every 100 adults aged 30, about ${Math.round(ncd.value)} will die before 70 from heart disease, cancer, diabetes or lung disease if today’s death rates continue.`);
-  const ranks = RANKED.map((k) => standing(k, iso)).filter(Boolean) as NonNullable<ReturnType<typeof standing>>[];
-  const strong = ranks.filter((r) => r.share <= 0.25).sort((a, b) => a.share - b.share).slice(0, 3);
-  const weak = ranks.filter((r) => r.share >= 0.75).sort((a, b) => b.share - a.share).slice(0, 3);
-  if (strong.length) out.push(`It is among the best-placed quarter of African countries on ${list(strong.map((r) => `${r.label} (${ordinal(r.rank)} of ${r.of})`))}.`);
-  if (weak.length) out.push(`It is among the worst-placed quarter on ${list(weak.map((r) => `${r.label} (${ordinal(r.rank)} of ${r.of})`))}.`);
   // One entry for each disease, with the last day a notice named this country for it.
   const { own, regional } = noticesOf(iso);
   const ev = own.filter((e, i, all) => all.findIndex((x) => x.disease === e.disease) === i).slice(0, 3);
-  if (ev.length) out.push(`In the last two years, WHO has published outbreak notices about ${theName(c.name)}: ${list(ev.map(titleNamed))}.`);
+  if (ev.length) out.push(sayNotices(theName(c.name), ev));
   // Regional notices name countries in the text, not the title. Say so, unless a newer notice of its own covers the same disease.
   const reg = regional.filter((r) => !ev.some((e) => e.disease === r.disease && e.latest.date >= r.latest.date)).slice(0, 2);
-  if (reg.length) out.push(`${ev.length ? 'It is also' : `${capital(theName(c.name))} is`} named in WHO’s ${reg.length === 1 ? 'notice' : 'notices'} about the African Region on ${list(reg.map((r) => `${inSentence(r.disease)} (${fmtDate(r.latest.date)})`))}.`);
+  if (reg.length) out.push(`${who} is ${ev.length ? 'also ' : ''}named in ${reg.length === 1 ? 'a WHO notice' : 'WHO notices'} about the African Region on ${listed(reg.map((r) => `${called(r.disease)} (${fmtDate(r.latest.date)})`))}.`);
   return out;
 }

@@ -6,6 +6,7 @@
  * a limit a reader could not act on does not belong here.
  */
 import { areas, subnational, countries, byIso, indicators, latest } from './data';
+import { theName } from './format';
 import review from '../data/generated/review.json';
 import looked from '../data/surveys-checked.json';
 
@@ -29,10 +30,11 @@ export const LIMITS: Record<string, FeatureLimits> = {
     id: 'profile', name: 'Country profiles and two-page briefs', href: '/watch/countries/',
     limits: [
       'Each figure is the latest published for that country, so two figures on the same page can be from different years. The year is shown beside each one.',
-      'Ranks compare each country\'s latest figure, and those can be from different years too.',
-      'The count of measures better or worse than the African median treats every measure as equally important. It is a summary, not a score.',
-      'Readiness scores are each government\'s own assessment and are not independently checked.',
-      'Outbreak events are only those WHO chose to publish a notice about.',
+      '“Better” and “worse” compare a country with the middle African country. They do not say whether a level is good enough.',
+      'A place compares each country’s latest figure. The range beside it shows how uncertain it is. Measures without a WHO range, such as vaccine coverage, show the place alone.',
+      'The count of better and worse treats every measure as equally important. It is a summary, not a score.',
+      'Emergency readiness scores are each government’s own. Nobody checks them independently.',
+      'Outbreak notices are only those WHO chose to publish.',
     ],
   },
   data: {
@@ -62,11 +64,12 @@ export const LIMITS: Record<string, FeatureLimits> = {
   scorecard: {
     id: 'scorecard', name: 'Health targets', href: '/watch/scorecard/',
     limits: [
-      'Each target is read with one stated rule on the latest published figure. A country improving fast can still be shown as off track.',
+      'Each target is read with one stated rule on the latest published figure. A country improving fast can still be far from a target.',
+      'Several goals were set for the world as a whole. A country may have agreed another target of its own.',
       'The figures lag by one to three years, so recent gains or setbacks do not show yet.',
-      'Estimates carry uncertainty that a met, close or off-track mark cannot show.',
-      '“Not rated” means that no usable figure is published. It does not mean zero.',
-      'Thirteen targets are a sample of what a health system does, not the whole of it.',
+      'Vaccine coverage and numbers of health workers have no published range, so their marks look more certain than they are.',
+      '“Not rated” means that there is no usable figure, or nothing to compare it with. It does not mean zero.',
+      'Thirteen targets cover only part of what a health system does.',
     ],
   },
   outlook: {
@@ -120,10 +123,11 @@ export const LIMITS: Record<string, FeatureLimits> = {
   readiness: {
     id: 'readiness', name: 'Emergency readiness', href: '/watch/readiness/',
     limits: [
-      'Scores are each government\'s own assessment, reported to WHO once a year. Nobody checks them independently.',
+      'Scores are each government’s own assessment, reported to WHO once a year. Nobody checks them independently.',
       'Governments score themselves more or less strictly, so comparing two countries is rough at best.',
       'A score describes capacity on paper. It does not show how a country performed in a real emergency.',
-      'Scores start in 2021, when the current questionnaire began. Earlier years used a different one and are not shown.',
+      'A jump from one year to the next can come from a change in how a government marked itself.',
+      'These scores start in 2021, when this questionnaire began. WHO brought out a new one in 2026, with 24 areas in place of 15, so later scores will not line up with them.',
     ],
   },
   climate: {
@@ -206,7 +210,7 @@ export const BOUNDARY_NOTES: Record<string, string> = {
   BDI: 'Shows the 18 provinces used by the latest survey. A later reorganisation into five provinces is not on the map yet.',
   MDG: 'Shows 22 regions. Vatovavy and Fitovinany, separated in 2021, are still drawn as one, as the latest survey reports them.',
   MAR: 'Shows the 16 regions used before 2015. Morocco now has 12.',
-  ETH: 'Does not yet show the regions created since 2020 (Sidama, South West Ethiopia, Central Ethiopia and South Ethiopia), so their survey figures are listed without shading.',
+  ETH: 'Does not yet show the regions created since 2020: Sidama, South West Ethiopia, Central Ethiopia and South Ethiopia. Their survey figures are listed without shading.',
   TZA: 'Shows Mbeya as it was before 2016, when Songwe was separated from it.',
   TCD: 'Shows Ennedi as one region. It was divided into Ennedi-Est and Ennedi-Ouest in 2012.',
   NAM: 'Shows Kavango as one region. It was divided into Kavango East and Kavango West in 2013.',
@@ -233,13 +237,13 @@ export function countryLimits(iso: string): string[] {
   const kind = (a?.areas[0]?.type ?? 'area').toLowerCase();
 
   if (!src) {
-    out.push(`Our sources hold no household survey results below national level for ${c.name}, so its ${kind === 'area' ? 'areas' : `${kind}s`} are drawn without figures.`);
+    out.push(`Our sources hold no household survey results below national level for ${theName(c.name)}, so its ${kind === 'area' ? 'areas' : `${kind}s`} are drawn without figures.`);
   } else {
     const years = Object.values(src.surveys).map((s) => s.year);
     const newest = Math.max(...years);
     const label = Object.values(src.surveys).find((s) => s.year === newest)!.label;
     const age = NOW - newest;
-    if (newest < 2010) out.push(`The only surveys we hold for ${c.name} are from before 2010 (newest: ${label}), so its areas are drawn without figures.`);
+    if (newest < 2010) out.push(`The only surveys we hold for ${theName(c.name)} are from before 2010 (newest: ${label}), so its areas are drawn without figures.`);
     else out.push(`The newest survey with figures below national level is the ${label} survey${age > 6 ? `, now ${age} years old. Conditions may have changed a great deal since` : age >= 3 ? `, ${age} years old` : ''}.`);
     // How well the newest survey of each measure lines up with the map.
     let rows = 0, hit = 0;
@@ -251,7 +255,7 @@ export function countryLimits(iso: string): string[] {
     }
     if (rows && hit < rows) out.push(`${rows - hit} of ${rows} survey regions do not line up with an area on this map. Their figures are listed but not shaded.`);
     const measures = Object.keys(src.measures).length;
-    if (measures < subnational.catalogue.length) out.push(`Only ${measures} of our ${subnational.catalogue.length} survey measures are available below national level for ${c.name}.`);
+    if (measures < subnational.catalogue.length) out.push(`Only ${measures} of our ${subnational.catalogue.length} survey measures are available below national level for ${theName(c.name)}.`);
     out.push('Survey figures have a margin of error. A small gap between two areas may not be a real difference.');
     for (const s of looked.filter((x) => x.iso === iso && !x.keep)) out.push(`We leave out the survey of ${s.year}. ${s.why}`);
   }
@@ -264,7 +268,7 @@ export function countryLimits(iso: string): string[] {
     .flatMap((k) => k.items)
     .filter((i) => i.includes(`, ${c.name}, `))
     .map((i) => i.replace(`, ${c.name}`, ''));
-  if (doubtful.length) out.push(`Our daily data check doubts ${doubtful.length === 1 ? 'one figure' : `${doubtful.length} figures`} in the published series for ${c.name}: ${doubtful.join('; ')}. We show ${doubtful.length === 1 ? 'it' : 'them'} as published. Treat ${doubtful.length === 1 ? 'it' : 'them'} with care.`);
+  if (doubtful.length) out.push(`Our daily data check doubts ${doubtful.length === 1 ? 'one figure' : `${doubtful.length} figures`} in the published series for ${theName(c.name)}. ${doubtful.length === 1 ? 'It is' : 'They are'} ${doubtful.join('; ')}. We show ${doubtful.length === 1 ? 'it' : 'them'} as published. Treat ${doubtful.length === 1 ? 'it' : 'them'} with care.`);
 
   // How old the national figures are.
   const years = Object.keys(indicators).map((k) => latest(k, iso)?.year).filter((y): y is number => y != null);

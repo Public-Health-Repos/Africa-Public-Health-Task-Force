@@ -118,7 +118,7 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
 
       <section>
         <h2><span class="n">3</span>Targets at a glance</h2>
-        <p class="muted">Countries whose latest published figure meets each global target, of those with data.</p>
+        <p class="muted">Countries whose latest published figure meets each global target, of those we can rate.</p>
         <div class="b-targets">
           {perTarget.map((p) => (
             <div><span>{p.t.short}</span><span class="b-bar"><i style={`width:${(p.met / Math.max(p.rated, 1)) * 100}%`}></i></span><b>{p.met}<small> / {p.rated}</small></b></div>

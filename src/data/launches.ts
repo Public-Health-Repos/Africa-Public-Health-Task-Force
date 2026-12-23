@@ -4,6 +4,9 @@
  */
 export interface Launch { date: string; title: string; text: string; href: string }
 export const launches: Launch[] = [
+  { date: '2026-12-24', title: 'Country profiles, rebuilt', text: 'Each country beside its neighbours and the African median, with WHO’s ranges. The link opens Nigeria. Choose your own country at the top.', href: '/watch/countries/nga/' },
+  { date: '2026-12-24', title: 'Health targets, one by one', text: 'Choose one of 13 targets and see all 54 countries on one scale. Open a country to read its marks in words.', href: '/watch/scorecard/' },
+  { date: '2026-12-24', title: 'Emergency readiness, area by area', text: 'Choose one of 15 areas and see it on the map. Open a country for its 15 scores and for what outside experts found.', href: '/watch/readiness/' },
   { date: '2026-12-23', title: 'Model Lab, rebuilt', text: 'The result in one sentence. Keep up to three runs side by side, show the doubt, and see every start day and strength in one picture.', href: '/models/' },
   { date: '2026-12-23', title: 'Data explorer, rebuilt', text: 'Every measure in one sentence, then on a map and over time. Add countries to compare, or look at women and men apart.', href: '/watch/explorer/' },
   { date: '2026-12-23', title: 'Disease pages, redrawn', text: 'Each disease opens with what the figures say, a map that counts for every 100,000 people, and a chart that takes the countries you add.', href: '/watch/diseases/' },

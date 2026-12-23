@@ -4,13 +4,18 @@
  * change, the sentences change with them.
  */
 import { countries, byIso, ihr, ihrLatest, median, outbreakEvents, everNamed, endedIn, recentEvents, recentNamed, rainSummary, signals, africaPopulation, latestMap, type OutbreakEvent } from './data';
-import { targets, scorecard } from './targets';
-import { fmtNum, fmtDate, theName, inSentence, inWords, capital, soften as lower } from './format';
+import { targets, dated, benchmarks, scorecard } from './targets';
+import { fmtNum, fmtDate, theName, inSentence, inWords, capital } from './format';
 import { running, sayCount } from './counts';
 import { oneIn } from './story';
+import { extremes } from './judge.ts';
+import { spoken } from './spoken.ts';
+import { areasAt, areasListed } from './readiness.ts';
 
 const list = (names: string[]) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 const nameOf = (iso: string) => theName(byIso.get(iso)?.name ?? iso);
+/** "seven", but "16". A number that starts a sentence or stands before a noun. */
+const count = (n: number) => (n === 0 ? 'none' : inWords(n));
 /** Countries in the titles of earlier notices only: "Kenya (last on 20 Nov 2026); Nigeria and Uganda (declared over since)", or ''. */
 export function earlierText(e: OutbreakEvent): string {
   const done = new Set(endedIn(e).map((x) => x.iso));
@@ -42,40 +47,44 @@ export function sayContinent(): string[] {
 
 export function sayScorecard(): string[] {
   const rows = scorecard(countries.map((c) => c.iso3));
-  const pairs = rows.reduce((n, r) => n + r.rated, 0);
-  const met = rows.reduce((n, r) => n + r.met, 0);
-  const per = targets.map((t, i) => ({ t, met: rows.filter((r) => r.cells[i].r.status === 'met').length }));
-  const top = Math.max(...per.map((p) => p.met));
-  const most = per.filter((p) => p.met === top), none = per.filter((p) => p.met === 0);
-  const names = (xs: { t: { short: string } }[]) => list(xs.map((x) => lower(x.t.short)));
-  const dated = targets.filter((t) => /\bby 20\d\d\b/.test(t.goal)).length, open = targets.length - dated;
-  const best = rows.slice().sort((a, b) => b.met - a.met)[0];
-  return [
-    `This page reads every country against ${targets.length} health targets. ${capital(inWords(dated))} have a date.${open ? ` The other ${inWords(open)} are levels that WHO or UNAIDS says are needed.` : ''}`,
-    `Of the ${fmtNum(pairs)} country-and-target pairs we can rate, ${met} are met: ${oneIn(met / pairs)}.`,
-    `The target met by the most countries is ${names(most)}, in ${top} of ${countries.length}.${none.length ? ` No country we can rate has met ${none.length === 1 ? 'the one' : `the ${inWords(none.length)}`} on ${names(none)}.` : ''}`,
-    `${best.country.name} meets the most targets: ${best.met} of the ${best.rated} it can be rated on.`,
+  const sum = (f: (r: (typeof rows)[number]) => number) => rows.reduce((n, r) => n + f(r), 0);
+  const rated = sum((r) => r.rated);
+  const met = sum((r) => r.met);
+  const open = sum((r) => r.cells.filter((c) => c.r.tooClose).length);
+  const per = targets.map((t, i) => ({ name: spoken(t.key), met: rows.filter((r) => r.cells[i].r.status === 'met').length }));
+  const most = extremes(per, (t) => t.met, 'high');
+  const nobody = per.filter((t) => t.met === 0).map((t) => t.name);
+  const best = extremes(rows, (r) => r.met, 'high');
+  const out = [
+    `This page reads every country against ${targets.length} targets. ${capital(count(dated.length))} have a date and ${count(benchmarks.length)} are benchmarks without one.`,
+    `${rows.length} countries and ${targets.length} targets make ${fmtNum(rows.length * targets.length)} pairs, and ${fmtNum(rated)} have figures we can rate. ${met} of these are “Target met”, ${oneIn(met / rated)}. Another ${open} are too close to call.`,
+    `The target met most often is ${list(most.map((t) => t.name))}, in ${most[0].met} of ${countries.length} countries.${nobody.length ? ` No country we can rate has met ${nobody.length === 1 ? '' : `${count(nobody.length)} of them yet: `}${list(nobody)}${nobody.length === 1 ? ' yet' : ''}.` : ''}`,
   ];
+  if (best[0].met > 0) out.push(best.length === 1 ? `${capital(theName(best[0].country.name))} has met the most: ${best[0].met} of the ${best[0].rated} we can rate it on.` : `${capital(list(best.map((r) => theName(r.country.name))))} have met the most: ${best[0].met} each.`);
+  return out;
 }
 
-/** The areas with the lowest and with the highest African median. Several can share a place, and then all of them are named. */
-export function readinessAreas() {
-  const all = Object.keys(ihr.capacities).map((id) => ({ id, name: ihr.capacities[id], v: median(Object.values(ihr.countries).map((c) => c.caps[id]).filter((x) => x != null)) })).sort((a, b) => a.v - b.v);
-  return { all, lowest: all.filter((c) => c.v === all[0].v), highest: all.filter((c) => c.v === all.at(-1)!.v) };
+/** The African median of each of the 15 areas, on every country's latest scores. */
+export const areaMedians = (): { id: string; value: number; n: number }[] =>
+  Object.keys(ihr.capacities).map((id) => {
+    const vs = Object.values(ihr.countries).map((c) => c.caps[id]).filter((v) => v != null);
+    return { id, value: median(vs), n: vs.length };
+  });
+/** "Five of the 15 areas share the lowest African median, 40: policy and law, …. The highest is surveillance, at 80." */
+function sayAreas(scores: { id: string; value: number }[], whose: string): string {
+  const low = areasAt(scores, 'low');
+  const high = areasAt(scores, 'high');
+  const lowest = low.ids.length === 1 ? `The lowest of the ${scores.length} areas is ${areasListed(low.ids)}, with ${whose} of ${fmtNum(low.value)}.` : `${capital(count(low.ids.length))} of the ${scores.length} areas share the lowest ${whose}, ${fmtNum(low.value)}: ${areasListed(low.ids)}.`;
+  return `${lowest} The highest ${high.ids.length === 1 ? 'is' : 'are'} ${areasListed(high.ids)}, at ${fmtNum(high.value)}.`;
 }
-
 export function sayReadiness(): string[] {
-  const latest = ihrLatest();
-  const ranked = Object.entries(latest).sort((a, b) => a[1].value - b[1].value);
-  const med = median(ranked.map(([, v]) => v.value));
-  const { all, lowest, highest } = readinessAreas();
-  const names = (xs: { name: string }[]) => list(xs.map((x) => lower(x.name)));
-  const lo = ranked[0], hi = ranked.at(-1)!;
+  const all = Object.entries(ihrLatest()).map(([iso, v]) => ({ iso, value: v.value }));
+  const lo = extremes(all, (x) => x.value, 'low');
+  const hi = extremes(all, (x) => x.value, 'high');
   return [
-    `In ${ihr.latestYear}, the typical African government scored its own readiness for a health emergency at ${fmtNum(med)} out of 100.`,
-    `Scores run from ${fmtNum(lo[1].value)} in ${byIso.get(lo[0])?.name} to ${fmtNum(hi[1].value)} in ${byIso.get(hi[0])?.name}.`,
-    lowest.length === 1 ? `The weakest of the ${all.length} areas is ${names(lowest)}, with an African median of ${fmtNum(lowest[0].v)}.` : `${capital(inWords(lowest.length))} of the ${all.length} areas share the lowest African median, ${fmtNum(lowest[0].v)}: ${names(lowest)}.`,
-    `The highest ${highest.length === 1 ? 'is' : 'are'} ${names(highest)}, at ${fmtNum(highest[0].v)}.`,
+    `Each government scores its own readiness for a health emergency. In ${ihr.latestYear} the middle African country gave itself ${fmtNum(median(all.map((x) => x.value)))} out of 100.`,
+    `Scores run from ${fmtNum(lo[0].value)} in ${list(lo.map((x) => nameOf(x.iso)))} to ${fmtNum(hi[0].value)} in ${list(hi.map((x) => nameOf(x.iso)))}.`,
+    sayAreas(areaMedians(), 'median'),
   ];
 }
 

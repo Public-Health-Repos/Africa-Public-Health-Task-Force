@@ -34,7 +34,7 @@ test('a figure is rounded in one way everywhere: beside the finger, in the table
 test('the sentence says where the line starts, where it ends and its lowest year', () => {
   assert.equal(chartSentence(chart([212, 180, 150, 110, 118])), 'Fell from 212 in 2000 to 118 in 2004, with the lowest value, 110, in 2003.');
   assert.equal(chartSentence(chart([212, 180, 150, 118])), 'Fell from 212 in 2000 to 118 in 2003.');
-  assert.equal(chartSentence(chart([45, 40, 85, 80], { yLabel: '% of children' })), 'Rose from 45% in 2000 to 80% in 2003, with the lowest value, 40%, in 2001 and the highest, 85%, in 2002.');
+  assert.equal(chartSentence(chart([45, 40, 85, 80], { yLabel: '% of children' })), 'Rose from 45% in 2000 to 80% in 2003. Between them it was lowest in 2001 (40%) and highest in 2002 (85%).');
 });
 
 test('a tie names every year, or says how many there are', () => {

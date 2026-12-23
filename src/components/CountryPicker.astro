@@ -1,0 +1,60 @@
+---
+/**
+ * "Another country": a list that opens the same page for another country.
+ * Choosing with a finger or a mouse goes there at once. With the arrow keys the list changes
+ * country at every step, so there the reader presses Enter or the button.
+ * Without a script it is a link to the list of countries.
+ */
+import { countries } from '../lib/data';
+import { u } from '../lib/paths';
+interface Props {
+  iso: string;
+  label?: string;
+  /** What comes after the country in the address: '' for the profile, 'brief/' for the printed brief. */
+  page?: string;
+}
+const { iso, label = 'Another country', page = '' } = Astro.props;
+---
+<form class="cgo" data-cgo={u('/watch/countries/')} data-page={page}>
+  <label for="cgo">{label}</label>
+  <span class="cgo-line">
+    <select id="cgo" name="country" hidden>
+      {countries.map((c) => <option value={c.slug} selected={c.iso3 === iso}>{c.name}</option>)}
+    </select>
+    <button type="submit" class="btn ghost" hidden>Open</button>
+    <a class="btn ghost" href={u('/watch/countries/')}>All countries</a>
+  </span>
+</form>
+<script>
+  import { keepMine } from '../scripts/mine';
+  document.querySelectorAll<HTMLFormElement>('[data-cgo]').forEach((form) => {
+    const list = form.querySelector('select')!;
+    const start = [...list.options].find((o) => o.defaultSelected)!.value;
+    let stepping = false;
+    list.hidden = false;
+    form.querySelector('button')!.hidden = false;
+    form.querySelector('a')!.hidden = true;
+    // Coming back with the Back button, a browser may keep the country that was chosen last. Show the one this page is about.
+    const reset = () => { list.value = start; };
+    reset();
+    addEventListener('pageshow', reset);
+    const open = () => {
+      if (list.value === start) return list.focus();
+      keepMine(list.value);
+      location.href = `${form.dataset.cgo}${list.value}/${form.dataset.page}`;
+    };
+    list.addEventListener('pointerdown', () => { stepping = false; });
+    list.addEventListener('keydown', (e) => { stepping = e.key !== 'Enter'; });
+    list.addEventListener('change', () => { if (!stepping) open(); });
+    form.addEventListener('submit', (e) => { e.preventDefault(); open(); });
+  });
+</script>
+<style>
+  .cgo { display: flex; flex-wrap: wrap; gap: 0.3rem 0.7rem; align-items: center; min-width: 0; margin: 0; }
+  label { font-size: 0.9rem; font-weight: 500; }
+  .cgo-line { display: flex; gap: 0.5rem; min-width: 0; }
+  select { flex: 0 1 auto; width: auto; min-width: 0; min-height: 44px; padding: 0.45rem 0.7rem; }
+  .btn { min-height: 44px; flex: none; }
+  @media (max-width: 559px) { .cgo, .cgo-line { flex: 1 0 100%; } select { flex: 1 1 0; } }
+  @media print { .cgo { display: none; } }
+</style>

@@ -15,7 +15,7 @@ import { ihr, ihrLatest, signals, recentEvents, recentCountries, recentRegional,
 import { topics } from '../../lib/topics';
 import { targets } from '../../lib/targets';
 import { fmtNum, fmtDate, listed } from '../../lib/format';
-import { areaName, areasAt } from '../../lib/readiness';
+import { areasAt, areasListed } from '../../lib/readiness';
 import { READ_OFTEN } from '../../lib/facts';
 import { changesOf, type Run } from '../../lib/changes';
 import { u } from '../../lib/paths';
@@ -42,7 +42,7 @@ const bands = [['Below 40', 0, 40, 1], ['40 to 59', 40, 60, 2], ['60 to 79', 60,
 
 // The skills countries score themselves lowest and highest on. Several can share a score: all of them are named.
 const skills = Object.keys(ihr.capacities).map((id) => ({ id, value: median(Object.values(ihr.countries).map((c) => c.caps[id]).filter((v) => v != null)) }));
-const ends = ([['Weakest', 'low'], ['Strongest', 'high']] as const).map(([word, end]) => { const a = areasAt(skills, end); return { word, value: a.value, names: listed(a.ids.map((id) => areaName[id])) }; });
+const ends = ([['Weakest', 'low'], ['Strongest', 'high']] as const).map(([word, end]) => { const a = areasAt(skills, end); return { word, value: a.value, names: areasListed(a.ids) }; });
 
 const more = [
   { href: '/watch/bulletin/', name: 'Weekly bulletin', text: 'The week’s notices, rain and targets on a few dated pages, to print or share' },

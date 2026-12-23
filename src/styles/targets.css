@@ -1,0 +1,58 @@
+/* One reading against one health target: the mark, the card and the small scale. Used by the country
+   profiles, the printed briefs and the health targets page. The four older marks are in global.css. */
+.sc.open { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 34%, var(--surface)) 0 3px, var(--surface) 3px 6px); color: var(--ink); }
+.sc.met, .sc.near, .sc.open, .sc.far, .sc.none { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.legend.sc-legend i.sc.open { box-shadow: inset 0 0 0 1px var(--line-2); }
+
+/* 13 cards and the way to Road to 2030, which takes the places that are left in the last line. */
+.tcards { --n: 1; margin: 1rem 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0.7rem; }
+@media (min-width: 700px) { .tcards { --n: 2; } }
+@media (min-width: 960px) { .tcards { --n: 3; } .tcard-next { grid-column: span 2; } }
+@media (min-width: 1200px) { .tcards { --n: 4; } .tcard-next { grid-column: span 3; } }
+.tcard { padding: 0.8rem 0.85rem 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.tcard summary { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr); gap: 0 0.75rem; align-items: start; }
+.tcard .sc { grid-row: 1 / span 2; width: 1.9rem; height: 1.9rem; border-radius: 50%; }
+.tcard h3 { font: 600 0.95rem/1.25 var(--font-body); letter-spacing: 0; margin: 0; }
+.tcard p { margin: 0; font-size: 0.82rem; line-height: 1.45; color: var(--ink-2); }
+.tcard-is { font: 500 0.76rem/1.4 var(--font-mono); color: var(--ink); }
+.tcard-short { display: none; }
+.tcard-in { margin-left: 2.65rem; }
+.tcard.none { background: transparent; }
+.tcard-in a { display: inline-flex; align-items: center; min-height: 32px; font-size: 0.82rem; }
+.tcard-next { display: grid; align-content: center; gap: 0.25rem; padding: 0.8rem 0.95rem; border: 1px solid var(--line-2); border-radius: 8px; color: var(--ink-2); text-decoration: none; font-size: 0.82rem; line-height: 1.45; }
+.tcard-next strong { font-size: 0.95rem; line-height: 1.3; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+.tcard-next:hover { border-color: var(--ink); }
+/* On a phone every target is one closed line with its mark, its name, its word and its figure. */
+@media (max-width: 699px) {
+  .tcards { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .tcard { border: 0; border-radius: 0; background: none; padding: 0 0.95rem; }
+  .tcard + .tcard, .tcard-next { border-top: 1px solid var(--line); }
+  .tcard summary { min-height: 56px; margin: 0 -0.95rem; padding: 0.5rem 2.3rem 0.5rem 0.95rem; grid-template-columns: 1.7rem minmax(0, 1fr) auto; gap: 0 0.7rem; align-items: center; }
+  .tcard .sc { width: 1.7rem; height: 1.7rem; }
+  .tcard h3 { align-self: end; } .tcard-is { align-self: start; font-size: 0.75rem; }
+  .tcard-short { display: block; grid-area: 1 / 3 / 3 / 4; max-width: 7.4rem; text-align: right; font-size: 0.82rem; line-height: 1.3; color: var(--ink-2); }
+  .tcard[open] .tcard-short { visibility: hidden; }
+  .tcard-in { margin: 0 0 0 2.4rem; padding-bottom: 0.8rem; }
+  .tcard-in a { min-height: 44px; }
+  .tcard-next { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 0.9rem 0.95rem; }
+}
+
+/* The scale runs from 0. The pale side of the line is where the target is met. */
+.tstrip { position: relative; height: 18px; margin: 0.35rem 0 0.4rem; border-radius: 3px; background: var(--surface-2); }
+.tstrip i { position: absolute; }
+.ts-good { top: 0; bottom: 0; background: color-mix(in srgb, var(--ok) 20%, transparent); border-radius: 3px; }
+.ts-range { top: 7px; height: 4px; border-radius: 2px; background: var(--ink-3); opacity: 0.45; }
+.ts-line { top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--ok); }
+.ts-start { top: 4px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; border: 2px solid var(--ink-3); background: var(--surface); }
+.ts-now { top: 3px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--ink); border: 2px solid var(--surface); }
+.ts-key { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; font-size: 0.8rem; color: var(--ink-2); margin: 0; }
+.ts-key span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.ts-key i { position: static; margin: 0; flex: none; display: inline-block; }
+.ts-key .ts-good { width: 16px; height: 12px; } .ts-key .ts-range { width: 18px; } .ts-key .ts-line { height: 14px; }
+@media print {
+  .tcards { grid-template-columns: repeat(4, 1fr); gap: 4pt; margin-block: 6pt; }
+  .tcard { break-inside: avoid; padding: 5pt; } .tcard summary { grid-template-columns: 5mm minmax(0, 1fr); gap: 0 4pt; } .tcard .sc { width: 5mm; height: 5mm; font-size: 6.4pt; }
+  .tcard h3 { font-size: 8.4pt; } .tcard-is { font-size: 6.8pt; } .tcard-in { margin-left: 0; } .tcard p { font-size: 7.4pt; line-height: 1.35; }
+  .tcard-in a, .tcard-next, .ts-key { display: none; }
+  .tstrip, .tstrip i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

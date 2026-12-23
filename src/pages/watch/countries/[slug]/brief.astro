@@ -1,173 +1,197 @@
 ---
-/** A two-page country brief laid out for A4: what a decision-maker can read in five minutes. */
+/**
+ * A two-page country brief laid out for A4: what a decision-maker can read in five minutes.
+ * The figures, verdicts and places are the profile's own (src/lib/standing.ts), and so are the targets
+ * (src/lib/targets.ts). The look is in src/styles/brief.css. It has to stay on two sheets for every country.
+ */
 import Base from '../../../../layouts/Base.astro';
 import Logo from '../../../../components/Logo.astro';
-import { countries, indicators, latest, latestMap, seriesOf, median, sparkPath, ihr, ihrLatest, noticesOf, isNamed, notRated, comparable, rainSummary, signals, indicatorsFetchedAt, refreshedAt, familyOf } from '../../../../lib/data';
-import { targets, read, statusLabel, statusMark } from '../../../../lib/targets';
-import { fmtNum, fmtDate, theName, inSentence } from '../../../../lib/format';
-import { limitOf, sayLimit } from '../../../../lib/atmost';
+import Crumbs from '../../../../components/Crumbs.astro';
+import CountryPicker from '../../../../components/CountryPicker.astro';
+import '../../../../styles/targets.css';
+import '../../../../styles/brief.css';
+import { countries, seriesOf, sparkPath, median, newMethod, ihr, ihrLatest, noticesOf, isNamed, rainSummary, signals, indicatorsFetchedAt, refreshedAt } from '../../../../lib/data';
+import { targets, read, kindOf, kindMark } from '../../../../lib/targets';
+import { standingOf, extremesOf, tenYears, tallyOf, HEADLINE, type Standing } from '../../../../lib/standing';
+import { ordinal, spanText, placeText, measuredText, figureText, changeWord, changeTone } from '../../../../lib/places';
+import { peopleStory } from '../../../../lib/story';
+import { capitalOf } from '../../../../lib/gazetteer';
+import { areasAt, areasListed, pointsInWords } from '../../../../lib/readiness';
+import { spoken } from '../../../../lib/spoken';
+import { fmtNum, fmtDate, theName, capital, inSentence, inWords } from '../../../../lib/format';
 import { site } from '../../../../site';
-import { u } from '../../../../lib/paths';
 import { titleShort } from '../../../../lib/yours';
+import { u } from '../../../../lib/paths';
 
 export function getStaticPaths() {
   return countries.map((c) => ({ params: { slug: c.slug }, props: { c } }));
 }
 const { c } = Astro.props;
-const issued = refreshedAt;
-const short = (unit: string) => unit.replace(/, .*$/, '').replace(/^% chance of dying.*/, '% chance, ages 30 to 70');
+const the = theName(c.name);
+const issued = fmtDate(refreshedAt);
+/** Units are printed small under a name, so long ones are cut to what tells the measures apart. */
+const short = (unit: string) => unit.replace(/^% chance of dying.*/, '% chance, ages 30 to 70').replace(/, age-standardised.*$/, '').replace(/^(% of children) by .*/, '$1').replace('index, 0 to 100', 'index from 0 to 100');
+/** Names that would take two lines where they stand. */
+const NAMES: Record<string, string> = { uhc_index: 'Health service coverage', ncd_premature: 'Early death from chronic disease', art_coverage: 'HIV treatment coverage', mcv1: 'Measles vaccine, first dose', mcv2: 'Measles vaccine, second dose' };
+const unitAndYear = (s: Standing) => `${short(s.ind.unit)}${s.mine ? `, ${s.mine.year}` : ''}`;
+const line = (key: string) => ({ key, s: standingOf(key, c.iso3), series: seriesOf(key, c.iso3), ten: tenYears(key, c.iso3) });
 
-const row = (key: string) => {
-  const ind = indicators[key];
-  const mine = latest(key, c.iso3);
-  const med = median(Object.values(latestMap(key).values).map((v) => v.value));
-  let verdict: 'good' | 'bad' | 'same' | null = null;
-  if (mine && med && !notRated.has(key)) {
-    const rel = (mine.value - med) / med;
-    verdict = Math.abs(rel) < 0.05 ? 'same' : (rel > 0) === (ind.dir === 'better') ? 'good' : 'bad';
-  }
-  const s = seriesOf(key, c.iso3);
-  // The last ten years, judged the same way: the latest figure against the newest one at least ten years older.
-  let trend: 'good' | 'bad' | 'same' | null = null;
-  const end = s.at(-1);
-  const base = end && s.findLast(([y]) => y <= end[0] - 10);
-  if (end && base && base[1] && end[0] - base[0] <= 13 && comparable(key, base[0], end[0]) && !notRated.has(key) && !(limitOf(key, base[1]) && limitOf(key, end[1]))) {
-    const ch = (end[1] - base[1]) / base[1];
-    trend = Math.abs(ch) < 0.05 ? 'same' : (ch > 0) === (ind.dir === 'better') ? 'good' : 'bad';
-  }
-  return { ind, mine, med, verdict, s, trend, rel: mine && med ? (mine.value - med) / med : 0 };
-};
-const facts = ['life_expectancy', 'under5_mortality', 'maternal_mortality', 'uhc_index'].map(row);
+const facts = ['life_expectancy', 'under5_mortality', 'maternal_mortality', 'uhc_index'].map(line);
 const groups = [
   { name: 'Infectious disease', keys: ['malaria_incidence', 'tb_incidence', 'hiv_prevalence', 'hiv_incidence', 'art_coverage'] },
-  { name: 'Vaccines', keys: ['mcv1', 'dtp3'] },
+  { name: 'Vaccines', keys: ['mcv1', 'mcv2', 'dtp3'] },
   { name: 'Chronic disease and risks', keys: ['ncd_premature', 'hypertension', 'diabetes', 'obesity', 'tobacco', 'road_deaths'] },
   { name: 'Mothers and children', keys: ['neonatal_mortality', 'stunting', 'anaemia_women'] },
   { name: 'Water and health system', keys: ['water_basic', 'sanitation_basic', 'doctors', 'nurses', 'out_of_pocket'] },
-].map((g) => ({ ...g, rows: g.keys.map(row) }));
-const rated = groups.flatMap((g) => g.rows).concat(facts).filter((r) => r.verdict && r.verdict !== 'same');
-const strengths = rated.filter((r) => r.verdict === 'good').sort((a, b) => Math.abs(b.rel) - Math.abs(a.rel)).slice(0, 3);
-const gaps = rated.filter((r) => r.verdict === 'bad').sort((a, b) => Math.abs(b.rel) - Math.abs(a.rel)).slice(0, 3);
-/** The latest figure in words. For very small HIV figures WHO gives only a limit: "0.1 or less". */
-const says = ({ ind, mine }: ReturnType<typeof row>) => (limitOf(ind.key, mine!.value) ? sayLimit(ind.key, mine!.value, String(mine!.value)) : fmtNum(mine!.value, ind.decimals));
-const versus = (r: ReturnType<typeof row>) => `${says(r)} against a median of ${fmtNum(r.med, r.ind.decimals)}`;
+].map((g) => ({ ...g, rows: g.keys.map(line) }));
+const rows = groups.reduce((n, g) => n + g.rows.length, 0);
+const { best, lowest } = extremesOf(c.iso3);
+const tally = tallyOf(c.iso3);
 
-const card = targets.map((t) => ({ t, r: read(t, c.iso3) }));
+const card = targets.map((t) => { const r = read(t, c.iso3); return { t, r, k: kindOf(r) }; });
 const met = card.filter((x) => x.r.status === 'met').length;
-const ratedT = card.filter((x) => x.r.status !== 'none').length;
+const rated = card.filter((x) => x.r.status !== 'none').length;
+const open = card.filter((x) => x.r.tooClose).length;
+
 const notices = noticesOf(c.iso3);
+const since = fmtDate(signals.items.at(-1)!.date);
 const outbreaks = [
   ...notices.own.map((e) => ({ date: e.latest.date, disease: e.disease, text: titleShort(e) })),
-  ...notices.regional.map((e) => ({ date: e.latest.date, disease: e.disease, text: `Regional notice, ${fmtDate(e.latest.date)}, naming ${e.latest.named!.length} countries` })),
-].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
+  ...notices.regional.map((e) => ({ date: e.latest.date, disease: e.disease, text: `In a regional notice with ${e.latest.named!.length - 1} other ${e.latest.named!.length === 2 ? 'country' : 'countries'}, ${fmtDate(e.latest.date)}` })),
+].sort((a, b) => b.date.localeCompare(a.date));
+const shown = outbreaks.length > 4 ? outbreaks.slice(0, 3) : outbreaks;
 const lastWider = notices.wider[0];
+
 const myIhr = ihr.countries[c.iso3];
-const ihrMed = median(Object.values(ihrLatest()).map((v) => v.value));
-const caps = myIhr ? Object.entries(ihr.capacities).map(([id, name]) => ({ name, value: myIhr.caps[id] })).filter((r) => r.value != null).sort((a, b) => a.value - b.value) : [];
+const score = myIhr?.total.at(-1);
+const first = myIhr?.total[0];
+const caps = myIhr ? Object.keys(ihr.capacities).map((id) => ({ id, value: myIhr.caps[id] })).filter((r) => r.value != null) : [];
+const low = caps.length ? areasAt(caps, 'low') : null;
+const high = caps.length ? areasAt(caps, 'high') : null;
+/** "chemical events", "coordination and health services", "seven of the 15 areas". */
+const areasText = (ids: string[]) => (ids.length > 5 ? `${inWords(ids.length)} of the ${caps.length} areas` : areasListed(ids));
 const rain = rainSummary().find((r) => r.iso3 === c.iso3);
-const word = { good: 'Better', bad: 'Worse', same: 'Similar' } as const;
-const arrow = { good: 'Improved', bad: 'Got worse', same: 'Little change' } as const;
 const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
 ---
-<Base title={`${c.name}: country health brief`} description={`A two-page public health brief for ${c.name}: key figures, progress against global targets, outbreak notices and readiness.`}>
+<Base title={`${c.name}: country health brief`} description={`A two-page public health brief for ${the}: key figures beside the African median, where it ranks best and lowest, health targets, outbreak notices and readiness.`}>
   <div class="brief-bar">
     <div class="wrap">
-      <a href={u(`/watch/countries/${c.slug}/`)}>← Full profile for {c.name}</a>
-      <span class="muted">Two pages, A4. Use your browser's print dialog to save it as a PDF.</span>
-      <button type="button" class="btn sm" data-print>Print or save as PDF</button>
+      <Crumbs extra={[{ href: `/watch/countries/${c.slug}/`, label: c.name }, { href: `/watch/countries/${c.slug}/brief/`, label: 'Two-page brief' }]} />
+      <div class="brief-tools">
+        <button type="button" class="btn" data-print>Print or save as PDF</button>
+        <a href={u(`/watch/countries/${c.slug}/`)}>Full profile<span class="visually-hidden"> of {the}</span></a>
+        <CountryPicker iso={c.iso3} label="Brief for" page="brief/" />
+      </div>
     </div>
   </div>
   <div class="sheets">
-    <section class="sheet">
+    <section class="sheet" aria-labelledby="b-name">
       <header class="sheet-head">
         <Logo id="logo-brief-1" class="sheet-mark" />
         <div><strong>{site.name}</strong><span>Country health brief</span></div>
-        <div class="right"><span>Issued {fmtDate(issued)}</span><span>Page 1 of 2</span></div>
+        <div class="right"><span>Issued {issued}</span><span>Page 1 of 2</span></div>
       </header>
-      <p class="sheet-eyebrow">{c.region} Africa · Capital: {c.city}</p>
-      <h1>{c.name}</h1>
+      <h1 id="b-name">{c.name}<small>{c.region} Africa. Capital: {capitalOf(c).name}</small></h1>
+      <p class="b-lead">{peopleStory(c.iso3).join(' ')}</p>
 
       <div class="b-facts">
-        {facts.map((f) => (
+        {facts.map(({ key, s, ten }) => (
           <div>
-            <span>{f.ind.label}</span>
-            <b>{f.mine ? fmtNum(f.mine.value, f.ind.decimals) : 'n/a'}</b>
-            <small>{f.mine ? `${short(f.ind.unit)}, ${f.mine.year}` : 'No recent figure'}</small>
-            {f.verdict && <em class={`cmp ${f.verdict}`}>{f.verdict === 'same' ? 'Similar to' : `${word[f.verdict]} than`} median {fmtNum(f.med, f.ind.decimals)}</em>}
+            <span>{NAMES[key] ?? s.ind.label}</span>
+            <b>{s.text}</b>
+            <small>{unitAndYear(s)}</small>
+            {s.word && <p><em class={`cmp ${s.tone}`}>{s.word}</em> <small>Median {s.medianText}</small></p>}
+            {s.place && <small>{ordinal(s.place.rank)} of {s.place.of}{s.place.sharing > 1 && `, shared by ${s.place.sharing}`}</small>}
+            {s.place && spanText(s.place) && <small>{spanText(s.place)}</small>}
+            {ten && <small>Since {ten.from}: {changeWord[ten.change].toLowerCase()}</small>}
           </div>
         ))}
       </div>
 
       <div class="sheet-cols">
-        <div>
-          <h2>Where {c.name} stands out</h2>
-          {strengths.length > 0 ? <ul class="b-points good">{strengths.map((r) => <li><strong>{r.ind.label}:</strong> {versus(r)}.</li>)}</ul> : <p class="muted">No headline measure is clearly better than the African median.</p>}
-        </div>
-        <div>
-          <h2>Where the gaps are widest</h2>
-          {gaps.length > 0 ? <ul class="b-points bad">{gaps.map((r) => <li><strong>{r.ind.label}:</strong> {versus(r)}.</li>)}</ul> : <p class="muted">No headline measure is clearly worse than the African median.</p>}
-        </div>
+        {[
+          { title: 'Where it ranks best', list: best, tone: 'good', word: 'better' },
+          { title: 'Where it ranks lowest', list: lowest, tone: 'bad', word: 'worse' },
+        ].map((x) => (
+          <div>
+            <h2>{x.title}</h2>
+            {x.list.length > 0
+              ? <ul class={`b-points ${x.tone}`}>{x.list.map((s) => <li><strong>{capital(spoken(s.key))}:</strong> {measuredText(s.key, s.mine!.value, s.ind.decimals)}<small>African median {s.medianText}. {placeText(s.place!)}</small></li>)}</ul>
+              : <p class="muted">None of our {HEADLINE.length} main measures is clearly {x.word} than the African median.</p>}
+          </div>
+        ))}
       </div>
 
-      <h2>Progress against {targets.length} global targets: {met} of {ratedT} met</h2>
+      <h2>Health targets: {met} of {rated} met{open > 0 && `, ${open} too close to call`}</h2>
       <div class="b-tgrid">
-        {card.map(({ t, r }) => (
-          <div><i class={`sc ${r.status}`} aria-hidden="true">{statusMark[r.status]}</i><span><strong>{t.short}</strong><small>{statusLabel[r.status]}{r.value != null && ` · ${fmtNum(r.value, t.decimals)} in ${r.year}`}</small></span></div>
+        {card.map(({ t, r, k }) => (
+          <div><i class={`sc ${k}`} aria-hidden="true">{kindMark[k]}</i><span><strong>{t.short}</strong><small>{r.label}. {r.brief}</small></span></div>
         ))}
       </div>
 
       <div class="sheet-cols">
         <div>
           <h2>Outbreak notices</h2>
-          {outbreaks.length > 0 ? (
-            <ul class="b-plain">{outbreaks.map((e) => <li><strong>{e.disease}</strong><small>{e.text}</small></li>)}</ul>
+          {shown.length > 0 ? (
+            <ul class="b-plain">
+              {shown.map((e) => <li><strong>{e.disease}</strong><small>{e.text}</small></li>)}
+              {outbreaks.length > shown.length && <li><small>{outbreaks.length - shown.length} more since {since} {outbreaks.length - shown.length === 1 ? 'is' : 'are'} in the full profile.</small></li>}
+            </ul>
           ) : isNamed(notices) ? (
-            <p class="muted">WHO has published no outbreak notice about {theName(c.name)} alone since {fmtDate(signals.items.at(-1)!.date)}. {notices.wider.length === 1 ? 'One notice' : `${notices.wider.length} notices`} about several parts of the world {notices.wider.length === 1 ? 'mentions' : 'mention'} it, {notices.wider.length > 1 && 'the latest '}on {fmtDate(lastWider.date)} ({inSentence(lastWider.disease)}).</p>
-          ) : <p class="muted">WHO has published no outbreak notice about {theName(c.name)} since {fmtDate(signals.items.at(-1)!.date)}. Most outbreaks are managed nationally and never appear in that feed.</p>}
+            <p class="muted">WHO has published no outbreak notice about {the} alone since {since}. {notices.wider.length === 1 ? 'One notice' : `${capital(inWords(notices.wider.length))} notices`} about several parts of the world {notices.wider.length === 1 ? 'mentions' : 'mention'} it, {notices.wider.length > 1 && 'the latest '}on {fmtDate(lastWider.date)} ({inSentence(lastWider.disease)}).</p>
+          ) : <p class="muted">WHO has published no outbreak notice about {the} since {since}. Most outbreaks are managed nationally and never appear in that feed.</p>}
         </div>
         <div>
           <h2>Emergency readiness</h2>
-          {myIhr ? (
+          {score ? (
             <>
-              <p class="b-score"><b>{fmtNum(myIhr.total.at(-1)![1])}</b><span>of 100, self-assessed in {myIhr.total.at(-1)![0]}<br />African median {fmtNum(ihrMed)}</span></p>
-              {caps.length > 0 && <p class="small"><strong>Weakest capacities:</strong> {caps.slice(0, 3).map((x) => `${x.name} (${fmtNum(x.value)})`).join('; ')}.</p>}
+              <p class="b-score"><b>{fmtNum(score[1])}</b> <span>of 100, scored by the government itself in {score[0]}{first && first[0] !== score[0] && `: ${pointsInWords(first[1], score[1])}${Math.round(score[1]) === Math.round(first[1]) ? ' as' : ' than'} in ${first[0]}`}. African median {fmtNum(median(Object.values(ihrLatest()).map((v) => v.value)))}</span></p>
+              {low && high && <p><strong>Lowest, {fmtNum(low.value)}:</strong> {areasText(low.ids)}. <strong>Highest, {fmtNum(high.value)}:</strong> {areasText(high.ids)}.</p>}
             </>
-          ) : <p class="muted">No recent International Health Regulations self-assessment.</p>}
-          {rain && <p class="small"><strong>Rain, {c.city}:</strong> {fmtNum(rain.last7)} mm estimated in the last 7 days, {fmtNum(rain.next7)} mm forecast for the next 7.</p>}
+          ) : <p class="muted">WHO publishes no recent score for {the}.</p>}
+          {rain && <p><strong>Rain in {rain.city}:</strong> {fmtNum(rain.last7)} mm estimated in the last 7 days, {fmtNum(rain.next7)} mm forecast for the next 7.</p>}
         </div>
+      </div>
+
+      <div class="b-notes">
+        <p><strong>How to read this.</strong> The African median is the figure of the country in the middle. “Better” and “worse” allow for whether a high number is good or bad. “Too close to call” means that WHO’s range leaves the answer open. Where WHO gives no range, a figure within 5% of the median is “about the same”. A place of 1st is the healthiest. “Could be” gives the places that WHO’s ranges allow. Of all {tally.all} measures in the full profile, {tally.better} are better, {tally.worse} worse and {tally.close} too close to call. Most figures are modelled estimates, and the latest year differs between measures.</p>
       </div>
       <footer class="sheet-foot"><span>{url}</span><span>Not an official assessment. Not clinical advice.</span></footer>
     </section>
 
-    <section class="sheet">
+    <section class="sheet" aria-labelledby="b-table">
       <header class="sheet-head">
         <Logo id="logo-brief-2" class="sheet-mark" />
-        <div><strong>{site.name}</strong><span>Country health brief · {c.name}</span></div>
-        <div class="right"><span>Issued {fmtDate(issued)}</span><span>Page 2 of 2</span></div>
+        <div><strong>{site.name}</strong><span>Country health brief: {c.name}</span></div>
+        <div class="right"><span>Issued {issued}</span><span>Page 2 of 2</span></div>
       </header>
-      <h2 class="first">Key indicators beside the African median</h2>
-      <table class="b-table">
-        <thead><tr><th>Indicator</th><th class="num">{c.name}</th><th class="num">Median</th><th>Compared</th><th>Since {groups[0].rows[0].s[0]?.[0] ?? 2000}</th><th>Last 10 years</th></tr></thead>
+      <h2 class="first" id="b-table">{capital(inWords(rows))} more measures beside the African median</h2>
+      <table class="b-table" role="table">
+        <thead role="rowgroup"><tr role="row"><th role="columnheader">Measure</th><th role="columnheader" class="num">Figure</th><th role="columnheader" class="num b-far">Median</th><th role="columnheader">Compared</th><th role="columnheader" class="b-far">Place (could be)</th><th role="columnheader" class="b-far">Since 2000</th><th role="columnheader" class="b-far">Last 10 years</th></tr></thead>
         {groups.map((g) => (
-          <tbody>
-            <tr class="grp"><th colspan="6">{g.name}</th></tr>
-            {g.rows.map((r) => (
-              <tr>
-                <td><strong>{r.ind.label}</strong><small>{short(r.ind.unit)}{r.mine && `, ${r.mine.year}`}</small></td>
-                <td class="num"><b>{r.mine ? says(r) : 'n/a'}</b><small class="b-med">median {fmtNum(r.med, r.ind.decimals)}</small></td>
-                <td class="num">{fmtNum(r.med, r.ind.decimals)}</td>
-                <td>{r.verdict ? <span class={`cmp ${r.verdict}`}>{word[r.verdict]}</span> : ''}</td>
-                <td>{r.s.length > 1 && <svg class="spark" viewBox="0 0 120 30" width="84" height="21" aria-hidden="true"><path d={sparkPath(r.s)} fill="none" stroke="currentColor" stroke-width="1.6" /></svg>}</td>
-                <td>{r.trend ? <span class={`cmp ${r.trend}`}>{arrow[r.trend]}</span> : ''}</td>
+          <tbody role="rowgroup">
+            <tr class="grp" role="row"><th role="rowheader" colspan="7">{g.name}</th></tr>
+            {g.rows.map(({ key, s, series, ten }) => (
+              <tr role="row">
+                <td role="cell">
+                  <strong>{NAMES[key] ?? s.ind.label}</strong><small>{unitAndYear(s)}</small>
+                  <small class="b-near">{[s.mine && s.medianText && `African median ${s.medianText}`, s.place && placeText(s.place), ten && `Since ${ten.from}: ${changeWord[ten.change].toLowerCase()}`].filter(Boolean).join('. ')}</small>
+                </td>
+                <td role="cell" class="num"><b>{s.text}</b></td>
+                <td role="cell" class="num b-far">{s.medianText}</td>
+                <td role="cell">{s.word && <span class={`cmp ${s.tone}`}>{s.word}</span>}{s.old && <small>Too old to compare</small>}</td>
+                <td role="cell" class="b-far">{s.place && <>{ordinal(s.place.rank)} of {s.place.of}<small>{[spanText(s.place).replace('could be ', ''), s.place.sharing > 1 && `shared by ${s.place.sharing}`].filter(Boolean).join(', ')}</small></>}</td>
+                <td role="cell" class="b-far">{series.length > 2 && <svg class="spark" viewBox="0 0 120 30" aria-hidden="true"><path d={sparkPath(series, 120, 30, newMethod(key)?.from)} /></svg>}</td>
+                <td role="cell" class="b-far">{ten && <span class={`cmp ${changeTone[ten.change]}`}>{changeWord[ten.change]}</span>}</td>
               </tr>
             ))}
           </tbody>
         ))}
       </table>
       <div class="b-notes">
-        <p><strong>How to read this.</strong> "Better" and "Worse" compare the latest figure with the middle African country, allowing for whether a higher number is good or bad; within 5% counts as similar. "Last 10 years" compares the latest figure with the one about ten years earlier; a change under 5% counts as little change, and it is blank where no figure is that old. HIV prevalence is not rated, because it stays high when treatment keeps people alive. Most figures are modelled estimates with wide uncertainty, and the latest year differs between measures.</p>
-        <p><strong>Sources.</strong> WHO Global Health Observatory (retrieved {fmtDate(indicatorsFetchedAt)}); WHO Disease Outbreak News (retrieved {fmtDate(signals.fetchedAt)}); WHO State Party Self-Assessment, {ihr.latestYear}; Open-Meteo rainfall. Targets and the rules used to read them: {new URL(u('/watch/scorecard/'), Astro.site).href}</p>
-        <p><strong>Cite as.</strong> {site.name}. {c.name}: country health brief. Issued {fmtDate(issued)}. {url}brief/</p>
+        <p><strong>Last 10 years</strong> sets the latest figure against the newest one that is at least ten years older. Less than 5% is little change. It is blank where no figure is that old, or where WHO changed its method in between. HIV prevalence is not rated, because it stays high when treatment keeps people alive.</p>
+        <p><strong>Sources.</strong> WHO Global Health Observatory (retrieved {fmtDate(indicatorsFetchedAt)}), WHO Disease Outbreak News (retrieved {fmtDate(signals.fetchedAt)}), WHO State Party Self-Assessment for {ihr.latestYear}, Open-Meteo for rain. Targets and their sources: {new URL(u('/watch/scorecard/'), Astro.site).href} Methods: {new URL(u('/methods/'), Astro.site).href}</p>
+        <p><strong>Cite as.</strong> {site.name}. {c.name}: country health brief. Issued {issued}. {url}brief/</p>
       </div>
       <footer class="sheet-foot"><span>Compiled automatically from public sources. No one has edited this brief by hand.</span><span>Our words: CC BY 4.0. Figures: their publishers’ terms.</span></footer>
     </section>
