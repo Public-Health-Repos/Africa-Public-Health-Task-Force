@@ -470,7 +470,7 @@ export const methods: Method[] = [
       'A second simulation, written separately from the textbook rule, has to agree with the first.',
       'The same children are followed at several levels of coverage, and with campaigns of every size on the slider. More vaccine must never make a single run worse, and a campaign that reaches nobody must change nothing.',
       'The school you watch and the count of 2,000 schools have to agree in every run.',
-      'A real outbreak has to fall inside the range that holds 9 in 10 runs: a French school where 49 of 643 students caught measles. For 21 of them there was no record of a dose. We count them as fully vaccinated, because none fell ill. Then 49 or more fall ill in about 20 in 100 runs. If the 21 had had no dose, it would be about 45 in 100. With measles spreading as fast as in the German school, it would be about half.',
+      'A real outbreak has to fall inside the range that holds 9 in 10 runs: a French school where 49 of 643 students caught measles. For 21 of the 643 there was no record of a dose. We count them as fully vaccinated, because none fell ill. Then 49 or more fall ill in about 20 in 100 runs. If the 21 had had no dose, it would be about 45 in 100. With measles spreading as fast as in the German school, it would be about half.',
     ],
     refs: [
       REF.vaccine, REF.spread,
