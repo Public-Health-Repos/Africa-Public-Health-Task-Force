@@ -1,6 +1,6 @@
 ---
 title: "Coverage is not protection"
-summary: "Indicators that count what was delivered can hide whether it still works. A short note on effective coverage, with a model you can run yourself."
+summary: "Measures that count what was delivered can hide whether it still works. A short note on effective coverage, with a model you can run yourself."
 date: 2026-12-03
 updated: 2026-12-23
 type: Methods note

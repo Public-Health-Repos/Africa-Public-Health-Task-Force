@@ -34,7 +34,7 @@ We are at the beginning. Today the task force is a founding member, a set of wor
 
 In our first year we will do four things. We will fill the founding seats in all six working groups. We will publish a regular reading of outbreak notices. We will have every model in the Model Lab reviewed. We will take one piece of software to a pilot with a health facility or district.
 
-If you are a clinician, a field epidemiologist, a laboratory scientist, an environmental health officer, a modeller or an engineer, and you would rather be ready than sorry, [join us](/join/).
+We need clinicians, field epidemiologists, laboratory scientists, environmental health officers, modellers and engineers. If you would rather be ready than sorry, [join us](/join/).
 
 So that the next pandemic finds Africa ready.
 

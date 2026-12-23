@@ -31,7 +31,7 @@ const pieces = [
 const tally = REVIEW_LEVELS.map((l) => ({ ...l, n: pieces.filter((x) => x.level === l.id).length }));
 ---
 <Base title="Can I trust these numbers? Our rules" description="How the Africa Public Health Task Force sources data, reviews its work, labels models, corrects errors and protects privacy.">
-  <PageHero eyebrow="Our rules" title="Can I trust these numbers?" lede="Do not take our word for it. These are the rules we work by. The four tabs beside them show the evidence: how each number is worked out, what it cannot tell you, what today’s check found, and every mistake we have made." />
+  <PageHero eyebrow="Our rules" title="Can I trust these numbers?" lede="Do not take our word for it. These are the rules we work by. The four tabs beside them show the evidence. They say how each number is worked out, what it cannot tell you, what today’s check found and every mistake we have made." />
   <div class="wrap"><OnThisPage items={[{ id: 'editorial', label: 'How we publish' }, { id: 'review', label: 'How review works' }, { id: 'data', label: 'Our sources' }, { id: 'models', label: 'Models' }, { id: 'privacy', label: 'Privacy' }, { id: 'access', label: 'Slow connections' }, { id: 'licence', label: 'Licence' }, { id: 'brand', label: 'Our seal' }]} /></div>
   <section class="section tight" id="editorial">
     <div class="wrap split">

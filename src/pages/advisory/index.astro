@@ -18,7 +18,7 @@ const services = [
 ];
 ---
 <Base title="Ask for help" description="For ministries of health, public health institutes, districts and partners: ask us for outbreak analysis, a model, a review of surveillance, a plan or training.">
-  <PageHero eyebrow="Ask for help · For ministries, institutes and partners" title="Independent help before, during and after an emergency" lede="Ask us for analysis, a model or software. We tell you first whether we can do it, who would do it, and by when.">
+  <PageHero eyebrow="For governments and partners" title="Independent help before, during and after an emergency" lede="Ask us for analysis, a model or software. We tell you first whether we can do it, who would do it, and by when.">
     <div class="ask-first">
       <SickNow />
       <div class="btn-row"><a class="btn" href="#request">Write to us</a></div>
@@ -78,4 +78,6 @@ const services = [
   /* The warning and the button come first, so that a phone shows both without scrolling. */
   .ask-first { max-width: 68ch; margin-top: 1.1rem; }
   .ask-first .btn-row { margin: 1rem 0; }
+  /* On a small phone the warning and the button both stand on the first screen. */
+  @media (max-width: 30rem) { :global(.page-hero:has(.ask-first)) { padding-top: 1.1rem; } .ask-first { margin-top: 0.8rem; } .ask-first .btn-row { margin: 0.7rem 0; } }
 </style>

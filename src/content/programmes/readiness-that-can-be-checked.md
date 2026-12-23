@@ -8,6 +8,6 @@ order: 6
 links:
   - { label: "Readiness dashboard", href: "/watch/readiness/" }
 ---
-Countries score their own readiness each year. We want to compare those scores with observable outcomes, such as how quickly events were reported, and propose a short list of checks a ministry could run on itself.
+Countries score their own readiness each year. We want to compare those scores with what can be seen, such as how quickly events were reported. Then we want to propose a short list of checks that a ministry could run on itself.
 
 **Looking for:** people who have worked on Joint External Evaluations, after-action reviews or national action plans for health security.

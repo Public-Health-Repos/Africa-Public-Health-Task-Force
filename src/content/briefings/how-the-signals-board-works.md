@@ -16,7 +16,7 @@ Twice a day, an automated job asks the World Health Organization's Disease Outbr
 
 ## What it cannot see
 
-A Disease Outbreak News notice is published when WHO judges that an event meets specific criteria, such as unusual severity, international spread or the need for international attention. That makes the feed reliable, and it also makes it narrow.
+WHO publishes a Disease Outbreak News notice when it judges that an event meets specific criteria. Examples are unusual severity, international spread or the need for international attention. That makes the feed reliable, and it also makes it narrow.
 
 - **It is not a count of outbreaks.** Many outbreaks, including large cholera and measles outbreaks, are handled nationally and never appear in it.
 - **It lags.** A notice follows verification, so an event is usually days or weeks old when it is published.
