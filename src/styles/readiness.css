@@ -72,7 +72,7 @@
 @media print {
   .section:has(.rd-two) { break-before: page; } .section:has(> .wrap > :is(.rd-before, .rd-help)) { break-inside: avoid; }
   .rd-map { position: static; } .rd-map .map { max-width: 6cm; }
-  .rd-grid > thead { break-after: avoid; } .rd-grid > tbody .hn a { padding-block: 0.6pt; } .rd-grid > tbody > tr:not(.ht-open) > * { font-size: 8.5pt; line-height: 1.15; } .rd-v > .rd-track i { height: 7px; margin-top: -3.5px; }
+  .rd-grid > thead { break-after: avoid; } .rd-h { padding: 0; } .rd-grid > tbody .hn a { padding-block: 0.6pt; } .rd-grid > tbody > tr:not(.ht-open) > * { font-size: 8.5pt; line-height: 1.15; } .rd-v > .rd-track i { height: 7px; margin-top: -3.5px; }
   .rd-areas .num { min-width: 0; } .rd-areas tr { break-inside: avoid; } .rd-areas :is(th, td) { padding: 2pt 6pt; font-size: 8.5pt; line-height: 1.3; }
   .rd-before { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; } .rd-help { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rd-before p, .rd-help p { font-size: 8.5pt; }
   .rd-track, .rd-track i, .rd-key i, .rd-map path, .rd-map circle { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

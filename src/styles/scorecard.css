@@ -171,11 +171,18 @@
 }
 @media print {
   .ht { display: block; } .ht-side { display: none; }
-  .ht-grid > thead { position: static; } .ht-grid tr { break-inside: avoid; }
+  #countries:has(.ht) { break-before: page; } .ht-rules { break-inside: avoid; }
+  .ht-grid tr { break-inside: avoid; }
+  /* A real table on paper, so that its head stands on every page. The words of a button are printed once only, so the button steps aside. */
+  .ht-grid { display: table; } .ht-grid > thead { display: table-header-group; position: static; } .ht-grid > tbody { display: table-row-group; }
+  .ht-grid > thead button { display: contents; }
+  .ht-grid:not([data-one]) > thead .hc > button > span { display: flex; align-items: center; min-width: 100%; height: 7.4rem; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+  .ht-grid[data-one] > thead .hc.on { justify-items: end; } .ht-axis > div { justify-self: stretch; } .ht-grid[data-one] > thead .ht-axis > button::after { content: none !important; }
   .ht-grid > tbody tr { min-height: 0; } .ht-grid > tbody .hc { padding: 1.5px 1px; } .ht-grid .hc .sc { min-height: 11pt; }
-  .ht-grid tr { grid-template-columns: 11.5rem 3.6rem repeat(13, minmax(0, 1fr)); } .ht-grid[data-one] tr { grid-template-columns: 15rem minmax(0, 1fr); }
+  .ht-grid tr { grid-template-columns: 11.5rem 3.6rem repeat(13, minmax(0, 1fr)); } .ht-grid[data-one] tr { grid-template-columns: 11.5rem minmax(0, 1fr); }
+  .ht-grid[data-one] .hc.on { grid-template-columns: 1.4rem minmax(0, 1fr) 7.6rem; }
   .ht-grid > tbody .hn a { padding-block: 2pt; white-space: normal; }
   .ht-grid.ht-grid > tbody .hm button { display: inline-flex !important; min-height: 0; padding: 0; } .ht-grid > tbody .hm button::after { content: none; }
-  .ht-src { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.6rem; } .ht-src details { break-inside: avoid; }
+  .ht-src { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem 1.2rem; } .ht-src details { break-inside: avoid; }
   .ht-strip i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
