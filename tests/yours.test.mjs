@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nextDoorLine, noticeLine, rainLine, readyLine } from '../src/lib/yours.ts';
+import { readFileSync } from 'node:fs';
+import { nextDoorLine, noticeLine, rainLine, readyLine, titleLine, titleNamed, titleShort } from '../src/lib/yours.ts';
+import { eventsNaming, groupNotices } from '../src/lib/events.ts';
 
 const now = '2026-12-23T04:00:00Z';
 const n = (disease, date, scope = 'country') => ({ disease, date, scope });
@@ -24,7 +26,7 @@ test('outbreaks next door: by disease, with the countries, and never one that is
     { ...n('Yellow fever', '2026-12-18', 'region'), name: 'South Sudan' }, { ...n('Yellow fever', '2026-12-18', 'region'), name: 'the Central African Republic' },
     { ...n('Cholera', '2026-12-18', 'world'), name: 'Zambia' }, { ...n('Mpox', '2026-01-18'), name: 'Zambia' },
   ];
-  assert.equal(nextDoorLine(near, now), 'Next door, in the last 120 days: Ebola disease in the Democratic Republic of the Congo (18 Dec 2026) and yellow fever in the Central African Republic and South Sudan (a notice about the region, 18 Dec 2026).');
+  assert.equal(nextDoorLine(near, now), 'Next door, in the last 120 days: Ebola disease in the Democratic Republic of the Congo (18 Dec 2026). Yellow fever in the Central African Republic and South Sudan (a notice about the region, 18 Dec 2026).');
   assert.equal(nextDoorLine([near[0], { ...n('Ebola disease', '2026-11-20'), name: 'Kenya' }], now), 'Next door, in the last 120 days: Ebola disease in the Democratic Republic of the Congo (18 Dec 2026) and Kenya (20 Nov 2026).', 'each country keeps the date of its own notice');
   assert.equal(nextDoorLine(near.slice(4), now), '');
   assert.equal(nextDoorLine([], now), '');
@@ -41,4 +43,25 @@ test('rain: missing days are said, a trace is not rounded to nothing, and dry is
 });
 test('readiness is always called the country’s own scoring', () => {
   assert.equal(readyLine(69, 2025, 50), 'Emergency readiness 69 out of 100 by its own scoring in 2025. The middle African country scores 50.');
+});
+
+const row = (id, date, countries, over) => ({ id, date, url: `https://who.int/${id}`, title: `Ebola disease ${id}`, disease: 'Ebola disease', countries, ...(over && { over }) });
+test('the lists on a country’s own pages count titles, and never say what the other notices leave out', () => {
+  const [e] = eventsNaming('UGA', groupNotices([row('4', '2026-10-20', ['COD']), row('3', '2026-08-01', ['COD'], ['UGA']), row('2', '2026-07-17', ['COD', 'UGA']), row('1', '2026-05-16', ['UGA'])]));
+  assert.equal(titleLine(e), 'In the title of 2 of 4 notices, last on 17 Jul 2026. Declared over since');
+  assert.equal(titleShort(e), 'Last in a title 17 Jul 2026 · 2 of 4 notices · declared over since');
+  assert.equal(titleNamed(e), 'Ebola disease (last on 17 Jul 2026, declared over since)');
+});
+test('a country named in every title, and one whose only notice says it is over', () => {
+  const all = eventsNaming('COD', groupNotices([row('2', '2026-08-18', ['COD']), row('1', '2026-05-16', ['COD'])]))[0];
+  assert.equal(titleLine(all), '2 notices since 16 May 2026');
+  assert.equal(titleShort(all), 'Last notice 18 Aug 2026 · 2 notices');
+  const one = eventsNaming('ETH', groupNotices([row('1', '2026-01-26', ['ETH'], ['ETH'])]))[0];
+  assert.equal(titleLine(one), '1 notice. Declared over');
+  assert.equal(titleShort(one), 'Notice of 26 Jan 2026 · declared over');
+  assert.equal(titleNamed(one), 'Ebola disease (last on 26 Jan 2026, declared over)');
+});
+test('no country page says that later notices do not name the country: their text often does', () => {
+  for (const f of ['src/pages/watch/countries/[slug].astro', 'src/pages/watch/countries/[slug]/brief.astro', 'src/lib/story.ts', 'src/lib/yours.ts', 'src/lib/find.ts', 'src/components/SignalBoard.astro'])
+    assert.doesNotMatch(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), /(do|does) not name |[Ll]ast named|have named /, f);
 });

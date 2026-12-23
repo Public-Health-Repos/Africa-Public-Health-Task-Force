@@ -475,6 +475,14 @@ export function limitsText(v: View): string {
 
 export interface Warning { id: 'tie' | 'count' | 'parts' | 'method' | 'reported' | 'few' | 'more' | 'limit' | 'same'; says: string; link?: string }
 
+/**
+ * "Gone" and "disappears" are kept for a link of nearly zero. When only the range takes in zero, a good part of the link
+ * may be left: then we can no longer tell, which is not the same as knowing that there is nothing.
+ */
+const isNothing = (rho: number): boolean => Math.abs(two(rho)) <= 0.1;
+/** What is left among countries with similar incomes: "gone", "no longer clear" or "weaker". */
+const leftOver = (g: Given): string => (g.word !== 'none' ? 'weaker' : isNothing(g.rho) ? 'gone' : 'no longer clear');
+
 /** One line about the region that matters most, or null when the link holds whichever is left out. */
 export function partsText(all: Link, parts: Part[]): string | null {
   const found = parts.map((p) => ({ p, c: changeOf(all, p) })).filter((f): f is { p: Part; c: Change } => f.c !== null);
@@ -483,8 +491,8 @@ export function partsText(all: Link, parts: Part[]): string | null {
     if (!these.length) continue;
     const { p } = these[0];
     if (c === 'weaker' || c === 'stronger') return `Without ${p.name} the link is ${c}: ${signed(p.rho)}, ${STRENGTH[p.word]}.`;
-    // "Disappears" is kept for a link that really fades. One that only slips under the line, or whose range now takes in zero, is said plainly.
-    const fades = Math.abs(two(p.rho)) < 0.3 && Math.abs(two(all.rho)) - Math.abs(two(p.rho)) >= 0.095;
+    // One that only slips under the line, or whose range now takes in zero, is said plainly.
+    const fades = isNothing(p.rho) && Math.abs(two(all.rho)) - Math.abs(two(p.rho)) >= 0.095;
     if (these.length === 1) return `Without ${p.name} ${c === 'turned' ? 'the link reverses' : c === 'gone' && fades ? 'the link disappears' : `there is ${STRENGTH[p.word]}`}: ${signed(p.rho)}.`;
     const then = { gone: 'there is no clear link', turned: 'the link reverses', new: 'a link appears' }[c];
     if (these.length === 2) return `Without ${p.name}, or without ${these[1].p.name}, ${then}.`;
@@ -541,7 +549,7 @@ function incomeSays(l: Link, g: Given | null): string {
   const drop = Math.abs(two(l.rho)) - Math.abs(two(g.rho));
   if (l.word === 'none') return g.word === 'none' ? `Among countries with similar incomes there is no clear link either: ${signed(g.rho)}.` : `Among countries with similar incomes there is ${STRENGTH[g.word]}: ${signed(g.rho)}.`;
   if (g.word !== 'none' && Math.sign(g.rho) !== Math.sign(l.rho)) return `Among countries with similar incomes the link reverses: ${now}.`;
-  if (drop >= 0.095) return `Income could explain part of it. Among countries with similar incomes the link is ${g.word === 'none' ? 'gone' : 'weaker'}: ${signed(g.rho)}, ${g.word === l.word ? 'still ' : ''}${STRENGTH[g.word]}.`;
+  if (drop >= 0.095) return `Income could explain part of it. Among countries with similar incomes the link is ${leftOver(g)}: ${signed(g.rho)}${g.word === 'none' ? '' : `, ${g.word === l.word ? 'still ' : ''}${STRENGTH[g.word]}`}.`;
   if (g.word === 'none') return `Among countries with similar incomes the link is a little weaker: ${now}.`;
   return `Income does not seem to explain it. Among countries with similar incomes the link is ${drop <= -0.095 ? 'stronger' : 'about the same'}: ${now}.`;
 }
@@ -564,7 +572,7 @@ export function trapText(v: View, q: Question, g: Given | null, w: Within | null
   if (!q.trap || l.word === 'none') return '';
   if (q.trap.proof === 'income') {
     const shared = g && Math.min(two(g.withX), two(g.withY)) >= 0.3 && Math.abs(two(l.rho)) - Math.abs(two(g.rho)) >= 0.095;
-    return shared ? `${q.trap.says} Among countries with similar incomes the link is ${g.word === 'none' ? 'gone' : 'weaker'}: ${signed(g.rho)}.` : '';
+    return shared ? `${q.trap.says} Among countries with similar incomes the link is ${leftOver(g)}: ${signed(g.rho)}.` : '';
   }
   const back = w && (l.rho > 0 ? w.down : w.up);
   return back && back * 2 > w.n ? `${q.trap.says} Inside ${back} of ${w.n} countries, years with ${x.w.more} had ${l.rho > 0 ? y.w.less : y.w.more}.` : '';
@@ -586,7 +594,7 @@ export function strongPairs(sides: Side[], pop: Yearly): Strong {
 }
 export function strongText({ pairs, strong, tied }: Strong): string {
   if (!tied) return '';
-  return `You can pick ${fmtNum(pairs)} pairs here. In their newest year ${strong} of them have a very strong link, 0.8 or more in either direction. In ${tied === strong ? 'all' : tied} of those, one measure is worked out from the other, or both start from the same data, so some or all of the link is built in. The page says so when you pick one.`;
+  return `You can pick ${fmtNum(pairs)} pairs here. In their newest year ${strong} of them have a very strong link, 0.8 or more in either direction. In ${tied === strong ? 'all' : tied} of those, one measure is worked out from the other, or both start from the same data. Then some or all of the link is built in, and the page says so when you pick one.`;
 }
 
 // ------------------------------------------------------------------ One country

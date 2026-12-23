@@ -201,6 +201,6 @@ test('a question about deaths is answered with deaths from the cause that was as
 
 test('asked about outbreaks in one country, the answer also names those next door', () => {
   const hit = ask('outbreaks in Zambia').hits.find((h) => h.kind === 'WHO notices');
-  assert.match(hit.note, /Next door, in the last 120 days: Ebola disease in the Democratic Republic of the Congo \(18 Dec 2026\) and cholera in Angola \(2 Nov 2026\)$/);
+  assert.match(hit.note, /Next door, in the last 120 days: Ebola disease in the Democratic Republic of the Congo \(18 Dec 2026\)\. Cholera in Angola \(2 Nov 2026\)$/);
   assert.doesNotMatch(ask('outbreaks in Madagascar').hits.find((h) => h.kind === 'WHO notices').note, /Next door/);
 });

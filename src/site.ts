@@ -89,7 +89,7 @@ const every: Section[] = [
     id: 'outbreaks', label: 'Outbreaks', blurb: 'What WHO has reported, and what to watch this week',
     pages: [
       { href: '/watch/', label: 'Today at a glance', hint: 'Outbreaks, readiness and rain on one page', exact: true },
-      { href: '/watch/signals/', label: 'Outbreak notices', hint: 'Every WHO notice that names an African country' },
+      { href: '/watch/signals/', label: 'Outbreak notices', hint: 'Two years of WHO’s notices on Africa, to read or play back' },
       { href: '/watch/bulletin/', label: 'Weekly bulletin', hint: 'The week on a few dated pages, to print or share' },
       { href: '/watch/climate/', label: 'Rain watch', hint: 'Rain in 54 cities: the last 30 days and the next 7' },
     ],

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { changesOf, OURS } from '../src/lib/changes.ts';
+import { changesOf, lastFigureChange, OURS } from '../src/lib/changes.ts';
 import { describe, diffSeries } from '../scripts/lib/gate.mjs';
 
 const runs = [
@@ -25,6 +25,18 @@ test('a publisher’s own change stays as it is, with its date in words, and onc
   assert.equal(all[1].text, '2 new outbreak notices: Yellow fever (African Region, 18 Dec 2026)');
   assert.equal(all[1].note, undefined);
   assert.equal(all.filter((c) => c.text.startsWith('Income')).length, 2);
+});
+test('the last change is the newest that a publisher gives or that we saw, never one of our own', () => {
+  const at = (day, ...changes) => ({ at: `${day}T04:00:00Z`, changes });
+  const record = [
+    at('2026-12-23', 'Measles vaccine coverage (second dose): 1,393 new figures (to 2025), in 54 countries', '2 new outbreak notices: Yellow fever (African Region, 2026-12-18)'),
+    at('2026-12-22', 'Income per person (World Bank): 200 revised, in 33 countries'),
+    at('2026-12-16', 'Deaths from unsafe water, sanitation and hygiene: 1,204 revised, in 54 countries'),
+    at('2026-12-10', 'Malaria deaths: 49 new figures (to 2025), 1 withdrawn, in 50 countries'),
+  ];
+  assert.equal(lastFigureChange(record, ['2026-12-16T09:00:00Z', undefined, '2025-08-02']), '2026-12-22', 'the publisher left its date where it was');
+  assert.equal(lastFigureChange(record.slice(2), ['2026-12-01']), '2026-12-10', 'the end of our own mistake is not a change at the source');
+  assert.equal(lastFigureChange([], ['2026-12-16']), '2026-12-16');
 });
 test('every day on the list is still in the record, and every link goes to an entry that exists', () => {
   const history = JSON.parse(readFileSync(new URL('../src/data/generated/history.json', import.meta.url), 'utf8'));

@@ -179,6 +179,11 @@ export const MEASURE_COLUMNS: Column[] = [
   { name: 'low_is', type: 'string', text: 'The same for low: this or less where WHO gives only a limit.' },
   { name: 'high_is', type: 'string', text: 'The same for high: this or less, or this or more.' },
 ];
+/** In a measure's JSON file a figure is a bare number, so two lists say which numbers in it are only limits. */
+export const JSON_MARKS: { name: string; text: string }[] = [
+  { name: 'atMost', text: 'Numbers in this file that are only a limit: the true figure is that number or less. Three HIV measures have such numbers: new infections, adults living with HIV, and deaths.' },
+  { name: 'atLeast', text: 'Numbers in this file that are only a limit: the true figure is that number or more. HIV treatment is the one measure with such a number.' },
+];
 // ---------------------------------------------------------------- The files that are not one measure
 export interface TableText {
   id: string;
@@ -202,12 +207,13 @@ export interface TableText {
 }
 
 const GHO = { title: SOURCES.who.name, path: SOURCES.who.home };
+/** Its first four columns are as old as the file. The columns of every other measure's file follow, so that a program can read them all by name. */
 export const READINESS: TableText = {
   id: 'ihr_spar', title: 'Emergency readiness, average score', topic: 'Emergencies', source: 'espar', method: 'readiness',
   text: 'How ready each government says it is for a health emergency: the average of its scores in 15 areas, from 0 to 100.',
   note: 'Governments score themselves. Nobody checks the scores independently.',
   page: { href: '/watch/readiness/', label: 'See it on the readiness page' },
-  columns: [ISO3, COUNTRY, { name: 'year', type: 'year', text: 'The year of the government’s answers.' }, { name: 'ihr_spar_average_score', type: 'number', text: 'The average of the 15 areas, from 0 to 100.' }, ...MEASURE_COLUMNS.slice(8).filter((c) => !c.name.endsWith('_is'))],
+  columns: [ISO3, COUNTRY, { name: 'year', type: 'year', text: 'The year of the government’s answers.' }, { name: 'ihr_spar_average_score', type: 'number', text: 'The average of the 15 areas, from 0 to 100. The column value holds the same number.' }, ...MEASURE_COLUMNS.slice(3)],
   key: ['iso3', 'year'],
 };
 
@@ -311,7 +317,7 @@ export const TABLES: Record<string, TableText> = {
       { name: 'low50_2030', type: 'number', text: 'Half of the outcomes for 2030 lie between this figure and high50_2030.' },
       { name: 'high50_2030', type: 'number', text: 'The upper end of that range.' },
       { name: 'chance_of_goal_percent', type: 'integer', text: 'The share of outcomes that meet the target in 2030, in percent. It is never below 5 or above 95, because the method is not that sure of anything.' },
-      { name: 'status', type: 'string', text: 'projected, or why there is no projection. none to reduce: the figure is already zero. too few cases: it has been zero in some years. too low to measure: WHO gives only a limit. no recent figure: nothing recent has been published.' },
+      { name: 'status', type: 'string', text: 'projected, or why there is no projection. none to reduce: the figure is already zero, or WHO lists the country as free of malaria. too few cases: it has been zero in some years. too low to measure: WHO gives only a limit. no recent figure: nothing recent has been published.' },
       REGION, RETRIEVED,
       { name: 'latest_value_is', type: 'string', text: 'Empty when latest_value is the figure itself. For very small HIV figures WHO gives only a limit: less than, this or less, or more than.' },
       { name: 'chance_is', type: 'string', text: 'less than where the chance is under 5 percent, more than where it is over 95. Empty when the number itself is the chance.' },
@@ -441,12 +447,12 @@ export const TABLES: Record<string, TableText> = {
   },
   dictionary: {
     id: 'dictionary', title: 'Dictionary of columns', topic: 'Targets and lists', source: 'own',
-    text: 'One row for each column of each file: what it means, its unit, its source and notes on the method.',
+    text: 'One row for each column of each CSV file: what it means, its unit, its source and notes on the method. The last two rows explain two names in the JSON files.',
     columns: [
       { name: 'file', type: 'string', text: 'The name of the file.' },
-      { name: 'position', type: 'integer', text: 'The place of the column in the file, counted from the left.' },
+      { name: 'position', type: 'integer', text: 'The place of the column in the file, counted from the left. Empty for the JSON files, where order means nothing.' },
       { name: 'column', type: 'string', text: 'The name of the column.' },
-      { name: 'type', type: 'string', text: 'What the column holds: string (text), number, integer (a whole number), year or date.' },
+      { name: 'type', type: 'string', text: 'What the column holds: string (text), number, integer (a whole number), year, date or a list of numbers.' },
       { name: 'meaning', type: 'string', text: 'What the column means.' },
       { name: 'unit', type: 'string', text: 'For columns that hold figures: what they count.' },
       { name: 'source', type: 'string', text: 'Who publishes what is in the file.' },

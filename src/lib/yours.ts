@@ -3,6 +3,7 @@
  * No data in here. Tested in tests/yours.test.mjs.
  */
 import { capital, fmtDate, fmtNum, inSentence, listed } from './format.ts';
+import type { CountryEvent } from './events.ts';
 
 export interface Notice { disease: string; date: string; scope: 'country' | 'region' | 'world'; /** The day of the notice that says it is over in this country. */ over?: string }
 const SCOPE = { country: '', region: 'a notice about the region, ', world: 'a notice about several parts of the world, ' };
@@ -15,6 +16,24 @@ export function noticeLine(notices: Notice[], now: string | number, days = 120):
     ? `Named in WHO outbreak notices in the last ${days} days: ${listed(recent.map((n) => `${inSentence(n.disease)} (${SCOPE[n.scope]}${fmtDate(n.date)}${n.over ? `, declared over${n.over > n.date ? ' since' : ''}` : ''})`))}.`
     : `No WHO outbreak notice has been about it in the last ${days} days. That is not the same as no outbreak.`;
 }
+
+/**
+ * How often a country stands in the titles of one outbreak's notices, for the lists on its own pages. Only titles are
+ * counted. The text of the other notices may well name the country, so nothing is said about what they leave out.
+ */
+type InTitles = Pick<CountryEvent, 'total' | 'first' | 'over'> & { notices: unknown[]; latest: { date: string } };
+/** The notice that says it is over can be a later one than the last with the country in its title. */
+const overLine = (e: InTitles): string => (e.over ? `declared over${e.over.said > e.latest.date ? ' since' : ''}` : '');
+/** "In the title of 7 of 19 notices, last on 17 Jul 2026. Declared over since." */
+export function titleLine(e: InTitles): string {
+  const says = e.notices.length < e.total ? `In the title of ${e.notices.length} of ${e.total} notices, last on ${fmtDate(e.latest.date)}` : e.total === 1 ? '1 notice' : `${e.total} notices since ${fmtDate(e.first)}`;
+  return e.over ? `${says}. ${capital(overLine(e))}` : says;
+}
+/** The same for a printed page, where no date stands beside it: "Last in a title 17 Jul 2026 · 7 of 19 notices · declared over since". */
+export const titleShort = (e: InTitles): string =>
+  [`${e.notices.length < e.total ? 'Last in a title' : e.total === 1 ? 'Notice of' : 'Last notice'} ${fmtDate(e.latest.date)}`, e.notices.length < e.total ? `${e.notices.length} of ${e.total} notices` : e.total > 1 && `${e.total} notices`, overLine(e)].filter(Boolean).join(' · ');
+/** "Ebola disease caused by Bundibugyo virus (last on 17 Jul 2026, declared over since)", for a sentence that begins with "WHO has published outbreak notices about Uganda". */
+export const titleNamed = (e: InTitles & { disease: string }): string => `${inSentence(e.disease)} (last on ${fmtDate(e.latest.date)}${e.over ? `, ${overLine(e)}` : ''})`;
 
 /** Outbreaks that WHO has written about in the countries that touch this one. Those declared over are left out. */
 export interface Near extends Notice { name: string }
@@ -37,7 +56,8 @@ export function nextDoorLine(near: Near[], now: string | number, days = 120): st
     const names = [...g.seen].sort((a, b) => b[1].localeCompare(a[1]) || a[0].replace(/^the /, '').localeCompare(b[0].replace(/^the /, '')));
     return new Set(g.seen.values()).size === 1 ? listed(names.map((x) => x[0])) + day(names[0][1]) : listed(names.map(([name, d]) => name + day(d)));
   };
-  return all.length ? `Next door, in the last ${days} days: ${listed(all.map((g) => `${inSentence(g.disease)} in ${where(g)}`))}.` : '';
+  // One sentence for each disease, so that nobody has to work out which country goes with which.
+  return all.length ? `Next door, in the last ${days} days: ${all.map((g, i) => { const says = `${inSentence(g.disease)} in ${where(g)}`; return i ? capital(says) : says; }).join('. ')}.` : '';
 }
 
 /** Rain in the capital. Days the weather service sent nothing for are said, never counted as dry. */

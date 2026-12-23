@@ -36,7 +36,7 @@ import { GET as reviewJson } from '../pages/data/review.json';
 import { u } from './paths';
 import type { Card, Newest } from './datacard.ts';
 import {
-  MEANINGS, MEASURE_COLUMNS, READINESS, SHELVES, SOURCES, TABLES, TABLE_WORDS, bankPage, latestColumns, whoPage, type Column, type SourceId, type TableText,
+  JSON_MARKS, MEANINGS, MEASURE_COLUMNS, READINESS, SHELVES, SOURCES, TABLES, TABLE_WORDS, bankPage, latestColumns, whoPage, type Column, type SourceId, type TableText,
 } from './dictionary.ts';
 
 type Series = Record<string, [number, number][]>;
@@ -139,7 +139,7 @@ const readiness: Table = (() => {
   const retrieved = day(ihr.fetchedAt);
   return {
     ...READINESS, measure, api: ihr.sourceUrl, about: ihr.sourceUrl, retrieved,
-    rows: once(() => measureRows('ihr_spar', READINESS.title, 'espar', ihr.sourceUrl, retrieved, measure).map((r) => [r[0], r[1], r[2], r[4], ...r.slice(8, 8 + READINESS.columns.length - 4)])),
+    rows: once(() => measureRows('ihr_spar', READINESS.title, 'espar', ihr.sourceUrl, retrieved, measure).map((r) => [r[0], r[1], r[2], r[4], ...r.slice(3)])),
   };
 })();
 
@@ -209,13 +209,14 @@ const rows: Record<string, () => Cell[][]> = {
     const r = reviewRaw as unknown as { checkedAt: string; checks: { level: string; group: string; title: string; detail: string; items: string[] }[] };
     return r.checks.flatMap((c) => (c.items.length ? c.items : ['']).map((item) => [day(r.checkedAt), LEVEL[c.level] ?? c.level, c.group, c.title, c.detail, item]));
   },
-  dictionary: () => tables.flatMap((t) => t.columns.map((c, i) => {
+  dictionary: () => [...tables.flatMap((t) => t.columns.map((c, i) => {
     // The columns of latest.csv are the measures themselves, so each takes its facts from its own measure.
     const m = t.measure ?? (t.id === 'latest' ? [...measures, readiness].find((x) => x.id === c.name)?.measure : undefined);
     const src = t.id === 'latest' ? [...measures, readiness].find((x) => [x.id, `${x.id}_year`, `${x.id}_is`].includes(c.name))?.source ?? 'own' : t.source;
     const figure = /^(value|low|high|ihr_spar_average_score)$/.test(c.name) || (t.id === 'latest' && Boolean(m));
     return [`${t.id}.csv`, i + 1, c.name, c.type, c.text, figure ? m?.unit : '', SOURCES[src].short, m && src === 'who' ? m.code : '', figure ? [m?.methodNote, t.note].filter(Boolean).join(' ') : '', /^(low|high)$/.test(c.name) ? m?.level : null];
-  })),
+  })), ...MEASURE_COLUMNS.map((c, i) => ['all.csv', i + 1, c.name, c.type, c.text, '', 'WHO and World Bank', '', '', null]),
+  ...JSON_MARKS.map((c) => ['the JSON file of a measure', null, c.name, 'list of numbers', c.text, '', 'This site', '', '', null])],
 };
 const others: Table[] = Object.values(TABLES).map((t) => ({
   ...t,

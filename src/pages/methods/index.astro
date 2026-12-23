@@ -204,7 +204,7 @@ const sectionsHere = [
     <div class="wrap">
       <div class="section-head"><div>
         <h2>How often have our forecasts been right?</h2>
-        <p>Before showing you 2030, we made the same forecast for past years, {ahead} years ahead, as far as 2030 is from WHO’s latest figure. Each one used only the years before it, as WHO counts them today. This is the whole record, bad results included.</p>
+        <p>Before showing you 2030, we made the same forecast for past years. We looked {ahead} years ahead, as far as 2030 is from WHO’s latest figure. Each one used only the years before it, as WHO counts them today. This is the whole record, bad results included.</p>
       </div></div>
       <div class="table-wrap">
         <table class="proof">
@@ -245,7 +245,7 @@ const sectionsHere = [
       </div>
       <details class="data mt2" id="settings">
         <summary>The settings for each goal, so that anyone can repeat it</summary>
-        <p class="small mt1">A blend gives the country’s own pace and the middle African pace a weight of 0, ¼, ½, ¾ or 1 each, together never more than 1. Both paces are measured over 3 years or over 5. That makes 29 blends. The best is the one with the smallest average miss on past years, in the measure’s own unit, looking as far ahead as 2030 is now. The blends that are not clearly worse than the best are used with it, and each counts the same. The first year we stand in is {fitted[0].model.years[0] + 5}, because a pace needs five years behind it.</p>
+        <p class="small mt1">A blend gives the country’s own pace and the middle African pace a weight of 0, ¼, ½, ¾ or 1 each, together never more than 1. Both paces are measured over 3 years or over 5. That makes 29 blends. We looked as far ahead as 2030 is now, and the best is the one with the smallest average miss, in the measure’s own unit. The blends that are not clearly worse than the best are used with it, and each counts the same. The first year we stand in is {fitted[0].model.years[0] + 5}, because a pace needs five years behind it.</p>
         <div class="table-wrap">
           <table class="proof pairs">
             <caption class="visually-hidden">What the method chose for each goal</caption>
@@ -269,7 +269,7 @@ const sectionsHere = [
       </details>
       <details class="data mt1" id="versions">
         <summary>We tried nine versions of this method. See how each one did</summary>
-        <p class="small mt1">We wrote down how we would choose before we saw any result. A version is out if its futures lie further from what happened than those of version 1, the simplest. Next we look at how often its ranges held and how good its chances at the real goals were. Of those left, we use the simplest one that eases two faults an independent reviewer had found: only one blend was used although others did about as well, and “likely” came true too rarely at the vaccine goals. That is version {versions.versions.indexOf(inUse) + 1}. No version is best at everything.</p>
+        <p class="small mt1">We wrote down how we would choose before we saw any result. A version is out if its futures lie further from what happened than those of version 1, the simplest. Next we look at how often its ranges held and how good its chances at the real goals were. An independent reviewer had found two faults. Only one blend was used although others did about as well, and “likely” came true too rarely at the vaccine goals. Of the versions left, we use the simplest one that eases both. That is version {versions.versions.indexOf(inUse) + 1}. No version is best at everything.</p>
         <div class="table-wrap">
           <table class="proof pairs">
             <caption class="visually-hidden">Nine versions of the projection method, tested on past years</caption>

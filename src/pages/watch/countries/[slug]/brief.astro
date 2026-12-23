@@ -7,6 +7,7 @@ import { targets, read, statusLabel, statusMark } from '../../../../lib/targets'
 import { fmtNum, fmtDate, theName, inSentence } from '../../../../lib/format';
 import { site } from '../../../../site';
 import { u } from '../../../../lib/paths';
+import { titleShort } from '../../../../lib/yours';
 
 export function getStaticPaths() {
   return countries.map((c) => ({ params: { slug: c.slug }, props: { c } }));
@@ -53,7 +54,7 @@ const met = card.filter((x) => x.r.status === 'met').length;
 const ratedT = card.filter((x) => x.r.status !== 'none').length;
 const notices = noticesOf(c.iso3);
 const outbreaks = [
-  ...notices.own.map((e) => ({ date: e.latest.date, disease: e.disease, text: `Last named ${fmtDate(e.latest.date)} · ${e.notices.length === e.total ? `${e.total} ${e.total === 1 ? 'notice' : 'notices'}` : `in ${e.notices.length} of ${e.total} notices`}` })),
+  ...notices.own.map((e) => ({ date: e.latest.date, disease: e.disease, text: titleShort(e) })),
   ...notices.regional.map((e) => ({ date: e.latest.date, disease: e.disease, text: `Regional notice, ${fmtDate(e.latest.date)}, naming ${e.latest.named!.length} countries` })),
 ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
 const lastWider = notices.wider[0];

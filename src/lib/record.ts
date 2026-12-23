@@ -8,7 +8,7 @@
  *
  * No data in here. Tested in tests/record.test.mjs. Shown on /methods/#on-record and in /data/forecasts.csv.
  */
-import { fit, slim, outlook, chance, METHOD, type Series } from './forecast.ts';
+import { fit, slim, outlook, chance, METHOD, type Series, type Slim } from './forecast.ts';
 import { outlookMeasures, exactOnly, aimFor, lineAt, isLow, type OutlookMeasure } from './aims.ts';
 
 export interface SavedRow {
@@ -23,9 +23,10 @@ export interface Saved { goal: string; /** YYYY-MM-DD */ saved: string; /** The 
 
 const short = (v: number) => Number(v.toPrecision(5));
 
-/** The projections of one goal, as they are saved. */
-export function toSave(m: OutlookMeasure, series: Series, saved: string, updated: string | null = null): Saved {
-  const exact = exactOnly(m, series), model = slim(fit(exact, m.scale, { line: lineAt(m), low: isLow(m) }));
+/** The projections of one goal, as they are saved. Working out the model takes a moment: pass it when it is there already. */
+export function toSave(m: OutlookMeasure, series: Series, saved: string, updated: string | null = null, model?: Slim): Saved {
+  const exact = exactOnly(m, series);
+  model ??= slim(fit(exact, m.scale, { line: lineAt(m), low: isLow(m) }));
   const rows: Saved['rows'] = {};
   for (const iso of Object.keys(exact).sort()) {
     const o = outlook(model, iso), aim = aimFor(m, exact[iso]);

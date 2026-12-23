@@ -80,7 +80,7 @@ export const likelyTests = fitted.flatMap((f) => {
 });
 /** The goals where a high chance came true clearly less often than it said. */
 export const tooSure = likelyTests.filter((t) => t.said - t.happened > 0.05).sort((a, b) => b.said - b.happened - (a.said - a.happened));
-export const tooSureText = (): string => (tooSure.length ? ` At the real goals, high chances came true less often than we said: ${tooSure.map((t) => `for ${t.m.short.toLowerCase().replace('dtp3', 'DTP3')} ${Math.round(t.happened * 100)} times in 100 where we said ${Math.round(t.said * 100)}`).join(', and ')}.` : '');
+export const tooSureText = (): string => (tooSure.length ? ` At the real goals, high chances came true less often than we said. ${tooSure.map((t) => `For ${t.m.short.toLowerCase().replace('dtp3', 'DTP3')} it was ${Math.round(t.happened * 100)} times in 100 where we said ${Math.round(t.said * 100)}.`).join(' ')}` : '');
 
 /** What the Road to 2030 page loads for one measure. */
 export function payload(f: Fitted) {

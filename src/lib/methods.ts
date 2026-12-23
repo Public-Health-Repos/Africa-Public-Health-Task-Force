@@ -132,7 +132,7 @@ export const methods: Method[] = [
       'Each year governments answer a WHO questionnaire on 15 areas, from laboratories to food safety.',
       'An area’s score is the average of its own questions, from 0 to 100.',
       'The total is the average of the 15 areas.',
-      'We work out each area from its own questions, because WHO’s ready-made score for radiation emergencies does not match WHO’s own questions in 42 of 54 countries.',
+      'We work out each area from its own questions. WHO’s ready-made score for radiation emergencies does not match those questions in 42 of 54 countries.',
     ],
     assumes: [
       'Governments judged themselves honestly, and all by the same standard.',
@@ -160,7 +160,7 @@ export const methods: Method[] = [
       'The date is when WHO published, which can be weeks after the first case.',
     ],
     checked: [
-      'Every African country has to be found under each of its names, and tricky names (Sudan virus disease in Uganda, Papua New Guinea, Guinea-Bissau) have their own tests.',
+      'Every African country has to be found under each of its names. Tricky names have their own tests: Sudan virus disease in Uganda, Papua New Guinea, Guinea-Bissau.',
       'What each of the 54 country pages says about notices is compared with every notice before the site is published.',
       'Our list of the 105 borders between African countries matches the outlines on our map, and a public list of the world’s borders.',
     ],
@@ -171,7 +171,7 @@ export const methods: Method[] = [
     asks: 'How many cases has WHO counted, and how fast does the number grow?',
     line: 'Only people with a positive test are in it, and it grows when results arrive, not when people fall ill.',
     steps: [
-      'Read WHO’s summary of every notice about the outbreak and look for one exact form: “As of” a day, a number of confirmed cases, and the deaths among them.',
+      'Read WHO’s summary of every notice about the outbreak. Look for one exact form: “As of” a day, a number of confirmed cases, and the deaths among them.',
       'If anything leaves a doubt, take no number. Examples are another number in between, two countries in one sentence, more deaths than cases, or a day that does not fit the notice.',
       'Keep the totals about one country. A total can never fall. If one does not fit, keep the longest row that never goes down.',
       'For the pace, divide the cases added between two totals by the days between them, and multiply by seven. We show it to the nearest ten.',
@@ -199,7 +199,7 @@ export const methods: Method[] = [
     asks: 'How wet has it been, and what is coming?',
     line: 'From a weather model at one point in one city, not from a rain gauge.',
     steps: [
-      'For one city in each country, nearly always the capital, take the daily rain that Open-Meteo’s weather models estimate for the last 30 days and forecast for the next seven.',
+      'Take one city in each country, nearly always the capital. Read the daily rain that Open-Meteo’s weather models estimate for the last 30 days and forecast for the next seven.',
       'Add up the days. A day with no figure stays empty and is counted as missing, not as dry.',
     ],
     assumes: [
@@ -250,7 +250,7 @@ export const methods: Method[] = [
     asks: 'Has it got better or worse?',
     line: 'Compares two of the publisher’s own figures for the same country. WHO also revises past years.',
     steps: [
-      'For a change since a year, take the figure for that year and the latest one, and give the difference as a share of the first.',
+      'For a change since a year, take the figure for that year and the latest one. The change is the difference as a share of the first.',
       'For the direction, look at the last ten years. A country that improved for 20 years and then slipped back is shown as getting worse now.',
       'When a publisher changes how it works out a measure, figures from before and after the change are never compared. The line is broken at that year.',
     ],
@@ -294,7 +294,7 @@ export const methods: Method[] = [
     asks: 'Has the country reached the target its government signed up to?',
     line: 'Each target is read with one stated rule on the latest published figure.',
     steps: [
-      'A limit (for example, no more than 25 deaths) is met at or below the line, and close within one and a half times of it.',
+      'A limit (for example, no more than 25 deaths) is met at or below the line. Within one and a half times of it is close.',
       'A minimum (for example, at least 90% vaccinated) is met at or above the line, and close within nine tenths of it.',
       'A cut (for example, 80% lower than in 2015) is met when the whole cut has been made, and close when at least half has. Where WHO gives only a limit, such as “0.1 or less”, the cut cannot be worked out, and the country is not rated.',
       'Where WHO publishes a range, we also draw believable values from it. If more than 1 in 10 land on the other side of the line, the mark says “too close to call”.',
@@ -317,7 +317,7 @@ export const methods: Method[] = [
       'Put the countries in order on each measure, and see how closely the two orders agree. The answer runs from +1 (same order) through 0 (no pattern) to −1 (opposite order). When nearly all countries share one figure, and fewer than 12 differ from it, no link is worked out.',
       'Redraw the list of countries at random 1,000 times, allowing repeats, and work it out again each time. The middle 95% of the answers is the range.',
       'Put it in words by one rule, whatever the sign. Below 0.3, or with a range that includes 0, there is no clear link. Up to 0.5 the link is weak, up to 0.7 it is clear, and above that it is strong.',
-      'Leave out one region at a time, then the six island states, and work it out again. We say so when the link disappears or reverses, or when it moves by 0.1 or more into another word.',
+      'Leave out one region at a time, then the six island states, and work it out again. We say so when the link is no longer clear, when it reverses, or when it moves by 0.1 or more into another word.',
       'For small numbers WHO gives only a limit, such as “under 100 deaths”. The country is then drawn at that limit with an arrow. We work the link out once with the limit and once with zero, and say so when the answer changes.',
       'Ask what is left among countries with similar incomes, by taking out what each measure shares with income per person. Then look inside each country with at least eight years of figures. Count where the two rose and fell together, and where one rose as the other fell (0.3 or more, either way).',
     ],
@@ -332,7 +332,7 @@ export const methods: Method[] = [
     limits: [
       'A pattern between countries need not hold between people inside them.',
       'Two things that both change steadily over the years nearly always seem to move together, so what happened inside countries is weak proof.',
-      'WHO’s own models of deaths of mothers and of anaemia already use income. For these two, the check on similar incomes says less.',
+      'WHO’s own models of deaths of mothers and of anaemia already use income. For at least these two, the check on similar incomes says less.',
     ],
     formula: 'ρ = correlation between the two sets of places (Spearman)\nrange = 2.5th to 97.5th percentile over 1,000 redrawn lists of countries (percentile bootstrap)\nwith similar incomes: (ρxy − ρxz·ρyz) / √((1 − ρxz²)(1 − ρyz²)), where z is income per person (partial rank correlation)',
     checked: [
@@ -363,11 +363,11 @@ export const methods: Method[] = [
       'In 2020 and 2021 many figures dipped during the COVID-19 pandemic and then came back. We measure the pace from 2019 instead, so that the return does not look like a trend. No past year can test this choice.',
       'One odd year at the start is not a trend. The pace starts from the middle of three years around its first year.',
       'Other countries’ past surprises are a fair guide to this country’s future ones.',
-      'We forecast the figure WHO will publish for 2030, starting from a single figure. In most countries WHO’s own range for today is wider than our range for 2030, so the true rate is less certain than the chance we give.',
+      'We forecast the figure WHO will publish for 2030, starting from a single figure. In most countries WHO’s own range for today is wider than our range for 2030. So the true rate is less certain than the chance we give.',
     ],
     limits: [
       'It does not know about new vaccines, budgets, laws or plans.',
-      'Where WHO gives only a limit for a very low rate, such as “0.1 or less” new HIV infections per 1,000 people, we leave the figure out and say that we cannot tell.',
+      'For very low rates WHO gives only a limit, such as “0.1 or less” new HIV infections per 1,000 people. We leave such a figure out and say that we cannot tell.',
       'Our test is easier than real forecasting. It uses past years as WHO counts them today, revised and smoothed with later data. Real forecasts start from rougher figures and miss by more.',
       'At the real vaccine goals, high chances came true less often than we said.',
       'It is a reading of the past, not a promise and not an official projection by WHO or any government.',
@@ -378,7 +378,7 @@ export const methods: Method[] = [
       'We tried nine versions of the method on past years and publish how each one did.',
       'A second version, written separately in Python, has to give the same results.',
       'We publish how often it was right for each measure, including the ones where it does no better than assuming nothing changes.',
-      'Every projection is saved on the day it first appears here, never changed, and marked when WHO publishes the answer.',
+      'Every projection is saved when it first appears here, never changed, and marked when WHO publishes the answer.',
     ],
     refs: [REF.testing, REF.bestSet, REF.scoring],
     used: [OUTLOOK],
@@ -508,7 +508,7 @@ export const methods: Method[] = [
     asks: 'Are the figures on this site the ones the source published?',
     line: 'A separate program reads the figures again and compares them.',
     steps: [
-      'Every night a sixth of our measures are read again from WHO by separate code and compared figure by figure, so every one is checked at least once a week.',
+      'Every night, separate code reads a sixth of our measures again from WHO and compares every figure. So each measure is checked at least once a week.',
       'Our figures are compared with a second publisher, the World Bank, where both cover the same thing.',
       'Readiness totals are added up again, impossible values are searched for, and new surveys and boundaries are looked for.',
     ],

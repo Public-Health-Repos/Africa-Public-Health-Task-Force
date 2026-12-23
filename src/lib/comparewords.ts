@@ -149,6 +149,7 @@ export const TIES: Tie[] = [
   { a: ['uhc_index'], b: PRESSURE, says: `Treatment of hypertension is one of the 14 parts of this index, and is estimated from the same surveys. ${BUILT_IN}`, link: COVERAGE },
   { a: HIV, b: HIV, says: `Both come out of the same UNAIDS model of each country’s HIV epidemic. ${BUILT_IN}`, link: `${IMR}334` },
   { a: ['wash_mortality'], b: ['water_basic', 'sanitation_basic'], says: 'WHO works out these deaths from how many people have safe water and sanitation. That comes from the same WHO and UNICEF programme as this measure, so the two are certain to be linked.', link: WATER },
+  { a: ['water_basic'], b: ['sanitation_basic'], says: 'WHO and UNICEF work out both from the same household surveys and censuses. A survey that is off would be off for both, which could add to a link.', link: `${IMR}4818` },
   { a: ['air_pollution_deaths'], b: ['ncd_premature'], says: `WHO works out air pollution deaths as a share of deaths from diseases such as stroke, heart disease and lung disease. Those deaths are counted on both sides. ${BUILT_IN}`, link: `${IMR}2259` },
   { a: ['maternal_mortality'], b: BY_CAUSE, says: 'Both start from WHO’s totals of how many people die in each country. Deaths of mothers are worked out as a share of deaths among women aged 15 to 49. Part of any link could come from that.', link: CAUSES },
   { a: BY_CAUSE, b: BY_CAUSE, says: 'Both start from WHO’s estimates of deaths by cause, which have to add up to one total for each country. Part of any link could come from that.', link: CAUSES },

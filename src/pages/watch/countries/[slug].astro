@@ -9,6 +9,7 @@ import FilterScript from '../../../components/FilterScript.astro';
 import { countries, indicators, indicatorList, families, familyOf, sparkPath, indicatorsFetchedAt, latest, latestMap, seriesOf, continental, ihr, ihrLatest, noticesOf, isNamed, notRated, newMethod, rainSummary, rainfall, median, signals } from '../../../lib/data';
 import { topicFor } from '../../../lib/topics';
 import { fmtNum, fmtDate, theName } from '../../../lib/format';
+import { titleLine } from '../../../lib/yours';
 import { u } from '../../../lib/paths';
 import { targets, read, statusLabel, statusMark } from '../../../lib/targets';
 import type { ChartSpec } from '../../../lib/linechart';
@@ -32,7 +33,7 @@ const notices = noticesOf(c.iso3);
 const events = notices.own;
 const since = fmtDate(signals.items.at(-1)!.date);
 const board = [
-  ...events.map((e) => ({ date: e.latest.date, url: e.latest.url, disease: e.disease, text: e.notices.length === e.total ? `${e.total} ${e.total === 1 ? 'notice' : `notices since ${fmtDate(e.first)}`}` : `Named in ${e.notices.length} of ${e.total} notices${e.since ? `. ${e.since === 1 ? 'The one' : `The ${e.since}`} published since ${e.since === 1 ? 'does' : 'do'} not name ${c.name}` : ''}` })),
+  ...events.map((e) => ({ date: e.latest.date, url: e.latest.url, disease: e.disease, text: titleLine(e) })),
   ...notices.regional.map((e) => ({ date: e.latest.date, url: e.latest.url, disease: e.disease, text: `${e.notices.length === 1 ? 'Named in a notice' : `Named in ${e.notices.length} notices`} about the African Region, with ${e.latest.named!.length - 1} other ${e.latest.named!.length === 2 ? 'country' : 'countries'}` })),
 ].sort((a, b) => b.date.localeCompare(a.date));
 // Notices about several regions that mention this country, with WHO's own sentence.

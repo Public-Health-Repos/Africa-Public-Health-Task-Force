@@ -13,6 +13,8 @@ import { MEASURE_COLUMNS } from '../../lib/dictionary';
 import { filesHtml, factsHtml, stripHtml, stripText, steady, rowsHtml, rowsNote, newestHtml, mapTitle, mapKey, figureText, examples, citation, COUNTRIES } from '../../lib/datacard';
 import { classes, keySteps } from '../../lib/breaks';
 import { LIMITS } from '../../lib/limits';
+import { lastFigureChange, type Run } from '../../lib/changes';
+import history from '../../data/generated/history.json';
 import { fmtDate, fmtNum, theName } from '../../lib/format';
 import { u } from '../../lib/paths';
 
@@ -47,7 +49,7 @@ const said = (name: string) => figureText(t0.id, at(name) as number, t0.measure!
 const MAIN = new Set(['iso3', 'country', 'year', 'sex', 'value', 'unit', 'kind', 'low', 'high', 'value_is']);
 const cells = MEASURE_COLUMNS.map((c, i) => ({ ...c, place: i + 1, value: row[i] == null || row[i] === '' ? '' : String(row[i]) }));
 const parts = [cells.filter((c) => MAIN.has(c.name)), cells.filter((c) => !MAIN.has(c.name))];
-const lastChange = measures.map((t) => t.measure!.updated ?? '').sort().at(-1)!;
+const lastChange = lastFigureChange((history as { runs: Run[] }).runs, measures.map((t) => t.measure!.updated));
 const figures = allRows().length;
 const machine = [
   { href: '/data/datapackage.json', name: 'datapackage.json', text: 'Every file and column described for programs, in the Frictionless Data Package format', size: size(bytesOf(await packageJson())) },
@@ -237,7 +239,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
 
   <section class="section tight" id="columns">
     <div class="wrap dl-explain">
-      <div class="section-head"><div><h2>How to read the columns</h2><p>Every measure has the same {MEASURE_COLUMNS.length} columns in the same order. Here is one real row of <code>malaria_incidence.csv</code>. The number in front is the place of the column in the file.</p></div></div>
+      <div class="section-head"><div><h2>How to read the columns</h2><p>Every measure has the same {MEASURE_COLUMNS.length} columns in the same order. Only emergency readiness has them in another order, with one more of its own. Here is one real row of <code>malaria_incidence.csv</code>. The number in front is the place of the column in the file.</p></div></div>
       <p class="dl-says">In plain words: WHO estimates that {at('year')} brought <b>{said('value')} new malaria cases for every 1,000 people</b> who live where malaria spreads in {theName(String(at('country')))}.{at('low') != null && at('high') != null && ` WHO’s ${at('range_level')}% range runs from ${said('low')} to ${said('high')}, so the true number is very likely between the two.`}</p>
       <div class="dl-split">
         <div>
@@ -251,7 +253,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
           <h3>Seven easy mistakes</h3>
           <ol>
             <li><b>Opening a CSV file in French or Portuguese Excel.</b> It expects 2,5 and takes 2.5 for text, which sums and averages leave out. Take the Excel file.</li>
-            <li><b>Reading a gap as zero.</b> A year without a figure has no row. A zero in the file is a real zero.</li>
+            <li><b>Reading a gap as zero.</b> A year without a figure has no row. A zero is a real zero, or a figure too small to show with two decimals.</li>
             <li><b>Counting people twice.</b> Some measures have rows for women, for men and for both. Keep only the rows where <code>sex</code> is <code>both</code>.</li>
             <li><b>Mixing two methods.</b> Where <code>year_method_changed</code> has a year, do not compare figures from before it with later ones.</li>
             <li><b>Reading a limit as a figure.</b> For very small HIV figures WHO says only “less than 100”. Where <code>value_is</code> has a word in it, the number beside it is that limit.</li>
@@ -316,7 +318,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
         <h2>Terms</h2>
         <dl class="dl-terms">
           {termsText().map((x) => <div><dt>{x.who}</dt><dd>{x.text} <a href={x.url.replace(full('/'), u('/'))} rel="noopener">Read the {x.url.includes('copyright-notice') ? 'notice' : 'terms'}<span class="visually-hidden">: {x.who}</span></a></dd></div>)}
-          <div><dt>What we changed</dt><dd>We kept the {COUNTRIES} African countries and the years from 2000 on. We rounded figures to at most two decimals, and added columns of our own. We left out any range that does not contain its own figure. The readiness scores for the 15 areas are averages we worked out from WHO’s questions. Every other figure is as published.</dd></div>
+          <div><dt>What we changed</dt><dd>We kept the {COUNTRIES} African countries and the years from 2000 on. We rounded figures to at most two decimals, and added columns of our own. We left out any range that does not contain its own figure, or that has no width. The readiness scores for the 15 areas are averages we worked out from WHO’s questions. Every other figure is as published.</dd></div>
         </dl>
       </div>
     </div>

@@ -15,7 +15,7 @@ export const launches: Launch[] = [
   { date: '2026-12-23', title: 'Your country first', text: 'Pick your country once. The outbreak and rain pages then open with what they know about it.', href: '/watch/' },
   { date: '2026-12-23', title: 'Read without a connection', text: 'A page you have opened once opens again when the network is down, and says from which day it is. You can also add the site to your phone’s home screen.', href: '/standards/#access' },
   { date: '2026-12-23', title: 'Listen to a page', text: 'Press “Listen” and your phone reads the main points aloud, in its own voice and without using data.', href: '/watch/#listen' },
-  { date: '2026-12-23', title: 'Projections on the record', text: 'Every projection to 2030 is saved on the day it appears, never changed, and marked when WHO publishes the answer.', href: '/methods/#on-record' },
+  { date: '2026-12-23', title: 'Projections on the record', text: 'Every projection to 2030 is saved when it appears, never changed, and marked when WHO publishes the answer.', href: '/methods/#on-record' },
   { date: '2026-12-23', title: 'How we work it out', text: 'Every score, comparison, forecast and simulation on the site, with what it assumes and how we tested it.', href: '/methods/' },
   { date: '2026-12-10', title: 'Climate and health', text: 'How heat, floods and drought change disease in Africa, with sources.', href: '/climate/' },
   { date: '2026-12-10', title: 'Partner with us', text: 'What exists, what is not proven yet, and six ways to work together.', href: '/partners/' },
@@ -23,5 +23,5 @@ export const launches: Launch[] = [
   { date: '2026-12-09', title: 'Country atlas', text: 'Zoom from Africa into a country and its provinces.', href: '/watch/countries/' },
   { date: '2026-12-06', title: 'Words explained', text: 'Health and statistics words in plain language.', href: '/glossary/' },
   { date: '2026-12-05', title: 'Two-page country briefs', text: 'One for each of 54 countries, ready to print.', href: '/watch/countries/#all' },
-  { date: '2026-12-03', title: 'The site opens', text: 'Outbreak notices, a data explorer, country profiles and the first models.', href: '/' },
+  { date: '2026-12-05', title: 'The site opens', text: 'Outbreak notices, a data explorer, country profiles and the first models.', href: '/' },
 ];

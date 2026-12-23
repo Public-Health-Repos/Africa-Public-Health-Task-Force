@@ -370,6 +370,17 @@ test('The warnings name what applies to a pair and stay silent otherwise', () =>
   assert.equal(notesHtml([]), '');
 });
 
+test('A link is called gone only when almost nothing is left of it, not when its range merely takes in zero', () => {
+  const v = view(made('obesity', [2020], (i) => i), made('tobacco', [2020], (i) => (i * 7) % 30));
+  v.link = { rho: -0.64, lo: -0.8, hi: -0.4, n: 50, word: 'clear' };
+  const left = (rho, word = 'none') => C.incomeText(v, { rho, lo: -0.6, hi: 0.03, n: 50, word, withX: 0.5, withY: 0.5 });
+  assert.equal(left(-0.33), 'Income could explain part of it. Among countries with similar incomes the link is no longer clear: −0.33.');
+  assert.equal(left(-0.04), 'Income could explain part of it. Among countries with similar incomes the link is gone: −0.04.');
+  assert.match(left(-0.4, 'weak'), /the link is weaker: −0\.40, a weak link\.$/);
+  const all = { rho: -0.45, lo: -0.6, hi: -0.2, n: 50, word: 'weak' };
+  assert.equal(C.partsText(all, [{ id: 'S', name: 'Southern Africa', rho: -0.28, lo: -0.5, hi: 0.01, n: 44, word: 'none' }]), 'Without Southern Africa there is no clear link: −0.28.');
+});
+
 // ---- Taking it away
 test('The table can be taken away as a file that opens in Excel, with its source and the address of the view', () => {
   const v = view(made('water_basic', [2020], (i) => 40 + i, 54), made('under5_mortality', [2020], (i) => 120 - i, 54));

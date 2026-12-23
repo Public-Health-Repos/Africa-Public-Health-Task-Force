@@ -139,7 +139,7 @@ export const gapShort: Record<Gap, string> = { free: 'none to reduce', few: 'too
 export function gapText(m: OutlookMeasure, who: string, unit: string, series: [number, number][] | undefined, iso = ''): string {
   const Who = who.charAt(0).toUpperCase() + who.slice(1);
   const why = whyNone(m, series, iso);
-  if (why === 'free' && !series?.length) return `WHO lists ${who} as free of malaria since ${m.freeOf![iso]}. There is nothing to reduce, and so nothing to project.`;
+  if (why === 'free' && !series?.length) return `WHO has listed ${who} as free of malaria since ${m.freeOf![iso]}. There is nothing to reduce, and so nothing to project.`;
   if (why === 'free') return `${Who} has met this goal: WHO’s figure has been 0 since ${zeroSince(series!) === series![0][0] ? `at least ${zeroSince(series!)}` : zeroSince(series!)}. There is nothing to reduce, and so nothing to project.`;
   if (why === 'few') return `${Who} has too few cases to project. WHO’s figure has been 0 in some years and was ${series!.at(-1)![1].toLocaleString('en-GB', { maximumFractionDigits: 2 })} ${unit.replace(/ population at risk$/, ' people at risk')} in ${series!.at(-1)![0]}, so a yearly percentage means little.`;
   if (why === 'limit') {

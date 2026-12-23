@@ -30,6 +30,15 @@ export const OURS: Ours[] = [
   { day: '2026-12-23', starts: 'Measles vaccine coverage (second dose)', say: (l) => `New on this site: ${l.replace(/: ([\d,]+) new figures/, ', $1 figures')}` },
 ];
 
+/**
+ * The last day a source changed a figure, as far as we know: the newest date that a publisher gives, or the day we
+ * saw a difference ourselves. Publishers do not always move their date. Our own doings and new outbreak notices do not count.
+ */
+export function lastFigureChange(runs: Run[], published: (string | undefined)[]): string {
+  const seen = changesOf(runs).filter((c) => !c.note && !c.text.startsWith('New on this site') && /\b(revised|withdrawn|new figures?)\b/.test(c.text)).map((c) => c.day);
+  return [...published.filter((d): d is string => Boolean(d)), ...seen].map((d) => d.slice(0, 10)).sort().at(-1) ?? '';
+}
+
 /** Every change on record, newest first, each line once a day. `say` prints a date that stands inside a line. */
 export function changesOf(runs: Run[], say: (iso: string) => string = (d) => d): Change[] {
   const seen = new Set<string>(), out: Change[] = [];

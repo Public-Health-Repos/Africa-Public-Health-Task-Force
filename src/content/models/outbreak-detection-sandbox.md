@@ -1,6 +1,6 @@
 ---
 title: "Outbreak detection sandbox"
-summary: "Simulate two years of weekly case counts, hide an outbreak in them, and see whether a standard alert threshold finds it, and how many false alarms it raises on the way."
+summary: "Simulate two years of weekly case counts and hide an outbreak in them. See whether a standard alert threshold finds it, and how many false alarms it raises on the way."
 engine: detection
 disease: Any notifiable disease
 status: On trial

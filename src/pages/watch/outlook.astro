@@ -43,6 +43,14 @@ const [likely, there, unsafe] = (['likely', 'there', 'unsafe'] as const).map((k)
 const nobody = byGoal.filter((r) => r.likely + r.mid === 0).map((r) => r.g.short.replace(/^[A-Z](?=[a-z])/, (s) => s.toLowerCase()));
 const bestOfNone = Math.max(...byGoal.filter((r) => r.likely + r.mid === 0).flatMap((r) => countries.map((c) => chances[c.iso3][r.g.key]?.p ?? 0)));
 const free = byGoal.filter((r) => r.free.length > 0);
+/** A figure of 0 and no figure at all are two things. Where WHO has none, it is WHO's list that says there is nothing to reduce. */
+const freeText = (r: (typeof byGoal)[number]) => {
+  const zero = r.free.filter((c) => indicators[r.g.key].series[c.iso3]?.length), onList = r.free.filter((c) => !zero.includes(c));
+  return [
+    zero.length && `${listed(zero.map((c) => c.name))} ${zero.length === 1 ? 'has' : 'have'} no ${r.g.short.toLowerCase()} to reduce: WHO’s figure was 0 in ${(r.g.aim as { from: number }).from} and is 0 now.`,
+    onList.length && `WHO lists ${listed(onList.map((c) => c.name))} as free of ${r.g.short.toLowerCase()}, and gives no figure.`,
+  ].filter(Boolean).join(' ');
+};
 const few = byGoal.filter((r) => r.few.length > 0);
 const limit = byGoal.filter((r) => r.limit.length > 0);
 /** How many countries we cannot say anything about, and why. */
@@ -157,7 +165,7 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => f.m
           <p class="ol-meter" data-o="meter" role="img" aria-label={`The range held ${Math.round(d.track.caught * 100)} times in 100. The aim is 80.`}><i style={`width:${d.track.caught * 100}%`}></i><u style="left:80%"></u></p>
           <p class="ol-needkey">The 80 in 100 it aims for</p>
           <p class="ol-sub" data-o="better">{betterText(d.track)}</p>
-          <p class="ol-sub">Every projection is saved on the day it first appears here, and marked when WHO publishes the answer. <a href={u('/methods/#on-record')}>The record so far</a></p>
+          <p class="ol-sub">Every projection is saved when it first appears here, and marked when WHO publishes the answer. <a href={u('/methods/#on-record')}>The record so far</a></p>
           <p class="assume-more mt1"><a href={u('/methods/#track-record')}>Track record for every goal</a></p>
         </div>
       </div>
@@ -187,8 +195,8 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => f.m
               </div>
             ))}
           </div>
-          {free.map((r) => <p class="ol-sub">{listed(r.free.map((c) => c.name))} {r.free.length === 1 ? 'has' : 'have'} no {r.g.short.toLowerCase()} to reduce: WHO’s figure was 0 in {(r.g.aim as { from: number }).from} and is 0 now.{few.filter((f) => f.g.key === r.g.key).map((f) => ` ${listed(f.few.map((c) => c.name))} ${f.few.length === 1 ? 'has' : 'have'} too few cases to project.`)}</p>)}
-          {limit.map((r) => <p class="ol-sub">For {r.g.gap} in {r.limit.length} countries, WHO gives only a limit, such as “0.1 or less”. That is low, but too rough to say how far they still have to go: {listed(r.limit.map((c) => c.name))}.</p>)}
+          {free.map((r) => <p class="ol-sub">{freeText(r)}{few.filter((f) => f.g.key === r.g.key).map((f) => ` ${listed(f.few.map((c) => c.name))} ${f.few.length === 1 ? 'has' : 'have'} too few cases to project.`)}</p>)}
+          {limit.map((r) => <p class="ol-sub">For {r.g.gap} in {r.limit.length} countries, WHO gives only a limit, such as “0.1 or less”. That is low, but too rough to say how far they still have to go. They are {listed(r.limit.map((c) => c.name))}.</p>)}
           <Assumptions id="projection" />
         </div>
         <div class="figure">
