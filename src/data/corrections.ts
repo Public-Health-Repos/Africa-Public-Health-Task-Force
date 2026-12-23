@@ -78,7 +78,7 @@ export const corrections: Correction[] = [
     title: 'Some pages described a bigger team than we have',
     wrong: 'Several pages wrote as if the seats in our working groups were already filled, and as if every piece of work had been checked by a colleague. The task force is new. It has one member so far, and its open seats are listed on the task force page. The software page also described tools that are still ideas as if they existed.',
     found: 'In the same audit, by comparing what each page says about us with the member list and the state of each tool.',
-    fix: 'These pages now say how many members and open seats there are, counted from the same list that the task force page shows. Briefings, models and methods say who has reviewed them, and most say nobody yet.',
+    fix: 'These pages now say how many members and open seats there are, counted from the same list that the task force page shows. Every briefing, model and method on trial says who has reviewed it. So far that is nobody besides its author.',
     where: [{ label: 'Who we are', href: '/task-force/' }, { label: 'Partner with us', href: '/partners/' }, { label: 'Ask for help', href: '/advisory/' }, { label: 'Join us', href: '/join/' }, { label: 'Software', href: '/software/' }],
   },
   {

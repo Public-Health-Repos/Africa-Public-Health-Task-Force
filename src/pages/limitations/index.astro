@@ -1,7 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import SectionTabs from '../../components/SectionTabs.astro';
 import '../../styles/corrections.css';
 import { LIMITS, BOUNDARY_NOTES, newerBoundaries } from '../../lib/limits';
 import { countries, byIso, subnational, areas } from '../../lib/data';
@@ -36,7 +35,6 @@ const notes = Object.entries(BOUNDARY_NOTES).map(([iso, note]) => ({ c: byIso.ge
 ---
 <Base title="Limits: what our maps and figures cannot tell you" description="Every map, chart and tool on this site, with a plain list of what it cannot tell you: old surveys, estimates, dated boundaries and gaps.">
   <PageHero compact eyebrow="Limits" title="What our maps and figures cannot tell you" lede={`A number is only useful if you know where it stops being true. Here are all ${total} limits, page by page. Each page also shows its own beside the figures.`} />
-  <SectionTabs group="trust" />
 
   <section class="section tight">
     <div class="wrap narrow">

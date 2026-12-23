@@ -2,6 +2,7 @@
 /**
  * Where am I: Home / Data / Countries / Kenya. The group and the page name come from src/site.ts, so the
  * trail always uses the words of the menu. `extra` adds what lies below a page, such as one country.
+ * A page of the menu is already named by its tab (SectionTabs), so the trail starts one level below.
  */
 import { sections, trustPages, pageAt } from '../site';
 import { u, isActive } from '../lib/paths';
@@ -19,8 +20,9 @@ const trail: Crumb[] = trust
 // Older pages still name their parents; anything the menu already names is left out.
 const named = new Set([...sections.flatMap((s) => s.pages), ...trustPages].map((p) => p.href));
 trail.push(...extra.filter((c) => !named.has(c.href)));
+const tab = trust?.href === here || (at?.page.href === here && at.section.pages.length > 1);
 ---
-{trail.length > 0 && (
+{trail.length > 0 && !tab && (
   <nav class="crumbs" aria-label="Breadcrumb">
     <ol>
       <li><a href={u('/')}>Home</a></li>

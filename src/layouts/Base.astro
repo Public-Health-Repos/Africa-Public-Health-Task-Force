@@ -9,6 +9,7 @@ import '../styles/contrast.css';
 import { site, sections, trustPages, downloads } from '../site';
 import Logo from '../components/Logo.astro';
 import SiteMenu from '../components/SiteMenu.astro';
+import SectionTabs from '../components/SectionTabs.astro';
 import { u } from '../lib/paths';
 import { cardAt } from '../lib/cards';
 import { fmtDate } from '../lib/format';
@@ -105,6 +106,7 @@ const built = new Date().toISOString();
       </div>
     </header>
     <div class="print-head" aria-hidden="true"><Logo id="logo-print" class="print-mark" /><strong>{site.name}</strong><span>{canonical.href}</span><span>Data refreshed {fmtDate(refreshed)} · Printed from the site published {fmtDate(built)}</span></div>
+    <SectionTabs />
     <main id="main"><slot /></main>
     <dialog id="search" class="search" aria-label="Search the site" data-index={u('/search.json')} data-base={u('/')}>
       <div class="search-box"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.25" fill="none" stroke="currentColor" stroke-width="1.6"></circle><path d="M12.6 12.6 17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg><input type="search" placeholder="Figure, country or word" aria-label="Search" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" /><form method="dialog"><button>Close</button></form></div>

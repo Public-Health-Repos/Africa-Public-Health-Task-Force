@@ -2,7 +2,6 @@
 /** Draw your guess: eight questions about Africa's health since 2000. Draw first, then see the figures. */
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import SectionTabs from '../../components/SectionTabs.astro';
 import Guess from '../../components/Guess.astro';
 import Assumptions from '../../components/Assumptions.astro';
 import Stamp from '../../components/Stamp.astro';
@@ -14,7 +13,6 @@ const rounds = middleRounds();
 ---
 <Base title="Draw your guess: how has health in Africa changed?" description="Eight questions about health in Africa since 2000. Draw what you think happened, then see WHO’s figures over your line, for the whole continent or for one country.">
   <PageHero compact title="Draw your guess" lede="Eight questions about health in Africa since 2000. Draw what you think happened. Then see WHO’s figures over your line." />
-  <SectionTabs />
   <section class="section tight">
     <div class="wrap narrow" data-guess-page>
       <div class="g-pick">

@@ -1,20 +1,19 @@
 ---
 /**
- * The row of tabs under the header. It shows only the pages of the group the reader is in
- * (src/site.ts), so it stays short, and marks the current one. Pages that sit below another,
- * such as one country's profile, mark their parent.
+ * The row of tabs under the header. src/layouts/Base.astro prints it on every page, always in the same
+ * place, so the tabs stay still while a reader clicks through them. It shows only the pages of the group
+ * the reader is in (src/site.ts) and marks the current one. Pages that sit below another, such as one
+ * country's profile, mark their parent. The five pages behind "Can I trust these numbers?" have their own row.
  */
 import { trustPages, pageAt, type PageLink } from '../site';
 import { u } from '../lib/paths';
-interface Props {
-  /** 'trust' shows the five pages behind "Can I trust these numbers?" instead of the whole group. */
-  group?: 'trust';
-}
 const here = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '');
 const at = pageAt(here);
-const trust = Astro.props.group === 'trust';
-const pages: PageLink[] = trust ? trustPages : at?.section.pages ?? [];
-const current = trust ? pages.find((p) => here.startsWith(p.href)) : at?.page;
+const trusted = trustPages.find((p) => here.startsWith(p.href));
+const trust = !!trusted;
+// A brief is a sheet of paper with its own bar.
+const pages: PageLink[] = here.endsWith('/brief/') ? [] : trust ? trustPages : at?.section.pages ?? [];
+const current = trusted ?? at?.page;
 ---
 {pages.length > 1 && (
   <nav class="subnav" aria-label={trust ? 'Can I trust these numbers?' : at!.section.label}>

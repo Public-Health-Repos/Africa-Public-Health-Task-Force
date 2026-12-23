@@ -10,7 +10,6 @@ import AfricaMap from '../../components/AfricaMap.astro';
 import SignalBoard from '../../components/SignalBoard.astro';
 import YourCountry from '../../components/YourCountry.astro';
 import Stamp from '../../components/Stamp.astro';
-import SectionTabs from '../../components/SectionTabs.astro';
 import history from '../../data/generated/history.json';
 import { ihr, ihrLatest, signals, recentEvents, recentCountries, recentRegional, rainfall, rainSummary, median, sourceStatus, refreshedAt, catalogue } from '../../lib/data';
 import { topics } from '../../lib/topics';
@@ -61,7 +60,6 @@ const more = [
       <div><b>{answered} of {status.length}</b><span>sources answered when we last read them. <a href={u('/sources/')}>Today’s data check</a></span></div>
     </div>
   </PageHero>
-  <SectionTabs />
   <YourCountry page="today" />
   <Reading says={sayContinent()} how="Start with the map, then the rain. Each panel links to the full page behind it." limits={LIMITS.desk} />
 

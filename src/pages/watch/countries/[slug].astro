@@ -5,7 +5,6 @@ import PageHero from '../../../components/PageHero.astro';
 import LineChart from '../../../components/LineChart.astro';
 import Bars from '../../../components/Bars.astro';
 import Stamp from '../../../components/Stamp.astro';
-import SectionTabs from '../../../components/SectionTabs.astro';
 import FilterScript from '../../../components/FilterScript.astro';
 import { countries, indicators, indicatorList, families, familyOf, sparkPath, indicatorsFetchedAt, latest, latestMap, seriesOf, continental, ihr, ihrLatest, noticesOf, isNamed, notRated, newMethod, rainSummary, rainfall, median, signals } from '../../../lib/data';
 import { topicFor } from '../../../lib/topics';
@@ -106,7 +105,6 @@ const next = countries[(idx + 1) % countries.length];
     </div>
     <div class="btn-row mt2"><a class="btn sm" href={u(`/watch/countries/${c.slug}/brief/`)}>Two-page brief (PDF)</a><a class="btn ghost sm" href={u(atlasHref(c.slug))}>Open on the atlas map</a><a class="btn ghost sm" href={u(`/watch/explorer/?c=${c.iso3}`)}>Open in the data explorer</a></div>
   </PageHero>
-  <SectionTabs />
 
   <section class="section tight" id="plain">
     <div class="wrap split">

@@ -1,6 +1,5 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import SectionTabs from '../../../components/SectionTabs.astro';
 import { getCollection } from 'astro:content';
 import { countries, byIso, signals, recentEvents, recentCountries, recentNamed, rainSummary, rainfall, indicatorList, indicatorsFetchedAt, refreshedAt, familyOf, ihr } from '../../../lib/data';
 import { targets, scorecard } from '../../../lib/targets';
@@ -34,7 +33,6 @@ const perTarget = targets.map((t, i) => ({ t, met: rows.filter((r) => r.cells[i]
 const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort((a, b) => +b.data.date - +a.data.date).slice(0, 3);
 ---
 <Base title={`Africa Health Bulletin, week ${wk.week} of ${wk.year}`} description="A dated, printable situation bulletin for Africa, compiled automatically from WHO outbreak notices, WHO indicators and rainfall data.">
-  <SectionTabs />
   <article class="bulletin">
     <div class="wrap narrow">
       <header class="b-mast">

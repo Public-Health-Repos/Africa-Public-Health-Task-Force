@@ -1,7 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import SectionTabs from '../../components/SectionTabs.astro';
 import ContactForm from '../../components/ContactForm.astro';
 import { corrections } from '../../data/corrections';
 import { mistake } from '../../lib/forms';
@@ -28,7 +27,6 @@ const pct = (d: string) => +((daysBetween(from, d) / Math.max(1, daysBetween(fro
       <div><a class="btn" href="#report">Report a mistake</a></div>
     </div>
   </PageHero>
-  <SectionTabs group="trust" />
 
   <section class="section tight">
     <div class="wrap narrow">

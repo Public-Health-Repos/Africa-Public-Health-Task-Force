@@ -8,7 +8,6 @@ import '../../styles/methods.css';
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import SectionTabs from '../../components/SectionTabs.astro';
 import OnThisPage from '../../components/OnThisPage.astro';
 import MethodPicture from '../../components/MethodPicture.astro';
 import Calibration from '../../components/Calibration.astro';
@@ -90,7 +89,6 @@ const sectionsHere = [
       <div><b>{n.toLocaleString('en-GB')}</b><span>test forecasts of past years, <a href="#track-record">compared with what happened</a></span></div>
     </div>
   </PageHero>
-  <SectionTabs group="trust" />
 
   <section class="section tight" id="methods" data-methods>
     <div class="wrap">
