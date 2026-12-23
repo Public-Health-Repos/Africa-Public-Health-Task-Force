@@ -15,16 +15,21 @@ import { rng, type Rng } from './stats.ts';
  * Nothing here reads data or touches a page: the build, the browser and the tests run this same code.
  */
 
-/** Where the numbers come from. Each was read in the paper's own abstract. */
+/** Where the numbers come from. Each was read in the paper itself or in its abstract. */
 export const SOURCES = {
   /** One dose at 9 to 11 months, verified and laboratory confirmed: median 84.0%, middle half of studies 72.0% to 95.0%. */
   oneDose: { middle: 0.84, low: 0.72, high: 0.95, doi: '10.1093/infdis/jir102', cite: 'Uzicanin and Zimmerman, 2011' },
-  /** Two doses: median 94.1%, middle half of studies 88.3% to 98.3%. */
+  /** Two doses: median 94.1%, middle half of studies 88.3% to 98.3%. The review does not say how old the children were at the first. */
   twoDoses: { middle: 0.941, low: 0.883, high: 0.983, doi: '10.1093/infdis/jir102', cite: 'Uzicanin and Zimmerman, 2011' },
   /** Often cited as 12 to 18; the review found a wider spread. */
   spread: { middle: 15, low: 12, high: 18, doi: '10.1016/S1473-3099(17)30307-9', cite: 'Guerra and others, 2017' },
   /** The same number inside one German school: 30.8, with a 95% range of 23.6 to 40.4. */
   inSchool: { middle: 30.8, low: 23.6, high: 40.4, doi: '10.1098/rsif.2010.0086', cite: 'van Boven and others, 2010' },
+  /**
+   * One outbreak in a French school, two doses: 83.3% (95% range 74.3 to 89.2) in children whose first dose came at 9 to 11 months,
+   * 96.4% (91.4 to 98.5) in those who had it from 12 months, and 94.2% (92.2 to 95.7) in all pupils.
+   */
+  french: { early: { middle: 0.83, low: 0.74, high: 0.89 }, later: { middle: 0.96 }, all: { middle: 0.94 }, doi: '10.2807/1560-7917.ES.2025.30.46.2500130', cite: 'Bénet and others, 2025' },
   /** Days from one case's symptoms to the next case's. */
   generationDays: { value: 11.7, doi: '10.1093/aje/kwu209', cite: 'Vink, Bootsma and Wallinga, 2014' },
 } as const;
@@ -45,6 +50,8 @@ export interface Setup {
   /** Share with at least one dose, and with both (0 to 1). The second can never be above the first. */
   dose1: number;
   dose2: number;
+  /** What if a campaign had reached this share of the children? Each one it reaches gets one more dose. Left out, there was none. */
+  camp?: number;
   /** Fixed values. Left out or null, each run draws its own from the published range. */
   spread?: number | null;
   works1?: number | null;
@@ -54,25 +61,29 @@ export interface Setup {
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const settle = (s: Setup) => { const d1 = clamp(s.dose1, 0, 1); return { d1, d2: clamp(s.dose2, 0, d1) }; };
 
-/** Whole children with both doses, with only one, and with none. */
+/** Whole children with both doses, with only one, and with none, from routine services. */
 export function doses(s: Setup): { both: number; one: number; none: number } {
   const { d1, d2 } = settle(s);
   const any = Math.round(s.size * d1);
   const both = Math.min(any, Math.round(s.size * d2));
   return { both, one: any - both, none: s.size - any };
 }
-/** The same school with 95% of children given both doses. A first dose that already reaches more children stays as it is. */
-export const atWho = (s: Setup): Setup => ({ ...s, dose1: Math.max(WHO_LEVEL, s.dose1), dose2: WHO_LEVEL });
+/** Whole children a campaign reaches. */
+export const reached = (s: Setup): number => Math.round(s.size * clamp(s.camp ?? 0, 0, 1));
+/** The same school with 95% of children given both doses, and no campaign. A first dose that already reaches more children stays as it is. */
+export const atWho = (s: Setup): Setup => ({ ...s, camp: 0, dose1: Math.max(WHO_LEVEL, s.dose1), dose2: WHO_LEVEL });
 
-const works = (s: Setup) => {
+/** The share of children that one dose and two protect, in the middle study or as fixed by the reader. */
+export const works = (s: Pick<Setup, 'works1' | 'works2'>) => {
   const one = s.works1 ?? SOURCES.oneDose.middle;
   return { one, two: Math.max(one, s.works2 ?? SOURCES.twoDoses.middle) };
 };
 /** Expected share of children without protection, with the vaccine working as in the middle study. */
 export function unprotected(s: Setup): number {
   const { d1, d2 } = settle(s);
+  const c = clamp(s.camp ?? 0, 0, 1);
   const w = works(s);
-  return 1 - (d2 * w.two + (d1 - d2) * w.one);
+  return 1 - ((d2 + (d1 - d2) * c) * w.two + ((d1 - d2) * (1 - c) + (1 - d1) * c) * w.one);
 }
 /** How many others the first child infects, on average, in this school. */
 export const firstSpread = (s: Setup): number => (s.spread ?? SOURCES.spread.middle) * unprotected(s);
@@ -84,7 +95,13 @@ export const firstSpread = (s: Setup): number => (s.spread ?? SOURCES.spread.mid
  * (The generator moves by this constant with every draw, so a run's place on the list is a multiplication.)
  */
 const PLACES = 8192;
-const luckOf = (run: number): Rng => rng(Math.imul(run * PLACES, 0x6d2b79f5));
+const luckOf = (run: number, from = 0): Rng => rng(Math.imul(run * PLACES + from, 0x6d2b79f5));
+/** Puts the numbers from 0 up in a random order. */
+function shuffle<T extends number[] | Uint16Array>(list: T, r: Rng): T {
+  for (let i = 0; i < list.length; i++) list[i] = i;
+  for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+  return list;
+}
 
 /** What a run has in store, before coverage comes into it. Children are listed in the order in which they would be vaccinated. */
 interface Luck {
@@ -95,15 +112,19 @@ interface Luck {
   takes: Float64Array;
   /** The child falls ill once its chance of having escaped so far is no more than this. */
   gives: Float64Array;
+  /** Each child's place in the order in which a campaign would reach them. A larger campaign goes further down the same list. */
+  queue: Uint16Array;
   rest: Rng;
 }
-function draw(run: number, size: number, into?: Luck): Luck {
+function draw(run: number, size: number, campaign: boolean, into?: Luck): Luck {
   const r = luckOf(run);
-  const l = into ?? { vaccine: 0, spread: 0, takes: new Float64Array(size), gives: new Float64Array(size), rest: r };
+  const l = into ?? { vaccine: 0, spread: 0, takes: new Float64Array(size), gives: new Float64Array(size), queue: new Uint16Array(size), rest: r };
   l.vaccine = r();
   l.spread = r();
   for (let i = 0; i < size; i++) { l.takes[i] = r(); l.gives[i] = r(); }
   l.rest = r;
+  // From the second half of the run's numbers, so a campaign changes nothing else about the run.
+  if (campaign) shuffle(l.queue, luckOf(run, PLACES / 2));
   return l;
 }
 const along = (range: { low: number; high: number }, at: number) => range.low + (range.high - range.low) * at;
@@ -122,7 +143,10 @@ function values(s: Setup, l: Luck) {
 // ------------------------------------------------------------------ One run, child by child
 
 export interface Child {
+  /** From routine services and a campaign together. A third dose counts as two. */
   doses: 0 | 1 | 2;
+  /** One of these doses came from the campaign. */
+  camp: boolean;
   /** Can catch measles: never vaccinated, or the vaccine did not take. */
   open: boolean;
   /** The round in which this child fell ill, or -1. */
@@ -150,16 +174,18 @@ export interface Picture {
  * after the ones that decide who falls ill, so they never change the result.
  */
 export function classroom(s: Setup, run: number): Picture {
-  const l = draw(run, s.size);
+  const more = reached(s);
+  const l = draw(run, s.size, more > 0);
   const v = values(s, l);
   const has = doses(s);
   const pick = Array.from({ length: s.size }, () => l.rest());
-  const seat = Array.from({ length: s.size }, (_, i) => i);
-  for (let i = s.size - 1; i > 0; i--) { const j = Math.floor(l.rest() * (i + 1)); [seat[i], seat[j]] = [seat[j], seat[i]]; }
+  const seat = shuffle(new Array<number>(s.size).fill(0), l.rest);
 
   const kids: Child[] = Array.from({ length: s.size }, (_, i) => {
-    const n = i < has.both ? 2 : i < has.both + has.one ? 1 : 0;
-    return { doses: n, open: !(n === 2 ? l.takes[i] < v.two : n === 1 ? l.takes[i] < v.one : false), caught: -1, by: -2 };
+    const routine = i < has.both ? 2 : i < has.both + has.one ? 1 : 0;
+    const camp = routine < 2 && l.queue[i] < more;
+    const n = (routine + (camp ? 1 : 0)) as Child['doses'];
+    return { doses: n, camp, open: !(n === 2 ? l.takes[i] < v.two : n === 1 ? l.takes[i] < v.one : false), caught: -1, by: -2 };
   });
   const generations = [1];
   let source = [-1];
@@ -204,17 +230,21 @@ export interface Outcomes {
 }
 
 /** Works on one run at a time without making anything new, because a cheap phone has to do this thousands of times. */
-function counter(size: number) {
+function counter(size: number, campaign: boolean) {
   const list = new Float64Array(size);
-  const luck: Luck = draw(0, size);
+  const luck: Luck = draw(0, size, false);
   return {
-    turn: (run: number) => { draw(run, size, luck); },
+    turn: (run: number) => { draw(run, size, campaign, luck); },
     total(s: Setup): number {
       const v = values(s, luck);
       const has = doses(s);
       const any = has.both + has.one;
+      const more = reached(s);
       let left = 0;
-      for (let i = 0; i < size; i++) if (i >= any || luck.takes[i] >= (i < has.both ? v.two : v.one)) list[left++] = luck.gives[i];
+      for (let i = 0; i < size; i++) {
+        const n = (i < has.both ? 2 : i < any ? 1 : 0) + (luck.queue[i] < more ? 1 : 0);
+        if (n === 0 || luck.takes[i] >= (n > 1 ? v.two : v.one)) list[left++] = luck.gives[i];
+      }
       let total = 0;
       let escape = 1 - v.chance;
       for (;;) {
@@ -243,8 +273,10 @@ export function summary(totals: number[], size: number): Outcomes {
   return { runs, totals, counts, mean: sum / runs, middle: upTo(counts, 0.5), low: upTo(counts, 0.05), high: upTo(counts, 0.95), large: large / runs, none: counts[0] / runs };
 }
 
-/** The numbers behind the page for one setting: this school, the same school at 95%, and the chance of a large outbreak at every coverage. */
-export interface Study { here: Outcomes; who: Outcomes; curve: number[] }
+/** The numbers behind the page for one setting: this school, the same school at 95%, and the chance of a large outbreak at every coverage, with the school's campaign and without one. */
+export interface Study { here: Outcomes; who: Outcomes; curve: number[]; plain: number[] }
+/** What to count besides this school. */
+export interface Parts { who?: boolean; curve?: boolean; plain?: boolean }
 
 /**
  * Runs the schools a few at a time. The page takes a step, looks at the clock, and lets the phone breathe.
@@ -253,31 +285,31 @@ export interface Study { here: Outcomes; who: Outcomes; curve: number[] }
  * dose stays as it is until the second reaches it, then rises with it. In one run more vaccine never means more ill
  * children, so each run has one coverage at which it stops being large, and seven guesses find it among 101.
  */
-export function* study(s: Setup, parts: { who?: boolean; curve?: boolean } = {}, runs = RUNS, first = 1): Generator<number, Study> {
-  const c = counter(s.size);
+export function* study(s: Setup, parts: Parts = {}, runs = RUNS, first = 1): Generator<number, Study> {
+  const c = counter(s.size, reached(s) > 0);
   const who = atWho(s);
   const large = largeFrom(s.size);
   const here: number[] = [];
   const there: number[] = [];
-  const stops = new Array<number>(102).fill(0);
+  const line = (on: boolean | undefined, camp: number | undefined) => (on ? { at: { ...s, camp }, stops: new Array<number>(102).fill(0) } : null);
+  const lines = { curve: line(parts.curve, s.camp), plain: line(parts.plain, 0) };
   for (let k = 0; k < runs; k++) {
     c.turn(first + k);
     here.push(c.total(s));
     if (parts.who) there.push(c.total(who));
-    if (parts.curve) {
+    for (const l of [lines.curve, lines.plain]) if (l) {
       let lo = 0;
       let hi = 101;
       while (lo < hi) {
         const x = (lo + hi) >> 1;
-        if (c.total({ ...s, dose1: Math.max(s.dose1, x / 100), dose2: x / 100 }) >= large) lo = x + 1; else hi = x;
+        if (c.total({ ...l.at, dose1: Math.max(s.dose1, x / 100), dose2: x / 100 }) >= large) lo = x + 1; else hi = x;
       }
-      stops[lo]++;
+      l.stops[lo]++;
     }
     yield k + 1;
   }
-  let still = runs;
-  const curve = parts.curve ? stops.slice(0, 101).map((n) => (still -= n) / runs) : [];
-  return { here: summary(here, s.size), who: summary(there, s.size), curve };
+  const shares = (l: ReturnType<typeof line>) => { let still = runs; return l ? l.stops.slice(0, 101).map((n) => (still -= n) / runs) : []; };
+  return { here: summary(here, s.size), who: summary(there, s.size), curve: shares(lines.curve), plain: shares(lines.plain) };
 }
 /** The run the page opens with: one that ended in the middle, and in the other school as near the middle as such runs come. */
 export function middleRun(here: Outcomes, who: Outcomes): number {
@@ -290,7 +322,7 @@ export function middleRun(here: Outcomes, who: Outcomes): number {
   return best;
 }
 const finish = <T>(g: Generator<unknown, T>): T => { for (;;) { const step = g.next(); if (step.done) return step.value; } };
-export const studyNow = (s: Setup, parts: { who?: boolean; curve?: boolean } = {}, runs = RUNS, first = 1): Study => finish(study(s, parts, runs, first));
+export const studyNow = (s: Setup, parts: Parts = {}, runs = RUNS, first = 1): Study => finish(study(s, parts, runs, first));
 export const outbreaks = (s: Setup, runs = RUNS, first = 1): Outcomes => studyNow(s, {}, runs, first).here;
 
 // ------------------------------------------------------------------ Exact answers, to test the simulation
@@ -332,8 +364,8 @@ export function exactSchool(s: Setup & { spread: number; works1: number; works2:
 export const AGES = { from: 6, to: 11 } as const;
 
 /**
- * WHO's coverage figure for a year is about the children who were one year old in it, and a school holds several such
- * years. So the page takes the average of the years in which its children were one, in whole percent like WHO's own figures.
+ * The estimate by WHO and UNICEF for a year is about the children who were one year old in it, and a school holds several
+ * such years. So the page takes its own average of the years in which its children were one, in whole percent like the estimates.
  */
 export function schoolYears(latest: number): { in: number; from: number; to: number } {
   const now = latest + 1;
