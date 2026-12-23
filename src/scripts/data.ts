@@ -76,8 +76,7 @@ function init(root: HTMLElement) {
     el.country.value = st.c;
     map.querySelectorAll<SVGAElement>('[data-iso]').forEach((a) => a.classList.toggle('sel', a.dataset.iso === st.c));
     document.querySelectorAll<HTMLElement>('[data-d="newest"] tr[data-iso]').forEach((r) => r.classList.toggle('on', r.dataset.iso === st.c));
-    const iso = st.c || 'ZMB';
-    const ex = examples(card, iso, names.get(iso)!);
+    const ex = examples(card, st.c, names);
     document.querySelectorAll<HTMLElement>('[data-ex]').forEach((p) => { p.textContent = ex[p.dataset.ex as keyof typeof ex]; });
   }
   function paint(c: Card) {

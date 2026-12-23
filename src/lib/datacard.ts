@@ -6,7 +6,7 @@
  * each table (/data/preview/<table>.json). Tested in tests/datacard.test.mjs.
  */
 import { closest, fits, norm } from './match.ts';
-import { fmtNum, fmtDate, theName, possessive } from './format.ts';
+import { fmtNum, fmtDate, theName } from './format.ts';
 import { limitOf, sayLimit } from './atmost.ts';
 import { sayEnd, valueIs } from './signs.ts';
 import type { Classes } from './breaks.ts';
@@ -216,18 +216,20 @@ export function mapTitle(c: Card): string {
 // ---------------------------------------------------------------- Examples to copy
 export type Tool = 'excel' | 'sheets' | 'r' | 'python' | 'js';
 /** Working examples for the chosen table. `iso` and `name` are the country used in them. */
-export function examples(c: Card, iso: string, name: string): Record<Tool, string> {
+export function examples(c: Card, wanted: string, names: Map<string, string>): Record<Tool, string> {
+  // A country without a figure would give an empty chart, or an error.
+  const iso = [wanted, 'ZMB'].find((x) => x && (!c.m || c.m.newest.some((y) => y[0] === x))) ?? c.m!.newest[0][0];
   const url = c.files.csv.full;
   const has = (col: string) => c.head.indexOf(col) + 1;
   const country = has('iso3') > 0;
   const sex = has('sex') > 0;
-  const label = possessive(theName(name));
+  const only = `only ${theName(names.get(iso)!)}`;
   const p = c.m?.newest.find((x) => x[0] === iso);
   const r = [`${c.id} <- read.csv("${url}", fileEncoding = "UTF-8-BOM")`];
   const py = ['import pandas as pd', '', `${c.id} = pd.read_csv("${url}")`];
   if (country) {
-    r.push(`one <- subset(${c.id}, iso3 == "${iso}"${sex ? ' & sex == "both"' : ''})  # ${label} rows`);
-    py.push(`one = ${c.id}.query("iso3 == '${iso}'${sex ? " and sex == 'both'" : ''}")  # ${label} rows`);
+    r.push(`one <- subset(${c.id}, iso3 == "${iso}"${sex ? ' & sex == "both"' : ''})  # ${only}`);
+    py.push(`one = ${c.id}.query("iso3 == '${iso}'${sex ? " and sex == 'both'" : ''}")  # ${only}`);
   } else {
     r.push(`head(${c.id})`);
     py.push(`print(${c.id}.head())`);
@@ -243,7 +245,7 @@ export function examples(c: Card, iso: string, name: string): Record<Tool, strin
   const sheets = [`=IMPORTDATA("${url}")`];
   if (country && c.m) sheets.push(`=QUERY(IMPORTDATA("${url}"), "select Col${has('year')}, Col${has('value') || 4} where Col1 = '${iso}'${sex ? ` and Col${has('sex')} = 'both'` : ''}", 1)`);
   const js = [`const answer = await fetch("${c.files.json.full}");`, 'const data = await answer.json();'];
-  if (c.m && c.id !== 'ihr_spar') js.push(`data.series.${iso}.at(-1); // ${p ? `[${p[1]}, ${p[2]}]: ${label} newest year and figure` : 'the newest year and figure'}`);
+  if (c.m && c.id !== 'ihr_spar') js.push(`data.series.${iso}.at(-1); // [${p![1]}, ${p![2]}]: the newest year and ${limitOf(c.id, p![2]) ? `a limit. WHO says only "${figureText(c.id, p![2], c.m.decimals)}"` : 'figure'}`);
   else if (c.id === 'outbreak_signals') js.push('data.notices[0].title; // the newest notice');
   else if (c.id === 'review') js.push('data.checks.length; // how many checks were made');
   else js.push('data.rows[0]; // the first row');

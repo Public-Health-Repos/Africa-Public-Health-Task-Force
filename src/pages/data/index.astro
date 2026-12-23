@@ -25,7 +25,7 @@ const colours = classes(m.map.values.map(([, v]) => v), false);
 const steps = keySteps(colours);
 const mapValues = Object.fromEntries(m.map.values.map(([iso, value]) => [iso, { year: m.newest.find((x) => x[0] === iso)![1], value }]));
 const tools = [{ id: 'excel', name: 'Excel' }, { id: 'sheets', name: 'Google Sheets' }, { id: 'r', name: 'R' }, { id: 'python', name: 'Python' }, { id: 'js', name: 'JavaScript' }] as const;
-const code = examples(card, 'ZMB', 'Zambia');
+const code = examples(card, 'ZMB', names);
 const today = new Date().toISOString().slice(0, 10);
 
 // Every file, by topic.

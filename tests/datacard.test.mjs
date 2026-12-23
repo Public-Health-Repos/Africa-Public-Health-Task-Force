@@ -102,13 +102,17 @@ test('the heading of the map says what is shown and for which years', () => {
 
 // ---------------------------------------------------------------- Examples
 test('the examples name columns that are in the file', () => {
-  const ex = examples(card(), 'CIV', "Côte d'Ivoire");
+  const ex = examples(card(), 'COD', names);
   assert.equal(ex.excel, 'https://example.org/data/x.csv');
-  assert.match(ex.sheets, /"select Col3, Col5 where Col1 = 'CIV' and Col4 = 'both'", 1\)$/);
-  assert.match(ex.r, /fileEncoding = "UTF-8-BOM"\)\none <- subset\(malaria_incidence, iso3 == "CIV" & sex == "both"\)/);
-  assert.match(ex.python, /\.query\("iso3 == 'CIV' and sex == 'both'"\)/);
+  assert.match(ex.sheets, /"select Col3, Col5 where Col1 = 'COD' and Col4 = 'both'", 1\)$/);
+  assert.match(ex.r, /fileEncoding = "UTF-8-BOM"\)\none <- subset\(malaria_incidence, iso3 == "COD" & sex == "both"\)  # only the Democratic Republic of the Congo\n/);
+  assert.match(ex.python, /\.query\("iso3 == 'COD' and sex == 'both'"\)/);
   assert.doesNotMatch(Object.values(ex).join('\n'), /undefined|null|NaN/);
-  assert.match(examples(card(), 'ZMB', 'Zambia').js, /data\.series\.ZMB\.at\(-1\); \/\/ \[2025, 267\.96\]: Zambia’s newest year and figure/);
+  assert.match(examples(card(), 'ZMB', names).js, /data\.series\.ZMB\.at\(-1\); \/\/ \[2025, 267\.96\]: the newest year and figure$/);
+  // A limit is not passed on as a figure, and a country without one is replaced by a country that has one.
+  assert.match(examples(deaths, 'COM', names).js, /data\.series\.COM\.at\(-1\); \/\/ \[2025, 100\]: the newest year and a limit\. WHO says only "under 100"$/);
+  assert.match(examples(card(), 'CIV', names).js, /data\.series\.ZMB\./);
+  assert.match(examples(deaths, 'CIV', names).js, /data\.series\.COM\./);
 });
 
 // ---------------------------------------------------------------- Search
