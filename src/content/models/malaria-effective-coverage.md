@@ -12,7 +12,7 @@ assumptions:
   - "Classical Ross-Macdonald transmission between one human and one mosquito population."
   - "Nets reduce biting in proportion to coverage and to the share of bites they can block."
   - "Nets add mosquito mortality in proportion to coverage (the insecticide effect)."
-  - "A damaged net gives no protection, so effective coverage is usage multiplied by the share of nets intact."
+  - "To keep the model simple, a damaged net counts as giving no protection, so effective coverage is usage multiplied by the share of nets intact. Real damaged nets still give some: keep using a torn net until it is replaced."
   - "The simulation starts from the equilibrium with no nets."
 limitations:
   - "No acquired immunity, age structure, seasonality or superinfection, so prevalence is overstated at high transmission."

@@ -115,7 +115,7 @@ const tip = (iso: string) => {
         {events.length === 0 ? <p class="muted small">No WHO notice names an African country in the last 120 days.</p> : (
           <ul class="atlas-list">
             {events.map((e) => (
-              <li><a href={e.latest.url} rel="noopener">{e.disease}</a><span>{e.regional && e.countries.length === 0 ? 'WHO African Region' : e.countries.map((i) => byIso.get(i)?.name).filter(Boolean).slice(0, 4).join(', ')} · {fmtDate(e.latest.date)}</span></li>
+              <li><a href={e.latest.url} rel="noopener">{e.disease}</a><span>{e.regional && e.countries.length === 0 ? 'WHO African Region' : e.countries.map((i) => byIso.get(i)?.name).filter(Boolean).join(', ')} · {fmtDate(e.latest.date)}{e.earlier.length > 0 && ` · earlier: ${e.earlier.map((x) => byIso.get(x.iso)?.name).join(', ')}`}</span></li>
             ))}
           </ul>
         )}

@@ -273,7 +273,7 @@ const malaria: ModelDef = {
   chartSub: 'Three years after a net distribution, starting from the no-net equilibrium',
   params: [
     { id: 'usage', label: 'People sleeping under a net', min: 0, max: 100, step: 1, value: 80, unit: '%', group: 'Nets', help: 'What a coverage survey usually reports.' },
-    { id: 'intact', label: 'Nets still intact', min: 0, max: 100, step: 1, value: 50, unit: '%', help: 'A torn net lets mosquitoes through. Effective coverage = usage × intact.' },
+    { id: 'intact', label: 'Nets still intact', min: 0, max: 100, step: 1, value: 50, unit: '%', help: 'A torn net lets some mosquitoes through, but it is still better than no net. Effective coverage = usage × intact.' },
     { id: 'indoor', label: 'Bites that nets can block', min: 30, max: 100, step: 1, value: 80, unit: '%', help: 'Share of bites taken indoors during sleeping hours.' },
     { id: 'kill', label: 'Added mosquito mortality at full coverage', min: 0, max: 100, step: 5, value: 30, unit: '%', help: 'Insecticide effect; lower where resistance is common.' },
     { id: 'density', label: 'Mosquitoes per person', min: 1, max: 60, step: 1, value: 2, group: 'Transmission setting' },
@@ -321,7 +321,7 @@ Effective coverage = usage × share of nets intact`,
         { label: 'R0 without nets', value: none.R0.toFixed(1) },
         { label: 'Rc, reported', value: rep.Rc.toFixed(2), note: rep.Rc < 1 ? 'below 1: elimination possible' : 'above 1: malaria persists' },
         { label: 'Rc, effective', value: eff.Rc.toFixed(2), note: eff.Rc < 1 ? 'below 1: elimination possible' : 'above 1: malaria persists' },
-        { label: 'Prevalence at 3 years', value: end(eff.prev), note: `planners expected ${end(rep.prev)}` },
+        { label: 'Prevalence at 3 years', value: end(eff.prev), note: `${end(rep.prev)} if every net were intact` },
       ],
     };
   },

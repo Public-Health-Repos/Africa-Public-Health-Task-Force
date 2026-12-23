@@ -1,5 +1,6 @@
 import countriesRaw from '../data/countries.json';
 import indicatorsRaw from '../data/generated/indicators.json';
+import methodChangesRaw from '../data/method-changes.json';
 import ihrRaw from '../data/generated/ihr.json';
 import signalsRaw from '../data/generated/signals.json';
 import rainfallRaw from '../data/generated/rainfall.json';
@@ -75,13 +76,15 @@ export function span(key: string): [number, number] {
   return [Math.min(...ys), Math.max(...ys)];
 }
 
-/** Newest year that most of an indicator's countries have reported, so a half-reported year is not ranked. */
-export function fullYear(key: string): number {
+/** Years for which at least 80% as many countries reported as in the best year. A total of fewer would mislead. */
+export function fullYears(key: string): number[] {
   const counts = new Map<number, number>();
   for (const s of Object.values(indicators[key].series)) for (const [y] of s) counts.set(y, (counts.get(y) ?? 0) + 1);
   const most = Math.max(...counts.values());
-  return Math.max(...[...counts.entries()].filter(([, n]) => n >= most * 0.8).map(([y]) => y));
+  return [...counts].filter(([, n]) => n >= most * 0.8).map(([y]) => y).sort((a, b) => a - b);
 }
+/** Newest year that most of an indicator's countries have reported, so a half-reported year is not ranked. */
+export const fullYear = (key: string): number => fullYears(key).at(-1)!;
 
 /** Values for one exact year. */
 export function atYear(key: string, year: number): Record<string, { year: number; value: number }> {
@@ -96,15 +99,34 @@ export function atYear(key: string, year: number): Record<string, { year: number
 /** True when a count (cases, deaths, people) rather than a rate: counts are summed, rates take the median. */
 export const isCount = (key: string) => /^(reported cases|estimated deaths|people)$/.test(indicators[key].unit);
 
-/** An SVG path for a tiny trend line. */
-export function sparkPath(points: [number, number][], w = 120, h = 30): string {
+/**
+ * Measures whose figures jumped almost everywhere at once in one year (src/data/method-changes.json).
+ * That points to a new method, not to a change in people's health, so figures before that year are
+ * never compared with figures from it. The source review looks for such jumps every night; a person
+ * adds them to the file.
+ */
+const methodChanges = methodChangesRaw as Record<string, { from: number; note: string }>;
+export const newMethod = (key: string) => methodChanges[key] ?? null;
+/** Can two years of one measure be compared? */
+export const comparable = (key: string, a: number, b: number): boolean => {
+  const m = methodChanges[key];
+  return !m || (a < m.from) === (b < m.from);
+};
+/**
+ * Measures where a higher figure is not simply worse. HIV prevalence stays high when treatment
+ * keeps people alive, so no country is called better or worse on it. New infections are used instead.
+ */
+export const notRated = new Set(['hiv_prevalence']);
+
+/** An SVG path for a tiny trend line. No line is drawn into `breakAt`, the first year of a new method. */
+export function sparkPath(points: [number, number][], w = 120, h = 30, breakAt?: number): string {
   if (points.length < 2) return '';
   const xs = points.map((p) => p[0]);
   const ys = points.map((p) => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const px = (x: number) => 2 + ((x - x0) / (x1 - x0 || 1)) * (w - 4);
   const py = (y: number) => h - 3 - ((y - y0) / (y1 - y0 || 1)) * (h - 6);
-  return points.map(([x, y], i) => `${i ? 'L' : 'M'}${px(x).toFixed(1)} ${py(y).toFixed(1)}`).join('');
+  return points.map(([x, y], i) => `${i && !(breakAt != null && points[i - 1][0] < breakAt && x >= breakAt) ? 'L' : 'M'}${px(x).toFixed(1)} ${py(y).toFixed(1)}`).join('');
 }
 
 /** Latest available value per country, within `maxAge` years of the newest year in the indicator. */
@@ -173,67 +195,15 @@ export function ihrLatest(): Record<string, { year: number; value: number }> {
 }
 
 // ---- Outbreak signals ----------------------------------------------------
-export interface Signal {
-  id: string;
-  title: string;
-  disease: string;
-  date: string;
-  url: string;
-  countries: string[];
-  regional: boolean;
-  summary: string;
-  /** Countries named in the text of a regional notice, for reading only. They are not counted. */
-  named?: string[];
-}
-/** A notice about several parts of the world that names African countries in its text. Shown with WHO's own sentence, never counted. */
-export interface WiderNotice {
-  id: string;
-  title: string;
-  disease: string;
-  date: string;
-  url: string;
-  named: string[];
-  quotes: { text: string; countries: string[] }[];
-}
+export { everNamed } from './events.ts';
+export type { Signal, WiderNotice, OutbreakEvent, CountryEvent } from './events.ts';
 export const signals = signalsRaw as unknown as { fetchedAt: string; source: string; sourceUrl: string; scanned: number; inWindow: number; items: Signal[]; wider: WiderNotice[] };
 
-export interface OutbreakEvent {
-  key: string;
-  disease: string;
-  countries: string[];
-  regional: boolean;
-  first: string;
-  latest: Signal;
-  notices: Signal[];
-}
-
-/** Disease names are already in one spelling (scripts/lib/parse.mjs). */
-const eventKey = (d: string) => d.toLowerCase().trim();
-
-/**
- * Group notices into events: same disease, with no gap longer than 120 days
- * between consecutive notices. Newest first.
- */
-export function outbreakEvents(): OutbreakEvent[] {
-  const events: OutbreakEvent[] = [];
-  const open = new Map<string, OutbreakEvent>();
-  for (const s of signals.items) {
-    const key = eventKey(s.disease);
-    const ev = open.get(key);
-    const gap = ev ? (new Date(ev.first).getTime() - new Date(s.date).getTime()) / 86_400_000 : Infinity;
-    if (ev && gap <= 120) {
-      ev.notices.push(s);
-      ev.first = s.date;
-      for (const c of s.countries) if (!ev.countries.includes(c)) ev.countries.push(c);
-      ev.regional ||= s.regional;
-    } else {
-      const fresh: OutbreakEvent = { key: `${key}-${s.date}`, disease: s.disease, countries: [...s.countries], regional: s.regional, first: s.date, latest: s, notices: [s] };
-      events.push(fresh);
-      open.set(key, fresh);
-    }
-  }
-  return events;
-}
+/** Every outbreak on record, newest notice first. The rules are in events.ts. */
+export const outbreakEvents = (): OutbreakEvent[] => (grouped ??= groupNotices(signals.items));
+let grouped: OutbreakEvent[] | undefined;
+/** The outbreaks that named one country, with that country's own dates and counts. */
+export const eventsOf = (iso: string): CountryEvent[] => eventsNaming(iso, outbreakEvents());
 
 export interface WiderEvent { disease: string; named: string[]; latest: WiderNotice; notices: WiderNotice[] }
 /** Wider notices grouped the same way as events. Never mixed with them. */
@@ -301,6 +271,7 @@ export const behind = Object.values(sourceStatus).filter((s) => !s.lastSuccess |
 import demographicsRaw from '../data/generated/demographics.json';
 import subnationalRaw from '../data/generated/subnational.json';
 import areasRaw from '../data/areas.json';
+import { groupNotices, eventsNaming, eventKey, type Signal, type WiderNotice, type OutbreakEvent, type CountryEvent } from './events.ts';
 
 export interface Measure { code: string; label: string; unit: string; decimals: number; series: Record<string, [number, number][]> }
 export const demographics = demographicsRaw as unknown as { fetchedAt: string; source: string; sourceUrl: string; sourceUpdated: string; measures: Record<string, Measure> };

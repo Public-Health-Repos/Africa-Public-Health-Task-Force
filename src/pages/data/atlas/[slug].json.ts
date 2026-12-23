@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
-import { countries, indicators, latest, latestMap, seriesOf, median, outbreakEvents, demographics, demo, subnational, areas, type SubRow } from '../../../lib/data';
+import { countries, indicators, latest, latestMap, seriesOf, median, eventsOf, demographics, demo, subnational, areas, type SubRow } from '../../../lib/data';
 import { coverageOf } from '../../../lib/coverage';
 import { u } from '../../../lib/paths';
 import { countryStory, hundreds } from '../../../lib/story';
@@ -48,8 +48,8 @@ export const GET: APIRoute = async ({ props }) => {
     return [{ key, label: m.label, unit: m.unit, d: m.decimals, v: v.value, y: v.year, med: key === 'population' ? null : median(all), s: key === 'population' ? thin(m.series[iso]) : undefined }];
   });
 
-  const notices = outbreakEvents().filter((e) => e.countries.includes(iso)).slice(0, 6)
-    .map((e) => ({ disease: e.disease, date: e.latest.date, first: e.first, n: e.notices.length, url: e.latest.url, shared: e.countries.length > 1 }));
+  const notices = eventsOf(iso).slice(0, 6)
+    .map((e) => ({ disease: e.disease, date: e.latest.date, first: e.first, n: e.notices.length, url: e.latest.url, shared: e.latest.countries.length > 1 }));
 
   const people = await getCollection('people');
   const who = (ids: string[]) => ids.map((id) => people.find((p) => p.id === id)?.data.name ?? id).join(', ');

@@ -5,11 +5,10 @@ import WatchNav from '../../../components/WatchNav.astro';
 import FilterScript from '../../../components/FilterScript.astro';
 import Stamp from '../../../components/Stamp.astro';
 import Atlas from '../../../components/Atlas.astro';
-import { countries, regions, ihrLatest, outbreakEvents, latest, recentCountries } from '../../../lib/data';
+import { countries, regions, ihrLatest, eventsOf, latest, recentCountries } from '../../../lib/data';
 import { fmtNum } from '../../../lib/format';
 import { u } from '../../../lib/paths';
 const ihr = ihrLatest();
-const events = outbreakEvents();
 const recent = new Set(recentCountries(120));
 const cols = [
   { key: 'life_expectancy', label: 'Life expectancy', d: 1 },
@@ -42,7 +41,7 @@ const cols = [
           <thead><tr><th data-sort="text">Country</th><th data-sort="text">Region</th><th class="num" data-sort="num">IHR readiness</th>{cols.map((c) => <th class="num" data-sort="num">{c.label}</th>)}<th class="num" data-sort="num">Outbreak events</th></tr></thead>
           <tbody>
             {countries.map((c) => {
-              const n = events.filter((e) => e.countries.includes(c.iso3)).length;
+              const n = eventsOf(c.iso3).length;
               return (
                 <tr data-f-item data-region={c.region} data-signal={recent.has(c.iso3) ? 'recent' : ''} data-text={`${c.name} ${c.city} ${c.aliases.join(' ')}`}>
                   <td><a href={u(`/watch/countries/${c.slug}/`)}><strong>{c.name}</strong></a>{recent.has(c.iso3) && <> <span class="tag alert">Recent notice</span></>}</td>

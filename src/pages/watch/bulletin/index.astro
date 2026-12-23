@@ -2,7 +2,7 @@
 import Base from '../../../layouts/Base.astro';
 import WatchNav from '../../../components/WatchNav.astro';
 import { getCollection } from 'astro:content';
-import { countries, byIso, signals, recentEvents, rainSummary, rainfall, indicatorList, indicatorsFetchedAt, refreshedAt, familyOf, ihr } from '../../../lib/data';
+import { countries, byIso, signals, recentEvents, recentCountries, rainSummary, rainfall, indicatorList, indicatorsFetchedAt, refreshedAt, familyOf, ihr } from '../../../lib/data';
 import { targets, scorecard } from '../../../lib/targets';
 import { fmtDate, fmtNum, isoWeek, daysBetween } from '../../../lib/format';
 import { site } from '../../../site';
@@ -13,7 +13,8 @@ const wk = isoWeek(issued);
 const recent = recentEvents(30);
 const window = recent.length ? 30 : 120;
 const events = recent.length ? recent : recentEvents(120);
-const named = [...new Set(events.flatMap((e) => e.countries))];
+// Only countries named in a notice inside the window, not every country the outbreak ever named.
+const named = recentCountries(window);
 const names = (isos: string[]) => isos.map((i) => byIso.get(i)?.name ?? i);
 
 const rain = rainSummary();
@@ -54,7 +55,7 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
         {events.length > 0 ? (
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Event</th><th>Countries named</th><th>Latest notice</th><th class="num">Notices</th></tr></thead>
+              <thead><tr><th>Event</th><th>Named in the latest notice</th><th>Latest notice</th><th class="num">Notices</th></tr></thead>
               <tbody>
                 {events.map((e) => (
                   <tr>

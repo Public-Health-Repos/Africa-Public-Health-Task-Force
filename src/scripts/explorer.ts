@@ -4,7 +4,7 @@ import type { ChartSpec } from '../lib/linechart';
 type Pt = [number, number];
 type SeriesMap = Record<string, Pt[]>;
 interface Meta { key: string; label: string; unit: string; group: string; dir: 'worse' | 'better'; kind: string; decimals: number; sex: boolean; code: string; sourceUpdated?: string }
-interface Ind extends Meta { series: SeriesMap; bySex?: { F: SeriesMap; M: SeriesMap } }
+interface Ind extends Meta { newMethod?: { from: number; note: string }; series: SeriesMap; bySex?: { F: SeriesMap; M: SeriesMap } }
 interface Cfg {
   catalogue: Meta[];
   groups: { id: string; short: string }[];
@@ -181,7 +181,12 @@ function init(root: HTMLElement) {
     const first = years.find((y) => count.get(y)! >= most * 0.8 && summary(y) != null) ?? years[0];
     const a = summary(first);
     const b = summary(year);
-    const change = a && b != null && first !== year ? ((b - a) / a) * 100 : null;
+    // A percentage only between estimates made with one method. Reported figures jump from year to year, and so does the list of countries that report.
+    const crosses = ind.newMethod != null && first < ind.newMethod.from && year >= ind.newMethod.from;
+    const change = a && b != null && first !== year && ind.kind === 'estimate' && !crosses ? ((b - a) / a) * 100 : null;
+    // Reported counts are read beside the lowest and highest years of the ten before.
+    const before = counts && ind.kind === 'reported' ? years.filter((y) => y < year && y >= year - 10 && count.get(y)! >= most * 0.8).flatMap((y) => { const v = summary(y); return v == null ? [] : [[y, v] as [number, number]]; }) : [];
+    const swing = before.length > 2 ? { lo: before.reduce((p, q) => (q[1] < p[1] ? q : p)), hi: before.reduce((p, q) => (q[1] > p[1] ? q : p)) } : null;
     const good = change == null ? '' : (change < 0) === (ind.dir === 'worse') ? 'good' : 'bad';
     const stat = (label: string, value: string, note: string, cls = '') => `<div class="stat ${cls}"><div class="label">${label}</div><div class="value">${value}</div><div class="note">${note}</div></div>`;
     const big = (v: number) => (Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : Math.abs(v) >= 1e4 ? `${Math.round(v / 1e3)}K` : fmt(v, ind.decimals));
@@ -190,6 +195,7 @@ function init(root: HTMLElement) {
         stat('Highest', big(sorted[0][1]), esc(country.get(sorted[0][0])!.name)) +
         stat('Lowest', big(sorted.at(-1)![1]), esc(country.get(sorted.at(-1)![0])!.name)) +
         (change != null ? stat(`Change since ${first}`, `${change > 0 ? '+' : ''}${fmt(change, Math.abs(change) < 10 ? 1 : 0)}%`, `${counts ? 'Total' : 'Median'} ${change < 0 ? 'fell' : 'rose'} from ${big(a!)} to ${big(b!)}`, good) : '') +
+        (swing ? stat('Ten years before', `${big(swing.lo[1])} <small style="font-size:0.5em;color:var(--ink-3)">to</small> ${big(swing.hi[1])}`, `Lowest in ${swing.lo[0]}, highest in ${swing.hi[0]}`) : '') +
         stat('Countries with data', `${sv.length}`, `of ${scopeCountries.length} in ${regionName(st.region)}`)
       : stat('No data', 'n/a', `No country in ${regionName(st.region)} has a value for ${year}`);
 
@@ -202,7 +208,9 @@ function init(root: HTMLElement) {
         ? [
             `${ind.label}${sexLabel ? ` (${sexLabel})` : ''}: the ${counts ? `total for ${where}` : `figure for the typical country in ${where}`} was ${big(b!)}${u1} in ${year}${change != null && Math.abs(change) >= 1 ? `, ${change < 0 ? 'down' : 'up'} ${fmt(Math.abs(change), 0)}% since ${first}` : ''}.`,
             `The highest is ${country.get(sorted[0][0])!.name} (${big(sorted[0][1])}) and the lowest is ${country.get(sorted.at(-1)![0])!.name} (${big(sorted.at(-1)![1])}). ${sv.length} of ${scopeCountries.length} countries have a figure for ${year}.`,
-            ind.kind === 'estimate' ? 'These are modelled estimates, not counts.' : 'These are cases that countries reported, so they depend on how well each country detects and reports.',
+            ...(crosses ? [ind.newMethod!.note] : []),
+            ...(swing ? [`In the ten years before, the lowest yearly total was ${big(swing.lo[1])} (${swing.lo[0]}) and the highest ${big(swing.hi[1])} (${swing.hi[0]}).`] : []),
+            ind.kind === 'estimate' ? 'These are modelled estimates, not counts.' : ind.unit === 'reported cases' ? 'These are cases that countries reported, so they depend on how well each country detects and reports.' : 'These are figures that countries reported themselves. Some report late, and some not at all.',
           ]
         : [`No country in ${where} has a figure for ${ind.label.toLowerCase()} in ${year}.`];
       says.innerHTML = lines.map((l) => `<p>${esc(l)}</p>`).join('');
@@ -254,7 +262,8 @@ function init(root: HTMLElement) {
 
     // Trend
     const x = Array.from({ length: years.at(-1)! - years[0] + 1 }, (_, i) => years[0] + i);
-    const sumYears = new Set(years.filter((y) => !counts || count.get(y)! >= most * 0.8));
+    // A median or total of a few reporting countries would mislead, so it is drawn only for years when most reported.
+    const sumYears = new Set(years.filter((y) => (!counts && ind.kind === 'estimate') || count.get(y)! >= most * 0.8));
     const lines: ChartSpec['series'] = st.sel.map((iso, k) => {
       const m = new Map(series[iso] ?? []);
       return { name: country.get(iso)!.name, slot: (k + 1) as 1 | 2 | 3 | 4, values: x.map((y) => m.get(y) ?? null) };
@@ -262,7 +271,7 @@ function init(root: HTMLElement) {
     lines.push({ name: `${regionName(st.region)} ${counts ? 'total' : 'median'}`, slot: 'muted', dashed: st.sel.length > 0, values: x.map((y) => (sumYears.has(y) ? summary(y) : null)) });
     // A total dwarfs single countries, so leave it out once countries are being compared.
     const shown = counts && st.sel.length ? lines.slice(0, -1) : lines;
-    chart.update({ x, xFmt: 'year', yLabel: shortUnit(ind.unit) === '%' ? '%' : shortUnit(ind.unit), decimals: ind.decimals, series: shown, height: 320, marks: x.length > 1 ? [{ x: year, label: String(year) }] : [] });
+    chart.update({ x, xFmt: 'year', yLabel: shortUnit(ind.unit) === '%' ? '%' : shortUnit(ind.unit), decimals: ind.decimals, series: shown, height: 320, breakAt: ind.newMethod?.from, marks: x.length > 1 ? [{ x: year, label: String(year) }] : [] });
     els.trendTitle.textContent = `${ind.label} over time`;
     els.picks.innerHTML = st.sel.length
       ? st.sel.map((iso, k) => `<button type="button" class="pick" data-iso="${iso}" aria-label="Remove ${esc(country.get(iso)!.name)}"><i class="lc-sw lc-b${k + 1}"></i>${esc(country.get(iso)!.name)}<span aria-hidden="true">×</span></button>`).join('') +
