@@ -190,8 +190,9 @@ export function coverageText(p: Place | null, d1: number, d2: number, y: Years):
   const both = d2 > 0 ? ` and ${d2} had both` : '';
   const real = p ? `WHO’s average for ${placeName(p)} in ${y.from} to ${y.to} is ${p.d1} with a first dose and ${p.d2} with both.` : '';
   if (src === 'real') return {
-    main: `In ${placeName(p!)}, about ${d1} in 100 children had a first measles dose${p!.few ? ' and fewer than 1 had both' : both || ' and none had a second'}.`,
-    note: `WHO’s average for ${y.from} to ${y.to}, when children aged ${AGES.from} to ${AGES.to} in ${y.in} were one year old.`,
+    // WHO’s figures count routine services only. Campaigns gave a dose to children who are missing here, so the page never says that they had none at all.
+    main: `In ${placeName(p!)}, about ${d1} in 100 children had ${d2 === 0 && !p!.few ? 'one routine measles dose and none had two' : `a first measles dose${p!.few ? ' and fewer than 1 had both' : both}`}.`,
+    note: `WHO’s average for ${y.from} to ${y.to}, when children aged ${AGES.from} to ${AGES.to} in ${y.in} were one year old. Doses from campaigns are not counted.`,
   };
   if (src === 'latest') return {
     main: `If this school were vaccinated like ${placeOwn(p!)} youngest children in ${y.latest}: ${d1} in 100 with a first dose${d2 > 0 ? ` and ${d2} with both` : ' and none with a second'}.`,

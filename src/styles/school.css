@@ -114,7 +114,6 @@
   .ms-drive .ms-play svg { display: none; }
 }
 /* The header scrolls away on a very short screen, and with very large text. The tabs under it then have nothing to hang from. */
-@media (max-height: 480px), (max-width: 19.9em) { .subnav { position: static; } }
 @media (max-width: 559px) and (max-height: 480px) { .ms-schools { position: relative; top: 0; } }
 
 @media (min-width: 600px) { .ms-slides { grid-template-columns: 1fr 1fr; } .ms-tune { grid-template-columns: 1fr auto; } .ms-slides { grid-column: 1 / -1; } }
@@ -205,6 +204,6 @@
   body.wide .page-hero.compact :is(.lede, .hero-top) { display: none; }
   body.wide .section.tight:has(#school) { padding-top: 0.5rem; }
   .ms-stage { padding-top: 0.5rem; }
-  .ms-says { margin-top: 0.45rem; } .ms-says p:first-child { font-size: 0.93rem; }
-  .ms-schools { padding-top: 0.4rem; } .ms-drive { padding: 0.3rem 0; }
+  .ms-says { margin-top: 0.45rem; } .ms-says p:first-child { font-size: 0.93rem; } .ms-says .ms-note { font-size: 0.8rem; line-height: 1.35; margin-top: 0.1rem; }
+  .ms-schools { padding-top: 0.3rem; } .ms-drive { padding: 0.3rem 0; }
 }
