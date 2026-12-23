@@ -9,7 +9,7 @@
  */
 import base from '../data/atlas-base.json';
 import { getCollection } from 'astro:content';
-import { countries, regions, areas, indicators, latestMap, recentCountries, recentEvents, demo, africaPopulation, median, demographics, subnational } from '../lib/data';
+import { countries, regions, areas, indicators, latestMap, recentCountries, recentRegional, recentEvents, demo, africaPopulation, median, demographics, subnational } from '../lib/data';
 import { coverageOf } from '../lib/coverage';
 import { fmtNum, fmtDate } from '../lib/format';
 import { u } from '../lib/paths';
@@ -18,6 +18,8 @@ import { sayContinent } from '../lib/insights';
 
 const byIso = new Map(countries.map((c) => [c.iso3, c]));
 const recent = recentCountries(120);
+const mentioned = recentRegional(120);
+const paint = (iso: string) => (recent.includes(iso) ? 'hl' : mentioned.includes(iso) ? 'hm' : 'ctx');
 const events = recentEvents(120).slice(0, 4);
 
 // Ways to colour the continental map.
@@ -45,12 +47,13 @@ const data = {
   root: u('/'),
   countries: countries.map((c) => ({ iso3: c.iso3, slug: c.slug, name: c.name, region: c.region, box: areas[c.iso3]?.box ?? null, n: areas[c.iso3]?.areas.length ?? 0, pop: demo('population', c.iso3)?.value ?? null })),
   recent,
+  mentioned,
   layers,
 };
 const tip = (iso: string) => {
   const c = byIso.get(iso)!;
   const p = demo('population', iso);
-  return `${c.name}|${p ? `${fmtNum(p.value / 1e6, p.value < 1e6 ? 2 : 1)} million people` : c.region + ' Africa'}|${recent.includes(iso) ? 'Recent outbreak notice' : 'Select to open'}`;
+  return `${c.name}|${p ? `${fmtNum(p.value / 1e6, p.value < 1e6 ? 2 : 1)} million people` : c.region + ' Africa'}|${recent.includes(iso) ? 'Recent outbreak notice' : mentioned.includes(iso) ? 'Named in a recent regional notice' : 'Select to open'}`;
 };
 ---
 <div class="atlas" data-atlas>
@@ -79,12 +82,12 @@ const tip = (iso: string) => {
         <g data-a="base">
           {base.shapes.map((s) => s.iso3 ? (
             <a href={u(`/watch/countries/${byIso.get(s.iso3)!.slug}/`)} data-iso={s.iso3} data-tip={tip(s.iso3)} aria-label={`${byIso.get(s.iso3)!.name}. Open in the atlas.`}>
-              <path d={s.d} class={recent.includes(s.iso3) ? 'hl' : 'ctx'} />
+              <path d={s.d} class={paint(s.iso3)} />
             </a>
           ) : <path d={s.d} class="ctx none" />)}
           {base.islands.map((s) => (
             <a href={u(`/watch/countries/${byIso.get(s.iso3)!.slug}/`)} data-iso={s.iso3} data-tip={tip(s.iso3)} aria-label={`${byIso.get(s.iso3)!.name}. Open in the atlas.`}>
-              <circle cx={s.x} cy={s.y} r="4.5" class={recent.includes(s.iso3) ? 'hl' : 'ctx'} />
+              <circle cx={s.x} cy={s.y} r="4.5" class={paint(s.iso3)} />
             </a>
           ))}
         </g>
@@ -93,6 +96,7 @@ const tip = (iso: string) => {
       </svg>
       <div class="legend" data-a="legend">
         <span class="key"><i class="hl"></i>WHO outbreak notice in the last 120 days</span>
+        {mentioned.length > 0 && <span class="key"><i class="hm"></i>Named in a regional notice</span>}
         <span class="key"><i class="q0"></i>No recent notice</span>
       </div>
       <p class="atlas-cap" data-a="cap">Boundaries are approximate and do not imply any position on borders or status.</p>
@@ -106,7 +110,7 @@ const tip = (iso: string) => {
           <div><dt>People</dt><dd>{fmtNum(africaPopulation() / 1e9, 2)} billion</dd></div>
           <div><dt>Countries</dt><dd>{countries.length}</dd></div>
           <div><dt>Median life expectancy</dt><dd>{fmtNum(lifeMed, 1)} years</dd></div>
-          <div><dt>With a recent outbreak notice</dt><dd>{recent.length}</dd></div>
+          <div><dt>Named in a recent outbreak notice</dt><dd>{recent.length + mentioned.length}</dd></div>
         </dl>
         <div class="atlas-story"><p class="kicker">In plain words</p>{sayContinent().map((t) => <p>{t}</p>)}</div>
         <p class="muted small">Select a country on the map or in the list. The map zooms in to its {fmtNum(totalAreas)} provinces, regions and counties across the continent, with survey results below national level for {withSurvey} countries.</p>
@@ -115,7 +119,7 @@ const tip = (iso: string) => {
         {events.length === 0 ? <p class="muted small">No WHO notice names an African country in the last 120 days.</p> : (
           <ul class="atlas-list">
             {events.map((e) => (
-              <li><a href={e.latest.url} rel="noopener">{e.disease}</a><span>{e.regional && e.countries.length === 0 ? 'WHO African Region' : e.countries.map((i) => byIso.get(i)?.name).filter(Boolean).join(', ')} · {fmtDate(e.latest.date)}{e.earlier.length > 0 && ` · earlier: ${e.earlier.map((x) => byIso.get(x.iso)?.name).join(', ')}`}</span></li>
+              <li><a href={e.latest.url} rel="noopener">{e.disease}</a><span>{e.regional && e.countries.length === 0 ? (e.latest.named?.length ? `WHO African Region, naming ${e.latest.named.length} countries` : 'WHO African Region') : e.countries.map((i) => byIso.get(i)?.name).filter(Boolean).join(', ')} · {fmtDate(e.latest.date)}{e.earlier.length > 0 && ` · earlier: ${e.earlier.map((x) => byIso.get(x.iso)?.name).join(', ')}`}</span></li>
             ))}
           </ul>
         )}

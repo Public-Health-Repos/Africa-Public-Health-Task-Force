@@ -7,9 +7,9 @@ import Bars from '../../../components/Bars.astro';
 import Stamp from '../../../components/Stamp.astro';
 import WatchNav from '../../../components/WatchNav.astro';
 import FilterScript from '../../../components/FilterScript.astro';
-import { countries, indicators, indicatorList, families, familyOf, sparkPath, indicatorsFetchedAt, latest, latestMap, seriesOf, continental, ihr, ihrLatest, eventsOf, notRated, newMethod, rainSummary, rainfall, median, signals } from '../../../lib/data';
+import { countries, indicators, indicatorList, families, familyOf, sparkPath, indicatorsFetchedAt, latest, latestMap, seriesOf, continental, ihr, ihrLatest, noticesOf, isNamed, notRated, newMethod, rainSummary, rainfall, median, signals } from '../../../lib/data';
 import { topicFor } from '../../../lib/topics';
-import { fmtNum, fmtDate } from '../../../lib/format';
+import { fmtNum, fmtDate, theName } from '../../../lib/format';
 import { u } from '../../../lib/paths';
 import { targets, read, statusLabel, statusMark } from '../../../lib/targets';
 import type { ChartSpec } from '../../../lib/linechart';
@@ -29,9 +29,15 @@ const writing = (await getCollection('briefings', (b) => !b.data.draft)).filter(
 const card = targets.map((t) => ({ t, r: read(t, c.iso3) }));
 const cardMet = card.filter((x) => x.r.status === 'met').length;
 const cardRated = card.filter((x) => x.r.status !== 'none').length;
-const events = eventsOf(c.iso3);
+const notices = noticesOf(c.iso3);
+const events = notices.own;
+const since = fmtDate(signals.items.at(-1)!.date);
+const board = [
+  ...events.map((e) => ({ date: e.latest.date, url: e.latest.url, disease: e.disease, text: e.notices.length === e.total ? `${e.total} ${e.total === 1 ? 'notice' : `notices since ${fmtDate(e.first)}`}` : `Named in ${e.notices.length} of ${e.total} notices${e.since ? `. ${e.since === 1 ? 'The one' : `The ${e.since}`} published since ${e.since === 1 ? 'does' : 'do'} not name ${c.name}` : ''}` })),
+  ...notices.regional.map((e) => ({ date: e.latest.date, url: e.latest.url, disease: e.disease, text: `${e.notices.length === 1 ? 'Named in a notice' : `Named in ${e.notices.length} notices`} about the African Region, with ${e.latest.named!.length - 1} other ${e.latest.named!.length === 2 ? 'country' : 'countries'}` })),
+].sort((a, b) => b.date.localeCompare(a.date));
 // Notices about several regions that mention this country, with WHO's own sentence.
-const mentions = signals.wider.filter((w) => w.named.includes(c.iso3)).map((w) => ({ ...w, quote: w.quotes.find((q) => q.countries.includes(c.iso3)) }));
+const mentions = notices.wider.map((w) => ({ ...w, quote: w.quotes.find((q) => q.countries.includes(c.iso3)) }));
 const myIhr = ihr.countries[c.iso3];
 const ihrAll = ihrLatest();
 const ihrMed = median(Object.values(ihrAll).map((v) => v.value));
@@ -92,7 +98,7 @@ const next = countries[(idx + 1) % countries.length];
   <PageHero compact eyebrow={`Country profile · ${c.region === 'Southern' ? 'Southern' : c.region} Africa`} title={c.name} crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/countries/', label: 'Countries' }, { href: `/watch/countries/${c.slug}/`, label: c.name }]}>
     <div class="stats mt2">
       <div class="stat"><div class="label">IHR readiness score</div><div class="value">{myIhr ? fmtNum(myIhr.total.at(-1)![1]) : 'n/a'}</div><div class="note">{myIhr ? `${myIhr.total.at(-1)![0]} · African median ${fmtNum(ihrMed)}` : 'No recent self-assessment'}</div></div>
-      <div class="stat"><div class="label">Outbreak events on record</div><div class="value">{events.length}</div><div class="note">WHO notices since {fmtDate(signals.items.at(-1)!.date)}</div></div>
+      <div class="stat"><div class="label">Outbreak events on record</div><div class="value">{events.length}</div><div class="note">WHO notices since {since}{notices.regional.length > 0 && `, and ${notices.regional.length} more in regional notices`}</div></div>
       {system.slice(0, 1).map(({ ind, mine, med }) => (
         <div class="stat"><div class="label">{ind.label}</div><div class="value">{fmtNum(mine?.value, ind.decimals)}</div><div class="note">{mine ? `${mine.year} · African median ${fmtNum(med, ind.decimals)}` : 'No data'}</div></div>
       ))}
@@ -147,14 +153,15 @@ const next = countries[(idx + 1) % countries.length];
     <div class="wrap grid g2">
       <div>
         <h2>Outbreak notices</h2>
-        {events.length === 0 ? (
-          <p class="callout">No WHO Disease Outbreak News notice has named {c.name} since {fmtDate(signals.items.at(-1)!.date)}. That is not the same as no outbreaks: most are managed nationally and never appear in this feed.</p>
-        ) : (
+        {events.length === 0 && (
+          <p class="callout">WHO has published no outbreak notice about {theName(c.name)}{isNamed(notices) && ' alone'} since {since}{isNamed(notices) && `, but ${board.length ? (notices.regional.reduce((n, e) => n + e.notices.length, 0) === 1 ? 'a notice about the African Region names it' : 'notices about the African Region name it') : mentions.length === 1 ? 'a wider notice mentions it' : 'wider notices mention it'}`}. {isNamed(notices) ? 'Most outbreaks' : 'That is not the same as no outbreaks: most'} are managed nationally and never appear in this feed.</p>
+        )}
+        {board.length > 0 && (
           <div class="board mt1">
-            {events.slice(0, 8).map((e) => (
-              <a class="board-row" href={e.latest.url} rel="noopener">
-                <time datetime={e.latest.date}>{fmtDate(e.latest.date)}</time>
-                <div><strong>{e.disease}</strong><span class="where">{e.notices.length === e.total ? `${e.total} ${e.total === 1 ? 'notice' : `notices since ${fmtDate(e.first)}`}` : `Named in ${e.notices.length} of ${e.total} notices${e.since ? `. ${e.since === 1 ? 'The one' : `The ${e.since}`} published since ${e.since === 1 ? 'does' : 'do'} not name ${c.name}` : ''}`}</span></div>
+            {board.slice(0, 8).map((e) => (
+              <a class="board-row" href={e.url} rel="noopener">
+                <time datetime={e.date}>{fmtDate(e.date)}</time>
+                <div><strong>{e.disease}</strong><span class="where">{e.text}</span></div>
               </a>
             ))}
             <div class="board-foot">Source: WHO Disease Outbreak News, retrieved {fmtDate(signals.fetchedAt)}.</div>
@@ -162,7 +169,7 @@ const next = countries[(idx + 1) % countries.length];
         )}
         {mentions.length > 0 && (
           <details class="mentions">
-            <summary>Also mentioned in {mentions.length} wider {mentions.length === 1 ? 'notice' : 'notices'}</summary>
+            <summary>{board.length ? 'Also mentioned' : 'Mentioned'} in {mentions.length} wider {mentions.length === 1 ? 'notice' : 'notices'}</summary>
             <p class="small muted">Notices about several parts of the world. They are not counted above. WHO’s own words:</p>
             {mentions.map((w) => (
               <blockquote class="who-quote">

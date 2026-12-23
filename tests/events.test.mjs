@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { groupNotices, eventsNaming, everNamed } from '../src/lib/events.ts';
+import { groupNotices, eventsNaming, everNamed, noticesNaming, isNamed } from '../src/lib/events.ts';
 
 const n = (date, disease, countries, more = {}) => ({ id: `${disease}-${date}`, title: '', disease, date, url: `u/${date}`, countries, regional: false, summary: '', ...more });
 // Newest first, as WHO's list is stored.
@@ -59,4 +59,30 @@ test('in the published data, every date shown for a country comes from a notice 
     assert.equal(mine[0].latest.date, newest);
     for (const e of mine) for (const s of e.notices) assert.ok(s.countries.includes(iso));
   }
+});
+
+test('a country named only in the text of a regional or wider notice is never told that no notice names it', () => {
+  const items = [
+    { id: 'r2', title: 'Yellow fever - WHO African Region', disease: 'Yellow fever', date: '2026-12-18', url: 'u/r2', countries: [], regional: true, summary: '', named: ['GHA', 'TGO'] },
+    { id: 'r1', title: 'Yellow fever - WHO African Region', disease: 'Yellow fever', date: '2026-11-06', url: 'u/r1', countries: [], regional: true, summary: '', named: ['GHA'] },
+    ...made,
+  ];
+  const wider = [{ id: 'w', title: 'Mpox - Global', disease: 'Mpox', date: '2025-12-05', url: 'u/w', named: ['ZMB'], quotes: [] }];
+  const of = (iso) => noticesNaming(iso, groupNotices(items), items, wider);
+  const ghana = of('GHA');
+  assert.equal(ghana.own.length, 0);
+  assert.equal(ghana.regional.length, 1);
+  assert.equal(ghana.regional[0].notices.length, 2);
+  assert.equal(ghana.regional[0].latest.date, '2026-12-18');
+  assert.equal(isNamed(ghana), true);
+  assert.equal(of('TGO').regional[0].notices.length, 1);
+  assert.equal(isNamed(of('ZMB')), true);
+  assert.equal(isNamed(of('LSO')), false);
+});
+
+test('in the published data, every country any notice names is found', () => {
+  const { items, wider } = JSON.parse(readFileSync(new URL('../src/data/generated/signals.json', import.meta.url)));
+  const events = groupNotices(items);
+  const everyone = new Set([...items.flatMap((s) => [...s.countries, ...(s.named ?? [])]), ...wider.flatMap((w) => w.named)]);
+  for (const iso of everyone) assert.ok(isNamed(noticesNaming(iso, events, items, wider)), iso);
 });

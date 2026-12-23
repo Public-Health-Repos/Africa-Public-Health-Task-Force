@@ -15,6 +15,7 @@ const result = def.run(defaults(def));
         {def.presets.map((p, i) => <button type="button" data-preset={i}>{p.label}</button>)}
         <button type="button" data-reset>Reset</button>
       </div>
+      {def.presetNote && <p class="small muted mt0 mb0">{def.presetNote}</p>}
     </div>
     {def.params.map((p) => (
       <>
@@ -29,7 +30,7 @@ const result = def.run(defaults(def));
     <button type="button" class="btn ghost sm" data-share>Copy link to this scenario</button>
   </form>
   <div>
-    <div class="readouts" aria-live="polite">
+    <div class="readouts" role="group" aria-label="Results" aria-live="polite">
       {result.readouts.map((r) => (
         <div class="readout"><div class="label">{r.label}</div><div class="value">{r.value}</div><div class="note">{r.note}</div></div>
       ))}
@@ -42,7 +43,7 @@ const result = def.run(defaults(def));
         <div class="lc-plot" set:html={renderLineChart(result.spec, 720)} />
       </div>
     </div>
-    <p class="callout alert mt1"><strong>On trial.</strong> A simplified teaching tool with illustrative parameters. It is not calibrated to any real outbreak and must not be used on its own for operational decisions.</p>
+    <p class="callout alert mt1"><strong>On trial.</strong> A teaching model with example settings. It is not a forecast, and nobody has checked it against a real outbreak. Do not base a decision on it alone.</p>
   </div>
 </div>
 <script>
@@ -67,13 +68,18 @@ const result = def.run(defaults(def));
       for (const p of def.params) {
         const input = form.elements.namedItem(p.id) as HTMLInputElement;
         input.value = String(values[p.id]);
-        (input.previousElementSibling!.querySelector('output') as HTMLOutputElement).textContent = fmtParam(p, values[p.id]);
+        const said = fmtParam(p, values[p.id]);
+        (input.previousElementSibling!.querySelector('output') as HTMLOutputElement).textContent = said;
+        input.setAttribute('aria-valuetext', said);
       }
       const res = def.run(values);
       chart.update(res.spec);
       readouts.innerHTML = res.readouts
         .map((r) => `<div class="readout"><div class="label">${r.label}</div><div class="value">${r.value}</div><div class="note">${r.note ?? ''}</div></div>`)
         .join('');
+      // On a phone the results sit in one row that scrolls sideways, so the keyboard must be able to reach it.
+      if (readouts.scrollWidth > readouts.clientWidth + 1) readouts.tabIndex = 0;
+      else readouts.removeAttribute('tabindex');
     };
     form.addEventListener('input', (e) => {
       const t = e.target as HTMLInputElement;

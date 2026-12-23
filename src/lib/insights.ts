@@ -3,7 +3,7 @@
  * visual comes with its reading. Nothing here is typed by hand: when the data
  * change, the sentences change with them.
  */
-import { countries, byIso, ihr, ihrLatest, median, outbreakEvents, everNamed, recentEvents, recentCountries, rainSummary, signals, africaPopulation, latestMap, type OutbreakEvent } from './data';
+import { countries, byIso, ihr, ihrLatest, median, outbreakEvents, everNamed, recentEvents, recentNamed, rainSummary, signals, africaPopulation, latestMap, type OutbreakEvent } from './data';
 import { targets, scorecard } from './targets';
 import { fmtNum, fmtDate, theName, inSentence } from './format';
 import { oneIn } from './story';
@@ -21,7 +21,7 @@ export function earlierText(e: OutbreakEvent): string {
 export function sayContinent(): string[] {
   const life = median(Object.values(latestMap('life_expectancy').values).map((v) => v.value));
   const recent = recentEvents(120);
-  const named = recentCountries(120);
+  const named = recentNamed(120);
   return [
     `Africa is home to about ${fmtNum(africaPopulation() / 1e9, 2)} billion people in ${countries.length} countries.`,
     `In the typical African country, a baby born today can expect to live about ${fmtNum(life, 0)} years.`,
@@ -62,7 +62,7 @@ export function sayReadiness(): string[] {
 export function saySignals(): string[] {
   const events = outbreakEvents();
   const recent = recentEvents(120);
-  const named = recentCountries(120);
+  const named = recentNamed(120);
   const count = new Map<string, number>();
   for (const e of events) for (const c of everNamed(e)) count.set(c, (count.get(c) ?? 0) + 1);
   const most = Math.max(0, ...count.values());

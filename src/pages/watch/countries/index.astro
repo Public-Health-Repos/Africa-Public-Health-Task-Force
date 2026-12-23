@@ -5,11 +5,12 @@ import WatchNav from '../../../components/WatchNav.astro';
 import FilterScript from '../../../components/FilterScript.astro';
 import Stamp from '../../../components/Stamp.astro';
 import Atlas from '../../../components/Atlas.astro';
-import { countries, regions, ihrLatest, eventsOf, latest, recentCountries } from '../../../lib/data';
+import { countries, regions, ihrLatest, noticesOf, latest, recentCountries, recentRegional } from '../../../lib/data';
 import { fmtNum } from '../../../lib/format';
 import { u } from '../../../lib/paths';
 const ihr = ihrLatest();
 const recent = new Set(recentCountries(120));
+const mentioned = new Set(recentRegional(120));
 const cols = [
   { key: 'life_expectancy', label: 'Life expectancy', d: 1 },
   { key: 'ncd_premature', label: 'Premature chronic disease death, %', d: 1 },
@@ -38,17 +39,17 @@ const cols = [
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th data-sort="text">Country</th><th data-sort="text">Region</th><th class="num" data-sort="num">IHR readiness</th>{cols.map((c) => <th class="num" data-sort="num">{c.label}</th>)}<th class="num" data-sort="num">Outbreak events</th></tr></thead>
+          <thead><tr><th data-sort="text">Country</th><th data-sort="text" class="col-region">Region</th><th class="num" data-sort="num">IHR readiness</th>{cols.map((c) => <th class="num" data-sort="num">{c.label}</th>)}<th class="num" data-sort="num">Outbreak events</th></tr></thead>
           <tbody>
             {countries.map((c) => {
-              const n = eventsOf(c.iso3).length;
+              const { own, regional } = noticesOf(c.iso3);
               return (
-                <tr data-f-item data-region={c.region} data-signal={recent.has(c.iso3) ? 'recent' : ''} data-text={`${c.name} ${c.city} ${c.aliases.join(' ')}`}>
-                  <td><a href={u(`/watch/countries/${c.slug}/`)}><strong>{c.name}</strong></a>{recent.has(c.iso3) && <> <span class="tag alert">Recent notice</span></>}</td>
-                  <td>{c.region}</td>
+                <tr data-f-item data-region={c.region} data-signal={recent.has(c.iso3) || mentioned.has(c.iso3) ? 'recent' : ''} data-text={`${c.name} ${c.city} ${c.aliases.join(' ')}`}>
+                  <td><a href={u(`/watch/countries/${c.slug}/`)}><strong>{c.name}</strong></a>{recent.has(c.iso3) ? <> <span class="tag alert">Recent notice</span></> : mentioned.has(c.iso3) && <> <span class="tag">In a regional notice</span></>}</td>
+                  <td class="col-region">{c.region}</td>
                   <td class="num" data-v={ihr[c.iso3]?.value ?? ''}>{ihr[c.iso3] ? fmtNum(ihr[c.iso3].value) : 'n/a'}</td>
                   {cols.map((col) => { const v = latest(col.key, c.iso3); return <td class="num" data-v={v?.value ?? ''}>{fmtNum(v?.value, col.d)}</td>; })}
-                  <td class="num">{n}</td>
+                  <td class="num" data-v={own.length}>{own.length}{regional.length > 0 && <><br /><small class="muted">and {regional.length} regional</small></>}</td>
                 </tr>
               );
             })}

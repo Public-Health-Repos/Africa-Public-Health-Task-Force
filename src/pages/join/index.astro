@@ -4,7 +4,10 @@ import PageHero from '../../components/PageHero.astro';
 import ContactForm from '../../components/ContactForm.astro';
 import { getCollection } from 'astro:content';
 import { u } from '../../lib/paths';
-import { site } from '../../site';
+import { site, groups } from '../../site';
+import { capital, inWords } from '../../lib/format';
+const people = await getCollection('people');
+const empty = groups.filter((g) => !people.some((p) => p.data.group === g.id)).length;
 const seats = (await getCollection('seats', (s) => s.data.open)).sort((a, b) => a.data.order - b.data.order);
 ---
 <Base title="Join the task force" description="Doctors, epidemiologists, laboratory scientists, environmental health specialists, modellers and engineers: how to join the Africa Public Health Task Force.">
@@ -14,25 +17,26 @@ const seats = (await getCollection('seats', (s) => s.data.open)).sort((a, b) => 
       <div>
         <h2>What members do</h2>
         <ul class="checks">
-          <li>Join one of six working groups and its monthly call.</li>
+          <li>Join one of {inWords(groups.length)} working groups.{empty > 0 && ` ${capital(inWords(empty))} of them ${empty === 1 ? 'is' : 'are'} still looking for ${empty === 1 ? 'its' : 'their'} first member.`}</li>
           <li>Write or co-write briefings in your field, and review a colleague's from another.</li>
-          <li>Take a turn on the signals rota, reading what is moving on the continent.</li>
+          <li>Help read each week's outbreak notices. A rota will start when there are enough of us.</li>
           <li>Contribute to a model, a dashboard or a software product.</li>
           <li>Be on the bench when a ministry or partner asks for help.</li>
         </ul>
         <h2 class="mt3">What you get</h2>
         <ul class="checks">
           <li>A public profile and authorship on everything you contribute to.</li>
-          <li>Colleagues from disciplines you rarely get to work with.</li>
-          <li>Tools, templates and review that make your own work stronger.</li>
+          <li>A say in how the task force works, because you are here at the start.</li>
+          <li>Colleagues from other disciplines, as the seats are filled.</li>
+          <li>Tools and templates that make your own work stronger.</li>
           <li>A direct line from your expertise to decisions.</li>
         </ul>
         <h2 class="mt3">How it works</h2>
         <ol class="steps">
           <li><div><strong>Introduce yourself</strong><span>Tell us your discipline, where you work and which seat fits.</span></div></li>
-          <li><div><strong>A short conversation</strong><span>Thirty minutes with a member to match you to a working group.</span></div></li>
+          <li><div><strong>A short conversation</strong><span>Thirty minutes with {people.length === 1 ? 'our founder' : 'a member'} to match you to a working group.</span></div></li>
           <li><div><strong>A first contribution</strong><span>Review a briefing, test a model or improve a dataset. Small, real and credited.</span></div></li>
-          <li><div><strong>Your profile goes live</strong><span>You sign the charter and code of conduct and appear on the task force page.</span></div></li>
+          <li><div><strong>Your profile goes live</strong><span>You appear on the task force page. The charter and the code of conduct are not written yet, and you can help write them.</span></div></li>
         </ol>
       </div>
       <div>

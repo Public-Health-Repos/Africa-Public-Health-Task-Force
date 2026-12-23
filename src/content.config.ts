@@ -33,6 +33,8 @@ const review = {
   /** Reviewers from outside the task force, named with their organisation. */
   externalReviewers: z.array(z.object({ name: z.string(), affiliation: z.string(), discipline: z.string().optional() })).default([]),
   reviewedOn: z.coerce.date().optional(),
+  /** Who paid for this piece of work. Left out when nobody did. */
+  funding: z.string().optional(),
 };
 
 const trialStatus = z.enum(['On trial', 'Confirmed']).default('On trial');
@@ -81,6 +83,8 @@ const people = defineCollection({
     /** Shown as "Open to" on the profile: collaborations, consulting, speaking, mentoring. */
     openTo: z.array(z.string()).default([]),
     orcid: z.string().optional(),
+    /** Interests a reader should know about, written to follow the name: "founded the company that sells this test". Shown on everything this member signs. */
+    declares: z.string().optional(),
     /** --- Set by admins only. The member workspace cannot change the fields below. --- */
     /** GitHub username that may edit this profile from the member workspace. */
     github: z.string().optional(),

@@ -3,8 +3,8 @@
  * "out of every 100" pictures. Every statement is computed from the same
  * snapshots as the charts, so the words can never drift from the numbers.
  */
-import { byIso, indicators, latest, latestMap, median, demo, eventsOf } from './data';
-import { fmtDate, theName, inSentence } from './format';
+import { byIso, indicators, latest, latestMap, median, demo, noticesOf } from './data';
+import { fmtDate, theName, capital, inSentence } from './format';
 
 const n0 = (v: number, d = 0) => new Intl.NumberFormat('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
 export const bigNumber = (v: number) => (v >= 1e9 ? `${n0(v / 1e9, 2)} billion` : v >= 1e6 ? `${n0(v / 1e6, 1)} million` : n0(v));
@@ -89,7 +89,11 @@ export function countryStory(iso: string): string[] {
   if (strong.length) out.push(`It is among the best-placed quarter of African countries on ${list(strong.map((r) => `${r.label} (${ordinal(r.rank)} of ${r.of})`))}.`);
   if (weak.length) out.push(`It is among the worst-placed quarter on ${list(weak.map((r) => `${r.label} (${ordinal(r.rank)} of ${r.of})`))}.`);
   // One entry for each disease, with the last day a notice named this country for it.
-  const ev = eventsOf(iso).filter((e, i, all) => all.findIndex((x) => x.disease === e.disease) === i).slice(0, 3);
+  const { own, regional } = noticesOf(iso);
+  const ev = own.filter((e, i, all) => all.findIndex((x) => x.disease === e.disease) === i).slice(0, 3);
   if (ev.length) out.push(`In the last two years, WHO outbreak notices have named ${theName(c.name)} for ${list(ev.map((e) => `${inSentence(e.disease)} (last on ${fmtDate(e.latest.date)})`))}.`);
+  // Regional notices name countries in the text, not the title. Say so, unless a newer notice of its own covers the same disease.
+  const reg = regional.filter((r) => !ev.some((e) => e.disease === r.disease && e.latest.date >= r.latest.date)).slice(0, 2);
+  if (reg.length) out.push(`${ev.length ? 'It is also' : `${capital(theName(c.name))} is`} named in WHO’s ${reg.length === 1 ? 'notice' : 'notices'} about the African Region on ${list(reg.map((r) => `${inSentence(r.disease)} (${fmtDate(r.latest.date)})`))}.`);
   return out;
 }

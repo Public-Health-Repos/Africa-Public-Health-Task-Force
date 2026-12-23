@@ -2,9 +2,12 @@
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import ContactForm from '../../components/ContactForm.astro';
+import { getCollection } from 'astro:content';
 import { u } from '../../lib/paths';
+import { membersInWords } from '../../lib/format';
+const team = (await getCollection('people')).length;
 const services = [
-  { k: 'Outbreak analytics', t: 'Rapid analysis during an outbreak', d: 'Line-list cleaning, epidemic curves, attack rates, transmission estimates and a clear situation report, turned around in days.' },
+  { k: 'Outbreak analytics', t: 'Rapid analysis during an outbreak', d: 'Line-list cleaning, epidemic curves, attack rates, transmission estimates and a clear situation report, by a date we agree with you.' },
   { k: 'Scenario modelling', t: 'What happens if we act now, later or differently?', d: 'Transmission models fitted to your setting and your data, with uncertainty stated and assumptions agreed with your team.' },
   { k: 'Surveillance review', t: 'Is our system catching what it should?', d: 'Assessment of data quality, timeliness, thresholds and reporting flow, with a short, costed list of improvements.' },
   { k: 'Preparedness planning', t: 'From capacity scores to an action plan', d: 'Support to translate IHR and evaluation findings into prioritised, practical steps for a district, province or programme.' },
@@ -13,7 +16,7 @@ const services = [
 ];
 ---
 <Base title="Advisory" description="Independent public health advisory for ministries of health, public health institutes and partners: outbreak analytics, modelling, surveillance review, preparedness and digital health.">
-  <PageHero eyebrow="Advisory · For ministries, institutes and partners" title="A bench you can call before, during and after an emergency" lede="When a ministry of health, a national public health institute, a district office or a partner needs analysis, modelling or software and needs it soon, the task force is built to help." crumbs={[{ href: '/advisory/', label: 'Advisory' }]}>
+  <PageHero eyebrow="Advisory · For ministries, institutes and partners" title="Independent help before, during and after an emergency" lede="When a ministry of health, a national public health institute, a district office or a partner needs analysis, modelling or software, you can ask us. We tell you first whether we can do it, who would do it, and by when." crumbs={[{ href: '/advisory/', label: 'Advisory' }]}>
     <p class="callout mt2" style="max-width:68ch"><strong>Where we are today.</strong> The task force is newly founded and building its bench. We are open to first engagements now, sized honestly to the team we have, and we will say so plainly when a request is beyond us.</p>
   </PageHero>
 
@@ -36,7 +39,7 @@ const services = [
       <ol class="steps">
         <li><div><strong>You bring a question</strong><span>A short call to understand the decision you face and the time you have.</span></div></li>
         <li><div><strong>We scope it in writing</strong><span>The question, the data needed, who will work on it, what you will receive and by when.</span></div></li>
-        <li><div><strong>A mixed team does the work</strong><span>Always more than one discipline, with an internal reviewer who was not on the team.</span></div></li>
+        <li><div><strong>You know who does the work</strong><span>The task force has {membersInWords(team)} today. If your question needs another discipline, we say so, and we look for that person before we agree.</span></div></li>
         <li><div><strong>You receive something usable</strong><span>A brief with the answer first, the evidence behind it, and what we are unsure of.</span></div></li>
         <li><div><strong>We follow up</strong><span>We check what happened next, and say publicly what we learned where you agree.</span></div></li>
       </ol>
@@ -52,7 +55,7 @@ const services = [
           <li><strong>Data protection.</strong> Data stays under your control, is used only for the agreed purpose, and is handled under your national law.</li>
           <li><strong>Humility about uncertainty.</strong> Every estimate comes with its range and its assumptions.</li>
           <li><strong>Capacity left behind.</strong> Code, methods and training are handed over so the work can continue without us.</li>
-          <li><strong>Declared interests.</strong> Funding and conflicts of interest are stated on every output.</li>
+          <li><strong>Declared interests.</strong> Funding and interests are stated on every briefing, model and method we publish.</li>
         </ul>
         <p class="mt2"><a class="btn ghost" href={u('/standards/')}>Read our standards</a></p>
       </div>

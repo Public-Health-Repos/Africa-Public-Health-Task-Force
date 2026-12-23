@@ -10,7 +10,7 @@ features:
   - "Runs on modest hardware and survives power cuts"
   - "Exports to national reporting systems"
   - "Privacy by design, with role-based access and audit trails"
-urgent: "Chronic disease is rising across Africa while infections remain. More patients now need a record that follows them for years, not one line in a register."
+urgent: "Obesity and diabetes are rising across Africa while infections remain. More patients now need a record that follows them for years, not one line in a register."
 important: "Every surveillance number starts as a tally counted by hand from a register. When the record and the report are the same thing, staff get time back and the numbers arrive on time."
 order: 3
 ---

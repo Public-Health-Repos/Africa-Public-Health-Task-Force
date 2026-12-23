@@ -5,11 +5,14 @@ import ContactForm from '../../components/ContactForm.astro';
 import { getCollection } from 'astro:content';
 import { site, purpose } from '../../site';
 import { u } from '../../lib/paths';
+import { membersInWords } from '../../lib/format';
 
 const programmes = (await getCollection('programmes')).sort((a, b) => a.data.order - b.data.order);
 const models = await getCollection('models');
 const breakthroughs = await getCollection('breakthroughs');
 const seats = await getCollection('seats', (s) => s.data.open);
+const people = await getCollection('people');
+const declared = people.filter((p) => p.data.declares);
 const videos = await getCollection('videos', (v) => !v.data.draft);
 const courses = await getCollection('courses', (c) => !c.data.draft && c.data.status === 'Open');
 const evidence = 'https://public-health-repos.github.io/EpiSphere/evidence/';
@@ -34,20 +37,20 @@ const problem = [
 
 const live = [
   { stage: 'Live', t: 'Watch', d: 'Outbreak signals, disease pages and country readiness for the continent, refreshed every day from open sources.', href: u('/watch/'), a: 'Open Watch' },
-  { stage: 'Live', t: 'Climate watch', d: 'Rainfall, heat and flood signals set beside the outbreaks they can bring.', href: u('/watch/climate/'), a: 'Open Climate watch' },
+  { stage: 'Live', t: 'Climate watch', d: 'Rain estimates and forecasts for every capital city, set beside what heavy rain and flooding can mean for health.', href: u('/watch/climate/'), a: 'Open Climate watch' },
   { stage: 'Prototype · open source', t: 'EpiSphere', d: 'Free district surveillance software that shows which weekly counts need a call. It runs offline and keeps no patient records. Licensed AGPL-3.0, so any ministry can run, check and improve it.', href: u('/software/'), a: 'See EpiSphere' },
-  { stage: 'On trial', t: `${breakthroughs.length} methods and ${models.length} models`, d: 'Every method is tested in trials whose rules were written down before the results were seen. Every result is published, including those that went against us.', href: evidence, a: 'Read the evidence' },
+  { stage: 'On trial', t: `${breakthroughs.length} methods and ${models.length} teaching models`, d: 'The methods were tested on simulated reports, under rules written down before the results were seen, and every result is published, including those that went against us. The models have not been checked against real outbreaks.', href: evidence, a: 'Read the evidence' },
   { stage: `${programmes.length} programmes`, t: 'Research', d: programmes.map((p) => p.data.title).join(' · '), href: u('/research/'), a: 'See the programmes' },
-  { stage: videos.length || courses.length ? 'Started' : 'In production', t: 'Videos and courses', d: `Plain-language videos for communities, and practical courses taught on ${site.learning.name}, so that skills stay after we leave.`, href: u('/videos/'), a: 'See videos and courses' },
+  { stage: videos.length || courses.length ? 'Started' : 'In preparation', t: 'Videos and courses', d: `Plain-language videos for communities, and practical courses to be taught on ${site.learning.name}, so that skills stay after we leave.${videos.length || courses.length ? '' : ' None is published yet.'}`, href: u('/videos/'), a: 'See videos and courses' },
 ];
 
 const why = [
   { t: 'Tested in the open', d: 'Our methods face trials with rules fixed in advance, and every result is published, good or bad. You can check our work before you fund it.' },
   { t: 'Built for where the work is', d: 'Low bandwidth, power cuts, one shared computer. Our health software runs offline and keeps no patient records, so it works in a district office, not just a capital city.' },
-  { t: 'Open source, owned by everyone', d: 'EpiSphere is free under the AGPL-3.0 licence. A ministry that adopts it is never locked in: it can run, inspect and change the code itself.' },
-  { t: 'African-led and multidisciplinary', d: `Based in the ${site.base}. Pharmacists, doctors, epidemiologists, environmental health practitioners and engineers work together, and every piece of work shows whether someone from another discipline has reviewed it.` },
+  { t: 'Open source, with no lock-in', d: 'EpiSphere is free under the AGPL-3.0 licence. A ministry that adopts it can run, inspect and change the code itself, with or without us.' },
+  { t: 'African-led, and recruiting many disciplines', d: `Based in the ${site.base}. Our founder is an epidemiologist and biostatistician. Seats are open for pharmacists, doctors, laboratory scientists, environmental health practitioners and engineers, and every piece of work shows whether someone from another discipline has reviewed it.` },
   { t: 'One lens on three problems', d: 'We look at climate, infectious disease and chronic disease together, because that is how they reach people, and how a health system has to answer.' },
-  { t: 'Skills that stay', d: `Videos, courses on ${site.learning.name} and hands-on training mean the people we work with can carry on without us.` },
+  { t: 'Skills that stay', d: `We plan videos, courses on ${site.learning.name} and hands-on training around every tool, so that the people we work with can carry on without us.` },
 ];
 
 /** Every claim on this page, how to check it, and what is not yet proven. */
@@ -56,21 +59,21 @@ const proof = [
   { claim: 'Built for a district office', check: 'Runs offline in a browser, nothing to install, weekly counts only', checkHref: 'https://public-health-repos.github.io/EpiSphere/try/', gap: 'Not yet in daily use by a district team.' },
   { claim: 'Free to keep', check: 'EpiSphere is open source under the AGPL-3.0 licence', checkHref: u('/software/'), gap: '' },
   { claim: 'We show our sources', check: 'Watch is rebuilt every day from WHO and other public sources, named on every chart', checkHref: u('/standards/#data'), gap: '' },
-  { claim: 'A multidisciplinary African team', check: `Founded ${site.founded} in the ${site.base}; six working groups`, checkHref: u('/task-force/'), gap: `The founding team is still forming: ${seats.length} seats are open.` },
-  { claim: 'Accountable funding', check: 'Funding and conflicts of interest are declared on every output', checkHref: u('/standards/'), gap: 'No funder yet, so nothing to declare.' },
+  { claim: 'An African-led team', check: `Founded ${site.founded} in the ${site.base}; six working groups`, checkHref: u('/task-force/'), gap: `The founding team is still forming: ${membersInWords(people.length)} so far, and ${seats.length} open seats in other disciplines.` },
+  { claim: 'Accountable funding', check: 'Funding and interests are stated on every briefing, model and method', checkHref: u('/task-force/#governance'), gap: `No funder yet.${declared.length ? ` Interests declared: ${declared.map((p) => `${p.data.name} ${p.data.declares}`).join('; ')}.` : ''}` },
 ];
 
 const ways = [
   { t: 'Fund a programme', d: 'Pay for a research programme, such as Climate, water and outbreaks, or The double burden. You receive the plan, the outputs and a plain account of what was done.', href: u('/research/'), a: 'Choose a programme' },
   { t: 'Host a partner trial', d: 'A district or national team runs EpiSphere on its own past reports, under a protocol frozen before any data are seen. Reports stay on your computer; only totals are shared. The trial needs 85 recorded outbreaks across partners.', href: `${evidence}partner-trial/`, a: 'Read the trial protocol' },
   { t: 'Co-produce videos and courses', d: `Work with us on videos for communities or courses for health workers, in English and local languages, taught on ${site.learning.name}.`, href: u('/courses/'), a: 'See courses' },
-  { t: 'Bring us to a community', d: 'Host the task force for a health talk, a screening day or a climate-readiness session. Photos are taken only with consent.', href: u('/videos/'), a: 'How we work in communities' },
+  { t: 'Bring us to a community', d: 'Host us for a health talk or a climate-readiness session. We do not offer screening or treatment. Photos are taken only with consent.', href: u('/videos/'), a: 'How we work in communities' },
   { t: 'Commission advice', d: 'Ministries and institutes can ask for analysis, a model or training for their staff, scoped in writing first.', href: u('/advisory/'), a: 'See advisory services' },
   { t: 'Give in kind', d: 'Computing, devices, data access or expert time. Volunteers in any of our disciplines can also take an open seat.', href: u('/join/'), a: `See ${seats.length} open seats` },
 ];
 ---
 <Base title="Partner with us" description={`Why NGOs, funders and donors partner with the ${site.name}: the problem we work on, what already exists, what makes us different, where we honestly stand, and how to work with us.`}>
-  <PageHero eyebrow="Partner · For NGOs, funders and donors" title="Fund readiness you can check" lede="The numbers that warn of an outbreak are usually already on a form. We build free tools that read them in time, test those tools in public, and train the people who use them, so the next outbreak is found small. Everything on this page exists today unless it says otherwise." crumbs={[{ href: '/partners/', label: 'Partner' }]}>
+  <PageHero eyebrow="Partner · For NGOs, funders and donors" title="Fund readiness you can check" lede="The numbers that warn of an outbreak are usually already on a form. We build free tools that read them in time, and we test those tools in public, so that the next outbreak is found while it is small. Everything on this page exists today unless it says otherwise." crumbs={[{ href: '/partners/', label: 'Partner' }]}>
     <div class="btn-row mt2">
       <a class="btn" href="#talk">Start a conversation</a>
       <a class="btn ghost" href="#ways">Ways to partner</a>
@@ -167,14 +170,14 @@ const ways = [
           <li><strong>Young.</strong> Founded in {site.founded} in the {site.base}. We are assembling the founding team; {seats.length} seats are open.</li>
           <li><strong>No funder declared yet.</strong> Every grant or donation we accept will be named on this site.</li>
           <li><strong>Simulated before real.</strong> Our methods have been tested on simulated reports. Testing on real district reports with partners is the next step, and the one where we most need help.</li>
-          <li><strong>Open where it counts.</strong> Our health software is open source. A few forecasting methods are kept in-house; for those we publish how they were tested and how often they were wrong.</li>
+          <li><strong>Open where it counts.</strong> EpiSphere, our surveillance tool, is open source. A few forecasting methods are kept in-house; for those we publish how they were tested and how often they were wrong.</li>
         </ul>
       </div>
       <div class="card flat">
         <h3>What every partner can count on</h3>
         <ul class="checks">
           <li><strong>Independence.</strong> Funding never buys a finding. Our advice is not for sale.</li>
-          <li><strong>Declared interests.</strong> Funding and conflicts of interest are stated on every output.</li>
+          <li><strong>Declared interests.</strong> Funding and interests are stated on every briefing, model and method.</li>
           <li><strong>Your data stay yours.</strong> We never publish a partner's data without written agreement.</li>
           <li><strong>No patient records.</strong> We do not collect or publish anything that identifies a patient.</li>
           <li><strong>Public corrections.</strong> When we are wrong, we say so where everyone can see it.</li>
@@ -210,7 +213,7 @@ const ways = [
         <h2>Start a conversation</h2>
         <p class="lede">Tell us who you are and what you have in mind. We reply to every message.</p>
         <ol class="steps mt1">
-          <li><div><strong>A first call</strong><span>We learn what you want to achieve, and you meet the people who would do the work.</span></div></li>
+          <li><div><strong>A first call</strong><span>We learn what you want to achieve, and you meet {people.length === 1 ? 'our founder' : 'the people who would do the work'}.</span></div></li>
           <li><div><strong>A short written plan</strong><span>What will be done, by whom, by when, and how you will know it worked.</span></div></li>
           <li><div><strong>Open reporting</strong><span>You receive the outputs, and the public sees what your support made possible.</span></div></li>
         </ol>

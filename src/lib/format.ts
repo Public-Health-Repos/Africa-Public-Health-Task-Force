@@ -22,6 +22,11 @@ export function fmtCompact(v: number | null | undefined): string {
 }
 
 /** Country names as they read in a sentence: "in the Gambia", "in Zambia". */
+const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+/** Small numbers as words, for use inside sentences. */
+export const inWords = (n: number): string => NUMBER_WORDS[n] ?? String(n);
+/** "one member", "14 members": used wherever a page describes the team, so that no page describes a bigger one than the member list shows. */
+export const membersInWords = (n: number): string => `${inWords(n)} ${n === 1 ? 'member' : 'members'}`;
 export const theName = (name: string): string => (/^(Gambia|Comoros|Central African Republic|Democratic Republic of the Congo)$/.test(name) ? `the ${name}` : name);
 export const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 export const possessive = (name: string): string => `${name}${/s$/.test(name) ? '’' : '’s'}`;

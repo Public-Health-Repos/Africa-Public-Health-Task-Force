@@ -190,11 +190,11 @@ const topicLimits = { ...LIMITS.diseases, limits: [...(t.caveats ?? []), ...LIMI
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th data-sort="text">Country</th><th data-sort="text">Region</th>{panels.map((p) => <th class="num" data-sort="num">{p.ind.label} ({p.year})</th>)}</tr></thead>
+          <thead><tr><th data-sort="text">Country</th><th data-sort="text" class="col-region">Region</th>{panels.map((p) => <th class="num" data-sort="num">{p.ind.label} ({p.year})</th>)}</tr></thead>
           <tbody>
             {table.map((c) => (
               <tr data-f-item data-region={c.region} data-text={c.name}>
-                <td><a href={u(`/watch/countries/${c.slug}/`)}><strong>{c.name}</strong></a></td><td>{c.region}</td>
+                <td><a href={u(`/watch/countries/${c.slug}/`)}><strong>{c.name}</strong></a></td><td class="col-region">{c.region}</td>
                 {panels.map((p) => <td class="num" data-v={p.values[c.iso3]?.value ?? ''}>{p.values[c.iso3] ? fmtNum(p.values[c.iso3].value, p.ind.decimals) : 'n/a'}</td>)}
               </tr>
             ))}

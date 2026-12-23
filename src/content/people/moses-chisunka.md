@@ -8,6 +8,7 @@ photo: /uploads/people/moses-chisunka.jpg
 credentials: "BSc Epidemiology and Biostatistics (Cum Laude), United States International University-Africa"
 founder: true
 order: 1
+declares: founded this task force and iLearnZed, the learning platform where our courses will be taught
 access: admin
 github: moseschisunka
 joined: 2026-12-01

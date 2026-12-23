@@ -87,3 +87,22 @@ export function eventsNaming(iso: string, events: OutbreakEvent[]): CountryEvent
     })
     .sort((a, b) => b.latest.date.localeCompare(a.latest.date));
 }
+
+export interface CountryNotices {
+  /** Outbreaks with a notice about this country itself. */
+  own: CountryEvent[];
+  /** Outbreaks in notices about the African Region as a whole that name this country in the text. */
+  regional: OutbreakEvent[];
+  /** Notices about several parts of the world that name it. */
+  wider: WiderNotice[];
+}
+/** Everywhere WHO has named one country. A page may say "no notice" only when all three lists are empty. */
+export function noticesNaming(iso: string, events: OutbreakEvent[], items: Signal[], wider: WiderNotice[]): CountryNotices {
+  return {
+    own: eventsNaming(iso, events),
+    regional: groupNotices(items.filter((s) => s.regional && !s.countries.includes(iso) && s.named?.includes(iso))),
+    wider: wider.filter((w) => w.named.includes(iso)),
+  };
+}
+/** Is there a notice of any kind that names the country? */
+export const isNamed = (n: CountryNotices): boolean => n.own.length + n.regional.length + n.wider.length > 0;

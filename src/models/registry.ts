@@ -37,6 +37,8 @@ export interface ModelDef {
   chartSub: string;
   params: Param[];
   presets: { label: string; values: Record<string, number> }[];
+  /** A short line under the scenario buttons, when one is needed to use them well. */
+  presetNote?: string;
   equations: string;
   run(p: Record<string, number>): ModelResult;
 }
@@ -91,21 +93,23 @@ const seir: ModelDef = {
     { id: 'population', label: 'Population', min: 10_000, max: 2_000_000, step: 10_000, value: 500_000, group: 'Setting' },
     { id: 'immune', label: 'Already immune', min: 0, max: 90, step: 1, value: 0, unit: '%', help: 'From past infection or vaccination, before the outbreak.' },
     { id: 'seed', label: 'Infectious people on day 0', min: 1, max: 200, step: 1, value: 10 },
-    { id: 'r0', label: 'Basic reproduction number (R0)', min: 0.5, max: 8, step: 0.1, value: 2.5, group: 'Disease', help: 'New infections caused by one case in a fully susceptible population.' },
+    { id: 'r0', label: 'Basic reproduction number (R0)', min: 0.5, max: 18, step: 0.1, value: 2.5, group: 'Disease', help: 'New infections caused by one case in a fully susceptible population.' },
     { id: 'latent', label: 'Latent period', min: 1, max: 14, step: 0.5, value: 5, unit: ' days', help: 'Infected but not yet infectious.' },
     { id: 'infectious', label: 'Infectious period', min: 1, max: 14, step: 0.5, value: 6, unit: ' days' },
-    { id: 'ifr', label: 'Infection fatality ratio', min: 0, max: 10, step: 0.1, value: 1, unit: '%' },
+    { id: 'ifr', label: 'Deaths per 100 people infected', min: 0, max: 90, step: 0.5, value: 1 },
     { id: 'start', label: 'Response starts on day', min: 0, max: 200, step: 1, value: 40, group: 'Response' },
-    { id: 'contact', label: 'Reduction in transmission', min: 0, max: 90, step: 1, value: 30, unit: '%', help: 'Combined effect of isolation, contact tracing, distancing and hygiene.' },
+    { id: 'contact', label: 'Reduction in transmission', min: 0, max: 90, step: 1, value: 60, unit: '%', help: 'Combined effect of isolation, contact tracing, distancing and hygiene.' },
     { id: 'vaccination', label: 'Vaccination pace', min: 0, max: 3, step: 0.05, value: 0, unit: '% of susceptibles per day', help: 'Assumes an all-or-nothing vaccine that works immediately.' },
   ],
   presets: [
-    { label: 'Respiratory virus', values: { r0: 2.5, latent: 5, infectious: 6, ifr: 1, contact: 30, vaccination: 0, start: 40 } },
-    { label: 'Measles-like', values: { r0: 8, latent: 10, infectious: 8, ifr: 1, immune: 70, contact: 0, vaccination: 2, start: 21 } },
-    { label: 'Ebola-like', values: { r0: 1.8, latent: 9, infectious: 7, ifr: 10, contact: 50, vaccination: 0.5, start: 60 } },
+    // Each disease sets everything it depends on, so no setting is left over from the one before.
+    { label: 'Respiratory virus', values: { r0: 2.5, latent: 5, infectious: 6, ifr: 1, immune: 0, contact: 60, vaccination: 0, start: 40 } },
+    { label: 'Measles-like', values: { r0: 15, latent: 10, infectious: 8, ifr: 1, immune: 70, contact: 0, vaccination: 2, start: 21 } },
+    { label: 'Ebola-like', values: { r0: 1.8, latent: 9, infectious: 7, ifr: 50, immune: 0, contact: 50, vaccination: 0.5, start: 60 } },
     { label: 'Late response', values: { start: 120 } },
     { label: 'Early response', values: { start: 14 } },
   ],
+  presetNote: '“Late” and “Early” change only the day the response starts.',
   equations: `dS/dt = -β(t)·S·I/N - v(t)·S
 dE/dt =  β(t)·S·I/N - σ·E
 dI/dt =  σ·E - γ·I
@@ -137,7 +141,7 @@ dR/dt =  γ·I + v(t)·S
         { label: 'Peak infectious', value: int(peak), note: `on day ${peakDay}` },
         { label: 'Total infected', value: int(resp.total), note: `${pct(resp.total / p.population)} of the population` },
         { label: 'Infections averted', value: int(averted), note: 'against no response, in one year' },
-        { label: 'Deaths averted', value: int((averted * p.ifr) / 100), note: `at ${p.ifr}% fatality` },
+        { label: 'Deaths averted', value: int((averted * p.ifr) / 100), note: `at ${p.ifr} deaths per 100 infected` },
         { label: 'Effective R at start', value: (p.r0 * s0).toFixed(2), note: p.r0 * s0 > 1 ? 'above 1: the outbreak grows' : 'below 1: it fades out' },
         { label: 'Herd immunity threshold', value: p.r0 > 1 ? pct(1 - 1 / p.r0) : 'n/a', note: 'share immune needed to stop spread' },
       ],

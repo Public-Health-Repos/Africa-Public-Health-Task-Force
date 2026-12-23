@@ -10,6 +10,7 @@ import { u } from '../../lib/paths';
 import { site } from '../../site';
 import { reviewStatus } from '../../lib/review';
 import ReviewBadge from '../../components/ReviewBadge.astro';
+import Declared from '../../components/Declared.astro';
 
 export async function getStaticPaths() {
   return (await getCollection('models')).map((m) => ({ params: { slug: m.id }, props: { m } }));
@@ -37,7 +38,7 @@ const rv = reviewStatus(m.data, people, `Model ${m.id}`);
         <Content />
         <h3>Equations</h3>
         <pre class="eq" tabindex="0" aria-label="Model equations">{def.equations}</pre>
-        <p class="small muted">Found an error? <a href={`${site.repo}/issues/new?title=${encodeURIComponent(`Correction: ${m.data.title}`)}`}>Tell us</a> and we will correct it in public. Reuse needs written permission, as the <a href={`${site.repo}/blob/main/LICENSE`}>licence</a> sets out.</p>
+        <p class="small muted"><Declared authors={m.data.authors} funding={m.data.funding} /> Found an error? <a href={`${site.repo}/issues/new?title=${encodeURIComponent(`Correction: ${m.data.title}`)}`}>Tell us</a> and we will correct it in public. Reuse needs written permission, as the <a href={`${site.repo}/blob/main/LICENSE`}>licence</a> sets out.</p>
       </div>
       <div class="stack">
         <div class="card">

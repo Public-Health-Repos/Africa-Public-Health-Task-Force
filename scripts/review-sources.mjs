@@ -108,6 +108,8 @@ for (const k of keys) {
     else everywhere.push(line);
   }
 }
+// The other way round: a listed measure whose jump is gone has probably been revised by WHO, and its years may be comparable again.
+const settled = Object.entries(methodChanges).filter(([k, m]) => indicators[k] && !sharedJumps(indicators[k]).some((j) => j.to === m.from)).map(([k, m]) => `${indicators[k].label}: listed from ${m.from}`);
 const oddSeen = odd.filter(looked);
 const oddOpen = odd.filter((o) => !looked(o));
 if (oddSeen.length) add('Health indicators', 'note', `${oddSeen.length} out-of-range ${oddSeen.length === 1 ? 'value has' : 'values have'} been looked at and explained`, [...new Set(oddSeen.map((o) => looked(o).why))].join(' '), oddSeen);
@@ -119,6 +121,7 @@ if (lagging.length) add('Health indicators', 'note', `${lagging.length} of ${key
 if (thin.length) add('Health indicators', 'note', `${thin.length} estimated ${thin.length === 1 ? 'indicator covers' : 'indicators cover'} fewer than 40 countries`, 'Continental medians for these rest on a subset of countries.', thin);
 if (everywhere.length) add('Health indicators', 'flag', `${everywhere.length} ${everywhere.length === 1 ? 'estimate' : 'estimates'} jumped in most countries at once`, 'Health does not change that fast everywhere. A new method is far more likely, so the years on either side should not be compared. If so, add the measure to src/data/method-changes.json.', everywhere);
 if (knownChange.length) add('Health indicators', 'note', `${knownChange.length} ${knownChange.length === 1 ? 'estimate has' : 'estimates have'} changed method, and the site does not compare the years on either side`, 'Pages that show the measure say so.', knownChange);
+if (settled.length) add('Health indicators', 'flag', `${settled.length} ${settled.length === 1 ? 'measure is' : 'measures are'} listed as having changed method, but no jump is left in the figures`, 'WHO has probably recalculated the earlier years. If so, take the measure off src/data/method-changes.json, so that the site compares its years again.', settled);
 if (jumps.length) add('Health indicators', 'note', `${jumps.length} ${jumps.length === 1 ? 'figure' : 'figures'} moved by more than half between the last two published years`, 'Often a revision of the method rather than a change on the ground. Check before quoting.', jumps);
 
 // ----------------------------------------------------------- 3. Demographics

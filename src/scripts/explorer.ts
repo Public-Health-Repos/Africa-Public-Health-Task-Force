@@ -37,6 +37,8 @@ function init(root: HTMLElement) {
     sort: (['low', 'az'].includes(p.get('sort') ?? '') ? p.get('sort') : 'high') as 'high' | 'low' | 'az',
     group: cfg.groups.some((g) => g.id === p.get('g')) ? p.get('g')! : '',
     q: '',
+    /** On a phone the ranking opens short; this is set once someone asks for all of it. */
+    all: false,
   };
 
   const els = {
@@ -44,7 +46,7 @@ function init(root: HTMLElement) {
     title: $('title'), sub: $('sub'), tags: $('tags'), stats: $('stats'),
     yearWrap: $('year-wrap'), year: $<HTMLInputElement>('year'), yearOut: $('year-out'), play: $<HTMLButtonElement>('play'), yearNote: $('year-note'),
     mapTitle: $('map-title'), map: root.querySelector<HTMLElement>('#explorer-map')!, legend: $('legend'),
-    rankTitle: $('rank-title'), rank: $('rank'), rankNote: $('rank-note'), sort: $('sort'), search: $<HTMLInputElement>('search'),
+    rankTitle: $('rank-title'), rank: $('rank'), rankAll: $('rank-all'), rankNote: $('rank-note'), sort: $('sort'), search: $<HTMLInputElement>('search'),
     picks: $('picks'), trendTitle: $('trend-title'), chart: root.querySelector<HTMLElement>('.lc')!,
     table: $('table'), tableSum: $('table-summary'), csv: $<HTMLAnchorElement>('csv'), code: $('code'), cover: $('cover'), updated: $('updated'), share: $<HTMLButtonElement>('share'), cite: $('cite'), citeCopy: $<HTMLButtonElement>('cite-copy'),
   };
@@ -114,6 +116,9 @@ function init(root: HTMLElement) {
   let token = 0;
   async function render() {
     const mine = ++token;
+    // A topic without the current indicator opens on its first one, before anything is loaded or drawn.
+    const pool = cfg.catalogue.filter((m) => !st.group || m.group === st.group);
+    if (!pool.some((m) => m.key === st.i)) { st.i = pool[0].key; st.year = 0; }
     let ind: Ind;
     try {
       ind = await load(st.i);
@@ -183,7 +188,7 @@ function init(root: HTMLElement) {
     const b = summary(year);
     // A percentage only between estimates made with one method. Reported figures jump from year to year, and so does the list of countries that report.
     const crosses = ind.newMethod != null && first < ind.newMethod.from && year >= ind.newMethod.from;
-    const change = a && b != null && first !== year && ind.kind === 'estimate' && !crosses ? ((b - a) / a) * 100 : null;
+    const change = a && b != null && first < year && ind.kind === 'estimate' && !crosses ? ((b - a) / a) * 100 : null;
     // Reported counts are read beside the lowest and highest years of the ten before.
     const before = counts && ind.kind === 'reported' ? years.filter((y) => y < year && y >= year - 10 && count.get(y)! >= most * 0.8).flatMap((y) => { const v = summary(y); return v == null ? [] : [[y, v] as [number, number]]; }) : [];
     const swing = before.length > 2 ? { lo: before.reduce((p, q) => (q[1] < p[1] ? q : p)), hi: before.reduce((p, q) => (q[1] > p[1] ? q : p)) } : null;
@@ -256,6 +261,9 @@ function init(root: HTMLElement) {
           return `<button type="button" class="rank-row${k >= 0 ? ` sel sel${k + 1}` : ''}" data-iso="${iso}" aria-pressed="${k >= 0}"><span class="rk">${rankOf.get(iso)}</span><span class="name">${esc(country.get(iso)!.name)}</span><span class="bar-track"><span class="bar-fill ${ramp === 'cover' ? 'cover' : ''}" style="width:${Math.max(0.6, (v / top) * 100).toFixed(1)}%"></span></span><span class="val">${Math.abs(v) >= 1e5 ? big(v) : fmt(v, ind.decimals)}</span></button>`;
         })
         .join('') || `<p class="empty">No country matches.</p>`;
+    // On a phone the list opens at its first 15 countries. A search, or the button, shows the rest.
+    els.rank.classList.toggle('short', !st.all && !needle && rows.length > 15);
+    els.rankAll.textContent = `Show all ${rows.length} countries`;
     const missing = scopeCountries.filter((c) => !vals.has(c.iso));
     els.rankTitle.textContent = `${st.sort === 'az' ? 'Countries' : st.sort === 'low' ? 'Lowest first' : 'Highest first'}, ${regionName(st.region)}`;
     els.rankNote.textContent = missing.length ? `No ${year} value for: ${missing.map((c) => c.name).join(', ')}.` : '';
@@ -282,7 +290,7 @@ function init(root: HTMLElement) {
     els.tableSum.textContent = `Show the data table (${scoped.length} countries, ${year})`;
     els.table.innerHTML = [...scoped]
       .sort((p1, p2) => country.get(p1[0])!.name.localeCompare(country.get(p2[0])!.name))
-      .map(([iso, v]) => `<tr><td><a href="${cfg.profileBase}${country.get(iso)!.slug}/">${esc(country.get(iso)!.name)}</a></td><td>${country.get(iso)!.region}</td><td class="num">${fmt(v, ind.decimals)}</td><td class="num">${rankOf.get(iso)}</td></tr>`)
+      .map(([iso, v]) => `<tr><td><a href="${cfg.profileBase}${country.get(iso)!.slug}/">${esc(country.get(iso)!.name)}</a></td><td class="col-region">${country.get(iso)!.region}</td><td class="num">${fmt(v, ind.decimals)}</td><td class="num">${rankOf.get(iso)}</td></tr>`)
       .join('');
     els.csv.href = `${cfg.dataBase}${ind.key}.csv`;
     els.code.textContent = ind.code;
@@ -347,6 +355,11 @@ function init(root: HTMLElement) {
     if (!a) return;
     e.preventDefault();
     toggle(a.dataset.iso!);
+  });
+  els.rankAll.addEventListener('click', () => {
+    st.all = true;
+    els.rank.classList.remove('short');
+    els.rank.querySelectorAll<HTMLElement>('.rank-row')[15]?.focus();
   });
   els.rank.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLElement>('[data-iso]');

@@ -2,9 +2,9 @@
 /** A two-page country brief laid out for A4: what a decision-maker can read in five minutes. */
 import Base from '../../../../layouts/Base.astro';
 import Logo from '../../../../components/Logo.astro';
-import { countries, indicators, latest, latestMap, seriesOf, median, sparkPath, ihr, ihrLatest, eventsOf, notRated, comparable, rainSummary, signals, indicatorsFetchedAt, refreshedAt, familyOf } from '../../../../lib/data';
+import { countries, indicators, latest, latestMap, seriesOf, median, sparkPath, ihr, ihrLatest, noticesOf, isNamed, notRated, comparable, rainSummary, signals, indicatorsFetchedAt, refreshedAt, familyOf } from '../../../../lib/data';
 import { targets, read, statusLabel, statusMark } from '../../../../lib/targets';
-import { fmtNum, fmtDate } from '../../../../lib/format';
+import { fmtNum, fmtDate, theName, inSentence } from '../../../../lib/format';
 import { site } from '../../../../site';
 import { u } from '../../../../lib/paths';
 
@@ -51,7 +51,12 @@ const versus = (r: ReturnType<typeof row>) => `${fmtNum(r.mine!.value, r.ind.dec
 const card = targets.map((t) => ({ t, r: read(t, c.iso3) }));
 const met = card.filter((x) => x.r.status === 'met').length;
 const ratedT = card.filter((x) => x.r.status !== 'none').length;
-const events = eventsOf(c.iso3).slice(0, 4);
+const notices = noticesOf(c.iso3);
+const outbreaks = [
+  ...notices.own.map((e) => ({ date: e.latest.date, disease: e.disease, text: `Last named ${fmtDate(e.latest.date)} · ${e.notices.length === e.total ? `${e.total} ${e.total === 1 ? 'notice' : 'notices'}` : `in ${e.notices.length} of ${e.total} notices`}` })),
+  ...notices.regional.map((e) => ({ date: e.latest.date, disease: e.disease, text: `Regional notice, ${fmtDate(e.latest.date)}, naming ${e.latest.named!.length} countries` })),
+].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
+const lastWider = notices.wider[0];
 const myIhr = ihr.countries[c.iso3];
 const ihrMed = median(Object.values(ihrLatest()).map((v) => v.value));
 const caps = myIhr ? Object.entries(ihr.capacities).map(([id, name]) => ({ name, value: myIhr.caps[id] })).filter((r) => r.value != null).sort((a, b) => a.value - b.value) : [];
@@ -110,9 +115,11 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
       <div class="sheet-cols">
         <div>
           <h2>Outbreak notices</h2>
-          {events.length > 0 ? (
-            <ul class="b-plain">{events.map((e) => <li><strong>{e.disease}</strong><small>Last named {fmtDate(e.latest.date)} · {e.notices.length === e.total ? `${e.total} ${e.total === 1 ? 'notice' : 'notices'}` : `in ${e.notices.length} of ${e.total} notices`}</small></li>)}</ul>
-          ) : <p class="muted">No WHO Disease Outbreak News notice has named {c.name} since {fmtDate(signals.items.at(-1)!.date)}. Most outbreaks are managed nationally and never appear in that feed.</p>}
+          {outbreaks.length > 0 ? (
+            <ul class="b-plain">{outbreaks.map((e) => <li><strong>{e.disease}</strong><small>{e.text}</small></li>)}</ul>
+          ) : isNamed(notices) ? (
+            <p class="muted">WHO has published no outbreak notice about {theName(c.name)} alone since {fmtDate(signals.items.at(-1)!.date)}. {notices.wider.length === 1 ? 'One notice' : `${notices.wider.length} notices`} about several parts of the world {notices.wider.length === 1 ? 'mentions' : 'mention'} it, {notices.wider.length > 1 && 'the latest '}on {fmtDate(lastWider.date)} ({inSentence(lastWider.disease)}).</p>
+          ) : <p class="muted">WHO has published no outbreak notice about {theName(c.name)} since {fmtDate(signals.items.at(-1)!.date)}. Most outbreaks are managed nationally and never appear in that feed.</p>}
         </div>
         <div>
           <h2>Emergency readiness</h2>
@@ -143,7 +150,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
             {g.rows.map((r) => (
               <tr>
                 <td><strong>{r.ind.label}</strong><small>{short(r.ind.unit)}{r.mine && `, ${r.mine.year}`}</small></td>
-                <td class="num"><b>{r.mine ? fmtNum(r.mine.value, r.ind.decimals) : 'n/a'}</b></td>
+                <td class="num"><b>{r.mine ? fmtNum(r.mine.value, r.ind.decimals) : 'n/a'}</b><small class="b-med">median {fmtNum(r.med, r.ind.decimals)}</small></td>
                 <td class="num">{fmtNum(r.med, r.ind.decimals)}</td>
                 <td>{r.verdict ? <span class={`cmp ${r.verdict}`}>{word[r.verdict]}</span> : ''}</td>
                 <td>{r.s.length > 1 && <svg class="spark" viewBox="0 0 120 30" width="84" height="21" aria-hidden="true"><path d={sparkPath(r.s)} fill="none" stroke="currentColor" stroke-width="1.6" /></svg>}</td>

@@ -4,8 +4,8 @@
  * has confirmed it; then the stamp names that body and links to its confirmation.
  */
 import { fmtDate } from '../lib/format';
-interface Props { status: 'On trial' | 'Confirmed'; confirmedBy?: { body: string; date: Date; url: string }; compact?: boolean; }
-const { status, confirmedBy, compact = false } = Astro.props;
+interface Props { status: 'On trial' | 'Confirmed'; confirmedBy?: { body: string; date: Date; url: string }; compact?: boolean; /** A method finds things in data; a model teaches how something works. */ kind?: 'method' | 'model'; }
+const { status, confirmedBy, compact = false, kind = 'model' } = Astro.props;
 const confirmed = status === 'Confirmed' && confirmedBy;
 ---
 {confirmed ? (
@@ -16,6 +16,6 @@ const confirmed = status === 'Confirmed' && confirmedBy;
 ) : (
   <div class:list={['trial-stamp', compact && 'compact']}>
     <span class="trial-mark">On trial</span>
-    {!compact && <span>We are still testing this model. Until a body outside the task force confirms it, treat its results as promising, not proven.</span>}
+    {!compact && <span>{kind === 'model' ? 'A teaching model. It shows how an idea works, using example settings. It is not a forecast, and nobody has checked it against a real outbreak yet.' : 'Only we have tested this method, and so far only on simulated reports. Until a body outside the task force confirms it, treat its results as promising, not proven.'}</span>}
   </div>
 )}

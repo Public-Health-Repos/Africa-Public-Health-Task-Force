@@ -1,0 +1,12 @@
+---
+/**
+ * Funding and interests, in one sentence, on every briefing, model and method. Interests come
+ * from the authors' own profiles (`declares`), so a member writes them once.
+ */
+import { getCollection } from 'astro:content';
+interface Props { authors: string[]; funding?: string }
+const { authors, funding } = Astro.props;
+const people = await getCollection('people');
+const said = authors.map((id) => people.find((p) => p.id === id)).filter((p) => p?.data.declares).map((p) => `${p!.data.name} ${p!.data.declares}`);
+---
+<strong>Funding:</strong> {funding ?? 'none'}. <strong>Interests:</strong> {said.length ? said.join('; ') : 'none declared'}.

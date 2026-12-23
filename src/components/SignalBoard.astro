@@ -8,7 +8,7 @@ let events = recentEvents(120);
 if (events.length < limit) events = outbreakEvents().slice(0, limit);
 events = events.slice(0, limit);
 const where = (e: (typeof events)[number]) =>
-  e.countries.length ? e.countries.map((c) => byIso.get(c)?.name).join(', ') : 'WHO African Region';
+  e.countries.length ? e.countries.map((c) => byIso.get(c)?.name).join(', ') : e.latest.named?.length ? `WHO African Region, naming ${e.latest.named.length} countries` : 'WHO African Region';
 ---
 <div class="board">
   <div class="board-head"><span>Outbreak signals · Africa</span><span>WHO DON</span></div>
