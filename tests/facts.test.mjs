@@ -11,7 +11,7 @@ import { mark } from '../src/lib/guess.ts';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const root = new URL('../', import.meta.url).pathname;
-/** Pages and code only. Anyone on the team can write in src/content/, and a sentence there must never stop the site: tests/today/words.test.mjs reads those. */
+/** Pages and code only. Anyone on the team can write in src/content/, and a sentence there must never stop the site: tests/today/texts.test.mjs reads those. */
 const files = (dir) => readdirSync(join(root, dir)).flatMap((f) => (statSync(join(root, dir, f)).isDirectory() ? (f === 'generated' ? [] : files(`${dir}/${f}`)) : [`${dir}/${f}`]));
 const hint = (href) => sections.flatMap((s) => s.pages).find((p) => p.href === href).hint;
 
