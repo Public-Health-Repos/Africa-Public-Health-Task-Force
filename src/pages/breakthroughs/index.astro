@@ -4,6 +4,7 @@ import PageHero from '../../components/PageHero.astro';
 import Reading from '../../components/Reading.astro';
 import TrialStamp from '../../components/TrialStamp.astro';
 import ContactForm from '../../components/ContactForm.astro';
+import { tryIt } from '../../lib/forms';
 import { getCollection } from 'astro:content';
 import { LIMITS } from '../../lib/limits';
 import { fmtDate } from '../../lib/format';
@@ -89,14 +90,7 @@ const confirmed = all.length - onTrial;
         <p class="small">How a partner trial works, for EpiSphere: <a href="https://public-health-repos.github.io/EpiSphere/evidence/partner-trial/">the protocol</a>. Your reports can stay on your own computer; only totals are shared, with your consent.</p>
         <p class="small muted">Tell us in words. Please do not send data files or any patient details.</p>
       </div>
-      <ContactForm subject="Breakthroughs: access or setup" submit="Send to the task force" fields={[
-        { name: 'name', label: 'Your name', half: true, required: true },
-        { name: 'organisation', label: 'Organisation and country', half: true, required: true },
-        { name: 'email', label: 'Email', type: 'email', half: true, required: true },
-        { name: 'need', label: 'What do you need?', type: 'select', options: ['Access to a model', 'Help with setup', 'Join a partner trial', 'Something else'], half: true },
-        { name: 'model', label: 'Which model or method?', type: 'select', options: [...all.map((m) => m.title), 'Not sure yet'] },
-        { name: 'message', label: 'Tell us about your setting and what you hope to do', type: 'textarea', required: true },
-      ]} />
+      <ContactForm {...tryIt(all.map((m) => m.title))} />
     </div>
   </section>
 </Base>

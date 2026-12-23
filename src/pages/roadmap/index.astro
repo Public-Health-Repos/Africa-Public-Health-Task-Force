@@ -1,16 +1,21 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
+import { getCollection } from 'astro:content';
+import { catalogue, countries } from '../../lib/data';
+import { topics } from '../../lib/topics';
+import { inWords } from '../../lib/format';
 import { u } from '../../lib/paths';
+const labs = inWords((await getCollection('models')).length);
 const phases = [
-  { tag: 'Now', cls: 'tag solid', title: 'Phase 1 · A living platform', when: 'Launch', items: ['Surveillance desk with self-updating outbreak signals, readiness and climate panels', 'Data explorer: 47 indicators on chronic and infectious disease, filtered by topic, sex, region and year', 'Disease atlas with 19 topics, and 54 country profiles', 'Model Lab with four experimental models', 'Research programmes and a public register of publications', 'Member profiles, with a workspace where each member manages their own portfolio', 'Open seats published for the founding team'] },
-  { tag: 'Next', cls: 'tag brand', title: 'Phase 2 · A working team', when: 'First 6 months', items: ['Founding seats filled in all six working groups', 'A regular written reading of outbreak signals on the continent', 'Peer review of every Model Lab model, with reviewers named', 'Seasonal rainfall anomalies and district-level views in Climate watch', 'Cholera, mpox, cancer and sickle cell panels, through data partnerships', 'First peer-reviewed publications and preprints under the task force name', 'French and Portuguese editions of key pages', 'A charter and code of conduct'] },
+  { tag: 'Now', cls: 'tag solid', title: 'Phase 1 · A living platform', when: 'Launch', items: ['Outbreak notices, readiness and rain that update themselves twice a day', `Data explorer: ${catalogue.length} measures of chronic and infectious disease, by topic, sex, region and year`, `${topics.length} disease pages and ${countries.length} country profiles`, 'Road to 2030: where each country is heading, with the record of how often the method was right', `Model Lab with ${labs} models on trial, and a measles simulator that runs on each country’s real vaccine coverage`, 'Every method, its assumptions and its tests in public', 'Research programmes and a public register of publications', 'Member profiles, with a workspace where each member manages their own portfolio', 'Open seats published for the founding team'] },
+  { tag: 'Next', cls: 'tag brand', title: 'Phase 2 · A working team', when: 'First 6 months', items: ['Founding seats filled in all six working groups', 'A regular written reading of outbreak signals on the continent', 'Peer review of every Model Lab model, with reviewers named', 'Seasonal rainfall anomalies and district-level views on Rain watch', 'Cholera, mpox, cancer and sickle cell panels, through data partnerships', 'First peer-reviewed publications and preprints under the task force name', 'French and Portuguese editions of key pages', 'A charter and code of conduct'] },
   { tag: 'Then', cls: 'tag', title: 'Phase 3 · In the field', when: '6 to 18 months', items: ['First advisory engagements with a district or national programme', 'EpiSphere piloted with real surveillance data', 'Outbreak case-management tool tested by a response team', 'Short courses for health staff in outbreak analytics', 'Member-contributed datasets with documented methods'] },
   { tag: 'Vision', cls: 'tag', title: 'Phase 4 · A continental bench', when: 'Beyond', items: ['Members in every African Union region', 'Standing agreements with ministries and public health institutes', 'A rapid analytics team that can be activated within 48 hours', 'Software in routine use in health facilities', 'Recognised as a trusted, independent voice on emerging diseases in Africa'] },
 ];
 ---
 <Base title="Roadmap" description="Where the Africa Public Health Task Force is today and what comes next, from a living platform to a continental bench.">
-  <PageHero eyebrow="Roadmap" title="From a platform to a bench the continent can call on" lede="We would rather show you an honest plan than a finished-looking front. This is where we are and what comes next." crumbs={[{ href: '/roadmap/', label: 'Roadmap' }]} />
+  <PageHero eyebrow="Roadmap" title="From a platform to a bench the continent can call on" lede="We would rather show you an honest plan than a finished-looking front. This is where we are and what comes next." />
   <section class="section tight">
     <div class="wrap grid g2">
       <h2 class="visually-hidden">Phases</h2>
@@ -27,7 +32,7 @@ const phases = [
     <div class="wrap center">
       <h2>Help us move faster</h2>
       <p class="lede" style="margin-inline:auto">Every item on this page gets closer with one more skilled person on the team.</p>
-      <div class="btn-row mt2" style="justify-content:center"><a class="btn" href={u('/join/')}>Join the task force</a><a class="btn ghost" href={u('/advisory/')}>Partner with us</a></div>
+      <div class="btn-row mt2" style="justify-content:center"><a class="btn" href={u('/join/')}>Join the task force</a><a class="btn ghost" href={u('/partners/')}>Partner with us</a></div>
     </div>
   </section>
 </Base>

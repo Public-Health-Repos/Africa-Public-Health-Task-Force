@@ -1,7 +1,7 @@
 ---
 title: "Africa public health data explorer"
 owner: moses-chisunka
-summary: "The explorer on this site: 47 WHO indicators on chronic and infectious disease for 54 countries, refreshed automatically, with filters by topic, sex, region and year."
+summary: "The explorer on this site: WHO figures on infectious and chronic disease for 54 countries, checked twice a day, with filters by topic, sex, region and year."
 role: "Design and analysis"
 kind: Data
 status: Ongoing

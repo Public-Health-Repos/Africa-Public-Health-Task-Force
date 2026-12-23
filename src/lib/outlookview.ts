@@ -11,7 +11,7 @@ import { theName, capital, possessive } from './format.ts';
 
 export interface Place { iso: string; name: string; births: number; population: number }
 export type Goal = OutlookMeasure & { label: string; unit: string };
-export interface Data { model: Slim; series: Record<string, [number, number][]>; range: Record<string, [number, number, number][]>; jumps: Record<string, [number, number]>; track: { n: number; typicalMiss: number; caught: number; ratio: number } }
+export interface Data { model: Slim; series: Record<string, [number, number][]>; /** The latest figure of a country for which WHO gives only a limit. */ limits?: Record<string, [number, number]>; range: Record<string, [number, number, number][]>; jumps: Record<string, [number, number]>; track: { n: number; typicalMiss: number; caught: number; ratio: number } }
 
 export interface View {
   goal: Goal; place: Place; who: string;

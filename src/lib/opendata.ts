@@ -15,7 +15,8 @@ import {
 } from './data';
 import { rangeLevels } from './levels.ts';
 import { targets, read, statusLabel } from './targets';
-import { fitted, chances } from './outlooks';
+import { fitted, chances, gapOfCell } from './outlooks';
+import { gapShort } from './aims.ts';
 import { toCsv, type Cell } from './csv.ts';
 import { xlsx, type Format, type Sheet, type XCell } from './xlsx.ts';
 import { zip } from './zip.ts';
@@ -150,12 +151,18 @@ const rows: Record<string, () => Cell[][]> = {
     const r = read(t, c.iso3);
     return [c.iso3, c.name, t.key, t.label, t.goal, t.source, statusLabel[r.status] ?? r.status, r.note, r.year, r.value, r.base == null ? null : t.baseYear, r.base, tidy(r.need, 3), region(c.iso3), day(indicatorsFetchedAt)];
   })),
-  outlook_2030: () => countries.flatMap((c) => fitted.flatMap((f) => {
+  // One row for each country and goal. Where nothing is projected the row says why, so that a gap is never taken for a zero.
+  outlook_2030: () => countries.flatMap((c) => fitted.map((f) => {
     const x = chances[c.iso3][f.m.key];
-    if (!x) return [];
+    const tail = [region(c.iso3), day(indicatorsFetchedAt)];
+    if (!x) {
+      const last = seriesOf(f.m.key, c.iso3).at(-1);
+      const why = gapOfCell(f.m.key, c.iso3);
+      return [c.iso3, c.name, f.m.key, f.label, f.unit, last?.[0], last?.[1], null, null, why === 'free' ? 'yes' : null, null, null, null, null, null, null, gapShort[why], ...tail];
+    }
     const v = (n: number) => +n.toFixed(f.m.decimals + 1);
     const { o, aim } = x;
-    return [[c.iso3, c.name, f.m.key, f.label, f.unit, o.base.year, o.base.value, v(aim.value), aim.type === 'max' ? 'at most' : 'at least', x.met ? 'yes' : 'no', v(o.middle.at(-1)!), v(o.low80.at(-1)!), v(o.high80.at(-1)!), v(o.low50.at(-1)!), v(o.high50.at(-1)!), Math.round(x.p * 100), region(c.iso3), day(indicatorsFetchedAt)]];
+    return [c.iso3, c.name, f.m.key, f.label, f.unit, o.base.year, o.base.value, v(aim.value), aim.type === 'max' ? 'at most' : 'at least', x.met ? 'yes' : 'no', v(o.middle.at(-1)!), v(o.low80.at(-1)!), v(o.high80.at(-1)!), v(o.low50.at(-1)!), v(o.high50.at(-1)!), Math.round(x.p * 100), 'projected', ...tail];
   })),
   latest: () => countries.map((c) => [c.iso3, c.name, region(c.iso3), ...[...measures, readiness].flatMap((t) => { const p = t.measure!.series[c.iso3]?.at(-1); return [p?.[1], p?.[0]]; })]),
   countries: () => countries.map((c) => {

@@ -6,6 +6,8 @@ import { getCollection, render } from 'astro:content';
 import { groups, site, purpose } from '../../site';
 import { u } from '../../lib/paths';
 import { capital, inWords, membersInWords } from '../../lib/format';
+import OnThisPage from '../../components/OnThisPage.astro';
+import '../../styles/taskforce.css';
 const people = (await getCollection('people')).sort((a, b) => a.data.order - b.data.order).map((p) => ({ p }));
 const seats = (await getCollection('seats', (s) => s.data.open)).sort((a, b) => a.data.order - b.data.order);
 const lead = people.find(({ p }) => /managing director/i.test(p.data.role))?.p;
@@ -14,8 +16,10 @@ const start = people.length === 1 ? `one member, ${lead?.data.discipline === 'Ep
 const declared = people.filter(({ p }) => p.data.declares);
 const initials = (n: string) => n.split(' ').map((w) => w[0]).slice(0, 2).join('');
 ---
-<Base title="The task force" description="Who we are: an independent African public health task force at its founding stage, with its working groups, its people and its open seats.">
-  <PageHero eyebrow="Task force" title="The team we are building, from signal to response" lede={`We are at the start: ${start}, and ${seats.length} open seats. ${capital(inWords(groups.length))} working groups will bring in doctors, pharmacists, laboratory scientists, environmental health practitioners, engineers and others.`} crumbs={[{ href: '/task-force/', label: 'Task Force' }]} />
+<Base title="Who we are" description="Who we are: an independent African public health task force at its founding stage, with its working groups, its people and its open seats.">
+  <PageHero eyebrow="Who we are" title="The team we are building, from signal to response" lede={`We are at the start: ${start}, and ${seats.length} open seats. ${capital(inWords(groups.length))} working groups will bring in doctors, pharmacists, laboratory scientists, environmental health practitioners, engineers and others.`}>
+    <OnThisPage items={[{ id: 'mission', label: 'Mission and vision' }, { id: 'why', label: 'Why we exist' }, { id: 'open-seats', label: 'Groups and open seats' }, { id: 'governance', label: 'How we are run' }, { id: 'people', label: 'Members' }]} />
+  </PageHero>
 
   <section class="section" id="mission">
     <div class="wrap">
@@ -42,28 +46,40 @@ const initials = (n: string) => n.split(' ').map((w) => w[0]).slice(0, 2).join('
     </div>
   </section>
 
-  <section class="section">
+  <section class="section" id="open-seats">
     <div class="wrap">
-      <div class="section-head"><div><h2>Six working groups, one pipeline</h2><p>A signal is spotted, understood, treated, traced to its causes, built into tools and turned into advice. Each step has its own group{empty > 0 && `, and ${inWords(empty)} of the ${inWords(groups.length)} ${empty === 1 ? 'is' : 'are'} still looking for ${empty === 1 ? 'its' : 'their'} first member`}.</p></div><a class="more" href="#open-seats">Open seats</a></div>
-      <div class="rows groups-rows">
+      <div class="section-head"><div><h2>{capital(inWords(groups.length))} working groups, {seats.length} open seats</h2><p>A signal is spotted, understood, treated, traced to its causes, built into tools and turned into advice. Each step has its own group{empty > 0 && `, and ${inWords(empty)} of the ${inWords(groups.length)} ${empty === 1 ? 'is' : 'are'} still looking for ${empty === 1 ? 'its' : 'their'} first member`}. Open a group to see what it does and which seats are free.</p></div><a class="btn" href={u('/join/')}>How to join</a></div>
+      <ol class="grp-list">
         {groups.map((g) => {
-          const n = people.filter(({ p }) => p.data.group === g.id).length;
-          const open = seats.filter((s) => s.data.group === g.id).length;
+          const mine = people.filter(({ p }) => p.data.group === g.id);
+          const open = seats.filter((s) => s.data.group === g.id);
           return (
-            <div class="row">
-              <h3>{g.name}</h3>
-              <p>{g.blurb}</p>
-              <div class="meta">{n > 0 && <>{n} {n === 1 ? 'member' : 'members'}<br /></>}{open} open {open === 1 ? 'seat' : 'seats'}</div>
-            </div>
+            <li>
+              <details class="grp" id={`group-${g.id}`}>
+                <summary>
+                  <span><h3>{g.name}</h3><span class="grp-seats">{open.length ? <>Open: {open.map((s) => s.data.title).join(', ')}</> : 'No open seat at the moment'}</span></span>
+                  <span class="grp-n">{mine.length > 0 && <>{mine.length} {mine.length === 1 ? 'member' : 'members'} · </>}{open.length} {open.length === 1 ? 'seat' : 'seats'}</span>
+                </summary>
+                <div class="grp-body">
+                  <p>{g.blurb}</p>
+                  {mine.length > 0 && <p class="small">{mine.length === 1 ? 'Member' : 'Members'}: {mine.map(({ p }, i) => <>{i > 0 && ', '}<a href={u(`/task-force/${p.id}/`)}>{p.data.name}</a></>)}</p>}
+                  <ul>
+                    {open.map((s) => (
+                      <li><h4>{s.data.title}</h4><p>{s.body}</p><p class="grp-foot"><span>{s.data.commitment}</span><a class="btn ghost sm" href={u(`/join/?seat=${encodeURIComponent(s.data.title)}`)}>Apply<span class="sr"> for {s.data.title}</span></a></p></li>
+                    ))}
+                  </ul>
+                </div>
+              </details>
+            </li>
           );
         })}
-      </div>
+      </ol>
     </div>
   </section>
 
   <section class="section" id="governance">
     <div class="wrap">
-      <div class="section-head"><div><h2>How the task force is run</h2><p>A small structure, written down from the first day, so that anyone can see who decides what and how our work is checked.</p></div><a class="more" href={u('/standards/')}>Standards and methods</a></div>
+      <div class="section-head"><div><h2>How the task force is run</h2><p>A small structure, written down from the first day, so that anyone can see who decides what and how our work is checked.</p></div><a class="more" href={u('/standards/')}>Our rules</a></div>
       <div class="org" role="group" aria-label="Structure: an independent advisory board, to be appointed, advises the Managing Director, who coordinates six working groups.">
         <div class="org-row">
           <div class="org-box ghost"><span class="kicker">Independent advice</span><strong>Advisory Board</strong><small>To be appointed. Senior practitioners from outside the task force who review our direction and our conduct.</small></div>
@@ -74,12 +90,12 @@ const initials = (n: string) => n.split(' ').map((w) => w[0]).slice(0, 2).join('
         </div>
         <div class="org-line" aria-hidden="true"></div>
         <div class="org-groups">
-          {groups.map((g) => <div class="org-box"><strong>{g.short}</strong><small>{((n, o) => (n ? `${n} ${n === 1 ? 'member' : 'members'}` : 'Recruiting') + (o ? ` · ${o} open ${o === 1 ? 'seat' : 'seats'}` : ''))(people.filter(({ p }) => p.data.group === g.id).length, seats.filter((s) => s.data.group === g.id).length)}</small></div>)}
+          {groups.map((g) => <a class="org-box" href={`#group-${g.id}`}><strong>{g.short}</strong><small>{((n, o) => (n ? `${n} ${n === 1 ? 'member' : 'members'}` : 'Recruiting') + (o ? ` · ${o} open ${o === 1 ? 'seat' : 'seats'}` : ''))(people.filter(({ p }) => p.data.group === g.id).length, seats.filter((s) => s.data.group === g.id).length)}</small></a>)}
         </div>
       </div>
       <div class="plain-cols mt3">
         <div><h3>Who can publish</h3><p>Members keep their own profiles, projects and notes. Only admins can change data pages, briefings, models and the research register, and every change is recorded in a public history.</p></div>
-        <div><h3>Corrections</h3><p>When we get something wrong, we correct the page, date the correction and say what changed. Report an error through the contact on the <a href={u('/advisory/')}>advisory page</a>.</p></div>
+        <div><h3>Corrections</h3><p>When we get something wrong, we correct the page, date the correction and say what changed. <a href={u('/corrections/#report')}>Report a mistake</a>, or read <a href={u('/corrections/')}>what we got wrong so far</a>.</p></div>
         <div><h3>Funding and interests</h3><p>We have no outside funder. Any funder we accept will be named here. {declared.length > 0 ? <>Interests declared by members: {declared.map(({ p }, i) => <>{i > 0 && '; '}{p.data.name} {p.data.declares}</>)}.</> : 'No member has declared an interest.'} The task force is not a government body and does not speak for one.</p></div>
       </div>
     </div>
@@ -114,27 +130,6 @@ const initials = (n: string) => n.split(' ').map((w) => w[0]).slice(0, 2).join('
       <p class="empty mt1" data-f-empty hidden>No member matches. <a href={u('/join/')}>Perhaps it should be you.</a></p>
     </div>
   </section>
-
-  <section class="section" id="open-seats">
-    <div class="wrap" data-filter="s">
-      <div class="section-head"><div><p class="eyebrow"><span class="dot alert"></span>Recruiting</p><h2>Open seats</h2><p>The founding team is being assembled now. If one of these is you, we would like to hear from you.</p></div><a class="btn" href={u('/join/')}>How to join</a></div>
-      <div class="filterbar">
-        <div class="fgroup grow"><span class="flabel">Working group</span>
-          <div class="seg" data-f-key="group"><button type="button" data-value="">All <small>{seats.length}</small></button>{groups.map((g) => <button type="button" data-value={g.id}>{g.short} <small>{seats.filter((s) => s.data.group === g.id).length}</small></button>)}</div>
-        </div>
-        <div class="fmeta"><span data-f-count></span></div>
-      </div>
-      <div class="grid g3">
-        {seats.map((s) => (
-          <a class="card dashed" data-f-item data-group={s.data.group} href={u(`/join/?seat=${encodeURIComponent(s.data.title)}`)}>
-            <span class="kicker">{groups.find((g) => g.id === s.data.group)?.short}</span>
-            <h3>{s.data.title}</h3>
-            <p>{s.body}</p>
-            <div class="foot"><span>{s.data.commitment}</span><span>Apply →</span></div>
-          </a>
-        ))}
-      </div>
-    </div>
-  </section>
-  <FilterScript />
+  {people.length >= 6 && <FilterScript />}
+  <script>import { folds } from '../../scripts/folds'; folds('details.grp', '[data-none]');</script>
 </Base>

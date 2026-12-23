@@ -295,6 +295,7 @@ export const TABLES: Record<string, TableText> = {
       { name: 'low50_2030', type: 'number', text: 'Half of the outcomes for 2030 lie between this figure and high50_2030.' },
       { name: 'high50_2030', type: 'number', text: 'The upper end of that range.' },
       { name: 'chance_of_goal_percent', type: 'integer', text: 'The share of outcomes that meet the target in 2030, in percent.' },
+      { name: 'status', type: 'string', text: 'projected, or why there is no projection: none to reduce (the figure is already zero), too few cases (it has been zero in some years), too low to measure (WHO gives only a limit), or no recent figure.' },
       REGION, RETRIEVED,
     ],
     key: ['iso3', 'measure'],

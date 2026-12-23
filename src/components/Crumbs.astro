@@ -1,0 +1,30 @@
+---
+/**
+ * Where am I: Home / Data / Countries / Kenya. The group and the page name come from src/site.ts, so the
+ * trail always uses the words of the menu. `extra` adds what lies below a page, such as one country.
+ */
+import { sections, trustPages, pageAt } from '../site';
+import { u, isActive } from '../lib/paths';
+interface Crumb { href?: string; label: string }
+interface Props { extra?: { href: string; label: string }[] }
+const { extra = [] } = Astro.props;
+const path = Astro.url.pathname;
+const here = path.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '');
+const trust = trustPages.find((p) => isActive(p.href, path));
+const at = pageAt(here);
+const home = '/standards/';
+const trail: Crumb[] = trust
+  ? [{ label: sections.find((s) => s.id === 'learn')!.label }, { href: home, label: 'Can I trust these numbers?' }, ...(trust.href === home ? [] : [{ href: trust.href, label: trust.label }])]
+  : at ? [{ label: at.section.label }, { href: at.page.href, label: at.page.label }] : [];
+// Older pages still name their parents; anything the menu already names is left out.
+const named = new Set([...sections.flatMap((s) => s.pages), ...trustPages].map((p) => p.href));
+trail.push(...extra.filter((c) => !named.has(c.href)));
+---
+{trail.length > 0 && (
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <ol>
+      <li><a href={u('/')}>Home</a></li>
+      {trail.map((c) => <li>{c.href ? <a href={u(c.href)} aria-current={c.href === here ? 'page' : undefined}>{c.label}</a> : c.label}</li>)}
+    </ol>
+  </nav>
+)}

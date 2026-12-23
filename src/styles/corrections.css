@@ -1,0 +1,42 @@
+/* Corrections (/corrections/): one line for each mistake, with everything about it folded underneath */
+.fix-head { display: flex; gap: 0.6rem 1.5rem; align-items: center; justify-content: space-between; margin-bottom: 0.8rem; }
+.fix-head .btn { flex: none; }
+.fix-key { display: flex; flex-wrap: wrap; gap: 0.3rem 1.3rem; margin: 0; font-size: 0.84rem; color: var(--ink-2); }
+.fix-key i { display: inline-block; width: 1.5rem; height: 6px; border-radius: 3px; background: var(--line-2); margin-right: 0.5rem; vertical-align: 2px; } .fix-key i.bad { background: var(--alert); }
+.fix { border-top: 1px solid var(--line); } .fix:last-child { border-bottom: 1px solid var(--line); }
+.fix > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 0.2rem clamp(0.9rem, 2.4vw, 1.6rem); align-items: center; padding: 0.85rem 0.4rem 0.85rem 0; }
+.fix > summary::-webkit-details-marker { display: none; }
+.fix > summary::after { content: ''; width: 0.6em; height: 0.6em; border: solid var(--ink-3); border-width: 0 2px 2px 0; transform: translateY(-3px) rotate(45deg); }
+.fix[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.fix > summary:hover h2 { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; }
+.fix h2 { margin: 0; max-width: none; text-wrap: pretty; font: 600 clamp(1.02rem, 1.7vw, 1.16rem)/1.35 var(--font-body); letter-spacing: 0; }
+.fix-strip { position: relative; height: 6px; border-radius: 3px; background: var(--line-2); overflow: hidden; }
+.fix-strip i { position: absolute; top: 0; bottom: 0; background: var(--alert); border-radius: 3px; }
+.fix-meta { display: block; margin-top: 0.2rem; font-size: 0.86rem; color: var(--ink-3); }
+.fix[open] { background: var(--surface); box-shadow: inset 3px 0 0 var(--alert); }
+.fix[open] > summary { padding-left: 1rem; }
+.fix-body { padding: 0.2rem 1rem 1.4rem; }
+.fix-body > p { max-width: 70ch; }
+.fix .table-wrap { width: fit-content; max-width: 100%; margin: 0.4rem 0 1.1rem; }
+.fix table.fit { width: auto; min-width: min(100%, 24rem); }
+.fix caption { text-align: left; font-size: 0.86rem; color: var(--ink-2); padding: 0.7rem 0.9rem 0.6rem; }
+.fix tbody th { font: 500 0.95rem var(--font-body); letter-spacing: 0; text-transform: none; color: var(--ink); background: none; text-align: left; }
+.fix s { color: var(--ink-3); }
+.fix .facts { margin: 1rem 0 0; display: grid; gap: 0.9rem clamp(1.4rem, 4vw, 2.6rem); }
+.fix .facts dd { margin: 0; color: var(--ink-2); }
+@media (min-width: 760px) { .fix .facts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 620px) {
+  .fix > summary { grid-template-columns: minmax(0, 1fr) auto; }
+  .fix-strip { grid-column: 1 / -1; grid-row: 2; margin-top: 0.4rem; height: 5px; }
+  .fix[open] > summary { padding-left: 0.8rem; }
+  .fix-body { padding-inline: 0.8rem; }
+}
+
+/* The same folded list on /limitations/, without the strip and in a calm colour */
+.lim > summary { grid-template-columns: minmax(0, 1fr) auto; }
+.lim[open] { box-shadow: inset 3px 0 0 var(--accent); }
+.lim .limits-list { max-width: 72ch; }
+.lim-map { list-style: none; margin: 0; padding: 0; }
+.lim-map li { display: grid; gap: 0.1rem clamp(1rem, 3vw, 2rem); padding: 0.7rem 0; border-top: 1px solid var(--line); }
+.lim-map li > :last-child { max-width: 68ch; }
+@media (min-width: 720px) { .lim-map li { grid-template-columns: 15rem minmax(0, 1fr); } .lim-map li > :last-child { grid-column: 2; grid-row: 1 / span 2; } }
