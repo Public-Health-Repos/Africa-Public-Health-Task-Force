@@ -150,7 +150,7 @@ const sectionsHere = [
                     <div class="m-true"><h4>Assumptions <small>· what has to be true for it to be right</small></h4><ul>{m.assumes.map((a) => <li>{a}</li>)}</ul></div>
                     {m.limits && <div class="m-not"><h4>What it cannot tell you</h4><ul>{m.limits.map((a) => <li>{a}</li>)}</ul></div>}
                     <div class="m-check"><h4>How we checked it</h4><ul>{m.checked.map((a) => <li>{a}</li>)}</ul></div>
-                    {m.refs && <div class="m-refs"><h4>Based on</h4><ul>{m.refs.map((r) => <li style="padding-left:0"><a href={r.url} rel="noopener">{r.cite}</a>. {r.title}. {r.where}.</li>)}</ul></div>}
+                    {m.refs && <div class="m-refs" data-no-terms><h4>Based on</h4><ul>{m.refs.map((r) => <li style="padding-left:0"><a href={r.url} rel="noopener">{r.cite}</a>. {r.title}. {r.where}.</li>)}</ul></div>}
                   </div>
                   <div class="m-foot m-wide">
                     <span>Used on</span>{m.used.map((x) => <a href={u(x.href)}>{x.label}</a>)}

@@ -3,6 +3,7 @@ import '../styles/fonts.css';
 import '../styles/global.css';
 import '../styles/menu.css';
 import '../styles/search.css';
+import '../styles/terms.css';
 import '../styles/print.css';
 import { site, sections, trustPages } from '../site';
 import Logo from '../components/Logo.astro';
@@ -161,6 +162,7 @@ const built = new Date().toISOString();
       const show = (el: Element, x: number, y: number) => {
         const [head, ...rest] = (el.getAttribute('data-tip') ?? '').split('|');
         tip.innerHTML = '';
+        tip.classList.toggle('wordy', el.classList.contains('term'));
         const b = document.createElement('b');
         b.textContent = head;
         tip.append(b, rest.join(' · '));
