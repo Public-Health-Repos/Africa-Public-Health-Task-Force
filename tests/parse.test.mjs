@@ -1,0 +1,122 @@
+/** Rules for reading each source, checked on real rows from WHO. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { countryFinder, diseaseReader, diseaseKey, readNotices, readIndicator, readReadiness, readRain, sentences, stripHtml } from '../scripts/lib/parse.mjs';
+
+const countries = JSON.parse(readFileSync(new URL('../src/data/countries.json', import.meta.url)));
+const notices = JSON.parse(readFileSync(new URL('./fixtures/notices.json', import.meta.url)));
+const isos = new Set(countries.map((c) => c.iso3));
+const find = countryFinder(countries);
+const disease = diseaseReader(countries);
+const NOW = Date.parse('2026-12-23T00:00:00Z');
+
+test('a disease named after a country is not that country', () => {
+  assert.deepEqual(find('Sudan virus disease – Uganda'), ['UGA']);
+  assert.deepEqual(find('Sudan ebolavirus - Uganda'), ['UGA']);
+  assert.deepEqual(find('Guinea-worm disease - Chad'), ['TCD']);
+  assert.deepEqual(find('Crimean-Congo haemorrhagic fever - Mauritania'), ['MRT']);
+  assert.deepEqual(find('Circulating vaccine-derived poliovirus type 2 (cVDPV2) - Papua New Guinea'), []);
+  assert.deepEqual(find('Measles - Dominican Republic'), []);
+});
+
+test('countries whose names contain each other stay apart', () => {
+  assert.deepEqual(find('Cholera - South Sudan'), ['SSD']);
+  assert.deepEqual(find('Cholera - Sudan'), ['SDN']);
+  assert.deepEqual(find('Cholera - Sudan and South Sudan').sort(), ['SDN', 'SSD']);
+  assert.deepEqual(find('Polio - Guinea-Bissau'), ['GNB']);
+  assert.deepEqual(find('Polio - Equatorial Guinea'), ['GNQ']);
+  assert.deepEqual(find('Ebola - Democratic Republic of the Congo'), ['COD']);
+  assert.deepEqual(find('Ebola - Republic of the Congo'), ['COG']);
+  assert.deepEqual(find('Measles - Niger'), ['NER']);
+  assert.deepEqual(find('Measles - Nigeria'), ['NGA']);
+  assert.deepEqual(find("Dengue - Côte d'Ivoire"), ['CIV']);
+});
+
+test('every country is found by every one of its names', () => {
+  for (const c of countries) for (const n of [c.name, ...c.aliases]) assert.deepEqual(find(`Cholera - ${n}`), [c.iso3], n);
+});
+
+test('one disease has one name however WHO writes it', () => {
+  const names = ['Marburg virus disease- Ethiopia', 'Marburg Virus Disease–United Republic of Tanzania', 'Outbreak of suspected Marburg Virus Disease– United Republic of Tanzania'].map(disease);
+  assert.deepEqual([...new Set(names)], ['Marburg virus disease']);
+  assert.equal(new Set(names.map(diseaseKey)).size, 1);
+  assert.equal(disease('Sudan virus disease - Uganda'), 'Sudan virus disease');
+  assert.equal(disease('Hantavirus outbreak linked to cruise ship travel, Multi-locations'), disease('Hantavirus cluster linked to cruise ship travel, Multi-country'));
+  assert.equal(disease('Broader transmission of mpox due to clade Ib MPXV – Global situation'), 'Mpox due to clade Ib MPXV');
+  assert.equal(disease('Rift Valley fever- Mauritania and Senegal'), 'Rift Valley fever');
+  assert.equal(disease('Ebola disease caused by Bundibugyo virus, Democratic Republic of the Congo & Uganda'), 'Ebola disease caused by Bundibugyo virus');
+  assert.equal(disease('Yellow fever - WHO African Region'), 'Yellow fever');
+});
+
+test('notices go to the right list and carry the right countries', () => {
+  const { items, wider } = readNotices(notices, countries, NOW);
+  const at = (list, date, word) => list.find((s) => s.date === date && s.title.includes(word));
+  assert.deepEqual(at(items, '2025-02-01', 'Sudan virus').countries, ['UGA']);
+  assert.deepEqual(at(items, '2025-04-26', 'Sudan virus').countries, ['UGA']);
+  assert.deepEqual(at(items, '2025-11-05', 'Rift Valley').countries.sort(), ['MRT', 'SEN']);
+  assert.deepEqual(at(items, '2026-11-20', 'Bundibugyo').countries.sort(), ['COD', 'KEN', 'NGA']);
+  // The African Region notice stays on the board and lists the countries its text names.
+  const region = at(items, '2026-12-18', 'Yellow fever');
+  assert.equal(region.regional, true);
+  assert.deepEqual(region.countries, []);
+  // Notices about many countries are kept, with WHO's own sentence, in their own list.
+  const cholera = at(wider, '2025-08-29', 'Cholera');
+  assert.deepEqual(cholera.named.slice().sort(), ['COD', 'COG', 'SDN', 'SSD', 'TCD']);
+  assert.ok(cholera.quotes.every((q) => q.text.length > 20 && q.countries.length));
+  assert.deepEqual(at(wider, '2026-04-10', 'Avian').named, ['SEN']);
+  assert.ok(at(wider, '2026-06-24', 'Yellow fever').named.includes('BFA'));
+  // Nothing about Africa, so in neither list.
+  assert.equal(at(items, '2026-01-30', 'Nipah'), undefined);
+  assert.equal(at(wider, '2026-01-30', 'Nipah'), undefined);
+  assert.equal(at(items, '2025-05-20', 'poliovirus'), undefined);
+});
+
+test('old notices leave the two-year window', () => {
+  const { items, wider } = readNotices(notices, countries, Date.parse('2030-01-01T00:00:00Z'));
+  assert.equal(items.length + wider.length, 0);
+});
+
+test('sentences are not cut at decimals or abbreviations', () => {
+  assert.deepEqual(sentences('Cases rose by 3.5 per cent (e.g. in Chad). Deaths fell.'), ['Cases rose by 3.5 per cent (e.g. in Chad).', 'Deaths fell.']);
+  assert.equal(stripHtml('<p>One&nbsp;&amp; two</p><p>Three</p>'), 'One & two Three');
+  assert.deepEqual(find(stripHtml('Yellow fever in C&ocirc;te d&#39;Ivoire')), ['CIV']);
+  assert.deepEqual(find(stripHtml('S&atilde;o Tom&eacute; and Pr&iacute;ncipe')), ['STP']);
+});
+
+const row = (iso, year, value, extra = {}) => ({ SpatialDim: iso, TimeDim: year, NumericValue: value, Dim1: 'SEX_BTSX', Low: null, High: null, Date: '2026-05-01T00:00:00Z', ...extra });
+
+test('an indicator split by something we did not fix is refused', () => {
+  const ind = { code: 'X', sex: true };
+  assert.throws(() => readIndicator([row('ZMB', 2020, 5), row('ZMB', 2020, 9, { Dim2: 'AGEGROUP_0-4' })], ind, isos), /several different values/);
+  // The same value twice is harmless.
+  assert.deepEqual(readIndicator([row('ZMB', 2020, 5), row('ZMB', 2020, 5)], ind, isos).series, { ZMB: [[2020, 5]] });
+});
+
+test('WHO ranges are kept only when they make sense', () => {
+  const got = readIndicator([
+    row('ZMB', 2020, 5, { Low: 4, High: 7 }),
+    row('ZMB', 2021, 5, { Low: 6, High: 7 }), // does not contain the value
+    row('ZMB', 2022, 5, { Low: 5, High: 5 }), // no width
+    row('ZMB', 2020, 6, { Dim1: 'SEX_FMLE', Low: 1, High: 9 }), // not both sexes
+    row('FRA', 2020, 1, { Low: 0, High: 2 }), // not an African country
+  ], { code: 'X', sex: true }, isos);
+  assert.deepEqual(got.range, { ZMB: [[2020, 4, 7]] });
+  assert.deepEqual(got.F, { ZMB: [[2020, 6]] });
+  assert.equal(got.sourceUpdated, '2026-05-01');
+  assert.equal(got.series.FRA, undefined);
+});
+
+test('readiness scores come from the indicators, not from WHO’s faulty radiation row', () => {
+  const part = (cap, i, v) => ({ SpatialDim: 'KEN', TimeDim: 2025, NumericValue: v, Dim1: `IHRSPARCAPACITYLEVEL_${cap}`, Dim2: `IHRSPARINDICATORSCORE_${cap}${i ? `_${i}` : ''}` });
+  const total = { SpatialDim: 'KEN', TimeDim: 2025, NumericValue: 65, Dim1: 'IHRSPARCAPACITYLEVEL_TOTL', Dim2: 'IHRSPARINDICATORSCORE_TOTL' };
+  const got = readReadiness([total, part('C15', 0, 20), part('C15', 1, 80), part('C01', 0, 50), part('C01', 1, 40), part('C01', 2, 60)], isos);
+  assert.deepEqual(got.countries.KEN.caps, { C01: 50, C15: 80 });
+  assert.deepEqual(got.corrected, { C15: 1 });
+  assert.deepEqual(got.offTotal, []);
+  assert.equal(got.latestYear, 2025);
+});
+
+test('a missing day of rain stays missing', () => {
+  assert.deepEqual(readRain({ time: ['a', 'b', 'c'], precipitation_sum: [0, null, 3.2] }), [['a', 0], ['b', null], ['c', 3.2]]);
+});
