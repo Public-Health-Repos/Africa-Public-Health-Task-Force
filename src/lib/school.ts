@@ -1,0 +1,372 @@
+import { AGES, RUNS, SOURCES, WHO_LEVEL, dayOf, doses, largeFrom, type Child, type Outcomes, type Picture, type Setup } from './measles.ts';
+import { capital, possessive, theName } from './format.ts';
+import { niceTicks, type ChartSpec } from './linechart.ts';
+
+/**
+ * How the measles school looks and speaks: where each child sits, the shapes, and every sentence.
+ *
+ * No data and no page code, so the build, the browser and the tests all draw the same picture and say the same words.
+ * What happens to the children is decided in src/lib/measles.ts.
+ */
+
+export const SIZES = [40, 100, 400] as const;
+export type Size = (typeof SIZES)[number];
+
+/** One country, as the page needs it. Percentages are whole numbers. */
+export interface Place {
+  iso: string;
+  name: string;
+  /** Average of the years in which the school's children were one: first dose, and both. */
+  d1: number;
+  d2: number;
+  /** Some children had both doses, but fewer than 1 in 200. */
+  few?: boolean;
+  /** The latest year on its own. The second figure can be above the first, because it counts children born in another year. */
+  l1: number;
+  l2: number;
+  /** A middle run for each of SIZES. */
+  runs: number[];
+}
+export interface Years { in: number; from: number; to: number; latest: number }
+
+// ------------------------------------------------------------------ The floor plan
+
+/** Lengths are in the units of the drawing: a child has a square of 20 by 20. */
+const U = 20;
+const EDGE = 11;
+const STEP = 24;
+export interface Plan {
+  w: number;
+  h: number;
+  cols: number;
+  /** Middle of every seat, row by row. */
+  seats: [number, number][];
+  /** The floor of every class. */
+  rooms: { x: number; y: number; w: number; h: number }[];
+  wall: string;
+  /** Where the child with measles waits, and where it stands once inside. */
+  door: [number, number];
+  hall: [number, number];
+  /** The shape of each state on each seat, worked out when it is first needed: a slow phone draws them again every round. */
+  shapes: Record<State, string[]>;
+}
+const FLOORS: Record<string, { across: number[]; down: number[]; aisle: number }> = {
+  40: { across: [4, 4], down: [5], aisle: 22 },
+  100: { across: [5, 5], down: [5, 5], aisle: 20 },
+  400: { across: [5, 5, 5, 5], down: [5, 5, 5, 5], aisle: 13 },
+  // For a phone, where two schools of 400 stand one above the other.
+  '400w': { across: [5, 5, 5, 5, 5], down: [4, 4, 4, 4], aisle: 13 },
+};
+const plans = new Map<string, Plan>();
+export function planOf(size: number, wide = false): Plan {
+  const key = wide && size === 400 ? '400w' : String(size);
+  const known = plans.get(key);
+  if (known) return known;
+  const { across, down, aisle } = FLOORS[key];
+  /** Where each class starts, and where each child of a row sits. */
+  const line = (parts: number[]) => {
+    const starts: number[] = [];
+    const mids: number[] = [];
+    let at = EDGE;
+    parts.forEach((n) => { starts.push(at); for (let i = 0; i < n; i++) mids.push(at + i * U + U / 2); at += n * U + aisle; });
+    return { starts, mids, end: at - aisle + EDGE };
+  };
+  const x = line(across);
+  const y = line(down);
+  const half = Math.floor(across.length / 2);
+  const middle = Math.floor(down.length / 2);
+  const dx = x.starts[half] - aisle / 2;
+  const hy = down.length > 1 ? y.starts[middle] - aisle / 2 : (y.end) / 2;
+  const [x1, y1, r, g] = [x.end - 1, y.end - 1, 12, 15];
+  const plan: Plan = {
+    w: x.end,
+    h: y.end + STEP,
+    cols: x.mids.length,
+    seats: y.mids.flatMap((sy) => x.mids.map((sx): [number, number] => [sx, sy])),
+    rooms: down.flatMap((n, i) => across.map((m, j) => ({ x: x.starts[j], y: y.starts[i], w: m * U, h: n * U }))),
+    wall: `M${dx + g} ${y1}H${x1 - r}a${r} ${r} 0 0 0 ${r} ${-r}V${1 + r}a${r} ${r} 0 0 0 ${-r} ${-r}H${1 + r}a${r} ${r} 0 0 0 ${-r} ${r}V${y1 - r}a${r} ${r} 0 0 0 ${r} ${r}H${dx - g}`,
+    door: [dx, y.end + STEP / 2 - 1],
+    hall: [dx, hy],
+    shapes: { two: [], one: [], open: [], ill: [], been: [] },
+  };
+  plans.set(key, plan);
+  return plan;
+}
+
+// ------------------------------------------------------------------ The shapes
+
+export type State = 'two' | 'one' | 'open' | 'ill' | 'been';
+export const STATES: { id: State; label: string }[] = [
+  { id: 'two', label: 'Protected, two doses' },
+  { id: 'one', label: 'Protected, one dose' },
+  { id: 'open', label: 'Not protected' },
+  { id: 'ill', label: 'Ill now' },
+  { id: 'been', label: 'Has been ill' },
+];
+const n1 = (v: number) => String(Math.round(v * 10) / 10);
+const circle = (x: number, y: number, r: number) => `M${n1(x - r)} ${n1(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+const diamond = (x: number, y: number, r: number) => `M${n1(x)} ${n1(y - r)}l${r} ${r}l${-r} ${r}l${-r} ${-r}z`;
+/** How far the diamond of an ill child reaches from its middle. The browser's own drawing of a new case ends at this size. */
+export const ILL_REACH = 11;
+/** Every state has a shape of its own, so the picture can be read without its colours. Fill them with the even-odd rule. */
+export const SHAPE: Record<State, (x: number, y: number) => string> = {
+  two: (x, y) => circle(x, y, 9) + circle(x, y, 7.2) + circle(x, y, 5.2),
+  one: (x, y) => circle(x, y, 6.6),
+  open: (x, y) => circle(x, y, 7) + circle(x, y, 5),
+  ill: (x, y) => diamond(x, y, ILL_REACH) + circle(x, y, 2.6),
+  been: (x, y) => diamond(x, y, 8.6),
+};
+/** What the reader sees of a child in a round. Before anybody arrives, the round is -1. */
+export function stateOf(c: Child, round: number): State {
+  if (c.caught > 0 && round >= c.caught) return round === c.caught ? 'ill' : 'been';
+  return c.open ? 'open' : c.doses === 2 ? 'two' : 'one';
+}
+/** One path for each state, holding all of its children: a school of 400 stays light enough for a cheap phone. */
+export function pathsOf(p: Picture, round: number, plan: Plan): Record<State, string> {
+  const d: Record<State, string> = { two: '', one: '', open: '', ill: '', been: '' };
+  p.children.forEach((c, seat) => { const s = stateOf(c, round); d[s] += plan.shapes[s][seat] ??= SHAPE[s](...plan.seats[seat]); });
+  return d;
+}
+/** The child who walks in. */
+export const guestOf = (round: number, plan: Plan): { d: string; state: State } => {
+  const state: State = round > 0 ? 'been' : 'ill';
+  return { d: SHAPE[state](...(round < 0 ? plan.door : plan.hall)), state };
+};
+export function fieldSVG(p: Picture, round: number, plan: Plan, label: string): string {
+  const d = pathsOf(p, round, plan);
+  const g = guestOf(round, plan);
+  return `<svg viewBox="0 0 ${plan.w} ${plan.h}" role="img" aria-label="${label}">`
+    + plan.rooms.map((r) => `<rect class="ms-room" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="7"/>`).join('')
+    + `<path class="ms-wall" d="${plan.wall}"/>`
+    + STATES.map((s) => `<path class="k-${s.id}" data-s="${s.id}" fill-rule="evenodd" d="${d[s.id]}"/>`).join('')
+    + `<path class="k-${g.state}" data-s="guest" fill-rule="evenodd" d="${g.d}"/></svg>`;
+}
+export const swatch = (s: State): string => `<svg class="ms-sw k-${s}" viewBox="-12 -12 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${SHAPE[s](0, 0)}"/></svg>`;
+
+// ------------------------------------------------------------------ Counting rounds
+
+/** Children caught up to and including a round. */
+export const soFar = (p: Picture, round: number): number => p.generations.slice(1, Math.max(1, round + 1)).reduce((a, b) => a + b, 0);
+/** The round in which nobody new falls ill. The last picture of a run. */
+export const overAt = (p: Picture): number => p.generations.length;
+export const openIn = (p: Picture): number => p.children.filter((c) => c.open).length;
+
+// ------------------------------------------------------------------ Words
+
+const num = (v: number) => v.toLocaleString('en-GB');
+export const children = (n: number): string => (n === 1 ? '1 child' : `${num(n)} children`);
+/** A share as "12 in 100", without calling a small chance none or a large one certain. */
+export function inHundred(share: number): string {
+  const p = Math.round(share * 100);
+  if (share <= 0) return 'none';
+  if (share >= 1) return 'all';
+  return p < 1 ? 'fewer than 1 in 100' : p > 99 ? 'more than 99 in 100' : `${p} in 100`;
+}
+/** "In Zambia", "in the Gambia's school". */
+export const placeName = (p: Place): string => theName(p.name);
+export const placeOwn = (p: Place): string => possessive(theName(p.name));
+
+/** Over a drawing on a phone there is no room for "Democratic Republic of the Congo". The sentence above it has the full name. */
+const shortName = (p: Place): string => (p.iso === 'COD' ? 'DR Congo' : p.name);
+
+/** What a level of coverage is: the country's own, one of the ready-made ones, or the reader's. */
+export type Source = 'real' | 'latest' | 'who' | 'none' | 'own';
+/** The ready-made levels. The latest figures are left out when they are the ones already in use. */
+export function presets(p: Place | null, y: Years): { id: Source; label: string; d1: number; d2: number }[] {
+  const out: { id: Source; label: string; d1: number; d2: number }[] = [];
+  if (p) {
+    out.push({ id: 'real', label: shortName(p), d1: p.d1, d2: p.d2 });
+    const l2 = Math.min(p.l1, p.l2);
+    if (p.l1 !== p.d1 || l2 !== p.d2) out.push({ id: 'latest', label: `${shortName(p)} in ${y.latest}`, d1: p.l1, d2: l2 });
+  }
+  out.push({ id: 'who', label: 'WHO’s 95%', d1: 95, d2: 95 }, { id: 'none', label: 'No vaccine', d1: 0, d2: 0 });
+  return out;
+}
+export const sourceOf = (p: Place | null, d1: number, d2: number, y: Years): Source => presets(p, y).find((x) => x.d1 === d1 && x.d2 === d2)?.id ?? 'own';
+
+/** The coverage in one sentence, and where it comes from in a second. */
+export function coverageText(p: Place | null, d1: number, d2: number, y: Years): { main: string; note: string } {
+  const src = sourceOf(p, d1, d2, y);
+  const both = d2 > 0 ? ` and ${d2} had both` : '';
+  const real = p ? `WHO’s average for ${placeName(p)} in ${y.from} to ${y.to} is ${p.d1} with a first dose and ${p.d2} with both.` : '';
+  if (src === 'real') return {
+    main: `In ${placeName(p!)}, about ${d1} in 100 children had a first measles dose${p!.few ? ' and fewer than 1 had both' : both || ' and none had a second'}.`,
+    note: `WHO’s average for ${y.from} to ${y.to}, when children aged ${AGES.from} to ${AGES.to} in ${y.in} were one year old.`,
+  };
+  if (src === 'latest') return {
+    main: `If this school were vaccinated like ${placeOwn(p!)} youngest children in ${y.latest}: ${d1} in 100 with a first dose${d2 > 0 ? ` and ${d2} with both` : ' and none with a second'}.`,
+    note: p!.l2 > p!.l1
+      ? `WHO’s figures for ${y.latest} are ${p!.l1} and ${p!.l2}. They count children born in different years, so the second can be higher. In one school it cannot, so both are ${d1} here.`
+      : `WHO’s figures for ${y.latest}. ${real}`,
+  };
+  if (src === 'who') return { main: 'WHO’s 95%: in 100 children, 95 had both doses.', note: real };
+  if (src === 'none') return { main: 'Nobody in this school has been vaccinated.', note: real };
+  return { main: `Your own coverage: ${d1} in 100 children had a first measles dose${both || ' and none had a second'}.`, note: real || 'Move the two sliders to change it.' };
+}
+/** The name over the first school, short enough for a phone. */
+export const titleOf = (p: Place | null, src: Source): string => (p && (src === 'real' || src === 'latest') ? shortName(p) : src === 'none' ? 'No vaccine' : src === 'who' && !p ? 'WHO’s 95%' : 'Your coverage');
+export const dosesText = (d1: number, d2: number): string => (d1 === d2 ? `Both doses ${d2}%` : `First dose ${d1}%, both ${d2}%`);
+
+/** At WHO's level already, so both schools are the same school. */
+const atTarget = (d: { d1: number; d2: number }): boolean => d.d2 === Math.round(WHO_LEVEL * 100) && d.d1 >= d.d2;
+
+/** The line under a finished run: what happened, what usually happens, and what the vaccine changed. */
+export function answerText(here: number, there: number, o: Outcomes | null, size: number, d: { d1: number; d2: number }, p: Place | null, src: Source): { run: string; half: string; other: string } {
+  const run = here === 0 ? 'In this run, nobody else caught measles.' : `In this run, ${num(here)} of ${num(size)} children caught measles.`;
+  // Until the 2,000 schools have been counted, there is nothing to say about them.
+  const half = !o ? '' : o.middle === 0 ? 'In at least half of all runs, nobody else did.' : `In half of all runs, ${num(o.middle)} or fewer did.`;
+  const who = Math.round(WHO_LEVEL * 100);
+  const would = there === here ? 'just as many would have' : there === 0 ? 'nobody else would have' : `${num(there)} would have`;
+  const other = atTarget(d)
+    ? `${src === 'real' && p ? `${capital(placeName(p))} is` : 'This school is'} at WHO’s 95%, so the two schools are the same.`
+    : `With both doses for ${who} in 100 ${d.d2 > who ? `instead of ${d.d2} ` : ''}and the same luck, ${would}.`;
+  return { run, half, other };
+}
+/** One sentence for each round, short enough to be read aloud while the next one starts. The page prints the day before it. */
+export function roundText(round: number, here: Picture, there: Picture, title: string): string {
+  if (round < 0) return 'One child with measles is at the door of both schools.';
+  if (round === 0) return 'The child with measles walks into both schools.';
+  const say = (p: Picture) => {
+    const fresh = p.generations[round] ?? 0;
+    const all = soFar(p, round);
+    if (fresh) return `${num(fresh)} ${round > 1 ? 'more ' : ''}ill${round > 1 ? `, ${num(all)} so far` : ''}.`;
+    if (round > overAt(p)) return `over, ${all === 0 ? 'nobody else' : `${num(all)} in all`}.`;
+    return all === 0 ? 'nobody else falls ill.' : `nobody new, ${num(all)} in all.`;
+  };
+  return `${title}: ${say(here)} With 95%: ${say(there)}`;
+}
+/** Under each school: caught so far, out of the children who could have been. */
+export const underText = (p: Picture): string => `of ${num(openIn(p))} not protected`;
+/** For a screen reader, in place of the picture. */
+export function pictureText(p: Picture, round: number, title: string, has: Setup): string {
+  const n: Record<State, number> = { two: 0, one: 0, open: 0, ill: 0, been: 0 };
+  p.children.forEach((c) => { n[stateOf(c, round)]++; });
+  const d = doses(has);
+  return `${title}: a school of ${num(p.children.length)} children, one dot each. ${d.both} had both doses, ${d.one} had one and ${d.none} had none. ${n.two + n.one} are protected and ${n.open} are not.${round > 0 ? ` ${n.ill} ${n.ill === 1 ? 'is' : 'are'} ill now and ${n.been} ${n.been === 1 ? 'has' : 'have'} been ill.` : ''}`;
+}
+
+/** One child's story, up to the round on screen. */
+export function childText(p: Picture, seat: number, round: number, aloud = false): string {
+  const c = p.children[seat];
+  const had = ['No dose', 'One dose', 'Two doses'][c.doses];
+  if (!c.open) return `${had}: protected.`;
+  const start = c.doses === 0 ? `${had}.` : `${had}, but not protected.`;
+  if (c.caught < 0 || round < c.caught) return `${start} ${round >= overAt(p) ? 'Could have caught measles, and did not.' : 'Can catch measles.'}`;
+  // The drawing shows who passed it on with a line. A screen reader is told the number of that child instead.
+  const from = !aloud ? '' : c.by === -1 ? ', infected by the child who walked in' : `, infected by child ${c.by + 1}`;
+  const on = p.children.filter((x) => x.by === seat).length;
+  const passed = round <= c.caught ? '' : on === 0 ? ' Passed it to nobody.' : ` Passed it to ${on === 1 ? 'one other' : `${num(on)} others`}.`;
+  return `${start} Fell ill on day ${dayOf(c.caught)}${from}.${passed}`;
+}
+
+// ------------------------------------------------------------------ All the runs
+
+/** Groups of children for the bars: nobody, then twenty groups of the same width. */
+export function groups(size: number): [number, number][] {
+  const step = size / 20;
+  return [[0, 0], ...Array.from({ length: 20 }, (_, i): [number, number] => [i * step + 1, (i + 1) * step])];
+}
+export const groupName = ([a, b]: [number, number]): string => (b === 0 ? 'Nobody else' : a === b ? children(a) : `${a} to ${b} children`);
+export const groupCounts = (o: Outcomes, size: number): number[] => groups(size).map(([a, b]) => o.counts.slice(a, b + 1).reduce((x, y) => x + y, 0));
+export const shareText = (n: number, runs: number): string => (n === 0 ? `none of ${num(runs)} runs` : `${num(n)} of ${num(runs)} runs`);
+
+/** The tallest bar a figure has to hold, as a share of the runs. */
+export const tallest = (o: Outcomes, size: number): number => Math.max(...groupCounts(o, size)) / o.runs;
+
+const BARS = { l: 36, r: 6, t: 34, h: 104, b: 22 };
+/** Where the bars stand, and where a number of children sits among them. */
+function along(size: number, width: number) {
+  const slot = (width - BARS.l - BARS.r) / 21.7;
+  const bar = slot - Math.min(3, slot * 0.16);
+  const left = (k: number) => BARS.l + (k === 0 ? 0 : 0.7 + k) * slot;
+  return { slot, bar, left, at: (v: number) => (v === 0 ? left(0) + bar / 2 : left(1) + ((v - 0.5) / size) * 20 * slot) };
+}
+/** A line on a number, with its name beside it. */
+function flag(x: number, width: number, row: number, words: string, cls: string): string {
+  const end = x > width * 0.72;
+  return `<line class="${cls}" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${row - 3}" y2="${BARS.t + BARS.h}"/><text class="ms-flag" x="${(x + (end ? -7 : 7)).toFixed(1)}" y="${row + 4}" text-anchor="${end ? 'end' : 'start'}">${words}</text>`;
+}
+/** The bar a number of children belongs to. */
+export const groupOf = (total: number, size: number): number => Math.ceil(total / (size / 20));
+/** The run on screen, marked on its number. It is drawn on its own, so that another run does not redraw every bar. */
+export function markSVG(total: number | null, size: number, width: number): string {
+  if (total == null) return '';
+  const x = along(size, width).at(total);
+  return `${flag(x, width, 7, `this run ${total}`, 'ms-this')}<path class="k-been" d="${diamond(x, 5, 5)}"/>`;
+}
+/**
+ * The bars for one school: how many of the runs ended with nobody, 1 to 5, 6 to 10 and so on.
+ * Behind them the range that holds 9 in 10 runs, on top the middle run and the run on screen.
+ */
+export function barsSVG(o: Outcomes, size: number, width: number, top: number, total: number | null, label: string): string {
+  const { l, r, t, h, b } = BARS;
+  const { slot, bar, left, at } = along(size, width);
+  const y = (share: number) => t + h - (share / top) * h;
+  const f = (v: number) => v.toFixed(1);
+  const out = [`<svg viewBox="0 0 ${width} ${t + h + b}" width="${width}" height="${t + h + b}" role="group" aria-label="${label}">`];
+  const unit = (10 / size) * slot;
+  const [x0, x1] = [o.low === 0 ? left(0) - 2 : at(o.low) - unit, o.high === 0 ? left(0) + bar + 2 : at(o.high) + unit];
+  out.push(`<rect class="ms-range" x="${f(x0)}" y="${t - 4}" width="${f(x1 - x0)}" height="${h + 4}"/><path class="ms-span" d="M${f(x0)} ${t - 4}H${f(x1)}"/>`);
+  for (const v of niceTicks(0, top, 2)) out.push(`<line class="lc-grid" x1="${l}" x2="${width - r}" y1="${f(y(v))}" y2="${f(y(v))}"/><text class="lc-tick" x="${l - 7}" y="${f(y(v) + 4)}" text-anchor="end">${Math.round(v * 100)}%</text>`);
+  const sizes = groups(size);
+  const mine = total == null ? -1 : groupOf(total, size);
+  groupCounts(o, size).forEach((n, k) => {
+    const x = left(k);
+    if (n) {
+      const high = Math.max(1.5, (n / o.runs / top) * h);
+      const q = Math.min(3, bar / 2, high);
+      out.push(`<path class="ms-bar${k === mine ? ' on' : ''}" data-b="${k}" d="M${f(x)} ${t + h}v${f(q - high)}q0 ${f(-q)} ${f(q)} ${f(-q)}h${f(bar - 2 * q)}q${f(q)} 0 ${f(q)} ${f(q)}v${f(high - q)}z"/>`);
+    }
+    const tip = `${shareText(n, o.runs)}${n ? ` (${n / o.runs < 0.005 ? 'under 1' : Math.round((n / o.runs) * 100)}%)` : ''}`;
+    out.push(`<rect class="ms-hit" x="${f(k ? x - (slot - bar) / 2 : x - 2)}" y="${t - 4}" width="${f(k ? slot : bar + 4)}" height="${h + 4}" data-k="${k}" data-tip="${groupName(sizes[k])}|${tip}" role="button" tabindex="${k === Math.max(0, mine) ? 0 : -1}" aria-label="${groupName(sizes[k])}: ${tip}.${n ? ' Show a school like this.' : ''}"${n ? '' : ' aria-disabled="true"'}/>`);
+  });
+  out.push(`<line class="lc-base" x1="${l}" x2="${width - r}" y1="${t + h}" y2="${t + h}"/>`);
+  out.push(`<text class="lc-tick" x="${f(left(0) + bar / 2)}" y="${t + h + 16}" text-anchor="middle">0</text>`);
+  for (let k = 4; k <= 20; k += 4) out.push(`<text class="lc-tick" x="${f(Math.min(width - r - 8, left(k) + bar))}" y="${t + h + 16}" text-anchor="middle">${(k * size) / 20}</text>`);
+  out.push(flag(at(o.middle), width, 21, `middle ${o.middle}`, 'ms-mid'));
+  return `${out.join('')}<g data-s="marks">${markSVG(total, size, width)}</g></svg>`;
+}
+/** The chance of a large outbreak at every level of coverage. */
+export const curveSpec = (curve: number[], size: number, height: [number, number] = [210, 252]): ChartSpec => ({
+  x: curve.map((_, k) => k),
+  series: [{ name: `Chance that ${largeFrom(size)} or more fall ill (%)`, values: curve.map((v) => Math.round(v * 1000) / 10), slot: 1 }],
+  marks: [{ x: 95, label: 'WHO’s 95%' }],
+  xLabel: 'Children with both doses (%)',
+  yLabel: 'Chance of a large outbreak',
+  xFmt: 'num',
+  yMax: 100,
+  height,
+});
+
+/** The three facts beside each row of bars. */
+export function facts(o: Outcomes): { label: string; value: string }[] {
+  return [
+    { label: 'Ended at once', value: o.none <= 0 ? `none of ${num(o.runs)} runs` : o.none >= 1 ? 'every run' : `${inHundred(o.none)} runs` },
+    { label: 'Middle run', value: o.middle === 0 ? 'nobody else' : children(o.middle) },
+    { label: '9 in 10 runs', value: o.low === o.high ? (o.low === 0 ? 'nobody else' : children(o.low)) : `${num(o.low)} to ${num(o.high)}` },
+  ];
+}
+/** The coverage of the first school inside a sentence, after "with". */
+const coverageName = (p: Place | null, src: Source): string => (src === 'own' ? 'your coverage' : src === 'none' ? 'no vaccine' : src === 'who' ? 'WHO’s 95%' : `${placeOwn(p!)} coverage`);
+/** Under the bars: which run the diamonds mark. */
+export const markedText = (run: number, here: number, there: number, d: { d1: number; d2: number }, p: Place | null, src: Source): string =>
+  `The diamonds mark run ${num(run)}: ${atTarget(d) ? `${children(here)} in both schools` : `${children(here)} with ${coverageName(p, src)}, ${num(there)} with 95%`}.`;
+
+/** Beside the curve: how often the outbreak grew large, here and at 95%. */
+export function curveText(o: Outcomes, who: Outcomes, size: number, d: { d1: number; d2: number }, p: Place | null, src: Source): string {
+  const chance = (x: Outcomes) => {
+    const n = Math.round(x.large * 100);
+    return x.large <= 0 ? `none of ${num(x.runs)} schools` : x.large >= 1 ? 'every school' : n < 1 ? 'fewer than 1 in every 100 schools' : n > 99 ? 'more than 99 in every 100 schools' : `${n} in every 100 schools`;
+  };
+  const start = `With ${coverageName(p, src)}, ${largeFrom(size)} children or more caught measles in ${chance(o)}.`;
+  const already = src === 'who' ? '' : ` ${p && src !== 'own' ? capital(placeName(p)) : 'Your coverage'} is already at WHO’s 95%.`;
+  return atTarget(d) ? start + already : `${start} With both doses for 95 in 100, that happened in ${chance(who)}.`;
+}
+/** What the curve does with the first dose. */
+export const curveNote = (d1: number): string => (d1 >= 100 ? 'Along the line every child has the first dose.' : `Along the line the first dose stays at ${d1}% until the second reaches it. From there both rise together, so children who had no dose at all now get two.`);
+/** Why some outbreaks still grow at 95%. */
+export function leftOver(at95: number): string {
+  const two = Math.round(SOURCES.twoDoses.middle * 100);
+  return `Two doses protect about ${two} in 100 of the children who get them, and 5 in 100 had none. So about ${Math.round(at95 * 100)} in 100 can still catch measles, and in this model nobody steps in to stop it.`;
+}
+export const runName = (run: number, how: 'middle' | 'drawn' | 'picked' | 'given'): string => `Run ${num(run)} of ${num(RUNS)}${how === 'middle' ? ', a middle one' : how === 'drawn' ? ', drawn at random' : ''}`;

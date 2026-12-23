@@ -118,6 +118,16 @@ export const LIMITS: Record<string, FeatureLimits> = {
       'A model run shows what follows from its assumptions. It is not a forecast, and it should not drive a decision without local data and expert review.',
     ],
   },
+  school: {
+    id: 'school', name: 'Measles in one school', href: '/models/measles-school/',
+    limits: [
+      'It is a simulation with made-up children. It is not a forecast for a real school, and it is not an official estimate.',
+      'Nobody steps in. In real life, catch-up vaccination and staying at home can stop an outbreak early.',
+      'The school gets the coverage of its country. A real school can be far above it or far below it, because children without the vaccine often live near each other.',
+      'WHO’s figures are estimates, and they count the doses that routine services give. Doses from campaigns and children who have already had measles are left out, so the real risk can be lower than shown.',
+      'It counts the children who catch measles. It does not say how ill they become, and it leaves out their families, teachers and neighbours.',
+    ],
+  },
   breakthroughs: {
     id: 'breakthroughs', name: 'Breakthroughs', href: '/breakthroughs/',
     limits: [
