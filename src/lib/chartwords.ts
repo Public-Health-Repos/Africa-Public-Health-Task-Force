@@ -42,7 +42,9 @@ const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function chartLabel(spec: ChartSpec): string {
   const unit = isShare(spec) ? '%' : '';
   const say = (v: number) => `${inText(v, spec.decimals)}${unit}`;
-  const parts = [`${upper(spec.yLabel ?? 'Value')} by ${spec.xLabel ? lower(spec.xLabel) : spec.xFmt === 'year' ? 'year' : 'time'}`];
+  const name = upper(spec.yLabel ?? 'Value');
+  // The guessing game puts a question over its chart. A question needs no "by year".
+  const parts = [name.endsWith('?') ? name : `${name} by ${spec.xLabel ? lower(spec.xLabel) : spec.xFmt === 'year' ? 'year' : 'time'}`];
   for (const s of spec.series.slice(0, 6)) {
     const k = known(s);
     if (!k.length) {
@@ -69,7 +71,7 @@ export function chartLabel(spec: ChartSpec): string {
   if (spec.target) parts.push(`Line across the chart: ${spec.target.label}`);
   if (spec.ahead && spec.ahead.x < (spec.x.at(-1) ?? 0)) parts.push(`From ${fmtX(spec.ahead.x, spec.xFmt)} on: ${lower(spec.ahead.label)}`);
   if (spec.breakAt != null && spec.x[0] < spec.breakAt && (spec.x.at(-1) ?? 0) >= spec.breakAt) parts.push(`The method changed in ${spec.breakAt}`);
-  return `${parts.map((p) => p.replace(/\.$/, '')).join('. ')}.`;
+  return parts.map((p) => (/[.?]$/.test(p) ? p : `${p}.`)).join(' ');
 }
 
 /** Two values so close that calling it a rise or a fall would say too much. */

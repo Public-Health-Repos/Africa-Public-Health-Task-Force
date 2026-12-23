@@ -76,6 +76,7 @@ test('the label of the picture gives the first and the last value of every line'
   const label = 'Malaria deaths, estimated by year. Zambia: 366 in 2000, 268 in 2002. WHO’s 95% range: 200 to 340 in 2002.';
   assert.equal(chartLabel(spec), label);
   assert.ok(renderLineChart(spec).includes(`role="img" aria-label="${label}"`));
+  assert.equal(chartLabel(chart([1, 2, 3], { yLabel: 'How many children die?' })), 'How many children die? Zambia: 1 in 2000, 3 in 2002.');
   const model = { x: [0, 1, 2, 3], xFmt: 'day', xLabel: 'Days since first cases', yLabel: 'People infectious', series: [{ name: 'No response', values: [10, 900, 300, 0] }] };
   assert.equal(chartLabel(model), 'People infectious by days since first cases. No response: 10 on day 0, highest 900 on day 1, 0 on day 3.');
 });
