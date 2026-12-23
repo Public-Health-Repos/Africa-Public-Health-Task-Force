@@ -239,7 +239,7 @@ const meets = (a: Plot, b: Plot, gap = 0): boolean => a.l < b.r + gap && b.l < a
  * where it hides the least, and is left out when every side would cover another name or the middle of a bubble.
  * Names in `must` are always placed. `was` holds the side each name had before: it stays there when it can, so
  * that names do not hop about while the years play. `figures` holds what is written under a name. `trail` holds points
- * along the path of a chosen country, which names keep clear of.
+ * along the path and the ranges of a chosen country, which names keep clear of.
  */
 export function labelsFor(bubbles: Bubble[], order: string[], names: Map<string, string>, plot: Plot, must: string[] = [], taken: Plot[] = [], was?: Map<string, number>, figures?: Map<string, string[]>, trail: [number, number][] = []): Label[] {
   const by = new Map(bubbles.map((b) => [b.iso, b]));
@@ -269,13 +269,15 @@ export function labelsFor(bubbles: Bubble[], order: string[], names: Map<string,
         if (o === b) continue;
         const dx = Math.max(box.l - o.x, 0, o.x - box.r);
         const dy = Math.max(box.t - o.y, 0, o.y - box.b);
-        if (dx === 0 && dy === 0) cost += o.r > 14 ? 1.5 : 4;
-        else if (Math.hypot(dx, dy) < o.r - 1) cost += 0.6;
+        const d = Math.hypot(dx, dy);
+        // The deeper a name lies in another bubble, the worse; on the middle of a small one it would hide it.
+        if (d === 0) cost += o.r > 14 ? 1.8 : 4;
+        else if (d < o.r - 1) cost += 0.5 + 1.3 * (1 - d / o.r);
       }
       for (const [x, y] of trail) if (x > box.l - 2 && x < box.r + 2 && y > box.t && y < box.b) cost += 0.8;
       if (!best || cost < best.cost) best = { cost, l: { iso, lines, figures: under.length, x, y: top, anchor, box, side } };
     }
-    if (best && (best.cost < 3.5 || must.includes(iso))) placed.push(best.l);
+    if (best && (best.cost < 2 || must.includes(iso))) placed.push(best.l);
   }
   return placed;
 }
@@ -379,7 +381,11 @@ function ownRoom(v: View, l: Layout, iso: string): Plot[] {
 /** The path over the years: faint for the years still to come, with a dot for each year and a few years written beside it. */
 export function pathSvg(v: View, l: Layout, iso: string): { svg: string; boxes: Plot[]; trail: [number, number][] } {
   const steps = pathOf(v, iso).map((s) => ({ ...s, px: l.sx(s.x.value), py: l.sy(s.y.value) }));
-  if (steps.length < 2) return { svg: '', boxes: [], trail: [] };
+  const taken = ownRoom(v, l, iso);
+  // The two lines of WHO’s ranges, which cross the bubble.
+  const [, ...lines] = taken;
+  const trail = lines.flatMap((b) => (b.r - b.l > b.b - b.t ? between([b.l, (b.t + b.b) / 2], [b.r, (b.t + b.b) / 2]) : between([(b.l + b.r) / 2, b.t], [(b.l + b.r) / 2, b.b])));
+  if (steps.length < 2) return { svg: '', boxes: [], trail };
   // A new method starts a new line: the two are never joined.
   const from = Math.min(v.x.d.newMethod?.from ?? Infinity, v.y.d.newMethod?.from ?? Infinity);
   const groups = [steps.filter((s) => s.year < from), steps.filter((s) => s.year >= from)];
@@ -388,7 +394,6 @@ export function pathSvg(v: View, l: Layout, iso: string): { svg: string; boxes: 
   out += steps.filter((s) => s.year !== v.year).map((s) => `<circle class="${s.year < v.year ? 'so-far' : 'later'}" cx="${n1(s.px.p)}" cy="${n1(s.py.p)}" r="2.2"/>`).join('');
   // Years: the first, the last, then the round ones, wherever there is room.
   const boxes: Plot[] = [];
-  const taken = ownRoom(v, l, iso);
   const want = [steps[0], steps.at(-1)!, ...steps.filter((s) => s.year % 10 === 0), ...steps.filter((s) => s.year % 5 === 0)];
   const w = 27;
   for (const s of new Set(want)) {
@@ -402,13 +407,13 @@ export function pathSvg(v: View, l: Layout, iso: string): { svg: string; boxes: 
       break;
     }
   }
-  // A point every few pixels, so that a long step counts as much as many short ones.
-  const trail = groups.flatMap((g) => g.slice(1).flatMap((s, i): [number, number][] => {
-    const [ax, ay, dx, dy] = [g[i].px.p, g[i].py.p, s.px.p - g[i].px.p, s.py.p - g[i].py.p];
-    const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 6));
-    return Array.from({ length: n }, (_, k) => [ax + (dx * (k + 1)) / n, ay + (dy * (k + 1)) / n]);
-  }));
+  for (const g of groups) for (let i = 1; i < g.length; i++) trail.push(...between([g[i - 1].px.p, g[i - 1].py.p], [g[i].px.p, g[i].py.p]));
   return { svg: out, boxes, trail };
+}
+/** A point every few pixels along a line, so that a long step counts as much as many short ones. */
+function between([ax, ay]: [number, number], [bx, by]: [number, number]): [number, number][] {
+  const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 6));
+  return Array.from({ length: n }, (_, k) => [ax + ((bx - ax) * (k + 1)) / n, ay + ((by - ay) * (k + 1)) / n]);
 }
 
 /** Which names to try, in order: the largest countries and the ones furthest from the pattern, in turn. */

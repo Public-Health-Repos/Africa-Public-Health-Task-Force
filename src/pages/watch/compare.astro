@@ -66,8 +66,9 @@ const cfg = {
 
   <section class="section tight">
     <div class="wrap" id="compare">
+      <noscript><p class="callout info tw-alone">Choosing other measures and playing the years needs JavaScript. This is the first pair in full, with its numbers.</p></noscript>
       <div class="tw">
-        <div class="tw-ask">
+        <div class="tw-ask" data-needs-script>
           <h2 class="flabel" id="tw-ask">Start with a question</h2>
           <ul data-c="questions" aria-labelledby="tw-ask">
             {QUESTIONS.map((q) => <li><button type="button" data-q={q.id} aria-pressed={q === START ? 'true' : 'false'}>{q.ask}</button></li>)}
@@ -75,7 +76,7 @@ const cfg = {
         </div>
 
         <div class="figure tw-stage">
-          <div class="tw-pick" role="group" aria-label="The two measures">
+          <div class="tw-pick" role="group" aria-label="The two measures" data-needs-script>
             <label><span>Show</span>
               <select data-c="y" autocomplete="off" aria-label="Show, up the side">{groups.map((g) => <optgroup label={g.name}>{g.list.map((w) => <option value={w.key} selected={w.key === START.y}>{w.name}</option>)}</optgroup>)}</select>
             </label>
@@ -84,7 +85,7 @@ const cfg = {
             </label>
             <button type="button" class="tw-swap" data-c="swap" aria-label="Swap the two measures" title="Swap the two measures"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h11m0 0-3-3m3 3-3 3M16 13H5m0 0 3-3m-3 3 3 3" /></svg></button>
           </div>
-          <div class="tw-find">
+          <div class="tw-find" data-needs-script>
             <label class="sr" for="tw-country">Find a country</label>
             <input type="search" id="tw-country" data-c="country" placeholder="Find a country" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="tw-found" aria-autocomplete="list" />
             <ul id="tw-found" role="listbox" aria-label="Countries" data-c="found" hidden></ul>
@@ -106,7 +107,7 @@ const cfg = {
           <p class="tw-axis along" data-c="xtitle"><b>{tx.name},</b> {tx.unit} {tx.better && <small>{tx.better} →</small>}</p>
           <div class="tw-regions" data-c="regions" role="group" aria-label="Bring one region forward" set:html={regionsHtml()} />
 
-          <div class="tw-time" data-c="time">
+          <div class="tw-time" data-c="time" data-needs-script>
             <button type="button" class="btn sm tw-play" data-c="play" disabled><svg viewBox="0 0 10 10" aria-hidden="true"><path class="go" d="M1.5 0.8v8.4L9 5z" /><path class="stop" d="M1.5 1h2.4v8H1.5zM6.1 1h2.4v8H6.1z" /></svg><span>Play</span></button>
             <input type="range" data-c="year" min="0" max={v.stops.length - 1} step="1" value={v.stops.length - 1} aria-label="Year" aria-valuetext={String(v.year)} autocomplete="off" disabled />
             <output data-c="year-out">{v.year}</output>
@@ -115,7 +116,7 @@ const cfg = {
 
           <p class="tw-limits" data-c="limits" hidden={!limits}><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 13L1.5 6h9zM6 0v5" /></svg><span data-c="limits-say">{limits}</span></p>
 
-          <div class="tw-card" data-c="card" set:html={standoutsHtml(odd, v.link.word !== 'none')} />
+          <div class="tw-card" data-c="card" data-needs-script set:html={standoutsHtml(odd, v.link.word !== 'none')} />
           <p class="sr" aria-live="polite" data-c="live"></p>
 
           <details class="data tw-numbers">
@@ -128,8 +129,8 @@ const cfg = {
             <span><b>Source</b> <a href="https://www.who.int/data/gho" rel="noopener">{indicators[START.x].source}</a>: <span data-c="sources">{y.d.label} ({y.d.code}); {x.d.label} ({x.d.code})</span></span>
             <span><b>Population and income</b> <a href={demographics.sourceUrl} rel="noopener">World Bank</a></span>
             <span><b>Retrieved</b> {fmtDate(indicatorsFetchedAt)}</span>
-            <span><button type="button" class="linkish" data-c="csv">Download these numbers (CSV)</button></span>
-            <span><button type="button" class="linkish" data-c="share">Copy link to this view</button></span>
+            <span data-needs-script><button type="button" class="linkish" data-c="csv">Download these numbers (CSV)</button></span>
+            <span data-needs-script><button type="button" class="linkish" data-c="share">Copy link to this view</button></span>
           </p>
         </div>
 
@@ -140,7 +141,6 @@ const cfg = {
           <p><svg viewBox="0 0 34 22" aria-hidden="true"><path class="half" d="M0 5C12 1 22 5 34 9V21C22 19 12 15 0 17Z" /><path class="mid" d="M0 11C12 8 22 12 34 15" /></svg><span>From left to right, the dashed line follows the middle country and the grey band holds the middle half. They are drawn only when there is a link.</span></p>
         </div>
       </div>
-      <noscript><p class="callout info mt2">This page needs JavaScript to change the measures and play the years. The first pair is shown in full, with its numbers below.</p></noscript>
 
       <div class="tw-more">
         <div class="figure">

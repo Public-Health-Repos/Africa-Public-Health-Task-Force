@@ -251,6 +251,22 @@
   .tw-hold .track { grid-column: 1 / -1; grid-row: 2; min-height: 22px; }
   .tw-hold small { display: inline-block; min-width: 6.4rem; text-align: right; }
 }
+/* A finger needs more room than a mouse, on a tablet too. */
+@media (pointer: coarse) {
+  .tw-pick select, .tw-regions button, .tw-find input, .tw-find li, .tw-odd button, .tw-play, .tw-time input { min-height: 44px; }
+  .tw-swap { width: 44px; height: 44px; }
+}
+/* Without a script nothing here can be changed. The pickers are hidden, so the axes carry the names. */
+.tw-alone { margin: 0 0 1rem; }
+@media (scripting: none) {
+  .tw-axis b { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+}
+/* When the computer chooses the colours, the faint year would come out as heavy as the bubbles. It is beside the slider too. */
+@media (forced-colors: active) {
+  .tw-plot .year { display: none; }
+  .tw-tip { outline: 1px solid CanvasText; }
+  .tw-hold .track { background: linear-gradient(CanvasText, CanvasText) 50% 0 / 1px 100% no-repeat, linear-gradient(GrayText, GrayText) 35% 0 / 1px 100% no-repeat, linear-gradient(GrayText, GrayText) 65% 0 / 1px 100% no-repeat; }
+}
 /* On paper the pickers are gone, so the axes carry the names, and the regions stay as the key to the colours. */
 @media print {
   .tw-ask, .tw-time, .tw-find, .tw-swap, .tw-pick, .tw-odd { display: none; }

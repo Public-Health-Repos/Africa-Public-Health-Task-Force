@@ -281,7 +281,7 @@ export const methods: Method[] = [
     line: 'Moving together does not show that one causes the other.',
     steps: [
       'Take a year for which at least 25 countries have both figures. A country without a figure for that year may use one from up to three years before, and its bubble is then hollow. Numbers of cases, deaths or people are divided by population first.',
-      'Put the countries in order on each measure, and see how closely the two orders agree. The answer runs from +1 (same order) through 0 (no pattern) to −1 (opposite order).',
+      'Put the countries in order on each measure, and see how closely the two orders agree. The answer runs from +1 (same order) through 0 (no pattern) to −1 (opposite order). When nearly all countries share one figure, and fewer than 12 differ from it, no link is worked out.',
       'Redraw the list of countries at random 1,000 times, allowing repeats, and work it out again each time. The middle 95% of the answers is the range.',
       'Put it in words by one rule, whatever the sign. Below 0.3, or with a range that includes 0, there is no clear link. Up to 0.5 the link is weak, up to 0.7 it is clear, and above that it is strong.',
       'Leave out one region at a time, then the six island states, and work it out again. We say so when the link disappears or turns round, or when it moves by 0.1 or more into another word.',

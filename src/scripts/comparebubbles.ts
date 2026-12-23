@@ -238,7 +238,7 @@ export function mountBubbles(box: HTMLElement, o: Options) {
     // Above the bubble when there is room, or below it. For the chosen country the place that hides the least of its path.
     const [side, gap] = [Math.min(l.size.w - w, Math.max(0, p.x - w / 2)), p.r + 8];
     const spots = [[side, p.y - gap - h], [side, p.y + gap], [p.x + gap, p.y - h / 2], [p.x - gap - w, p.y - h / 2]].filter(([x, y]) => x >= 0 && x + w <= l.size.w && y > -40 && y + h < l.size.h + 40);
-    const path = iso === look.chosen ? pathOf(v!, iso).map((s) => [l.sx(s.x.value).p, l.sy(s.y.value).p]) : [];
+    const path = iso === look.chosen ? [...pathOf(v!, iso).map((s) => [l.sx(s.x.value).p, l.sy(s.y.value).p]), ...[...g.path.querySelectorAll('.when')].map((t) => [Number(t.getAttribute('x')) + 13, Number(t.getAttribute('y')) - 4])] : [];
     const hides = ([x, y]: number[]) => path.filter(([a, b]) => a > x - 4 && a < x + w + 4 && b > y - 4 && b < y + h + 4).length;
     const [x, y] = spots.sort((a, b) => hides(a) - hides(b))[0] ?? [side, p.y + gap];
     tip.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
