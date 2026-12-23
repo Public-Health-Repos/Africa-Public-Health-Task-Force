@@ -22,21 +22,20 @@ export function amount(v: number, estimate = false): string {
 export const rounded = (v: number, decimals = 0): number => Number(v.toLocaleString('en-US', { maximumFractionDigits: decimals, useGrouping: false }));
 /** Too small to show at this many decimals, although it is more than nothing. */
 export const tiny = (v: number, decimals: number): boolean => v > 0 && v < 1 && rounded(v, decimals) === 0;
+/** Enough decimals to tell a small figure from nothing: two below 1, one below 10. The rule of targets.ts. */
+export const fine = (v: number, decimals = 0): number => (v === 0 ? decimals : Math.max(decimals, v < 1 ? 2 : v < 10 ? 1 : 0));
 /** One figure in a sentence. Nothing at all is "0". A figure too small to show is "less than 0.1", never "0.0". */
 export function figure(v: number, decimals = 0): string {
   if (v === 0) return '0';
   return tiny(v, decimals) ? `less than ${en(10 ** -decimals, decimals)}` : trim(en(v, decimals));
 }
-/** The same for a table, a map label or a list, where every figure has the same number of decimals. */
-export function cell(v: number, decimals = 0): string {
+/** The same for a table, a map label or a list. It keeps at least `least` decimals, so that figures line up. */
+export function cell(v: number, decimals = 0, least = decimals): string {
   if (v === 0) return '0';
-  return tiny(v, decimals) ? `<${en(10 ** -decimals, decimals)}` : en(v, decimals);
+  return tiny(v, decimals) ? `<${en(10 ** -decimals, decimals)}` : v.toLocaleString('en-GB', { minimumFractionDigits: Math.min(least, decimals), maximumFractionDigits: decimals });
 }
 
-/** 1st, 2nd, 3rd, 11th, 22nd. */
-export const ordinal = (n: number): string => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
-/** "Kenya", "Kenya and Mali", "Kenya, Mali and Chad". */
-export const listed = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
+export { ordinal, listed } from './format.ts';
 /** "a" or "an" before a number: "an 8% chance", "an 11% chance", "a 110% rise". */
 export const article = (v: string): string => (/^(8|11(?!\d)|18(?!\d))/.test(v) ? 'an' : 'a');
 /**

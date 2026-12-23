@@ -22,6 +22,8 @@ export interface Words {
   change?: { by: 'share' } | { by: 'difference'; one: string; many: string };
   /** For a percentage that can be more than 100: what that means. */
   over?: string;
+  /** What a word in the sentence covers, where the sentence would grow too long. */
+  means?: string;
   /** Counts of cases, deaths or people are said in other ways: for a group of countries, for one country, for one that has none, and for several that have none. */
   count?: { all: string; one: string; none: string; zero: string; /** What is counted, after a number. */ unit: [string, string] };
 }
@@ -73,7 +75,7 @@ export const words: Record<string, Words> = {
   measles_cases: reported('measles {case|cases}'),
   mcv1: { says: '{v}% of one-year-olds had received a first dose of measles vaccine in {y}', unit: '%', change: POINTS },
   mcv2: { says: '{v}% of children had received a second dose of measles vaccine by the recommended age in {y}', unit: '%', change: POINTS },
-  dtp3: { says: '{v}% of one-year-olds had received all three doses of the vaccine against diphtheria, tetanus and whooping cough (DTP3) in {y}', unit: '%', change: POINTS },
+  dtp3: { says: '{v}% of one-year-olds had all three doses of the vaccine against diphtheria, tetanus and whooping cough in {y}', unit: '%', change: POINTS },
   hepb3: { says: '{v}% of one-year-olds had received all three doses of hepatitis B vaccine in {y}', unit: '%', change: POINTS },
   diphtheria_cases: reported('diphtheria {case|cases}'),
   yellow_fever_cases: reported('yellow fever {case|cases}'),
@@ -81,7 +83,7 @@ export const words: Record<string, Words> = {
   neonatal_tetanus_cases: reported('{case|cases} of tetanus in newborn babies'),
 
   // Chronic diseases
-  ncd_premature: { says: 'a {who} aged 30 in {y} had {a} {v}% chance of dying before 70 from heart disease, cancer, diabetes or lung disease', who: ['person', 'woman', 'man'], unit: '%', change: POINTS },
+  ncd_premature: { says: 'a {who} aged 30 in {y} had {a} {v}% chance of dying before 70 from a chronic disease', means: 'The chronic diseases counted here are heart disease, cancer, diabetes and lung disease.', who: ['person', 'woman', 'man'], unit: '%', change: POINTS },
   diabetes: { says: '{v}% of {who} had diabetes in {y}', who: ADULTS, unit: '%', change: POINTS },
   hypertension: { says: '{v}% of {who} aged 30 to 79 had high blood pressure in {y}', who: ADULTS, unit: '%', change: POINTS },
   hypertension_diagnosed: { name: 'diagnosed hypertension', says: '{v}% of {who} with high blood pressure had a diagnosis in {y}', who: ADULTS, unit: '%', change: POINTS },
@@ -120,17 +122,4 @@ export const nameInText = (m: { key: string; label: string }): string => words[m
 export const unitInText = (unit: string): string => {
   const t = unit.replace(/\bpopulation\b/g, 'people').replace(/^index, 0 to 100$/, 'score from 0 to 100').replace(/^per /, 'number per ').replace(/^% with surface antigen$/, '% of children under five who are infected');
   return t[0].toUpperCase() + t.slice(1);
-};
-
-/**
- * Figures that WHO gives only as a limit. It prints its smallest HIV figures as "<0.1" or "<500" and its highest share of
- * people on treatment as ">98", while its open data give the number alone. So a figure that sits exactly on one of these
- * means "500 or fewer", "98 or more". Checked against WHO's own text for all 48 measures on 23 December 2026: no other
- * measure has such figures, and every number of deaths that sits on one of these is printed with a "<".
- */
-export const only: Record<string, { atMost?: number[]; atLeast?: number[] }> = {
-  hiv_incidence: { atMost: [0.01, 0.1] },
-  hiv_prevalence: { atMost: [0.1] },
-  hiv_deaths: { atMost: [100, 200, 500] },
-  art_coverage: { atLeast: [98] },
 };
