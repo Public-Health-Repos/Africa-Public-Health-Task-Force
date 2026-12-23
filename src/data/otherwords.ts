@@ -64,7 +64,7 @@ export const pageWords: Record<string, string> = {
   '/watch/bulletin/': 'situation report sitrep newsletter pdf week',
   '/watch/climate/': 'rainfall weather flood floods forecast',
   '/models/': 'run a model simulate simulation simulator SEIR SIR epidemic model modelling modeling',
-  '/models/measles-school/': 'classroom simulation outbreak',
+  '/models/measles-school/': 'classroom simulation outbreak herd immunity',
   '/watch/outlook/': 'forecast projection future prediction predictions goals SDG target',
   '/breakthroughs/': 'new methods trial evidence tested',
   '/software/': 'app apps tools EpiSphere program',

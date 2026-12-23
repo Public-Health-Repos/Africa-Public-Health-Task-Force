@@ -98,7 +98,7 @@ const every: Section[] = [
     id: 'models', label: 'Models', blurb: 'Try what happens if',
     pages: [
       { href: '/models/', label: 'Model Lab', hint: 'Disease models you can run yourself', exact: true },
-      { href: '/models/measles-school/', label: 'Measles in one school', hint: 'Watch one case spread, with your country’s vaccine coverage' },
+      { href: '/models/measles-school/', label: 'Measles in one school', hint: 'A simulation with your country’s vaccine coverage' },
       { href: '/watch/outlook/', label: 'Road to 2030', hint: 'Will a country reach its goal? Play 100 possible futures' },
       { href: '/breakthroughs/', label: 'Breakthroughs', hint: 'New methods on trial, with their test results' },
       { href: '/software/', label: 'Software', hint: 'EpiSphere, to try now, and two tools we plan' },

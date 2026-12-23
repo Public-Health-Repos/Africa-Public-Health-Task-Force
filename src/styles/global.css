@@ -1139,10 +1139,12 @@ a.org-box { text-decoration: none; }
 .page-hero.compact .hero-main { display: grid; grid-template-columns: fit-content(48%) minmax(0, 1fr); gap: 0.35rem clamp(1.5rem, 4vw, 3.5rem); align-items: end; }
 .page-hero.compact h1 { font-size: clamp(1.55rem, 2.5vw, 2.2rem); line-height: 1.1; margin: 0; max-width: none; }
 .page-hero.compact .lede { font-size: 0.95rem; line-height: 1.45; margin: 0; max-width: 74ch; padding-bottom: 0.12rem; }
+.hero-said { display: none; }
 body.wide .section.tight { padding-block: clamp(1rem, 2.2vw, 1.5rem); }
 @media (max-width: 860px) {
   .page-hero.compact .hero-main { grid-template-columns: 1fr; }
   .page-hero.compact .hero-top .eyebrow, .page-hero.compact .hero-top:not(:has(.crumbs)) { display: none; }
+  .page-hero.compact .hero-said { display: inline; }
 }
 
 /* Country atlas: the map is the page. */

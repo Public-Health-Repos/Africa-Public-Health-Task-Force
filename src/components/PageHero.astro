@@ -8,8 +8,10 @@ interface Props {
   crumbs?: { href: string; label: string }[];
   /** A slim header for pages whose main content is a chart, map or table. */
   compact?: boolean;
+  /** Said before the lede on a small screen, where the slim header has no room for the line above the title. */
+  said?: string;
 }
-const { eyebrow, title, lede, crumbs = [], compact = false } = Astro.props;
+const { eyebrow, title, lede, crumbs = [], compact = false, said } = Astro.props;
 ---
 {compact ? (
   <section class="page-hero compact">
@@ -20,7 +22,7 @@ const { eyebrow, title, lede, crumbs = [], compact = false } = Astro.props;
       </div>
       <div class="hero-main">
         <h1>{title}</h1>
-        {lede && <p class="lede">{lede}</p>}
+        {lede && <p class="lede">{said && <span class="hero-said">{said} </span>}{lede}</p>}
       </div>
       <slot />
     </div>

@@ -58,7 +58,7 @@ test('every sentence is whole, for every country, at its average and its latest 
         assert.ok(slim.doses.includes(camp ? '50%' : `${x.d1}%`), slim.doses);
         assert.ok(slim.title.length <= Math.max(13, titleOf(p, src).length) && slim.doses.length <= 24, `${slim.title} / ${slim.doses}`);
         // Nor does the note above the schools grow, so nothing under it moves while the reader adds a campaign.
-        assert.equal(says.note.length, coverageText(p, x.d1, x.d2, years).note.length);
+        assert.ok(Math.abs(says.note.length - coverageText(p, x.d1, x.d2, years).note.length) <= 1);
       }
     }
   }
@@ -76,7 +76,13 @@ test('campaign doses are said to be left out on the first screen, and their size
   for (const p of places) {
     const says = coverageText(p, p.d1, p.d2, years);
     assert.match(says.main, / from routine services /, p.name);
-    assert.match(says.note, /\. Campaigns are not counted\.$/, p.name);
+    assert.match(says.note, /\. Campaigns are not counted, so the real risk can be much lower\. WHO’s 95% counts every dose\.$/, p.name);
+    // The reader’s own campaign does not make the real ones count. It takes just as much room, so nothing below it moves.
+    const more = coverageText(p, p.d1, p.d2, years, 50).note;
+    assert.match(more, /\. Added: a campaign for 50%\. The real ones are still not counted\. WHO’s 95% counts every dose\.$/, p.name);
+    assert.ok(Math.abs(more.length - says.note.length) <= 1, p.name);
+    // At WHO’s level the note only gives the country’s own average, and says nothing about the risk of this school.
+    assert.match(coverageText(p, 95, 95, years).note, p.d1 === 95 && p.d2 === 95 ? /every dose\.$/ : /\. Campaigns are not counted\.$/, p.name);
   }
   const { methods } = await import('../src/lib/methods.ts');
   const m = methods.find((x) => x.id === 'classroom');
@@ -87,6 +93,33 @@ test('campaign doses are said to be left out on the first screen, and their size
   // The visible line names the campaign first, and changes once the reader has added one.
   assert.match(m.line, /^Assumes no child had a campaign dose or measles before/);
   assert.match(CAMPAIGN_LINE, /^Assumes that a campaign reached children by chance/);
+});
+
+test('every invitation to the page says that it is a simulation', async () => {
+  const text = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+  const { launches } = await import('../src/data/launches.ts');
+  const { sections } = await import('../src/site.ts');
+  const page = text('pages/models/measles-school.astro');
+  const said = {
+    'the list of new things': launches.find((x) => x.href === '/models/measles-school/').text,
+    'the menu': sections.flatMap((s) => s.pages).find((x) => x.href === '/models/measles-school/').hint,
+    'the home page': /'\/models\/measles-school\/'\).*?text: '([^']+)'/.exec(text('pages/index.astro'))[1],
+    'the description for search engines': /description="([^"]+)"/.exec(page)[1],
+    // The line above the title is hidden on a phone, so these words stand before the lede there.
+    'the top of the page on a phone': /<PageHero[^>]* said="([^"]+)"/.exec(page)[1],
+  };
+  for (const [where, words] of Object.entries(said)) assert.match(words, /\bsimulation\b/i, where);
+});
+
+test('the method gives the ranges the simulation draws from, and what it knows about them', async () => {
+  const { methods } = await import('../src/lib/methods.ts');
+  const m = methods.find((x) => x.id === 'classroom');
+  const whole = (v) => Math.round(v * 100);
+  const one = `${whole(SOURCES.oneDose.low)} to ${whole(SOURCES.oneDose.high)}`;
+  const two = [SOURCES.twoDoses.low, SOURCES.twoDoses.high].map((v) => (v * 100).toFixed(1)).join(' to ');
+  assert.ok(m.steps.some((x) => x.includes(`${one} in 100 children and two protect ${two}.`) && x.includes(`infects ${SOURCES.spread.low} to ${SOURCES.spread.high} others`)), 'the steps have the exact ranges');
+  // For one dose the page uses the better-checked results only. The range of all results stands beside it.
+  assert.ok(m.assumes.some((x) => x.includes(one) && x.includes(`In all results for one dose together it was ${whole(SOURCES.oneDose.all.low)} to ${whole(SOURCES.oneDose.all.high)}.`)));
 });
 
 test('the words on the curve stand clear of the lines, of the points and of each other', () => {

@@ -17,9 +17,12 @@ import { rng, type Rng } from './stats.ts';
 
 /** Where the numbers come from. Each was read in the paper itself or in its abstract. */
 export const SOURCES = {
-  /** One dose at 9 to 11 months, verified and laboratory confirmed: median 84.0%, middle half of studies 72.0% to 95.0%. */
-  oneDose: { middle: 0.84, low: 0.72, high: 0.95, doi: '10.1093/infdis/jir102', cite: 'Uzicanin and Zimmerman, 2011' },
-  /** Two doses: median 94.1%, middle half of studies 88.3% to 98.3%. The review does not say how old the children were at the first. */
+  /**
+   * One dose at 9 to 11 months. The better-checked results, with the dose on record and measles confirmed in a laboratory: median 84.0%,
+   * middle half 72.0% to 95.0%. All results together (`all`): median 77.0%, middle half 62% to 91%.
+   */
+  oneDose: { middle: 0.84, low: 0.72, high: 0.95, all: { middle: 0.77, low: 0.62, high: 0.91 }, doi: '10.1093/infdis/jir102', cite: 'Uzicanin and Zimmerman, 2011' },
+  /** Two doses, all results: median 94.1%, middle half 88.3% to 98.3%. The review’s summary does not say how old the children were at the first. */
   twoDoses: { middle: 0.941, low: 0.883, high: 0.983, doi: '10.1093/infdis/jir102', cite: 'Uzicanin and Zimmerman, 2011' },
   /** Often cited as 12 to 18; the review found a wider spread. */
   spread: { middle: 15, low: 12, high: 18, doi: '10.1016/S1473-3099(17)30307-9', cite: 'Guerra and others, 2017' },

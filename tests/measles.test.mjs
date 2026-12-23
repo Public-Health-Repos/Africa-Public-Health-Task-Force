@@ -277,6 +277,45 @@ test('at 95%, a vaccine that protects as in one French school makes a large outb
   assert.ok(faster.large > usual.large, 'and so does faster spread');
 });
 
+test('with children who pass measles on unevenly, more outbreaks end at once and fewer become large, as the method says', async () => {
+  // A simulation of its own. How easily a child passes measles on is drawn from an exponential distribution with the same average.
+  const r = rng(20261223);
+  const along = (o, at) => o.low + (o.high - o.low) * at;
+  const runs = 40000;
+  const at95 = (uneven) => {
+    let [large, none] = [0, 0];
+    for (let k = 0; k < runs; k++) {
+      const works = along(SOURCES.twoDoses, r());
+      const spread = along(SOURCES.spread, r());
+      let open = 5;
+      for (let i = 0; i < 95; i++) if (r() >= works) open++;
+      let [ill, total] = [1, 0];
+      while (ill && open) {
+        let escape = 1;
+        for (let j = 0; j < ill; j++) escape *= 1 - Math.min(1, (spread * (uneven ? -Math.log(1 - r()) : 1)) / 100);
+        let fresh = 0;
+        for (let i = 0; i < open; i++) if (r() >= escape) fresh++;
+        open -= fresh;
+        total += fresh;
+        ill = fresh;
+      }
+      if (total >= 10) large++;
+      if (!total) none++;
+    }
+    return { large: large / runs, none: none / runs };
+  };
+  const [even, uneven] = [at95(false), at95(true)];
+  near(even.large, outbreaks({ size: 100, dose1: 0.95, dose2: 0.95 }).large, 0.03, 'the same model as the page');
+  assert.ok(uneven.none > even.none + 0.1, 'more outbreaks end at once');
+  // In this distribution the most infectious fifth causes 0.2 · (1 + ln 5) = 52% of all infections.
+  near(0.2 * (1 + Math.log(5)), 0.5, 0.03, 'half of all infections');
+  const { methods } = await import('../src/lib/methods.ts');
+  const says = methods.find((m) => m.id === 'classroom').assumes.find((x) => x.startsWith('Every ill child passes measles on equally easily.'));
+  const [, few, usual] = /large outbreak in about (\d+) in 100 runs instead of about (\d+)\.$/.exec(says);
+  near(uneven.large, few / 100, 0.025, 'uneven');
+  near(even.large, usual / 100, 0.025, 'even');
+});
+
 test('the page opens with a run that ended in the middle', () => {
   for (const setup of [ZAMBIA, CHAD, { size: 400, dose1: 0.63, dose2: 0.25 }, { size: 40, dose1: 0.99, dose2: 0.99 }]) {
     const { here, who } = studyNow(setup, { who: true });

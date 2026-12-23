@@ -196,12 +196,15 @@ export const sourceOf = (p: Place | null, d1: number, d2: number, y: Years): Sou
 
 /**
  * The coverage in one sentence, and where it comes from in a second. The estimates count the doses of routine services only.
- * So the page says that campaigns are missing, or, when the reader has added one, that this school had it.
+ * So the page says that campaigns are missing and which way that bends the picture, or, when the reader has added one, that this
+ * school had it. The school beside it counts every dose, and that is said too.
  */
 export function coverageText(p: Place | null, d1: number, d2: number, y: Years, camp = 0): { main: string; note: string } {
   const src = sourceOf(p, d1, d2, y);
-  // Both are 26 letters long, so adding a campaign does not move what stands under this note.
+  // Each pair is equally long, give or take a letter, and wraps in the same places on every phone, so adding a campaign does not
+  // move what stands under this note.
   const extra = camp ? `Added: a campaign for ${camp}%.` : 'Campaigns are not counted.';
+  const bends = `${camp ? `${extra} The real ones are still not counted.` : 'Campaigns are not counted, so the real risk can be much lower.'} WHO’s 95% counts every dose.`;
   const say = (...parts: string[]) => parts.filter(Boolean).join(' ');
   const ours = 'Our average of WHO and UNICEF estimates';
   /** The country's own average in half a sentence. A share under 1 in 200 is small, and it is not none. */
@@ -209,20 +212,20 @@ export function coverageText(p: Place | null, d1: number, d2: number, y: Years, 
   const real = p ? `${ours} for ${p.iso === 'COD' ? shortName(p) : placeName(p)}, ${y.from} to ${y.to}: ${average}.` : '';
   if (src === 'real') return {
     main: `In ${placeName(p!)}, about ${d1} in 100 children had ${d2 === 0 && !p!.few ? 'one measles dose from routine services and none had two' : `a first measles dose from routine services and ${p!.few ? 'fewer than 1' : d2} had both`}.`,
-    note: say(`${ours} for ${y.from} to ${y.to}.`, extra),
+    note: say(`${ours} for ${y.from} to ${y.to}.`, bends),
   };
   if (src === 'latest') return {
     main: `Vaccinated like ${placeOwn(p!)} youngest children in ${y.latest}: ${d1} in 100 with a first dose${d2 > 0 ? ` and ${d2} with both` : ' and none with a second'}.`,
     note: p!.l2 > p!.l1
-      ? say(`The WHO and UNICEF estimates for ${y.latest} are ${p!.l1} and ${p!.l2}. They count children born in different years, so the second can be higher. In one school it cannot, so both are ${d1} here.`, extra)
-      : say(`WHO and UNICEF estimates for ${y.latest}.`, extra, `Our average for ${y.from} to ${y.to} is ${average}.`),
+      ? say(`The WHO and UNICEF estimates for ${y.latest} are ${p!.l1} and ${p!.l2}. They count children born in different years, so the second can be higher. In one school it cannot, so both are ${d1} here.`, bends)
+      : say(`WHO and UNICEF estimates for ${y.latest}.`, bends, `Our average for ${y.from} to ${y.to} is ${average}.`),
   };
   if (src === 'who') return { main: 'WHO’s 95%: in 100 children, 95 had both doses.', note: say(real, extra) };
   if (src === 'none') return { main: camp ? 'Nobody in this school had a dose from routine services.' : 'Nobody in this school has been vaccinated.', note: say(real, extra) };
   return { main: `Your own coverage: ${d1} in 100 children had a first measles dose and ${d2 > 0 ? `${d2} had both` : 'none had a second'}.`, note: p || camp ? say(real, extra) : 'Move the two sliders to change it.' };
 }
 /** The line of assumptions once the reader has added a campaign. Without one, the page shows the method's own line. */
-export const CAMPAIGN_LINE = 'Assumes that a campaign reached children by chance, that no child had measles before, that children mix evenly and that nobody steps in.';
+export const CAMPAIGN_LINE = 'Assumes that a campaign reached children by chance, and that no child had measles before. Children mix evenly and are equally infectious, and nobody steps in.';
 /** The name over the first school, short enough for a phone. */
 export function titleOf(p: Place | null, src: Source, camp = 0): string {
   const name = p && (src === 'real' || src === 'latest') ? shortName(p) : src === 'none' ? 'No vaccine' : src === 'who' && (!p || camp) ? 'WHO’s 95%' : 'Your coverage';

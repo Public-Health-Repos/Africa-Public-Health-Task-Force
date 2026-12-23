@@ -96,6 +96,8 @@ function init(root: HTMLElement) {
     return url;
   }
   let later = 0;
+  /** The next step is being made. What settles until it has an address of its own does not belong to the step before. */
+  let making = false;
   /** What Back needs beyond the address: whether this run was over. */
   const memo = () => ({ ms: { how: st.how, over: round >= last } });
   /** Writes down where the reader is, with the new address if a slider has moved since. */
@@ -105,11 +107,18 @@ function init(root: HTMLElement) {
     later = 0;
     if (round >= last) note();
   }
-  /** A real choice becomes a step for the Back button. A moving slider only corrects the address. */
-  function keep(choice: boolean) {
+  /** A moving slider only corrects the address, once it rests. */
+  function keep() {
     clearTimeout(later);
-    later = choice ? 0 : window.setTimeout(mark, 250);
-    if (choice) history.pushState(memo(), '', address());
+    later = window.setTimeout(mark, 250);
+  }
+  /** A real choice becomes a step for the Back button. The step before is written down first, as the reader leaves it. */
+  function step(make: () => void) {
+    mark();
+    making = true;
+    try { make(); } finally { making = false; }
+    history.pushState(memo(), '', address());
+    if (round >= last) note();
   }
 
   let st = read();
@@ -336,7 +345,7 @@ function init(root: HTMLElement) {
     if (round >= last) {
       watched = true;
       // A slider on the move writes the address itself, once it rests. Browsers allow only so many changes.
-      if (!later) mark();
+      if (!later && !making) mark();
       if (counted) soon();
     }
     if (aloud) els.live.textContent = `${els.day.textContent}. ${els.story.textContent}`;
@@ -378,12 +387,14 @@ function init(root: HTMLElement) {
   }
   function draw(run: number, how: How, from: number) {
     halt();
-    mark();
-    st.run = run;
-    st.how = how;
-    watched = false;
-    seat();
-    settle(from, false);
+    step(() => {
+      st.run = run;
+      st.how = how;
+      watched = false;
+      seat();
+      settle(from, false);
+      if (roundsBox.open) roundsTable();
+    });
     if (from < 0) soon();
   }
 
@@ -393,7 +404,6 @@ function init(root: HTMLElement) {
     let run = st.run;
     while (run === st.run) run = 1 + Math.floor(Math.random() * RUNS);
     draw(run, 'drawn', -1);
-    keep(true);
     if (still.matches) settle(0); else play();
   });
   els.first.addEventListener('click', () => { halt(); settle(-1); });
@@ -505,19 +515,15 @@ function init(root: HTMLElement) {
   }
 
   els.country.addEventListener('change', () => {
-    mark();
     const iso = els.country.value;
     const p = places.get(iso);
-    if (p) {
-      keepMine(iso);
-      change({ iso, d1: p.d1, d2: p.d2, run: usualRun(iso, st.size), how: 'middle' }, -1);
-    } else {
-      change({ iso: '' }, -1);
+    if (p) keepMine(iso);
+    step(() => change(p ? { iso, d1: p.d1, d2: p.d2, run: usualRun(iso, st.size), how: 'middle' } : { iso: '' }, -1));
+    if (!p) {
       // The sliders are what comes next, so they should be on the screen.
       const below = els.d2.getBoundingClientRect().bottom + 16 - innerHeight;
       if (below > 0) scrollBy({ top: below, behavior: still.matches ? 'auto' : 'smooth' });
     }
-    keep(true);
     els.live.textContent = `${els.main.textContent} ${els.note.textContent}`;
   });
   els.size.addEventListener('click', (e) => {
@@ -526,9 +532,7 @@ function init(root: HTMLElement) {
     // The button answers at once. Two new schools of 400 children take a slow phone a moment longer.
     press(size);
     setTimeout(() => {
-      mark();
-      change({ size, ...(source() === 'real' ? { run: usualRun(st.iso, size), how: 'middle' as How } : {}) }, -1);
-      keep(true);
+      step(() => change({ size, ...(source() === 'real' ? { run: usualRun(st.iso, size), how: 'middle' as How } : {}) }, -1));
       els.live.textContent = `A school of ${size} children.`;
     });
   });
@@ -536,15 +540,13 @@ function init(root: HTMLElement) {
     const id = (e.target as Element).closest<HTMLElement>('[data-ready]')?.dataset.ready;
     const to = presets(place(), cfg.years).find((c) => c.id === id);
     if (!to) return;
-    mark();
-    change({ d1: to.d1, d2: to.d2 });
-    keep(true);
+    step(() => change({ d1: to.d1, d2: to.d2 }));
     els.live.textContent = `${els.main.textContent}${round >= last ? ` ${els.story.textContent}` : ''}`;
   });
   /** A pair of sliders in which the second can never fall below, or rise above, the first. */
   const slide = (k: keyof Setting, pull: (v: number) => Partial<Setting>) => {
     const el = $<HTMLInputElement>(k);
-    el.addEventListener('input', () => { change(pull(Number(el.value))); keep(false); });
+    el.addEventListener('input', () => { change(pull(Number(el.value))); keep(); });
     // The number is read out by the slider itself; the result follows once the slider rests.
     el.addEventListener('change', () => { els.live.textContent = round >= last ? els.story.textContent : els.main.textContent; });
   };
@@ -554,13 +556,11 @@ function init(root: HTMLElement) {
   slide('r0', (v) => ({ r0: v }));
   slide('v1', (v) => ({ v1: v, v2: st.v2 == null ? null : Math.max(st.v2, v) }));
   slide('v2', (v) => ({ v2: v, v1: st.v1 == null ? null : Math.min(st.v1, v) }));
-  els.free.addEventListener('click', () => { mark(); change({ r0: null, v1: null, v2: null }); keep(true); $<HTMLInputElement>('r0').focus(); els.live.textContent = els.fixed.textContent; });
+  els.free.addEventListener('click', () => { step(() => change({ r0: null, v1: null, v2: null })); $<HTMLInputElement>('r0').focus(); els.live.textContent = els.fixed.textContent; });
   /** The French vaccine is a value for two doses. One dose keeps its published range, and never protects more children than two. */
   els.french.addEventListener('click', () => {
     const off = els.french.getAttribute('aria-pressed') === 'true';
-    mark();
-    change({ v1: null, v2: off ? null : FRENCH });
-    keep(true);
+    step(() => change({ v1: null, v2: off ? null : FRENCH }));
     // What it does to a school at 95% is said once the schools have been counted.
     tell = !off;
     if (off) els.live.textContent = els.fixed.textContent;
@@ -763,7 +763,6 @@ function init(root: HTMLElement) {
     // Drawing both schools is a task of its own, so the tap itself never waits on a slow phone.
     setTimeout(() => {
       draw(run, 'picked', Infinity);
-      keep(true);
       els.live.textContent = `${runName(st.run, 'picked')}. ${els.story.textContent}`;
     });
   }
