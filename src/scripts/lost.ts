@@ -1,5 +1,5 @@
 /** Page not found: read the address and offer the pages it was probably meant to be. */
-import { closest, fits, norm, plainPath } from '../lib/match.ts';
+import { closest, fits, plainPath, searchedFor } from '../lib/match.ts';
 import { u } from '../lib/paths';
 
 const says = document.querySelector<HTMLElement>('[data-lost-says]');
@@ -12,11 +12,7 @@ if (says && list && data) {
   // Many wrong addresses are right apart from capitals or accents, such as /TB/ for /tb/. If that page exists, go there.
   const root = u('/'), plain = root + plainPath(path.slice(root.length));
   if (path.startsWith(root) && plain !== path) fetch(plain, { method: 'HEAD' }).then((r) => { if (r.ok) location.replace(new URL(r.url).pathname + location.search + location.hash); }).catch(() => {});
-  // The last part of an address says the most: /watch/countries/zambai/brief/ → "brief", "zambai", …
-  // Each part is tried whole, then word by word, leaving out words that are in every second address.
-  const DULL = /^(watch|data|page|pages|index|html?|africa|african|health|country|countrys?|countries|disease|diseases|model|models|the|and|for|of|in|to|profile|brief)$/;
-  const parts = path.replace(/\.html?$/i, '').split('/').map((p) => norm(p.replace(/[_+-]+/g, ' '))).reverse();
-  const tries = parts.flatMap((p) => [p, ...p.split(' ').sort((a, b) => b.length - a.length)]).filter((t) => t.length > 1 && !DULL.test(t));
+  const tries = searchedFor(path, root);
   let found: [string, string, string][] = [];
   // Two letters fit half the list, so they have to be a whole name: "tb".
   for (const t of tries) { found = places.filter((p) => (t.length > 2 ? fits(t, p[2]) : p[2].split(' | ').includes(t))); if (found.length) break; }
