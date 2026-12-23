@@ -31,3 +31,12 @@
   .fix[open] > summary { padding-left: 0.8rem; }
   .fix-body { padding-inline: 0.8rem; }
 }
+
+/* The same folded list on /limitations/, without the strip and in a calm colour */
+.lim > summary { grid-template-columns: minmax(0, 1fr) auto; }
+.lim[open] { box-shadow: inset 3px 0 0 var(--accent); }
+.lim .limits-list { max-width: 72ch; }
+.lim-map { list-style: none; margin: 0; padding: 0; }
+.lim-map li { display: grid; gap: 0.1rem clamp(1rem, 3vw, 2rem); padding: 0.7rem 0; border-top: 1px solid var(--line); }
+.lim-map li > :last-child { max-width: 68ch; }
+@media (min-width: 720px) { .lim-map li { grid-template-columns: 15rem minmax(0, 1fr); } .lim-map li > :last-child { grid-column: 2; grid-row: 1 / span 2; } }
