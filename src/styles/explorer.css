@@ -112,7 +112,7 @@
 .ex-table th button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .ex-table th button::after { content: ' \2195'; content: ' \2195' / ''; opacity: 0.45; }
 .ex-table [aria-sort='ascending'] button::after { content: ' \2191'; content: ' \2191' / ''; opacity: 1; } .ex-table [aria-sort='descending'] button::after { content: ' \2193'; content: ' \2193' / ''; opacity: 1; }
-.ex-table tbody :is(th, td) { vertical-align: baseline; }
+.ex-table tbody :is(th, td) { vertical-align: middle; }
 .ex-table tbody th { font: 500 0.92rem/1.4 var(--font-body); color: var(--ink); text-align: left; text-transform: none; letter-spacing: 0; background: none; }
 .ex-table td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ex-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin: 0.7rem 0 0; font-size: 0.9rem; }
