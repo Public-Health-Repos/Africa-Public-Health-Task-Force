@@ -76,7 +76,9 @@ export const atWho = (s: Setup): Setup => ({ ...s, camp: 0, dose1: Math.max(WHO_
 /** The share of children that one dose and two protect, in the middle study or as fixed by the reader. */
 export const works = (s: Pick<Setup, 'works1' | 'works2'>) => {
   const one = s.works1 ?? SOURCES.oneDose.middle;
-  return { one, two: Math.max(one, s.works2 ?? SOURCES.twoDoses.middle) };
+  const two = s.works2 ?? SOURCES.twoDoses.middle;
+  // As in a run: if a reader fixes one of the two, the other gives way.
+  return two >= one ? { one, two } : s.works1 == null ? { one: two, two } : { one, two: one };
 };
 /** Expected share of children without protection, with the vaccine working as in the middle study. */
 export function unprotected(s: Setup): number {
