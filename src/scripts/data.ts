@@ -306,6 +306,11 @@ function init(root: HTMLElement) {
     const b = e.currentTarget as HTMLElement;
     try { await navigator.clipboard.writeText(card.files.csv.full); said(b, 'Address copied'); } catch { said(b, card.files.csv.full); }
   });
+  // The box with the numbers scrolls up and down. The site measures its tables when the window changes, and
+  // lets the keyboard reach only those that scroll sideways.
+  const tall = root.querySelector<HTMLElement>('.dl-tall')!;
+  addEventListener('resize', () => setTimeout(() => { tall.tabIndex = 0; tall.setAttribute('role', 'region'); }));
+  $('newest-box').addEventListener('toggle', () => dispatchEvent(new Event('resize')));
   $('copy-newest').addEventListener('click', async (e) => {
     const b = e.currentTarget as HTMLElement;
     try { await navigator.clipboard.writeText(newestText(card, names, today)); said(b, 'Copied'); } catch { said(b, 'Your browser did not allow it'); }

@@ -86,7 +86,7 @@ const parts = { 'situation-report-template': [
     <div class="wrap dl-two">
       <div>
         <h2>Before you fill in a line list</h2>
-        <ul class="checks">{lineListRules.map((r) => <li>{r}</li>)}</ul>
+        <ul class="checks lib-rules">{lineListRules.map((r) => <li>{r.split(/(\b[A-Z0-9]+(?:-\d+)+)/).map((x, i) => (i % 2 ? <span>{x}</span> : x))}</li>)}</ul>
       </div>
       <div id="open-data">
         {pages.map((p) => (
