@@ -647,26 +647,14 @@ th[aria-sort='ascending'] > .th-sort::after { content: ' ↑'; content: ' ↑' /
 th[aria-sort='descending'] > .th-sort::after { content: ' ↓'; content: ' ↓' / ''; opacity: 1; color: var(--brand); }
 tbody tr:hover td { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
 
-/* Explorer */
-#explorer[aria-busy='true'] .x-main, #explorer[aria-busy='true'] .stats { opacity: 0.5; transition: opacity 0.15s; }
+/* Pages with a figure and its map side by side. The data explorer has its own file, explorer.css. */
 .x-head { display: flex; justify-content: space-between; align-items: end; gap: 1rem 2rem; flex-wrap: wrap; margin: 1.5rem 0 1rem; }
 .x-head h2 { margin: 0 0 0.3rem; }
 a.tag.link { white-space: normal; line-height: 1.3; text-decoration: none; border-color: var(--brand); color: var(--brand); text-transform: none; letter-spacing: 0; font-size: 0.76rem; }
-.yearbar { display: flex; align-items: center; gap: 0.9rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.6rem 0.9rem; }
-.yearbar input { flex: 1; }
-.yearbar output { font: 560 1.5rem/1 var(--font-display); font-variant-numeric: tabular-nums; min-width: 3.2rem; text-align: right; }
 .x-main { grid-template-columns: 1fr; }
 @media (min-width: 940px) { .x-main { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); } }
 .fig-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
 .fig-head h3 { font: 600 1.02rem/1.3 var(--font-body); letter-spacing: 0; margin: 0; }
-.rank { display: grid; gap: 1px; max-height: 560px; overflow-y: auto; margin-top: 0.7rem; padding-right: 0.3rem; scrollbar-width: thin; }
-.rank-row { display: grid; grid-template-columns: 1.7rem minmax(5.5rem, 32%) 1fr auto; gap: 0.6rem; align-items: center; font: inherit; font-size: 0.88rem; text-align: left; color: inherit; background: none; border: 0; border-radius: 6px; padding: 0.32rem 0.4rem; cursor: pointer; }
-.rank-row:hover { background: var(--surface-2); }
-.rank-row .rk { font: 400 0.72rem var(--font-mono); color: var(--ink-3); text-align: right; }
-.rank-row .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rank-row .val { font-variant-numeric: tabular-nums; font-size: 0.84rem; color: var(--ink-2); min-width: 3rem; text-align: right; }
-.rank-row.sel { background: var(--surface-2); font-weight: 600; box-shadow: inset 3px 0 0 var(--ink); }
-.rank-row.sel1 { box-shadow: inset 3px 0 0 var(--s1); } .rank-row.sel2 { box-shadow: inset 3px 0 0 var(--s2); } .rank-row.sel3 { box-shadow: inset 3px 0 0 var(--s3); } .rank-row.sel4 { box-shadow: inset 3px 0 0 var(--s4); }
 .map.interactive a { cursor: pointer; }
 .map a.dim :is(path, use, circle:not(.hit)) { opacity: 0.22; }
 .map a.sel :is(path, use, circle:not(.hit)) { stroke: var(--ink); stroke-width: 2.2; paint-order: stroke; }
@@ -830,7 +818,7 @@ table.matrix tbody tr:hover .stick { background: var(--surface-2); }
   /* On maps: the stripes for "no data", the borders of countries and the borders of controls. */
   :root, :root[data-theme='dark'] { --nodata: #e4e4e0; --nodata-line: #a3a39d; --map-line: #555; --field: #777; }
   :root, :root[data-theme='dark'] { color-scheme: light; --bg: #fff; --surface: #fff; --surface-2: #f1f1ee; --ink: #111; --ink-2: #333; --ink-3: #555; --line: #c9c9c4; --line-2: #a9a9a4; --brand: #0e5a48; --accent: #8a5200; --alert: #a0321b; --ok: #1d7a55; --nodata: #e4e4e0; --shadow: none; --s1: #2370cd; --s2: #d9622b; --s3: #0e9a7f; --s4: #8a5cc2; }
-  .site-header, .statusbar, .site-footer, .subnav, .btn-row, .btn, .controls, .filterbar, .crumbs, .skip, dialog, #tip, .yearbar, .more, [data-f-reset] { display: none !important; }
+  .site-header, .statusbar, .site-footer, .subnav, .btn-row, .btn, .controls, .filterbar, .crumbs, .skip, dialog, #tip, .more, [data-f-reset] { display: none !important; }
   body { background: #fff; font-size: 10.5pt; }
   .print-head { display: flex; gap: 0.15rem 0.7rem; flex-wrap: wrap; border-bottom: 2px solid #111; padding-bottom: 5pt; margin-bottom: 10pt; font: 400 8pt var(--font-mono); color: #333; }
   .print-head strong { font: 600 9pt var(--font-body); color: #111; margin-right: auto; }
@@ -1345,13 +1333,6 @@ details.mentions summary { cursor: pointer; font-weight: 500; font-size: 0.92rem
 /* A note that only makes sense on a touch screen. */
 .touch-note { display: none; margin: 0.5rem 0 0; font-size: 0.84rem; color: var(--ink-2); }
 @media (hover: none) { .touch-note { display: block; } }
-.rank-all { display: none; }
-@media (max-width: 760px) {
-  /* The ranking opens at its first 15 countries, and never scrolls inside the page. */
-  .rank { max-height: none; }
-  .rank.short .rank-row:nth-child(n + 16) { display: none; }
-  .rank.short + .rank-all { display: block; width: 100%; margin-top: 0.7rem; }
-}
 /* The two-page brief is made for paper. On a phone it is read, not printed: larger text, and the median under the figure. */
 .b-med { display: none; }
 @media screen and (max-width: 700px) {

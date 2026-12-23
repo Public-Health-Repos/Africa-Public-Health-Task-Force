@@ -549,28 +549,51 @@ const TOOLS = [
     },
   },
   {
-    name: 'Data explorer: every measure',
+    name: 'Data explorer: every measure, year and way to choose a country', long: 1,
     async use(t) {
       await t.open('/watch/explorer/');
-      const list = '[data-x="indicator"]';
-      for (const b of (await t.page.locator('[data-x="region"] button:visible, [data-x="sort"] button:visible').all())) await t.press(b, `“${(await b.innerText()).trim()}”`);
-      const answers = await t.page.evaluate(async (list) => {
-        const { until, rest, set } = window.pressing, $ = (n) => document.querySelector(`[data-x="${n}"]`), out = {};
-        for (const topic of [...$('group').querySelectorAll('button')]) {
-          topic.click();
-          await rest(10);
-          const select = document.querySelector(list);
-          for (const o of [...select.options]) {
-            set(select, o.value, 'change');
-            await until(() => $('title').textContent.trim() && $('rank').childElementCount > 0 && !document.querySelector('[data-x][aria-busy="true"]'), 3000);
-            out[`the title for ${o.text}`] = $('title').innerText; out[`the map for ${o.text}`] = $('map-title').innerText; out[`the list for ${o.text}`] = $('rank').innerText; out[`the figures for ${o.text}`] = $('stats').innerText;
-          }
+      await t.until('the explorer', () => document.getElementById('explorer').dataset.ready === '1');
+      if (t.phone) await t.press('#explorer .filter-toggle', '“Filters”');
+      const parts = '[data-x="region"] button:visible, [data-x="sort"] button:visible';
+      for (const b of [...(await t.page.locator(parts).all()), t.page.locator('[data-x="region"] button').first()]) await t.press(b, `“${(await b.innerText()).trim()}”`);
+      const answers = await t.page.evaluate(async () => {
+        const { until, seen, set } = window.pressing, $ = (n) => document.querySelector(`[data-x="${n}"]`), out = {};
+        const note = (name) => { for (const [part, n] of [['title', 'title'], ['answer', 'says'], ['key of the map', 'legend'], ['list', 'list'], ['trend', 'trend']]) out[`the ${part} for ${name}`] = $(n).innerText; };
+        for (const o of [...$('measure').options]) {
+          set($('measure'), o.value, 'change');
+          // The file to download is named last, when everything else is drawn.
+          if (!(await until(() => $('csv').href.endsWith(`/${o.value}.csv`)))) { out[`the title for ${o.text}`] = ''; continue; }
+          note(o.text);
+          // Cases and deaths come in two ways: for every 100,000 people, and as plain numbers.
+          if (!seen($('unit'))) continue;
+          const was = $('title').innerText;
+          $('unit').querySelector('[aria-pressed="false"]').click();
+          note((await until(() => $('title').innerText !== was)) ? $('title').innerText : `${o.text} in the other unit`);
         }
+        const s = $('year');
+        for (let i = +s.min; i <= +s.max; i++) { set(s, String(i), 'input', 'change'); out[`the year at step ${i + 1}`] = $('year-out').innerText; out[`the answer at step ${i + 1}`] = $('says').innerText; }
         return out;
-      }, list);
-      t.expect(Object.keys(answers).length > 60, 'fewer than 16 measures were found');
+      });
+      t.expect(Object.keys(answers).length > 250, 'fewer measures or years were found than there should be');
       for (const w of judge({ answers })) t.expect(false, w);
-      await t.look('after every measure');
+      await t.look('after every measure and year');
+      const was = await t.page.locator('[data-x="year-out"]').innerText();
+      await t.press('[data-x="play"]', '“Play”');
+      await t.until('the next year', (y) => document.querySelector('[data-x="year-out"]').innerText !== y, was);
+      await t.press('[data-x="play"]', '“Pause”');
+      // One country by name, and four more from the list: the fifth asks which one it should replace.
+      await t.type('[data-x="country"]', 'zambia', 'the box for a country');
+      await t.press('[data-x="found"] [role="option"]', 'the country in the list');
+      await t.until('the answer for Zambia', () => /Zambia/.test(document.querySelector('[data-x="picked"]').innerText));
+      for (let k = 0; k < 4; k++) await t.press(t.page.locator('[data-x="list"] button[aria-pressed="false"]').nth(k), 'a country in the list');
+      await t.until('the question which of the four should go', () => document.querySelector('[data-x="four"]').open);
+      await t.press('[data-x="four-list"] button', 'the country to take out');
+      t.expect((await t.page.locator('[data-x="picked"] > li').count()) === 4, 'there are not four countries after the fifth took a place');
+      await t.press('[data-x="numbers"] > summary', '“Show the numbers”');
+      for (const b of await t.page.locator('[data-x="table"] th button').all()) await t.press(b, `the heading “${(await b.innerText()).trim()}”`);
+      const rows = await t.page.locator('[data-x="table"] tbody tr').count();
+      t.expect(rows >= 25, `the numbers are there for ${rows} countries`);
+      await t.look('with four countries and the numbers');
     },
   },
   {
