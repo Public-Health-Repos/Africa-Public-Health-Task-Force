@@ -72,7 +72,7 @@ const tally = REVIEW_LEVELS.map((l) => ({ ...l, n: pieces.filter((x) => x.level 
   </section>
   <section class="section" id="data">
     <div class="wrap">
-      <div class="section-head"><div><h2>Data sources and freshness</h2><p>An automated job reads each source {READ_OFTEN}. If a source does not answer, the last good copy stays in place and its date is shown. Once a day a deeper review also compares our figures with a second publisher, and looks for new surveys and boundary changes.</p></div><div class="btn-row"><a class="btn sm" href={u('/sources/')}>Today’s data check</a><a class="btn ghost sm" href={u('/limitations/')}>What our figures cannot tell you</a></div></div>
+      <div class="section-head"><div><h2>Data sources and freshness</h2><p>An automated job reads each source {READ_OFTEN}. If a source does not answer, the last good copy stays in place and its date is shown. Once a day a deeper review compares four of our measures with the World Bank: life expectancy, under-five deaths, maternal deaths and TB. It also looks for new surveys and boundary changes.</p></div><div class="btn-row"><a class="btn sm" href={u('/sources/')}>Today’s data check</a><a class="btn ghost sm" href={u('/limitations/')}>What our figures cannot tell you</a></div></div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Source</th><th>Used for</th><th>Refresh</th><th>Last retrieved</th><th>Status</th></tr></thead>

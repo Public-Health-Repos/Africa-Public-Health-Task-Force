@@ -20,9 +20,9 @@ test('twice the rain is twice the area', () => {
   assert.equal(radius(0, 'day'), 0);
 });
 test('the sentence says forecast days as a possibility and past days as an estimate', () => {
-  assert.equal(rainSays([a, b], 'next', 0, 4, ''), '1 of 2 capitals may get 50 mm or more. The most: Lusaka, 62 mm.');
-  assert.equal(rainSays([a, b], 'day', 1, 4, '24 Dec'), '24 Dec: 1 of 2 capitals had 10 mm or more. The most: Lusaka, 10 mm.');
-  assert.equal(rainSays([b], 'day', 1, 4, '24 Dec'), '24 Dec: 0 of 1 capital had 10 mm or more. Almost no rain anywhere.');
+  assert.equal(rainSays([a, b], 'next', 0, 4, ''), '1 of 2 cities may get 50 mm or more. The most: Lusaka, 62 mm.');
+  assert.equal(rainSays([a, b], 'day', 1, 4, '24 Dec'), '24 Dec: 1 of 2 cities had 10 mm or more. The most: Lusaka, 10 mm.');
+  assert.equal(rainSays([b], 'day', 1, 4, '24 Dec'), '24 Dec: 0 of 1 city had 10 mm or more. Almost no rain anywhere.');
   assert.equal(rainSays([a], 'day', 2, 4, '25 Dec'), 'The weather service gave no figures for this day.');
 });
 test('dry and missing days draw no bar', () => {

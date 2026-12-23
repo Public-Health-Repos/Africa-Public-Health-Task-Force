@@ -1,7 +1,7 @@
 ---
 /**
- * Rain in 54 capitals: a map whose circles are the rain, which can be played day by day, and a list beside it.
- * Circles, not coloured countries, because each figure is for one point: the capital. Everything is drawn at
+ * Rain in 54 cities, nearly all of them the capital: a map whose circles are the rain, which can be played day by day, and a list beside it.
+ * Circles, not coloured countries, because each figure is for one point in one city. Everything is drawn at
  * build time, so without a script the reader still gets next week's map and the whole list.
  */
 import '../styles/rain.css';
@@ -50,7 +50,7 @@ const data = { today, dates, cities: cities.map(({ iso, ...c }) => c) };
       <label><span class="sr">Day</span><input type="range" min="0" max={dates.length - 1} value={today} step="1" data-r-day aria-valuetext={fmtDate(dates[today])} style={`--now:${(today / (dates.length - 1)) * 100}%`} /></label>
       <output data-r-date>{fmtDate(dates[today])}</output>
     </div>
-    <svg viewBox="-62 -24 694 640" role="img" aria-label="Map of Africa with a circle on each capital city. The larger the circle, the more rain. The list beside it holds the same figures." class="rw-svg">
+    <svg viewBox="-62 -24 694 640" role="img" aria-label="Map of Africa with a circle on one city in each country. The larger the circle, the more rain. The list beside it holds the same figures." class="rw-svg">
       <path d={land} class="rw-land" />
       <g class="rw-key" aria-hidden="true">
         {key.map((mm, i) => { const r = radius(mm, 'next'), y = 556 - i * 32; return <><circle cx="0" cy={(560 - r).toFixed(1)} r={r.toFixed(1)} /><path d={`M0 ${(560 - 2 * r).toFixed(1)}L42 ${y}H50`} /><text x="56" y={y + 6} data-r-key>{mm} mm</text></>; })}
@@ -68,7 +68,7 @@ const data = { today, dates, cities: cities.map(({ iso, ...c }) => c) };
 
   <div class="figure rw-list">
     <div class="rw-top">
-      <h2 class="h3">All {cities.length} capitals</h2>
+      <h2 class="h3">All {cities.length} cities</h2>
       <div class="seg sm" data-r-sort hidden>
         <button type="button" data-v="rain" aria-pressed="true">Most rain</button>
         <button type="button" data-v="name" aria-pressed="false">A to Z</button>

@@ -34,11 +34,28 @@ export const chances: Record<string, Record<string, Cell | null>> = Object.fromE
 export const gapOfCell = (key: string, iso: string): Gap => whyNone(fittedBy.get(key)!.m, indicators[key].series[iso]);
 /** A chance in words needs an edge: likely from 65 in 100, unlikely below 35. Used wherever countries are counted. */
 export const tone = (p: number): 'likely' | 'mid' | 'low' => (p >= 0.65 ? 'likely' : p >= 0.35 ? 'mid' : 'low');
-/** How many countries are likely, could go either way, are unlikely, or cannot be said. */
-export function tally(key: string): Record<'likely' | 'mid' | 'low' | 'none', number> {
-  const n = { likely: 0, mid: 0, low: 0, none: 0 };
-  for (const c of countries) { const x = chances[c.iso3][key]; n[x ? tone(x.p) : 'none']++; }
+export interface Tally {
+  /** Countries that are likely to meet the goal in 2030, could go either way, are unlikely to, or cannot be said. */
+  likely: number; mid: number; low: number; none: number;
+  /** Of the likely ones, those whose figure meets it today. The others would be new. */
+  there: number;
+  /** Countries that meet it today but are not likely to in 2030. */
+  unsafe: number;
+}
+export function tally(key: string): Tally {
+  const n: Tally = { likely: 0, mid: 0, low: 0, none: 0, there: 0, unsafe: 0 };
+  for (const c of countries) {
+    const x = chances[c.iso3][key];
+    n[x ? tone(x.p) : 'none']++;
+    if (x?.met) n[tone(x.p) === 'likely' ? 'there' : 'unsafe']++;
+  }
   return n;
+}
+/** Never "9 likely" alone: most of them are there already. "9 likely, all there today", "16 likely: 9 there today, 7 new". */
+export function sayLikely({ likely, there }: Pick<Tally, 'likely' | 'there'>): string {
+  if (!likely) return 'none likely';
+  if (there === likely) return `${likely} likely, ${likely === 1 ? 'there' : 'all there'} today`;
+  return there ? `${likely} likely: ${there} there today, ${likely - there} new` : `${likely} likely, ${likely === 1 ? 'new' : 'all new'}`;
 }
 /** Births a year: the birth rate per 1,000 people times the population. */
 export const birthsOf = (iso: string): number => ((demo('birth_rate', iso)?.value ?? NaN) / 1000) * (demo('population', iso)?.value ?? NaN);

@@ -90,7 +90,7 @@ const every: Section[] = [
     pages: [
       { href: '/watch/', label: 'Today at a glance', hint: 'Outbreaks, readiness and rain on one page', exact: true },
       { href: '/watch/signals/', label: 'Outbreak notices', hint: 'Every WHO notice that names an African country' },
-      { href: '/watch/bulletin/', label: 'Weekly bulletin', hint: 'One dated page to print or share' },
+      { href: '/watch/bulletin/', label: 'Weekly bulletin', hint: 'The week on a few dated pages, to print or share' },
       { href: '/watch/climate/', label: 'Rain watch', hint: 'Rain in 54 cities: the last 30 days and the next 7' },
     ],
   },

@@ -16,6 +16,7 @@ import { topics } from '../../lib/topics';
 import { targets } from '../../lib/targets';
 import { fmtNum, fmtDate, listed } from '../../lib/format';
 import { areaName, areasAt } from '../../lib/readiness';
+import { READ_OFTEN } from '../../lib/facts';
 import { u } from '../../lib/paths';
 
 const events = recentEvents(120);
@@ -43,7 +44,7 @@ const skills = Object.keys(ihr.capacities).map((id) => ({ id, value: median(Obje
 const ends = ([['Weakest', 'low'], ['Strongest', 'high']] as const).map(([word, end]) => { const a = areasAt(skills, end); return { word, value: a.value, names: listed(a.ids.map((id) => areaName[id])) }; });
 
 const more = [
-  { href: '/watch/bulletin/', name: 'Weekly bulletin', text: 'This week’s notices, rain and targets on one dated page to print or share' },
+  { href: '/watch/bulletin/', name: 'Weekly bulletin', text: 'The week’s notices, rain and targets on a few dated pages, to print or share' },
   { href: '/watch/countries/', name: 'Countries', text: 'Zoom into any country and its provinces, with a two-page brief' },
   { href: '/watch/outlook/', name: 'Road to 2030', text: 'Will a country reach its health goals? Play 100 possible futures' },
   { href: '/watch/scorecard/', name: 'Health targets', text: `Which of ${targets.length} targets each country has met` },
@@ -51,12 +52,12 @@ const more = [
   { href: '/watch/explorer/', name: 'Data explorer', text: `Map, rank and chart any of ${catalogue.length} measures` },
 ];
 ---
-<Base wide title="Today at a glance: outbreaks, rain and readiness in Africa" description="What WHO has reported about Africa, where heavy rain is forecast, which figures changed, and how ready countries say they are. Read from the sources twice a day.">
-  <PageHero compact title="Today at a glance" lede={`What WHO has reported, what the rain is doing and what changed in the figures. Read from the sources twice a day, last on ${fmtDate(refreshedAt)}.`}>
+<Base wide title="Today at a glance: outbreaks, rain and readiness in Africa" description={`What WHO has reported about Africa, where heavy rain is forecast, which figures changed, and how ready countries say they are. Read from the sources ${READ_OFTEN}.`}>
+  <PageHero compact title="Today at a glance" lede={`What WHO has reported, what the rain is doing and what changed in the figures. Read from the sources ${READ_OFTEN}, last on ${fmtDate(refreshedAt)}.`}>
     <div class="numbers">
       <div><b>{month}</b><span>outbreak {month === 1 ? 'event' : 'events'} with a WHO notice in the last 30 days</span></div>
       <div><b>{named}</b><span>{named === 1 ? 'country' : 'countries'} named in WHO notices in the last 120 days</span></div>
-      <div><b>{heavy}</b><span>{heavy === 1 ? 'capital' : 'capitals'} forecast {HEAVY} mm of rain or more in 7 days</span></div>
+      <div><b>{heavy}</b><span>{heavy === 1 ? 'city' : 'cities'} of {rain.length} with {HEAVY} mm of rain or more forecast for 7 days</span></div>
       <div><b>{answered} of {status.length}</b><span>sources answered when we last read them. <a href={u('/sources/')}>Today’s data check</a></span></div>
     </div>
   </PageHero>
@@ -83,11 +84,11 @@ const more = [
     <div class="wrap t-three">
       <div class="figure">
         <h2 class="h3">Most rain in the next 7 days</h2>
-        <p class="sub">Forecast for each capital, in millimetres. Heavy rain raises the risk of cholera now and of malaria some weeks later.</p>
+        <p class="sub">Forecast for one city in each country, in millimetres. Heavy rain can help cholera and malaria spread.</p>
         <ul class="t-rain">
           {wet.map((r) => <li><a href={u(`/watch/countries/${r.country.slug}/`)}>{r.city}<small>{r.country.name}</small></a><span class="bar" aria-hidden="true"><i style={`width:${(r.next7 / Math.max(wet[0].next7, 1)) * 100}%`}></i></span><b>{fmtNum(r.next7)}<span class="sr"> mm</span></b></li>)}
         </ul>
-        <a class="more" href={u('/watch/climate/')}>All {rain.length} capitals</a>
+        <a class="more" href={u('/watch/climate/')}>All {rain.length} cities</a>
         <Stamp source={rainfall.source} sourceUrl={rainfall.sourceUrl} fetchedAt={rainfall.fetchedAt} note="Weather model, not rain gauges" />
       </div>
       <div class="figure">
