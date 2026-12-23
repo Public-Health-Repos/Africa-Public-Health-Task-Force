@@ -7,7 +7,7 @@
  * (tests/survey.test.mjs). What the rules assume is in src/lib/methods.ts, entry `surveys`. The words are in
  * surveywords.ts.
  */
-import { Z, chanceOfChange, seedOf } from './stats.ts';
+import { Z, placesOf, quantile, seedOf } from './stats.ts';
 
 /**
  * One region as the file has it: name, figure, area on our map, low, high, and how many people or homes were asked.
@@ -80,21 +80,49 @@ export function rangeOf(r: Region, key: string, unit: string): [number, number] 
 
 // ------------------------------------------------------------------ Has it changed?
 
-/** A change is clear when fewer than 1 in 40 believable pairs of values moved the other way: the usual 95% test. */
-export const SURE = 0.975;
 export type Change = 'rise' | 'fall' | 'none';
 type Value = { value: number; lo: number | null; hi: number | null };
-/** 'none' is "no clear change": the difference can be chance, or nobody can tell because there is no range. */
-export function changeOf(was: Value, now: Value, seed = 1): Change {
-  if (now.value === was.value || was.lo == null || was.hi == null || now.lo == null || now.hi == null) return 'none';
-  const sure = chanceOfChange({ id: 'was', value: was.value, lo: was.lo, hi: was.hi }, { id: 'now', value: now.value, lo: now.lo, hi: now.hi }, 95, 2000, seed);
-  return sure >= SURE ? (now.value > was.value ? 'rise' : 'fall') : 'none';
+
+/** The chance that a standard normal value lies further out than z, on either side (Abramowitz and Stegun 7.1.26, right to 7 decimals). */
+function tails(z: number): number {
+  const x = z / Math.SQRT2;
+  const t = 1 / (1 + 0.3275911 * x);
+  return ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+}
+/**
+ * If nothing had changed, how often would two surveys still differ by this much? Worked out from the two 95% ranges,
+ * counting only the halves that face each other (Newcombe, 1998). Null when one of the two has no range.
+ *
+ * This is the question `chanceOfChange` in stats.ts answers with 2,000 draws, answered exactly. It has to be exact
+ * here: with 47 counties the rule below needs chances of 1 in 1,000, which 2,000 draws cannot tell from 1 in 500. The
+ * tests hold the two against each other.
+ */
+export function byChance(a: Value, b: Value): number | null {
+  if (a.lo == null || a.hi == null || b.lo == null || b.hi == null) return null;
+  if (a.value === b.value) return 1;
+  const up = b.value > a.value;
+  const room = Math.hypot(up ? a.hi - a.value : a.value - a.lo, up ? b.value - b.lo : b.hi - b.value);
+  return room > 0 ? tails((Z[95] * Math.abs(b.value - a.value)) / room) : 0;
+}
+/** Of all the changes marked as clear, about 1 in 20 at most should be there by chance. */
+export const FALSE_ALARMS = 0.05;
+/**
+ * Which changes are clear? When 47 counties are compared at once, two or three look different by chance alone, and a
+ * map would point at them. So the more regions are compared, the clearer a change has to be (the false discovery rate
+ * of Benjamini and Hochberg).
+ */
+export function clearOnes(chances: (number | null)[]): boolean[] {
+  const known = chances.filter((p): p is number => p != null).sort((a, b) => a - b);
+  let limit = -1;
+  known.forEach((p, i) => { if (p <= (FALSE_ALARMS * (i + 1)) / known.length) limit = p; });
+  return chances.map((p) => p != null && p <= limit);
 }
 
 /** Child deaths by region are averages over the ten years before a survey. */
 export const TEN_YEARS = new Set(['under5']);
-/** The survey programme added a second test to its HIV testing around 2015 and says that this may affect trends. */
+/** The survey programme changed its HIV testing "around 2015" and says that this may affect trends. So a survey from 2015 stands alone. */
 export const NEW_TEST: Record<string, number> = { hiv: 2015 };
+const sameTest = (key: string, a: number, b: number): boolean => NEW_TEST[key] == null || Math.sign(a - NEW_TEST[key]) * Math.sign(b - NEW_TEST[key]) > 0;
 /** HIV prevalence is never called better or worse: it also rises when treatment keeps people alive. */
 export const goodEnd = (m: { key: string; dir: string }): 'high' | 'low' | null => (m.key === 'hiv' || m.dir === 'neutral' ? null : m.dir === 'better' ? 'high' : 'low');
 export const tone = (m: { key: string; dir: string }, c: Change | null): 'good' | 'bad' | '' => {
@@ -114,7 +142,10 @@ export interface Found extends Region {
   /** Null when there is nothing to compare with. */
   change: Change | null;
 }
-/** Why no earlier survey is shown: there is none, it divided the country in another way, the ten-year periods overlap, or the test changed. */
+/**
+ * Why no earlier survey is shown: there is none, it divided the country in another way (fewer than a third of today's
+ * regions had the same borders), the ten-year periods overlap, or the test changed.
+ */
 export type Why = 'first' | 'regions' | 'periods' | 'test';
 export interface Result {
   survey: string;
@@ -132,25 +163,26 @@ export function resultOf(m: { key: string; unit: string }, runs: SurveyRun[], ye
   });
   const now = read(runs[0]);
   const year = years[runs[0].survey];
+  const enough = Math.max(Math.min(3, now.length), now.length / 3);
   let why: Why = 'first';
   let best: { survey: string; pairs: Map<Region, Region> } | null = null;
   for (const run of runs.slice(1)) {
     const then = years[run.survey];
     if (!(then < year)) continue;
     if (TEN_YEARS.has(m.key) && year - then < 10) { if (why === 'first') why = 'periods'; continue; }
-    if (then < NEW_TEST[m.key] && year >= NEW_TEST[m.key]) { why = 'test'; continue; }
+    if (!sameTest(m.key, then, year)) { why = 'test'; continue; }
     const old = read(run);
     const pairs = new Map<Region, Region>();
     for (const r of now) { const p = old.find((x) => same(r, x)); if (p) pairs.set(r, p); }
-    if (!pairs.size) { if (!best && why === 'first') why = 'regions'; continue; }
+    if (pairs.size < enough) { if (why === 'first') why = 'regions'; continue; }
     // The newest survey with at least half of today's regions. Failing that, the one with most of them.
     if (!best || pairs.size > best.pairs.size) best = { survey: run.survey, pairs };
     if (pairs.size * 2 >= now.length) break;
   }
-  const regions = now.map((r) => {
+  const clear = clearOnes(now.map((r) => { const p = best?.pairs.get(r); return p ? byChance(p, r) : null; }));
+  const regions = now.map((r, i): Found => {
     const p = best?.pairs.get(r);
-    const was = p ? { value: p.value, lo: p.lo, hi: p.hi } : null;
-    return { ...r, was, change: was && changeOf(was, r, seedOf(`${m.key}|${r.name}`)) };
+    return { ...r, was: p ? { value: p.value, lo: p.lo, hi: p.hi } : null, change: !p ? null : !clear[i] ? 'none' : r.value > p.value ? 'rise' : 'fall' };
   });
   return { survey: runs[0].survey, regions: regions.sort((a, b) => b.value - a.value || a.name.localeCompare(b.name)), before: best?.survey ?? null, why: best ? null : why };
 }
@@ -177,6 +209,26 @@ export function placeOf(regions: Region[], r: Region): Place | null {
     n: all.length,
     ties: all.filter((x) => x.value === r.value).length - 1,
   };
+}
+
+/**
+ * The places a region could hold once the margins of error are allowed for: the middle 90% of 1,000 simulated
+ * rankings, as on the country profiles. Counted from the same end as `placeOf` names it. Null without ranges.
+ */
+export function placeSpan(regions: Region[], r: Region, key: string): [number, number] | null {
+  const p = placeOf(regions, r);
+  if (!p || r.lo == null || p.n < 2) return null;
+  // The region stands first in the list, so that it shares a place instead of falling behind a region with the same value.
+  const items = [r, ...ranked(regions).filter((x) => x.name !== r.name)].map((x) => ({ id: x.name, value: x.value, lo: x.lo ?? undefined, hi: x.hi ?? undefined }));
+  const draw = placesOf(items, r.name, p.high <= p.low ? 'high' : 'low', 95, seedOf(`${key}|${r.name}`));
+  const places = Array.from({ length: 1000 }, () => draw.next().value);
+  const at = Math.min(p.high, p.low);
+  return [Math.min(at, Math.round(quantile(places, 0.05))), Math.max(at, Math.round(quantile(places, 0.95)))];
+}
+/** The regions whose figure cannot be told apart from this one. Null when the survey gives no way to know. */
+export function closeTo(regions: Region[], r: Region): Region[] | null {
+  if (r.lo == null) return null;
+  return ranked(regions).filter((x) => x.name !== r.name && (byChance(x, r) ?? 1) > 0.05);
 }
 
 // ------------------------------------------------------------------ Names and addresses
