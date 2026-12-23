@@ -10,3 +10,6 @@ dist/
 # Figures copied from the private data repository at build time
 .private/
 src/data/private/*.json
+
+# Pictures of a checking script that was run without the name of a folder.
+/undefined/

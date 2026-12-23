@@ -23,10 +23,10 @@ function browser(answer, { wait: slow = false } = {}) {
   vm.runInNewContext(source, world);
   const wait = []; const waitUntil = (p) => wait.push(p);
   const fire = async (name, e = {}) => { handlers[name]({ waitUntil, ...e }); while (wait.length) await wait.shift(); };
-  /** What the browser gets for an address: the answer of the script, or undefined when the script leaves it alone. */
-  const get = async (path, { mode = 'navigate', method = 'GET', headers = {} } = {}) => {
+  /** What the browser gets for an address: the answer of the script, or undefined when the script leaves it alone. `after` runs once the answer is there, before the script's work behind it is waited for. */
+  const get = async (path, { mode = 'navigate', method = 'GET', headers = {}, after } = {}) => {
     let given; handlers.fetch({ request: { url: new URL(path, ORIGIN).href, mode, method, headers: new Headers(headers) }, preloadResponse: Promise.resolve(undefined), waitUntil, respondWith: (p) => { given = p; } });
-    const r = await given; while (wait.length) await wait.shift(); return r;
+    const r = await given; after?.(); while (wait.length) await wait.shift(); return r;
   };
   return { store, fire, get, asked };
 }
@@ -56,12 +56,12 @@ test('a network that hardly moves: the saved copy is shown after a while, and th
   const b = browser(async (u) => { const v = version; if (slow) await new Promise((r) => { release = r; }); return html(`${u} v${v}`); }, { wait: true });
   await b.get('/site/a/');
   slow = true; version = 2;
-  const first = b.get('/site/a/'); setTimeout(() => release(), 60);
-  const text = await (await first).text();
+  // The network answers only after the reader has the page: an order, not a number of milliseconds, so a busy machine changes nothing.
+  const text = await (await b.get('/site/a/', { after: () => release() })).text();
   assert.match(text, / v1</); assert.match(text, /data-saved/);
   assert.match(await b.store.get('aphtf-pages-1').get(`${ORIGIN}/site/a/`).clone().text(), / v2</);
   // Without a copy there is nothing better than to wait.
-  const other = b.get('/site/b/'); setTimeout(() => release(), 60);
+  const other = b.get('/site/b/'); setTimeout(() => release(), 20);
   assert.match(await (await other).text(), /\/b\/ v2</);
 });
 

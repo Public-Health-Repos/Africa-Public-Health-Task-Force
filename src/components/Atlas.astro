@@ -40,7 +40,8 @@ const popValues = countries.map((c) => demo('population', c.iso3)?.value).filter
 const lifeMed = median(Object.values(latestMap('life_expectancy').values).map((v) => v.value));
 const posts = (await getCollection('briefings', (p) => !p.data.draft)).sort((a, b) => +b.data.date - +a.data.date);
 const africaPosts = posts.filter((p) => coverageOf(p.data).africa).slice(0, 3);
-const withSurvey = Object.keys(subnational.countries).length;
+// The same rule as on the profiles and on the map: surveys from before 2010 are not shown, so they are not counted.
+const withSurvey = Object.values(subnational.countries).filter((c) => Object.values(c.surveys ?? {}).some((s) => s.year >= 2010)).length;
 const totalAreas = Object.values(areas).reduce((n, a) => n + a.areas.length, 0);
 
 const data = {
