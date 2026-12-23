@@ -77,6 +77,10 @@ export const targets: Target[] = [
 ];
 export const dated = targets.filter((t) => t.due != null);
 export const benchmarks = targets.filter((t) => t.due == null);
+/** How a target is written in an address: "measles-vaccine". */
+export const slugOf = (t: Target): string => t.short.toLowerCase().replace(/ /g, '-');
+/** A name that fits over a narrow column. */
+export const colOf = (t: Target): string => ({ hbv: 'Hepatitis B', ncd: 'Chronic disease' })[t.id] ?? t.short;
 
 export type Status = 'met' | 'near' | 'far' | 'none';
 export interface Reading {
@@ -123,6 +127,14 @@ export const kindMark: Record<Kind, string> = { met: '●', near: '◐', open: '
 export const MAX_AGE = 3;
 /** The share of a limit, or of a minimum, that counts as close. Our own choice. */
 export const NEAR = { max: 1.5, min: 0.9, cut: 0.9 };
+
+/** What "Close" means for one target, for the key beside its marks: "up to 210", "81% or more", "at least 50% lower, the step set for 2025". */
+export function closeMeans(t: Target): string {
+  const x = (v: number) => withSign(t.key, v.toLocaleString('en-GB', { maximumFractionDigits: 2 }));
+  if (t.kind === 'max') return `up to ${x(t.threshold! * NEAR.max)}`;
+  if (t.kind === 'min') return `${x(t.threshold! * NEAR.min)} or more`;
+  return t.step ? `at least ${pct(t.step.cut)} lower, the step set for ${t.step.year}` : `at least ${pct(t.cut! * NEAR.cut)} lower`;
+}
 
 type Dated = Figure & { year: number };
 export interface Facts {

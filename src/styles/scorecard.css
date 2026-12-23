@@ -1,0 +1,171 @@
+/* Health targets: the list of targets, the table of every country, the rules and the sources.
+   The marks themselves (.sc) are in global.css and targets.css. */
+.ht { display: grid; gap: 1.6rem; align-items: start; }
+.ht > * { min-width: 0; }
+
+/* The targets, each with the countries that have met it, are close, open, far or not rated. */
+.ht-side h3 { font: 600 0.95rem/1.35 var(--font-body); letter-spacing: 0; margin: 0 0 0.5rem; }
+.ht-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.ht-list li { border-bottom: 1px solid var(--line); }
+.ht-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem 0.8rem; align-items: baseline; padding: 0.5rem 0.75rem 0.6rem; min-height: 48px; color: var(--ink); text-decoration: none; }
+.ht-list b { font-weight: 500; font-size: 0.93rem; line-height: 1.3; }
+.ht-list a > span:not(.tstack, .visually-hidden) { font: 500 0.76rem var(--font-mono); color: var(--ink-2); }
+.ht-list .tstack { grid-column: 1 / -1; height: 8px; border-radius: 4px; }
+.ht-list .tstack .sc { min-width: 3px; }
+.ht-list a:hover { background: var(--surface-2); }
+.ht-list a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.ht-list a[aria-current] { background: var(--surface); box-shadow: inset 3px 0 0 var(--brand); }
+.ht-list a[aria-current] b { font-weight: 650; }
+
+/* The head of the table: what is shown, the choices, the counts and the key. */
+.ht-fig { scroll-margin-top: 7.5rem; }
+.figure.ht-fig > h3 { font: 600 1.45rem/1.25 var(--font-display); letter-spacing: -0.01em; margin-bottom: 0.3rem; }
+.ht-about { color: var(--ink-2); font-size: 0.9rem; line-height: 1.5; max-width: 46rem; }
+.ht-about p { margin: 0 0 0.4rem; }
+.ht-bar { margin: 0.9rem 0; box-shadow: none; background: var(--bg); }
+.ht-bar[hidden] { display: none; }
+.ht-bar .fgroup { flex: 1 1 9rem; } .ht-bar .ht-find { flex: 1.6 1 12rem; }
+.ht-says { font-weight: 500; margin: 0.9rem 0 0.7rem; }
+.legend.ht-key { margin: 0 0 0.4rem; } .ht-key i.sc { display: inline-grid; flex: none; }
+.ht-rule { font-size: 0.82rem; line-height: 1.5; color: var(--ink-2); margin: 0 0 0.9rem; max-width: 46rem; }
+
+/* The table. Every row is a grid, so that all 13 marks fit on a phone; the table roles are in the markup. */
+.ht-grid, .ht-grid > thead, .ht-grid > tbody { display: block; width: 100%; }
+.ht-grid { border-top: 1px solid var(--line-2); margin-bottom: 1rem; font-size: 0.92rem; }
+.ht-grid tr { display: grid; grid-template-columns: minmax(0, 12rem) 5rem repeat(13, minmax(0, 1fr)); align-items: stretch; border-bottom: 1px solid var(--line); }
+.ht-grid tr[hidden] { display: none; }
+.ht-grid :is(th, td) { display: flex; align-items: center; min-width: 0; padding: 0; border: 0; background: none; text-align: left; font: inherit; letter-spacing: 0; text-transform: none; color: inherit; }
+.ht-grid > thead { position: sticky; top: 109px; z-index: 6; background: var(--surface); }
+.ht-grid > thead th { align-items: flex-end; font: 500 0.78rem/1.2 var(--font-body); color: var(--ink-2); }
+.ht-grid > thead button { font: inherit; color: inherit; background: none; border: 0; padding: 0.4rem 0; margin: 0; min-height: 36px; cursor: pointer; text-align: left; display: inline-flex; align-items: flex-end; gap: 0.35rem; }
+.ht-grid > thead button:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.ht-grid > thead [aria-sort]:not([aria-sort='none']) { color: var(--ink); font-weight: 600; }
+.ht-grid > thead .hc { justify-content: center; }
+.ht-grid > thead .hc::after { content: none; }
+.ht-grid > thead .hc:not(.on)[aria-sort]:not([aria-sort='none']) { box-shadow: inset 0 -3px 0 var(--brand); }
+.ht-grid > thead .hc > :is(span:not(.ht-axis), button) { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; align-items: center; justify-content: flex-start; padding: 0.35rem 0; min-width: 100%; height: 8rem; }
+.ht-grid > thead .hc > button span { display: contents; }
+.ht-grid > tbody tr { min-height: 40px; }
+.ht-grid > tbody .hn { font-weight: 500; line-height: 1.25; }
+.ht-grid > tbody .hn a { color: var(--ink); text-decoration: none; padding: 0.55rem 0.6rem 0.55rem 0; flex: 1; }
+.ht-grid > tbody .hn a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ht-n { font-size: 0.8rem; color: var(--ink-2); white-space: nowrap; } .ht-n b { color: var(--ink); font-weight: 650; }
+.ht-w { display: none; }
+.hm button { font: inherit; background: none; border: 0; margin: 0; padding: 0.4rem 0.4rem 0.4rem 0; min-height: 36px; cursor: pointer; color: inherit; display: inline-flex; align-items: center; gap: 0.45rem; }
+.ht-grid > tbody .hm button::after { content: ''; width: 0.4em; height: 0.4em; border: solid var(--ink-3); border-width: 0 1.5px 1.5px 0; transform: translateY(-15%) rotate(45deg); }
+.ht-grid > tbody .hm button[aria-expanded='true']::after { transform: translateY(25%) rotate(-135deg); }
+.ht-grid > tbody .hc { padding: 4px 2px; position: relative; }
+.ht-grid .hc .sc { width: 100%; height: 100%; min-height: 1.9rem; border-radius: 4px; font-size: 0.8rem; }
+.ht-grid[data-live] > tbody tr:not(.ht-open) { cursor: pointer; }
+.ht-grid[data-live] > tbody tr:not(.ht-open):hover { background: var(--surface-2); }
+.ht-grid .own .hn a::after { content: 'Your country'; display: block; font: 500 0.7rem var(--font-mono); color: var(--ink-3); }
+.ht-grid .own { background: color-mix(in srgb, var(--brand) 7%, transparent); box-shadow: inset 3px 0 0 var(--brand); }
+.ht-grid .own .hn a { padding-left: 0.7rem; }
+.ht-grid :is(td, a, button):focus-visible { outline-offset: -2px; }
+
+/* One target: the mark, the scale and the figure of every country. */
+.ht-grid[data-one] tr { grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); }
+.ht-grid[data-one] :is(.hm, .hc:not(.on)) { display: none; }
+.ht-grid[data-one] .hc.on { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) 9.5rem; gap: 0 0.8rem; padding: 0; align-items: center; }
+.ht-grid[data-one] .hc.on .sc { width: 1.35rem; height: 1.35rem; min-height: 0; border-radius: 50%; font-size: 0.66rem; }
+.ht-grid[data-one] > thead .hc.on > button { display: none; }
+.ht-grid > thead .hc.on > .ht-axis { display: contents; }
+.ht-axis > div { grid-column: 2; position: relative; height: 3.1rem; }
+.ht-axis > div > * { position: absolute; white-space: nowrap; }
+.ht-axis .goal { top: 0.15rem; font: 600 0.78rem/1.2 var(--font-body); color: var(--ink); }
+.ht-axis .goal::after { content: ''; position: absolute; top: 1.15rem; height: 1.8rem; width: 2px; background: var(--ok); left: 0; }
+.ht-axis .goal.end { transform: translateX(-100%); } .ht-axis .goal.end::after { left: auto; right: -1px; } .ht-axis .goal:not(.end)::after { left: -1px; }
+.ht-axis .goal:not(.end) { padding-left: 0.4rem; margin-left: 0; } .ht-axis .goal.end { padding-right: 0.4rem; }
+.ht-axis .tick { bottom: 0.3rem; transform: translateX(-50%); font: 400 0.72rem var(--font-mono); color: var(--ink-3); }
+.ht-axis .tick.last { transform: translateX(-100%); }
+.ht-axis > button { grid-column: 3; justify-self: end; }
+.hc.on[aria-sort='ascending'] .ht-axis > button::after { content: '↑'; color: var(--brand); } .hc.on[aria-sort='descending'] .ht-axis > button::after { content: '↓'; color: var(--brand); }
+.ht-strip { position: relative; align-self: stretch; }
+.ht-strip i { position: absolute; }
+.ht-strip .ts-good { top: 0; bottom: 0; border-radius: 0; }
+.ht-strip .ts-line { top: 0; bottom: 0; }
+.ht-strip .ts-step { top: 0; bottom: 0; width: 0; margin-left: -0.5px; border-left: 1.5px dashed var(--ink-3); opacity: 0.7; }
+.ht-strip .ts-zero { top: 0; bottom: 0; width: 1px; background: var(--line-2); }
+.ht-strip .ts-way { top: calc(50% - 1px); height: 2px; background: var(--ink-3); opacity: 0.5; }
+.ht-strip .ts-range { top: calc(50% - 2px); }
+.ht-strip .ts-range.on::after { content: ''; position: absolute; right: -1px; top: -3px; border: solid transparent; border-width: 5px 0 5px 7px; border-left-color: var(--ink-3); }
+.ht-strip .ts-now { top: calc(50% - 6px); }
+.ht-strip .ts-off { top: 50%; right: 0; margin-top: -6px; border: solid transparent; border-width: 6px 0 6px 9px; border-left-color: var(--ink); }
+.ht-fg { text-align: right; font-size: 0.88rem; line-height: 1.25; } .ht-fg b { font-weight: 600; font-variant-numeric: tabular-nums; } .ht-fg small { color: var(--ink-3); font-size: 0.76rem; }
+.ht-why { grid-column: 2 / -1; font-size: 0.85rem; color: var(--ink-2); }
+
+/* A row that is open: its 13 marks, or the one that is shown, in words. */
+.ht-grid tr.ht-open { grid-template-columns: minmax(0, 1fr); background: var(--surface-2); }
+.ht-grid tr.ht-open td { display: block; padding: 0.9rem 1rem 1rem; }
+.ht-words { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.55rem 1.2rem; }
+.ht-words li { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); gap: 0 0.6rem; line-height: 1.3; }
+.ht-words .sc { grid-row: 1 / span 2; width: 1.4rem; height: 1.4rem; min-height: 0; border-radius: 50%; font-size: 0.66rem; margin-top: 0.1rem; }
+.ht-words b { font-weight: 600; font-size: 0.9rem; } .ht-words span { font-size: 0.82rem; color: var(--ink-2); }
+.ht-open p { margin: 0; font-size: 0.9rem; line-height: 1.5; max-width: 44rem; }
+.ht-open .links { display: flex; flex-wrap: wrap; gap: 0.2rem 1.3rem; margin-top: 0.7rem; }
+.ht-open .links :is(a, button) { min-height: 36px; display: inline-flex; align-items: center; font: 500 0.88rem var(--font-body); color: var(--brand); text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; padding: 0; cursor: pointer; }
+
+/* The rules, and each target with its source. */
+.ht-rules { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1.2rem 2rem; }
+.ht-rules dt { display: flex; align-items: center; gap: 0.6rem; font-weight: 600; }
+.ht-rules dt .sc { width: 1.6rem; height: 1.6rem; border-radius: 50%; }
+.ht-rules dd { margin: 0.4rem 0 0; font-size: 0.92rem; line-height: 1.5; color: var(--ink-2); }
+.ht-src { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 1.6rem 2.2rem; align-items: start; }
+.ht-src details { border-top: 2px solid var(--ink); padding-top: 0.7rem; }
+.ht-src h3 { font: 600 1rem/1.3 var(--font-body); letter-spacing: 0; margin: 0; }
+.ht-src summary > span { display: block; font-size: 0.92rem; line-height: 1.45; margin-top: 0.15rem; }
+.ht-src-in { font-size: 0.86rem; line-height: 1.5; color: var(--ink-2); }
+.ht-src-in p { margin: 0.45rem 0 0; }
+.ht-src-in blockquote { margin: 0.5rem 0 0; padding: 0 0 0 0.8rem; border-left: 2px solid var(--line-2); font: inherit; color: var(--ink-2); }
+.ht-src details:target { box-shadow: -8px 0 0 var(--bg), -11px 0 0 var(--brand); }
+
+@media (min-width: 1000px) {
+  .ht { grid-template-columns: minmax(15rem, 0.32fr) minmax(0, 1fr); gap: 2rem; }
+  .ht-side { position: sticky; top: 122px; max-height: calc(100vh - 134px); overflow-y: auto; }
+  .ht-list a { min-height: 44px; padding-block: 0.42rem 0.5rem; }
+  .ht-bar .ht-show { display: none; }
+}
+@media (max-height: 480px) { .ht-grid > thead { position: static; } }
+
+/* On a phone the count stands under the name and all 13 marks fit beside it. */
+@media (max-width: 699px) {
+  .ht-side { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 0.95rem 0.95rem 0.2rem; }
+  .ht-list a { margin-inline: -0.95rem; padding-inline: 0.95rem; }
+  .ht-fig { padding: 1rem 0.7rem; }
+  .ht-grid tr { grid-template-columns: 6.3rem repeat(13, minmax(0, 1fr)); }
+  .ht-grid > thead .hm { display: none; }
+  .ht-grid > thead .hc > :is(span:not(.ht-axis), button) { height: 6.9rem; font-size: 0.72rem; min-height: 0; }
+  .ht-grid > thead .hc > button { pointer-events: none; }
+  .ht-grid > tbody tr { min-height: 52px; grid-template-rows: 1fr auto; }
+  .ht-grid > tbody .hn { font-size: 0.84rem; align-items: flex-end; }
+  .ht-grid > tbody .hn a { padding: 0.4rem 0.3rem 0 0; line-height: 1.2; overflow-wrap: anywhere; }
+  .ht-grid > tbody .hm { grid-area: 2 / 1; }
+  .ht-grid > tbody .hm button { min-height: 26px; padding: 0.15rem 0.3rem 0.35rem 0; }
+  .ht-n { font-size: 0.74rem; } .ht-w { display: inline; }
+  .ht-grid > tbody .hc { grid-row: 1 / span 2; padding: 5px 1px; }
+  .ht-grid .hc .sc { border-radius: 3px; font-size: 0.62rem; }
+  .ht-grid .own .hn a::after { font-size: 0.66rem; }
+  .ht-grid[data-one] tr { grid-template-columns: 6.3rem minmax(0, 1fr); }
+  .ht-grid[data-one] > tbody tr { grid-template-rows: 1fr; min-height: 46px; }
+  .ht-grid[data-one] > tbody .hn { align-items: center; } .ht-grid[data-one] > tbody .hn a { padding-block: 0.4rem; }
+  .ht-grid[data-one] .hn { grid-area: 1 / 1; }
+  .ht-grid[data-one] .hc.on { grid-area: 1 / 2; grid-template-columns: 1.3rem minmax(0, 1fr) 4.6rem; gap: 0 0.45rem; }
+  .ht-grid[data-one] .hc.on .sc { width: 1.2rem; height: 1.2rem; }
+  .ht-axis .tick.odd { display: none; }
+  .ht-fg { font-size: 0.82rem; } .ht-fg small { display: block; }
+  .ht-grid tr.ht-open td { padding: 0.8rem 0.7rem 0.9rem; }
+  .ht-words { grid-template-columns: minmax(0, 1fr); }
+  .ht-open .links :is(a, button) { min-height: 44px; }
+  .ht-rules { grid-template-columns: minmax(0, 1fr); }
+  .ht-src { display: block; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+  .ht-src details { border-top: 1px solid var(--line); padding: 0; } .ht-src details:first-child { border-top: 0; }
+  .ht-src summary { padding: 0.7rem 2.4rem 0.7rem 0.95rem; min-height: 44px; }
+  .ht-src-in { padding: 0 0.95rem 0.95rem; } .ht-src-in p:first-child { margin-top: 0; }
+}
+@media print {
+  .ht { display: block; } .ht-side { display: none; }
+  .ht-grid > thead { position: static; } .ht-grid tr { break-inside: avoid; }
+  .ht-grid > tbody tr { min-height: 0; } .ht-grid > tbody .hc { padding: 1.5px 1px; } .ht-grid .hc .sc { min-height: 11pt; }
+  .ht-grid > tbody .hn a { padding-block: 2pt; }
+  .ht-strip i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

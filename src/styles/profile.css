@@ -120,15 +120,6 @@ body.wide .pr-first { padding-top: 0.4rem; }
 .pr-explore { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 0.2rem 0 0; }
 #outbreaks h2 { scroll-margin-top: 8.5rem; }
 
-/* ---- Blocks whose parts are closed lines on a phone (Fold.astro) ---- */
-.fold > details > summary { list-style: none; }
-.fold > details > summary::-webkit-details-marker { display: none; }
-@media (max-width: 699px) {
-  .fold > details > summary { position: relative; cursor: pointer; padding-right: 2.2rem; }
-  .fold > details > summary::after { content: ''; position: absolute; right: 0.95rem; top: 50%; width: 0.55em; height: 0.55em; border: solid var(--ink-3); border-width: 0 2px 2px 0; transform: translateY(-65%) rotate(45deg); }
-  .fold > details[open] > summary::after { transform: translateY(-25%) rotate(-135deg); }
-}
-@media (min-width: 700px) { .fold > details > summary { cursor: default; } }
 
 /* ---- Trends ---- */
 .pr-trends { display: grid; gap: 1.2rem; }

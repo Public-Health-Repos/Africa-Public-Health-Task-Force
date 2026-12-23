@@ -30,3 +30,13 @@ const { class: cls, ...rest } = Astro.props;
     addEventListener('afterprint', function () { if (!was) return; parts.forEach(function (d, i) { d.open = was[i]; }); was = null; });
   })(document.currentScript.previousElementSibling);
 </script>
+<style is:global>
+  .fold > details > summary { list-style: none; }
+  .fold > details > summary::-webkit-details-marker { display: none; }
+  @media (max-width: 699px) {
+    .fold > details > summary { position: relative; cursor: pointer; padding-right: 2.2rem; }
+    .fold > details > summary::after { content: ''; position: absolute; right: 0.95rem; top: 50%; width: 0.55em; height: 0.55em; border: solid var(--ink-3); border-width: 0 2px 2px 0; transform: translateY(-65%) rotate(45deg); }
+    .fold > details[open] > summary::after { transform: translateY(-25%) rotate(-135deg); }
+  }
+  @media (min-width: 700px) { .fold > details > summary { cursor: default; } }
+</style>

@@ -1,123 +1,152 @@
 ---
-import Reading from '../../../components/Reading.astro';
-import { LIMITS } from '../../../lib/limits';
-import { sayScorecard } from '../../../lib/insights';
+/**
+ * Health targets: 54 countries against 13 targets. One table, seen in two ways: all 13 marks of every
+ * country, or one target with every country on one scale. The page is complete without a script;
+ * src/scripts/scorecard.ts adds the choices. The rules are in src/lib/goals.ts, the figures in targets.ts.
+ */
+import '../../../styles/targets.css';
+import '../../../styles/scorecard.css';
 import Base from '../../../layouts/Base.astro';
 import PageHero from '../../../components/PageHero.astro';
 import SectionTabs from '../../../components/SectionTabs.astro';
-import FilterScript from '../../../components/FilterScript.astro';
+import OnThisPage from '../../../components/OnThisPage.astro';
+import Reading from '../../../components/Reading.astro';
+import Assumptions from '../../../components/Assumptions.astro';
 import Stamp from '../../../components/Stamp.astro';
-import { countries, regions } from '../../../lib/data';
-import { targets, scorecard, statusLabel, statusMark } from '../../../lib/targets';
+import Fold from '../../../components/Fold.astro';
+import { LIMITS } from '../../../lib/limits';
+import { sayScorecard } from '../../../lib/insights';
+import { countries, regions, indicatorsFetchedAt } from '../../../lib/data';
+import { targets, dated, benchmarks, scorecard, kinds, kindOf, kindLabel, kindMark } from '../../../lib/targets';
+import { slugOf, colOf, closeMeans } from '../../../lib/goals';
+import { byMet, cellOf, tallyKinds, type Tally } from '../../../lib/onescale';
+import { listed, withSign } from '../../../lib/spoken';
+import { capital, inWords } from '../../../lib/format';
+import { countryText } from '../../../lib/match';
+import { chances } from '../../../lib/outlooks';
+import { tableFile } from '../../../lib/tables';
 import { u } from '../../../lib/paths';
 
-const rows = scorecard(countries.map((c) => c.iso3)).sort((a, b) => b.met - a.met || b.near - a.near || a.country.name.localeCompare(b.country.name));
-const perTarget = targets.map((t, i) => {
-  const s = { met: 0, near: 0, far: 0, none: 0 };
-  for (const r of rows) s[r.cells[i].r.status]++;
-  return { t, ...s };
-});
-const pairs = rows.reduce((n, r) => n + r.rated, 0);
-const met = rows.reduce((n, r) => n + r.met, 0);
-const best = rows[0];
-const widest = [...perTarget].sort((a, b) => b.met - a.met)[0];
-const hardest = [...perTarget].sort((a, b) => a.met - b.met || b.far - a.far)[0];
+const rows = scorecard(countries.map((c) => c.iso3))
+  .map((r) => ({ ...r, name: r.country.name, slug: r.country.slug, cells: r.cells.map(({ t, r: x }) => ({ ...cellOf(t, x, kindOf(x)), words: `${x.label}. ${x.note}${x.status === 'none' ? '' : ` ${x.why}`}` })) }))
+  .sort(byMet('best'));
+const list = targets.map((t, i) => ({ t, slug: slugOf(t), n: tallyKinds(rows.map((r) => r.cells[i].k)), road: countries.some((c) => chances[c.iso3]?.[t.key]) }));
+const all = tallyKinds(rows.flatMap((r) => r.cells.map((c) => c.k)));
+/** The countries of one bar in words, for readers who do not see it. */
+const barWords = (n: Tally) => kinds.filter((k) => n[k] && k !== 'met').map((k) => `${n[k]} ${kindLabel[k].toLowerCase()}`).join(', ');
+
+const every = `All ${targets.length} targets`;
+const labels = [...new Set(rows.flatMap((r) => r.cells.map((c) => c.label)))];
+const num = (v?: number) => (v == null ? null : Number(v.toPrecision(5)));
+const data = {
+  base: u('/watch/'),
+  labels,
+  targets: list.map(({ t, slug, road }) => ({ slug, short: t.short, key: t.key, kind: t.kind, threshold: t.threshold, cut: t.cut, step: t.step, due: t.due, baseYear: t.baseYear, sign: withSign(t.key, '1') === '1%' ? '%' : '', close: closeMeans(t), road })),
+  cells: Object.fromEntries(rows.map((r) => [r.slug, r.cells.map((c) => [kinds.indexOf(c.k), labels.indexOf(c.label), c.brief, num(c.x ?? undefined), ...(c.lo != null ? [num(c.lo), num(c.hi)] : [])])])),
+};
 ---
-<Base wide title="Africa Health Scorecard: 54 countries against 13 global targets" description="Every African country read against published global health targets for mothers and children, vaccines, HIV, tuberculosis, malaria, chronic disease and health workers.">
-  <PageHero compact eyebrow={`Watch · ${targets.length} targets · ${countries.length} countries`} title="Africa Health Scorecard" lede="Governments have signed up to specific, dated health targets. This page reads each country's latest published figure against thirteen of them, using one stated rule per target." crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/scorecard/', label: 'Scorecard' }]}>
-    <div class="numbers mt2">
-      <div><b>{met}</b><span>of {pairs} country targets met</span></div>
-      <div><b>{Math.round((met / pairs) * 100)}%</b><span>of rated country targets met</span></div>
-      <div><b>{widest.met}</b><span>countries meet the most-achieved target: {widest.t.label}</span></div>
-      <div><b>{hardest.met}</b><span>countries meet the least-achieved: {hardest.t.label}</span></div>
-    </div>
-  </PageHero>
+<Base wide title="Health targets: 54 African countries against 13 goals" description="Which of 13 published health targets has each African country met? Mothers and children, vaccines, HIV, tuberculosis, malaria, chronic disease and health workers, with one stated rule for each.">
+  <PageHero compact eyebrow={`${targets.length} targets · ${countries.length} countries`} title="Health targets" lede={`${capital(inWords(targets.length))} published health targets, and how close each country is to them. Every mark comes from the latest figure and one stated rule.`} />
   <SectionTabs />
-  <Reading says={sayScorecard()} how="Each row is a target and each bar counts countries: green have met it, sand are close, red are off track, grey have no usable figure." limits={LIMITS.scorecard} />
+  <div class="wrap"><OnThisPage items={[{ id: 'countries', label: 'Every country, every target' }, { id: 'rules', label: 'How each mark is decided' }, { id: 'sources', label: 'The targets and their sources' }]} /></div>
+  <Reading says={sayScorecard()} how="One mark is one country and one target. Green has met it and red is far from it. Stripes mean that WHO’s range leaves the answer open." limits={LIMITS.scorecard} />
 
-  <section class="section tight">
+  <section class="section tight" id="countries">
     <div class="wrap">
-      <div class="figure">
-        <h2 class="h3">How many countries meet each target</h2>
-        <p class="sub">Number of countries by status, latest published figure</p>
-        <div class="legend sc-legend">
-          {(['met', 'near', 'far', 'none'] as const).map((s) => <span class="key"><i class={`sc ${s}`}>{statusMark[s]}</i>{statusLabel[s]}</span>)}
-        </div>
-        <div class="tbars">
-          {perTarget.map((p) => (
-            <div class="tbar">
-              <div class="tname"><strong>{p.t.short}</strong><small>{p.t.goal}</small></div>
-              <div class="tstack" role="img" aria-label={`${p.t.short}: ${p.met} met, ${p.near} close, ${p.far} off track, ${p.none} no data`}>
-                {(['met', 'near', 'far', 'none'] as const).map((s) => p[s] > 0 && <span class={`sc ${s}`} style={`flex:${p[s]}`} data-tip={`${p.t.short}|${p[s]} countries: ${statusLabel[s].toLowerCase()}`}>{p[s] > 2 ? p[s] : ''}</span>)}
-              </div>
-            </div>
-          ))}
-        </div>
-        <Stamp source="WHO Global Health Observatory; targets as cited below" sourceUrl="https://www.who.int/data/gho" note="Our reading, not an official assessment" />
-      </div>
-    </div>
-  </section>
-
-  <section class="section tight">
-    <div class="wrap" data-filter>
-      <div class="section-head"><div><h2>Country by country</h2><p>Hover over a cell, or tap it, for the figure behind it. Choose a column heading to sort. Countries start in order of targets met. On a phone, swipe the table sideways to see all {targets.length} targets.</p></div></div>
-      <div class="filterbar">
-        <label class="fgroup wide"><span class="flabel">Find a country</span><input type="search" data-f-search placeholder="Type a country name" /></label>
-        <div class="fgroup"><span class="flabel">Region</span>
-          <div class="seg" data-f-key="region"><button type="button" data-value="">All</button>{regions.map((r) => <button type="button" data-value={r}>{r}</button>)}</div>
-        </div>
-        <div class="fmeta"><span data-f-count></span><button type="button" data-f-reset hidden>Clear filters</button></div>
-      </div>
-      <div class="table-wrap">
-        <table class="matrix">
-          <thead>
-            <tr>
-              <th data-sort="text" class="stick">Country</th>
-              <th data-sort="num" class="num">Met</th>
-              {targets.map((t) => <th data-sort="num" class="vert" title={`${t.label}: ${t.goal}`}><span>{t.short}</span></th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr data-f-item data-region={r.country.region} data-text={r.country.name}>
-                <td class="stick"><a href={u(`/watch/countries/${r.country.slug}/`)}><strong>{r.country.name}</strong></a></td>
-                <td class="num" data-v={r.met}><strong>{r.met}</strong><small class="muted"> / {r.rated}</small></td>
-                {r.cells.map(({ t, r: c }) => (
-                  <td class="cell" data-v={{ met: 3, near: 2, far: 1, none: 0 }[c.status]}><i class={`sc ${c.status}`} data-tip={`${r.country.name}: ${t.short}|${statusLabel[c.status]}|${c.note}`} tabindex="0" aria-label={`${t.short}: ${statusLabel[c.status]}. ${c.note}`}>{statusMark[c.status]}</i></td>
-                ))}
-              </tr>
+      <div class="section-head"><div><h2>Every country, every target</h2><p>Choose a target to see all countries on one scale. Open a country to read its marks in words.</p></div></div>
+      <div class="ht" data-ht data-no-terms>
+        <div class="ht-side">
+          <h3 id="ht-list-name">Countries that have met each target</h3>
+          <ul class="ht-list" aria-labelledby="ht-list-name">
+            <li><a href="#countries" data-t="" aria-current="true"><b>{every}</b> <span>{all.met} marks</span><span class="tstack" aria-hidden="true">{kinds.map((k) => all[k] > 0 && <i class={`sc ${k}`} style={`flex:${all[k]}`}></i>)}</span><span class="visually-hidden">, {barWords(all)}</span></a></li>
+            {list.map(({ t, slug, n }) => (
+              <li><a href={`#t-${slug}`} data-t={slug}><b>{t.short}</b> <span>{n.met || 'none'}</span><span class="tstack" aria-hidden="true">{kinds.map((k) => n[k] > 0 && <i class={`sc ${k}`} style={`flex:${n[k]}`}></i>)}</span><span class="visually-hidden">, {barWords(n)}</span></a></li>
             ))}
-          </tbody>
-        </table>
-      </div>
-      <p class="empty mt1" data-f-empty hidden>No country matches these filters.</p>
-    </div>
-  </section>
-
-  <section class="section tight" id="method">
-    <div class="wrap grid g2">
-      <div>
-        <h2>The targets and where they come from</h2>
-        <div class="table-wrap mt1">
-          <table>
-            <thead><tr><th>Measure</th><th>Target</th><th>Set by</th></tr></thead>
-            <tbody>{targets.map((t) => <tr><td><strong>{t.label}</strong></td><td>{t.goal}</td><td>{t.source}</td></tr>)}</tbody>
-          </table>
-        </div>
-      </div>
-      <div class="stack">
-        <div class="card flat">
-          <span class="kicker">How each cell is decided</span>
-          <ul class="checks">
-            <li><strong>Target met:</strong> the latest published figure is at or beyond the target.</li>
-            <li><strong>Close:</strong> within 1.5 times of an upper limit, within 90% of a coverage target, or at least halfway to a required reduction.</li>
-            <li><strong>Off track:</strong> further away than that.</li>
-            <li><strong>No data:</strong> no recent figure, no baseline, or the disease is not present.</li>
           </ul>
         </div>
-        <p class="callout info"><strong>Read with care.</strong> This is a simplified reading by the task force, not an official assessment by WHO, UNAIDS or any government. Most figures are modelled estimates with wide uncertainty, the latest year differs between measures, and several targets fall due in 2030, so "off track" today describes distance, not failure. The rules are set out above.</p>
+
+        <div class="figure ht-fig" id="ht-table">
+          <h3 data-h-title tabindex="-1">{every}</h3>
+          <div class="ht-about" data-h-about><p>One mark for each country and target. Countries that have met the most stand first.</p></div>
+          <div class="filterbar ht-bar" data-h-bar hidden>
+            <label class="fgroup keep ht-show"><span class="flabel">Show</span>
+              <select data-h-t><option value="">{every}</option>{list.map(({ t, slug }) => <option value={slug}>{t.short}</option>)}</select>
+            </label>
+            <label class="fgroup ht-find"><span class="flabel">Find a country</span><input type="search" data-h-q placeholder="Type a country name" autocomplete="off" /></label>
+            <label class="fgroup"><span class="flabel">Region</span>
+              <select data-h-region><option value="">All of Africa</option>{regions.map((r) => <option value={r}>{r} Africa</option>)}</select>
+            </label>
+            <label class="fgroup"><span class="flabel">Order</span>
+              <select data-h-s>
+                <option value="">Most targets met</option><option value="worst">Fewest targets met</option><option value="name">A to Z</option>
+                <optgroup label="Best first on one target">{list.map(({ t, slug }) => <option value={slug}>{t.short}</option>)}</optgroup>
+              </select>
+            </label>
+          </div>
+          <p class="ht-says" data-h-says aria-live="polite">{all.met} of {rows.reduce((n, r) => n + r.rated, 0)} marks are “Target met”. {all.open} are too close to call.</p>
+          <div class="legend sc-legend ht-key">
+            {kinds.map((k) => <span class="key"><i class={`sc ${k}`}>{kindMark[k]}</i><span data-h-key={k}>{kindLabel[k]}</span></span>)}
+          </div>
+          <p class="ht-rule" data-h-rule>“Close” means at most half above a limit, at least nine tenths of a minimum, or past the step that was set for 2025. <a href="#rules">How each mark is decided</a></p>
+
+          <table class="ht-grid" role="grid" aria-label={`Every country against ${targets.length} health targets`} data-h-grid>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col" class="hn">Country</th>
+                <th role="columnheader" scope="col" class="hm">Met</th>
+                {targets.map((t) => <th role="columnheader" scope="col" class="hc"><span>{colOf(t)}</span></th>)}
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {rows.map((r) => (
+                <tr role="row" data-c={r.slug} data-region={r.country.region} data-text={countryText(r.country)}>
+                  <th role="rowheader" scope="row" class="hn"><a href={u(`/watch/countries/${r.slug}/`)}>{r.name}</a></th>
+                  <td role="gridcell" class="hm"><span class="ht-n"><b>{r.met}</b> of {r.rated}<span class="ht-w"> met</span></span></td>
+                  {r.cells.map((c) => <td role="gridcell" class="hc"><i class={`sc ${c.k}`} aria-hidden="true">{kindMark[c.k]}</i><span class="visually-hidden">{c.words}</span></td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="empty mt1" data-h-empty hidden>No country fits. Try another name or another region.</p>
+          <Assumptions id="targets" extra={['In the view of one target, countries stand in the order of their published figures. Where two ranges overlap, the true order may be the other way round.']} />
+          <Stamp source="WHO Global Health Observatory" sourceUrl="https://www.who.int/data/gho" fetchedAt={indicatorsFetchedAt} note="Our reading, not an official assessment" download={tableFile('health_targets')} />
+        </div>
+        <script type="application/json" data-h-data set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
       </div>
     </div>
   </section>
-  <FilterScript />
+
+  <section class="section tight" id="rules">
+    <div class="wrap">
+      <div class="section-head"><div><h2>How each mark is decided</h2><p>The same rule for every country, from the latest figure that WHO publishes.</p></div></div>
+      <dl class="ht-rules">
+        <div><dt><i class="sc met" aria-hidden="true">{kindMark.met}</i>Target met</dt><dd>The figure is at the target or beyond it.</dd></div>
+        <div><dt><i class="sc near" aria-hidden="true">{kindMark.near}</i>Close</dt><dd>At most half above a limit, or at least nine tenths of a minimum. For TB and malaria cases, past the step that WHO’s own plans set for 2025. For other cuts, at least nine tenths of the cut.</dd></div>
+        <div><dt><i class="sc open" aria-hidden="true">{kindMark.open}</i>Too close to call</dt><dd>WHO gives a range around its figure. More than 1 in 10 of the values in it would change the mark.</dd></div>
+        <div><dt><i class="sc far" aria-hidden="true">{kindMark.far}</i>Far from target</dt><dd>Further away than that. It describes distance. Several targets fall due in 2030, and a country improving fast can still be far away.</dd></div>
+        <div><dt><i class="sc none" aria-hidden="true">{kindMark.none}</i>Not rated</dt><dd>There is no figure, or it is more than three years older than the newest one, or WHO gives only a limit such as “0.1 or less”, or there was no malaria to cut.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section tight" id="sources">
+    <div class="wrap">
+      <div class="section-head"><div><h2>The targets and their sources</h2><p>{capital(inWords(dated.length))} have a date. {capital(listed(benchmarks.map((t) => t.short.toLowerCase())))} are benchmarks: levels that WHO works with, without a date.</p></div></div>
+      <Fold class="ht-src">
+        {list.map(({ t, slug, road }) => (
+          <details id={`t-${slug}`} open>
+            <summary><h3>{t.short}</h3><span>{t.goal}</span></summary>
+            <div class="ht-src-in">
+              <p class="ht-by"><a href={t.sourceUrl} rel="noopener">{t.source}</a>{t.also && <> <a href={t.also.url} rel="noopener">{t.also.text}</a></>}</p>
+              {t.quote && <blockquote>“{t.quote}”</blockquote>}
+              {t.note && <p>{t.note}</p>}
+              <p>“Close” means {closeMeans(t)}.</p>
+              {road && <p><a href={u(`/watch/outlook/?m=${t.key}`)}>Where each country is heading<span class="visually-hidden">: {t.short}</span></a></p>}
+            </div>
+          </details>
+        ))}
+      </Fold>
+    </div>
+  </section>
+  <script>import '../../../scripts/scorecard.ts';</script>
 </Base>
