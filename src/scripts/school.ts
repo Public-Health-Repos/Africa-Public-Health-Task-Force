@@ -695,9 +695,13 @@ function init(root: HTMLElement) {
     const those = totals.flatMap((t, i) => (t >= a && t <= b ? [i + 1] : []));
     const others = those.filter((r) => r !== st.run);
     if (!those.length) return;
-    draw((others.length ? others : those)[Math.floor(Math.random() * (others.length || those.length))], 'picked', Infinity);
-    keep(true);
-    els.live.textContent = `${runName(st.run, 'picked')}. ${els.story.textContent}`;
+    const run = (others.length ? others : those)[Math.floor(Math.random() * (others.length || those.length))];
+    // Drawing both schools is a task of its own, so the tap itself never waits on a slow phone.
+    setTimeout(() => {
+      draw(run, 'picked', Infinity);
+      keep(true);
+      els.live.textContent = `${runName(st.run, 'picked')}. ${els.story.textContent}`;
+    });
   }
   for (const id of SIDES) {
     bars[id].addEventListener('click', (e) => { const k = (e.target as Element).closest<SVGElement>('[data-k]')?.dataset.k; if (k) pickFrom(id, Number(k)); });
