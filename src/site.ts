@@ -49,23 +49,6 @@ export const purpose = {
   ],
 };
 
-/** Main navigation. Items marked `more` sit under "More" on wide screens; the phone menu lists them all. */
-export const nav: { href: string; label: string; hint: string; more?: boolean }[] = [
-  { href: '/watch/', label: 'Watch', hint: 'Signals, diseases and readiness' },
-  { href: '/climate/', label: 'Climate', hint: 'Climate, infection and chronic disease' },
-  { href: '/breakthroughs/', label: 'Breakthroughs', hint: 'Our models and methods, on trial' },
-  { href: '/research/', label: 'Research', hint: 'Programmes and publications' },
-  { href: '/videos/', label: 'Videos', hint: 'Watch and share' },
-  { href: '/courses/', label: 'Courses', hint: 'Learn with us on iLearnZed' },
-  { href: '/task-force/', label: 'Task Force', hint: 'People and working groups' },
-  { href: '/partners/', label: 'Partner', hint: 'For NGOs, funders and donors' },
-  { href: '/models/', label: 'Model Lab', hint: 'Disease models to run, on trial', more: true },
-  { href: '/briefings/', label: 'Briefings', hint: 'Analysis and field notes', more: true },
-  { href: '/software/', label: 'Software', hint: 'Tools we build', more: true },
-  { href: '/advisory/', label: 'Advisory', hint: 'For ministries and health institutes', more: true },
-  { href: '/library/', label: 'Library', hint: 'Files, data and media', more: true },
-];
-
 /**
  * Every page of the site, in five groups. The one place where a page gets its name: the menu, the tabs
  * under the header, the breadcrumbs, the footer and search all read it from here, so a page is never

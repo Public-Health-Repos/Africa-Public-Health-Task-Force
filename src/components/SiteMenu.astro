@@ -1,0 +1,50 @@
+---
+/**
+ * The main menu, in the five groups of src/site.ts. On a wide screen each group opens a panel; on a phone the
+ * same groups open one at a time inside "Menu", after a list of countries. Plain details elements: the menu
+ * works before any script has loaded, and without one.
+ */
+import { getCollection } from 'astro:content';
+import { sections, type PageLink } from '../site';
+import { u, isActive } from '../lib/paths';
+import CountryPick from './CountryPick.astro';
+interface Props { kind: 'wide' | 'phone' }
+const { kind } = Astro.props;
+const path = Astro.url.pathname;
+const here = path.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '');
+// A page without its first video or course says so in the menu, so that nobody is sent to an empty page unaware.
+const soon = new Set<string>();
+if ((await getCollection('videos')).length === 0) soon.add('/videos/');
+if ((await getCollection('courses')).length === 0) soon.add('/courses/');
+const mine = sections.flatMap((s) => s.pages.map((p) => ({ s, p }))).filter(({ p }) => isActive(p.href, path)).sort((a, b) => b.p.href.length - a.p.href.length)[0];
+const at = (p: PageLink) => (mine?.p === p ? (here === p.href ? 'page' : 'true') : undefined);
+---
+{kind === 'wide' ? (
+  <div class="groups">
+    {sections.map((s) => (
+      <details class="group" name="site-menu" data-menu-group>
+        <summary class={mine?.s === s ? 'on' : undefined}>{s.label}</summary>
+        <div class="panel">
+          <p class="panel-blurb">{s.blurb}</p>
+          {s.id === 'data' && <CountryPick id="pick-wide" label="Go to a country" quiet button="Open" />}
+          <ul>
+            {s.pages.map((p) => <li><a href={u(p.href)} aria-current={at(p)}><b>{p.label}{soon.has(p.href) && <span class="soon">soon</span>}</b><small>{p.hint}</small></a></li>)}
+          </ul>
+        </div>
+      </details>
+    ))}
+  </div>
+) : (
+  <nav aria-label="Main">
+    <div class="menu-pick"><CountryPick id="pick-menu" /></div>
+    {sections.map((s) => (
+      <details class="group" name="phone-menu" open={mine?.s === s}>
+        <summary class={mine?.s === s ? 'on' : undefined}><b>{s.label}</b><small>{s.blurb}</small></summary>
+        <ul>
+          {s.pages.map((p) => <li><a href={u(p.href)} aria-current={at(p)}>{p.label}{soon.has(p.href) && <span class="soon">soon</span>}</a></li>)}
+        </ul>
+      </details>
+    ))}
+    <p class="menu-end"><a class="btn" href={u('/contact/')}>Contact us</a><a class="btn ghost" href={u('/join/')}>Join us</a></p>
+  </nav>
+)}

@@ -7,9 +7,11 @@ import '@fontsource/ibm-plex-sans/600.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import '../styles/global.css';
-import { site, nav } from '../site';
+import '../styles/menu.css';
+import { site, sections, trustPages } from '../site';
 import Logo from '../components/Logo.astro';
-import { u, isActive } from '../lib/paths';
+import SiteMenu from '../components/SiteMenu.astro';
+import { u } from '../lib/paths';
 import { fmtDate } from '../lib/format';
 import { recentEvents, refreshedAt, behind } from '../lib/data';
 
@@ -78,16 +80,12 @@ const built = new Date().toISOString();
           <span class="brand-name">Africa Public Health{' '}<span>Task Force</span></span>
         </a>
         <nav class="nav desktop" aria-label="Main">
-          {nav.filter((n) => !n.more).map((n) => <a href={u(n.href)} aria-current={isActive(n.href, path) ? 'page' : undefined}>{n.label}</a>)}
-          <details class="nav-more">
-            <summary class={nav.some((n) => n.more && isActive(n.href, path)) ? 'on' : undefined}>More</summary>
-            <div class="nav-more-list">{nav.filter((n) => n.more).map((n) => <a href={u(n.href)} aria-current={isActive(n.href, path) ? 'page' : undefined}>{n.label}<small>{n.hint}</small></a>)}</div>
-          </details>
+          <SiteMenu kind="wide" />
           <button type="button" class="search-btn" data-search-open aria-label="Search the site"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.25" fill="none" stroke="currentColor" stroke-width="1.6"></circle><path d="M12.6 12.6 17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg><span>Search</span><kbd>/</kbd></button>
           <button type="button" class="theme" data-theme-toggle aria-label="Dark theme" title="Switch to dark theme">
             <svg class="i-moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.4A7 7 0 0 1 7.6 3.5a7 7 0 1 0 8.9 8.9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path></svg><svg class="i-sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"></circle><path d="M10 1.8v2.1M10 16.1v2.1M1.8 10h2.1M16.1 10h2.1M4.2 4.2l1.5 1.5M14.3 14.3l1.5 1.5M4.2 15.8l1.5-1.5M14.3 5.7l1.5-1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
           </button>
-          <a class="btn sm" href={u('/join/')}>Join</a>
+          <a class="btn sm" href={u('/contact/')}>Contact</a>
         </nav>
         <div class="mobile-tools">
           <button type="button" class="theme" data-search-open aria-label="Search the site"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.25" fill="none" stroke="currentColor" stroke-width="1.6"></circle><path d="M12.6 12.6 17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></button>
@@ -96,10 +94,7 @@ const built = new Date().toISOString();
           </button>
         <details class="menu">
           <summary>Menu</summary>
-          <nav aria-label="Main">
-            {nav.map((n) => <a href={u(n.href)}>{n.label}<small>{n.hint}</small></a>)}
-            <a href={u('/join/')}>Join<small>Work with us</small></a>
-          </nav>
+          <SiteMenu kind="phone" />
         </details>
         </div>
       </div>
@@ -117,61 +112,37 @@ const built = new Date().toISOString();
           <div>
             <Logo variant="seal" id="logo-foot" class="foot-seal" label={`Seal of the ${site.name}`} />
             <div class="foot-name">{site.name}</div>
-            <p>{site.tagline} An independent, practitioner-led task force. Founded {site.founded}, {site.base}.</p>
+            <p>{site.tagline}</p>
+            <p>Independent and voluntary. Not part of WHO, Africa CDC or any government. Founded {site.founded}, {site.base}.</p>
           </div>
-          <div>
-            <h2>Work</h2>
+          <nav aria-label="Main pages">
+            <h2>Go to</h2>
             <ul>
-              <li><a href={u('/watch/')}>Surveillance desk</a></li>
-              <li><a href={u('/watch/bulletin/')}>Health bulletin</a></li>
-              <li><a href={u('/watch/scorecard/')}>Health scorecard</a></li>
-              <li><a href={u('/watch/explorer/')}>Data explorer</a></li>
-              <li><a href={u('/watch/diseases/')}>Disease atlas</a></li>
-              <li><a href={u('/watch/signals/')}>Outbreak signals</a></li>
-              <li><a href={u('/breakthroughs/')}>Breakthroughs</a></li>
-              <li><a href={u('/models/')}>Model Lab</a></li>
-              <li><a href={u('/research/')}>Research and publications</a></li>
-              <li><a href={u('/briefings/')}>Briefings</a></li>
-              <li><a href={u('/climate/')}>Climate and health</a></li>
-              <li><a href={u('/videos/')}>Videos</a></li>
-              <li><a href={u('/courses/')}>Courses</a></li>
+              <li><a href={u('/watch/countries/')}>Countries</a></li>
+              {sections.map((s) => <li><a href={u({ data: '/watch/explorer/', outbreaks: '/watch/', models: '/models/', learn: '/glossary/', about: '/task-force/' }[s.id])}>{{ data: 'Data explorer', outbreaks: 'Outbreaks today', models: 'Model Lab', learn: 'Words explained', about: 'Who we are' }[s.id]}</a></li>)}
+              <li><a href={u('/data/')}>Download data</a></li>
             </ul>
-          </div>
-          <div>
-            <h2>Task force</h2>
+          </nav>
+          <nav aria-label="Check our work">
+            <h2>Check our work</h2>
+            <ul>{trustPages.map((p) => <li><a href={u(p.href)}>{p.label}</a></li>)}</ul>
+          </nav>
+          <nav aria-label="Take part">
+            <h2>Take part</h2>
             <ul>
-              <li><a href={u('/task-force/#mission')}>Mission, vision and values</a></li>
-              <li><a href={u('/task-force/#governance')}>Governance</a></li>
-              <li><a href={u('/task-force/')}>People and groups</a></li>
-              <li><a href={u('/task-force/#people')}>Member directory</a></li>
-              <li><a href={u('/notes/')}>Member notes</a></li>
-              <li><a href={u('/join/')}>Join us</a></li>
+              <li><a href={u('/contact/')}>Contact us</a></li>
+              <li><a href={u('/corrections/#report')}>Report a mistake</a></li>
               <li><a href={u('/partners/')}>Partner with us</a></li>
-              <li><a href={u('/advisory/')}>Advisory</a></li>
-              <li><a href={u('/software/')}>Software</a></li>
-              <li><a href={u('/library/')}>Library</a></li>
+              <li><a href={u('/join/')}>Join us</a></li>
+              <li><a href={u('/press/')}>Press</a></li>
+              <li><a href={u('/new/')}>What is new</a></li>
             </ul>
-          </div>
-          <div>
-            <h2>Trust</h2>
-            <ul>
-              <li><a href={u('/standards/')}>Standards and methods</a></li>
-              <li><a href={u('/sources/')}>Source review</a></li>
-              <li><a href={u('/corrections/')}>Corrections</a></li>
-              <li><a href={u('/limitations/')}>Limitations</a></li>
-              <li><a href={u('/glossary/')}>Glossary</a></li>
-              <li><a href={u('/roadmap/')}>Roadmap</a></li>
-              <li><a href={`${site.repo}/blob/main/LICENSE`}>Code licence</a></li>
-              <li><a href={u('/rss.xml')}>RSS feed</a></li>
-              <li><a href={u('/press/')}>Press and media</a></li>
-              <li><a href={u('/members/')}>Member sign-in</a></li>
-            </ul>
-          </div>
+          </nav>
         </div>
         <div class="foot-base">
           <span>© {new Date().getFullYear()} {site.name}. Text and charts CC BY 4.0 unless stated. Code and design: all rights reserved.</span>
           <span>Data refreshed <time datetime={refreshed}>{fmtDate(refreshed)}</time> · Site published <time datetime={built}>{fmtDate(built)}</time></span>
-          <span>Not a government body. Information here is not clinical advice.</span>
+          <span>Information here is not clinical advice. <a href={u('/rss.xml')}>RSS</a> · <a href={`${site.repo}/blob/main/LICENSE`}>Code licence</a> · <a href={u('/members/')}>Member sign-in</a></span>
         </div>
       </div>
     </footer>
@@ -179,6 +150,7 @@ const built = new Date().toISOString();
       import '../scripts/fresh.ts';
       import '../scripts/search.ts';
       import '../scripts/compactfilters.ts';
+      import '../scripts/menu.ts';
       // One shared hover read-out for map shapes and other marks carrying data-tip.
       const tip = document.createElement('div');
       tip.id = 'tip';
@@ -249,18 +221,7 @@ const built = new Date().toISOString();
       });
       reachable();
       addEventListener('resize', reachable);
-      // Close the mobile menu when a link is chosen, on a tap elsewhere, or on Escape.
-      const menu = document.querySelector<HTMLDetailsElement>('.menu');
-      menu?.querySelector('nav')?.addEventListener('click', () => menu.removeAttribute('open'));
-      document.addEventListener('click', (e) => { if (menu?.open && !menu.contains(e.target as Node)) menu.open = false; });
-      // "More" in the main navigation closes on a click elsewhere or on Escape, and returns focus to its button.
-      const more = document.querySelector<HTMLDetailsElement>('.nav-more');
-      document.addEventListener('click', (e) => { if (more?.open && !more.contains(e.target as Node)) more.open = false; });
-      document.addEventListener('keydown', (e) => {
-        if (e.key !== 'Escape') return;
-        hideTip();
-        for (const d of [more, menu]) if (d?.open) { d.open = false; d.querySelector('summary')?.focus(); }
-      });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
     </script>
   </body>
 </html>

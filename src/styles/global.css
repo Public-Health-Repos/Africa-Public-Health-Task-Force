@@ -164,17 +164,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
 .nav a.btn, .nav a.btn:hover { color: var(--on-brand); background: var(--brand); }
 .nav a.btn:hover { background: var(--brand-2); }
 .menu { display: none; }
-/* In em, so that the wide menu gives way in time when someone has set larger text in their browser. */
-@media (max-width: 70em) {
-  .nav.desktop { display: none; }
-  .menu { display: block; }
-  .menu summary { list-style: none; cursor: pointer; font: 500 0.8rem var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; padding: 0.55rem 0.8rem; border: 1px solid var(--line-2); border-radius: var(--radius); }
-  .menu summary::-webkit-details-marker { display: none; }
-  .menu[open] summary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-  .menu nav { position: absolute; left: 0; right: 0; top: 100%; background: var(--bg); border-bottom: 1px solid var(--line); padding: 0.5rem var(--gut) 1.25rem; display: grid; box-shadow: 0 18px 30px -20px rgb(0 0 0 / 0.35); max-height: calc(100vh - 9rem); max-height: calc(100dvh - 9rem); overflow-y: auto; overscroll-behavior: contain; }
-  .menu nav a { display: flex; justify-content: space-between; gap: 1rem; padding: 0.85rem 0; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); font-weight: 500; }
-  .menu nav a small { color: var(--ink-3); font-weight: 400; text-align: right; }
-}
+/* The menu itself is in menu.css. */
 
 @media (max-width: 400px) {
   .site-header .wrap, .brand { gap: 0.5rem; }
@@ -512,9 +502,7 @@ input[type='checkbox'] { width: auto; accent-color: var(--brand); }
 .site-footer a { color: var(--on-deep-2); text-decoration: none; }
 .site-footer a:hover { color: var(--on-deep); text-decoration: underline; }
 .site-footer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
-.foot-grid { display: grid; gap: 2rem; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
-.foot-grid > :first-child { grid-column: span 2; max-width: 34ch; }
-@media (max-width: 560px) { .foot-grid > :first-child { grid-column: auto; } }
+.foot-grid { display: grid; gap: 2rem; }
 .foot-name { font: 600 1.25rem/1.15 var(--font-display); color: var(--on-deep); margin-bottom: 0.7rem; }
 .foot-base { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid rgb(255 255 255 / 0.12); display: flex; justify-content: space-between; gap: 0.5rem 2rem; flex-wrap: wrap; font: 400 0.74rem var(--font-mono); }
 
@@ -539,13 +527,12 @@ input[type='checkbox'] { width: auto; accent-color: var(--brand); }
 :root[data-theme='dark'] .theme .i-sun { display: block; }
 :root[data-theme='dark'] .theme .i-moon { display: none; }
 .mobile-tools { display: none; align-items: center; gap: 0.5rem; }
-@media (max-width: 70em) { .mobile-tools { display: flex; } }
 
-/* Watch sub-navigation */
+/* Tabs of the current group */
 .subnav { border-bottom: 1px solid var(--line); background: var(--surface); position: sticky; top: 64px; z-index: 30; }
 .subnav .wrap { display: flex; gap: 0.2rem; overflow-x: auto; scrollbar-width: none; }
 .subnav .wrap::-webkit-scrollbar { display: none; }
-/* Set by WatchNav when more tabs lie to the left or the right. */
+/* Set by SectionTabs when more tabs lie to the left or the right. */
 .subnav .wrap[data-more='end'] { mask-image: linear-gradient(to right, #000 calc(100% - 3.5rem), transparent); }
 .subnav .wrap[data-more='start'] { mask-image: linear-gradient(to left, #000 calc(100% - 3.5rem), transparent); }
 .subnav .wrap[data-more='both'] { mask-image: linear-gradient(to right, transparent, #000 3.5rem, #000 calc(100% - 3.5rem), transparent); }
@@ -1323,19 +1310,6 @@ a.plain:hover { text-decoration: underline; }
 .sources-list li { padding-left: 0.3rem; }
 .sources-list li:target { background: var(--surface-2); border-radius: 4px; }
 @media (max-width: 900px) { .triad { grid-template-columns: minmax(0, 1fr); } .triad-fig { position: static; max-width: 460px; margin-inline: auto; } }
-
-/* "More" in the main navigation */
-.nav-more { position: relative; }
-.nav-more summary { list-style: none; cursor: pointer; color: var(--ink-2); font-size: 0.92rem; font-weight: 500; padding: 0.45rem 0.6rem; border-radius: var(--radius); display: flex; align-items: center; gap: 0.35rem; }
-.nav-more summary::-webkit-details-marker { display: none; }
-.nav-more summary::after { content: ''; width: 0.4em; height: 0.4em; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
-.nav-more[open] summary::after { transform: translateY(1px) rotate(-135deg); }
-.nav-more summary:hover, .nav-more[open] summary { color: var(--ink); background: var(--surface-2); }
-.nav-more summary.on { color: var(--ink); box-shadow: inset 0 -2px 0 var(--brand); border-radius: 0; }
-.nav-more-list { position: absolute; right: 0; top: calc(100% + 8px); z-index: 50; min-width: 280px; display: grid; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.35); }
-.nav .nav-more-list a { display: flex; flex-direction: column; gap: 2px; padding: 0.6rem 0.75rem; color: var(--ink); }
-.nav .nav-more-list a small { color: var(--ink-3); font-weight: 400; font-size: 0.8rem; }
-.nav .nav-more-list a[aria-current] { box-shadow: inset 3px 0 0 var(--brand); border-radius: 4px; }
 
 /* Partners */
 .card.pillar { border-top: 4px solid var(--line-2); display: flex; flex-direction: column; gap: 0.4rem; }
