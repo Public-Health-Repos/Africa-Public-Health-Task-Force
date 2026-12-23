@@ -3,7 +3,7 @@ title: "Reading late reports correctly"
 summary: "A report that follows silent weeks is compared with what is usual for all of those weeks together, and such reports are kept out of what the method learns about a single week."
 problem: "When a clinic misses a week and sends both weeks' cases together, most methods read the catch-up report as an outbreak, or learn it as normal."
 status: On trial
-product: { name: "EpiSphere", url: "https://moseschisunka.github.io/EpiSphere/" }
+product: { name: "EpiSphere", url: "https://public-health-repos.github.io/EpiSphere/" }
 builtOn:
   - { name: "Farrington method", citation: "Farrington CP et al. (1996). J R Stat Soc A 159:547–563", url: "https://doi.org/10.2307/2983331" }
   - { name: "Improved Farrington method", citation: "Noufaily A et al. (2013). Stat Med 32:1206–1222", url: "https://doi.org/10.1002/sim.5595" }
@@ -16,10 +16,10 @@ evidence:
   - { figure: "84.5% vs 61.6%", label: "outbreaks found by EpiSphere and by improved Farrington, with 15% of weeks missing and half their cases sent late (trial T3)" }
   - { figure: "−1.8 points", label: "the cost when no case ever arrives late. The model checks tell a district when to switch the rule off." }
 sources:
-  - { label: "Trial protocol, written before the trials ran", url: "https://moseschisunka.github.io/EpiSphere/evidence/trial-protocol/" }
-  - { label: "All trial results", url: "https://moseschisunka.github.io/EpiSphere/evidence/trial-results/" }
-  - { label: "The method, its assumptions and their tests", url: "https://moseschisunka.github.io/EpiSphere/evidence/methods/" }
-  - { label: "Download EpiSphere to run it on your own computer", url: "https://github.com/moseschisunka/EpiSphere#readme" }
+  - { label: "Trial protocol, written before the trials ran", url: "https://public-health-repos.github.io/EpiSphere/evidence/trial-protocol/" }
+  - { label: "All trial results", url: "https://public-health-repos.github.io/EpiSphere/evidence/trial-results/" }
+  - { label: "The method, its assumptions and their tests", url: "https://public-health-repos.github.io/EpiSphere/evidence/methods/" }
+  - { label: "Download EpiSphere to run it on your own computer", url: "https://github.com/Public-Health-Repos/EpiSphere#readme" }
 updated: 2026-12-09
 order: 1
 ---
@@ -31,4 +31,4 @@ Health units miss weeks. In many districts the clinic then sends the missed week
 
 Trial T2 tested the second change: leaving catch-up reports out of what the method learns. With it, an ordinary week crossed the line about 1.1% of the time, close to the promised 1%. Without it, only 0.6% did, so the line was stricter than intended and found fewer outbreaks.
 
-**What it cannot tell you yet.** These are simulated reports. Testing on real district reports, with partners, follows a [protocol frozen before any partner's data are seen](https://moseschisunka.github.io/EpiSphere/evidence/partner-trial/). It becomes confirmed only when a body outside the task force has done the same and says so.
+**What it cannot tell you yet.** These are simulated reports. Testing on real district reports, with partners, follows a [protocol frozen before any partner's data are seen](https://public-health-repos.github.io/EpiSphere/evidence/partner-trial/). It becomes confirmed only when a body outside the task force has done the same and says so.

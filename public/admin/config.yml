@@ -4,7 +4,7 @@
 # Every save is a commit, so all changes are attributed and reversible.
 backend:
   name: github
-  repo: moseschisunka/Africa-Public-Health-Task-Force
+  repo: Public-Health-Repos/Africa-Public-Health-Task-Force
   branch: main
   commit_messages:
     create: "content: add {{collection}} “{{slug}}”"

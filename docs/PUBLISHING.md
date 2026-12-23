@@ -5,7 +5,7 @@ Everything on the site is a file in this repository. You can publish from your b
 ## The browser editor
 
 1. Go to `/admin/` on the live site.
-2. Sign in with GitHub. You need a GitHub account that has been added to this repository as a collaborator. If the sign-in button is not yet connected, choose **Sign in using access token** and paste a GitHub personal access token with access to this repository.
+2. Sign in with GitHub. You need a GitHub account that has been added to this repository as a collaborator. If the sign-in button is not yet connected, choose **Sign in using access token** and paste a GitHub personal access token with access to this repository (choose **Public-Health-Repos** as the resource owner when you create it).
 3. Pick a collection on the left and create or edit an entry.
 4. Save. Your change is committed, and the site rebuilds and goes live in a few minutes.
 

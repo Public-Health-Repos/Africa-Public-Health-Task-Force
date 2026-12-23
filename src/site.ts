@@ -5,7 +5,7 @@ export const site = {
   tagline: 'So the next pandemic finds Africa ready.',
   description:
     'An independent, multidisciplinary task force of epidemiologists, biostatisticians, doctors, pharmacists, environmental health practitioners and engineers building outbreak intelligence, models and open-source health software for Africa, across infectious disease, chronic disease and the climate that shapes both.',
-  repo: 'https://github.com/moseschisunka/Africa-Public-Health-Task-Force',
+  repo: 'https://github.com/Public-Health-Repos/Africa-Public-Health-Task-Force',
   /**
    * Public contact address for enquiries, applications and consultation requests.
    * Leave empty until the task force has its own mailbox: forms then fall back to

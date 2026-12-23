@@ -6,7 +6,7 @@ import path from 'node:path';
 
 // SITE_URL and SITE_BASE are set by the deploy workflow (GitHub Pages serves a
 // project site under /<repo>/). Locally, and on a custom domain, the site runs at the root.
-const site = process.env.SITE_URL || 'https://moseschisunka.github.io';
+const site = process.env.SITE_URL || 'https://public-health-repos.github.io';
 const base = (process.env.SITE_BASE || '/').replace(/\/?$/, '/');
 
 /**

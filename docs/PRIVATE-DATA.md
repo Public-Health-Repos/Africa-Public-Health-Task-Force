@@ -43,7 +43,8 @@ the figure out.
 
 1. Create the private repository `APHTF-PRIVATE-REPO` with a `published/` folder.
 2. On GitHub: Settings (your account) → Developer settings → Personal access tokens
-   → Fine-grained tokens → Generate new token. Give it access to **only**
+   → Fine-grained tokens → Generate new token, with the account that owns
+   `APHTF-PRIVATE-REPO` as the resource owner. Give it access to **only**
    `APHTF-PRIVATE-REPO`, with **Contents: Read-only**.
 3. In the public repository: Settings → Secrets and variables → Actions → New
    repository secret, named `PRIVATE_DATA_TOKEN`, with the token as its value.

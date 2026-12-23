@@ -14,10 +14,10 @@ features:
   - "How strong the evidence is behind every signal"
   - "Runs offline on one computer and stores weekly counts only, with no patient records"
 stack: [Python, SQLite]
-home: https://moseschisunka.github.io/EpiSphere/
-try: https://moseschisunka.github.io/EpiSphere/try/
-demo: https://moseschisunka.github.io/EpiSphere/demo/
-repo: https://github.com/moseschisunka/EpiSphere#readme
+home: https://public-health-repos.github.io/EpiSphere/
+try: https://public-health-repos.github.io/EpiSphere/try/
+demo: https://public-health-repos.github.io/EpiSphere/demo/
+repo: https://github.com/Public-Health-Repos/EpiSphere#readme
 urgent: "A health system has 7 days to detect a suspected outbreak under the 7-1-7 target. In a study of 41 events in five countries, nearly half were not detected in that time."
 important: "An outbreak that doubles every week is 8 times larger after three weeks unnoticed. The counts that would show it are already collected. They need to be read the day they arrive."
 needSource: { label: "Resolve to Save Lives, 7-1-7 target", url: "https://resolvetosavelives.org/epidemic-prevention/7-1-7" }
@@ -28,6 +28,6 @@ EpiSphere is where the task force's surveillance thinking becomes software. It d
 
 Try it on your own data. It runs inside your browser, there is nothing to install, and your reports stay on your computer: nothing is sent to us or to anyone else. Then tell us whether it worked and what we can improve, using the form at the bottom of this page.
 
-Its method has been tested on simulated reports, where it found 85% to 92% of outbreaks at about two to three false flags a week across a district. It is on trial: testing on real reports, with partners, follows a [protocol frozen before any data are seen](https://moseschisunka.github.io/EpiSphere/evidence/partner-trial/). What we improved over the published methods, and the trials behind each claim, are on our [Breakthroughs](/breakthroughs/) page; every assumption and the test for it are in its [methods](https://moseschisunka.github.io/EpiSphere/evidence/methods/).
+Its method has been tested on simulated reports, where it found 85% to 92% of outbreaks at about two to three false flags a week across a district. It is on trial: testing on real reports, with partners, follows a [protocol frozen before any data are seen](https://public-health-repos.github.io/EpiSphere/evidence/partner-trial/). What we improved over the published methods, and the trials behind each claim, are on our [Breakthroughs](/breakthroughs/) page; every assumption and the test for it are in its [methods](https://public-health-repos.github.io/EpiSphere/evidence/methods/).
 
 EpiSphere is open source under the GNU Affero General Public License, version 3.

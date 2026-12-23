@@ -7,7 +7,7 @@
 # See docs/MEMBERS.md.
 backend:
   name: github
-  repo: moseschisunka/Africa-Public-Health-Task-Force
+  repo: Public-Health-Repos/Africa-Public-Health-Task-Force
   branch: members
   commit_messages:
     create: "member: add {{collection}} “{{slug}}”"

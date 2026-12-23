@@ -5,7 +5,7 @@
 @namespace dc url("http://purl.org/dc/elements/1.1/");
 @namespace atom url("http://www.w3.org/2005/Atom");
 @namespace h url("http://www.w3.org/1999/xhtml");
-@namespace show url("https://moseschisunka.github.io/Africa-Public-Health-Task-Force/rss/");
+@namespace show url("https://public-health-repos.github.io/Africa-Public-Health-Task-Force/rss/");
 :root { color-scheme: light; background: #f6f3ec; }
 rss { display: block; max-width: 46rem; margin: 0 auto; padding: 0 1.25rem 3rem; color: #14211c; font: 400 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 rss::before { content: "Africa Public Health Task Force"; display: block; padding: 1rem 0; background: #0f2a23; box-shadow: 0 0 0 100vmax #0f2a23; clip-path: inset(0 -100vmax); color: #e9efe9; font: 600 1rem Georgia, "Iowan Old Style", serif; }

@@ -25,7 +25,7 @@ Admins (profiles with `access: admin`) are not restricted.
 
 1. Merge this work into `main` and create the `members` branch from it.
 2. **Protect `main`**: Settings → Rules → Rulesets → new branch ruleset for `main` → "Restrict updates", with yourself (and other admins) on the bypass list. Without this rule, anyone with write access could push to `main` directly; with it, the check above is the only way in for members.
-3. Create a fine-grained personal access token for this repository with "Contents: read and write", and save it as the repository secret `MEMBERS_PUBLISH_TOKEN`. The workflow uses it to merge approved changes into the protected branch.
+3. Create a fine-grained personal access token, with **Public-Health-Repos** as the resource owner, for this repository with "Contents: read and write", and save it as the repository secret `MEMBERS_PUBLISH_TOKEN`. The workflow uses it to merge approved changes into the protected branch.
 4. Sign-in for the editors: either register a GitHub OAuth app and add its settings to both `config.yml` files (see the Sveltia CMS documentation), or have each person sign in with a personal access token, which the editor offers on its sign-in screen.
 
 ## Adding a member

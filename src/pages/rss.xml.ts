@@ -18,7 +18,7 @@ export async function GET(context: APIContext) {
     // Opened in a browser, the feed reads as a page instead of raw XML (see public/rss.css).
     stylesheet: `${base}/rss.css`,
     // dc: authors. h: and show: are read only by the browser view; feed readers skip unknown extensions.
-    xmlns: { atom: 'http://www.w3.org/2005/Atom', dc: 'http://purl.org/dc/elements/1.1/', h: 'http://www.w3.org/1999/xhtml', show: 'https://moseschisunka.github.io/Africa-Public-Health-Task-Force/rss/' },
+    xmlns: { atom: 'http://www.w3.org/2005/Atom', dc: 'http://purl.org/dc/elements/1.1/', h: 'http://www.w3.org/1999/xhtml', show: 'https://public-health-repos.github.io/Africa-Public-Health-Task-Force/rss/' },
     customData: `<language>en-gb</language><atom:link href="${new URL(`${base}/rss.xml`, context.site!).href}" rel="self" type="application/rss+xml"/><h:a href="${home}briefings/">Read the briefings on the website</h:a>`,
     items: posts.map((p) => ({
       title: p.data.title,

@@ -12,7 +12,7 @@ const breakthroughs = await getCollection('breakthroughs');
 const seats = await getCollection('seats', (s) => s.data.open);
 const videos = await getCollection('videos', (v) => !v.data.draft);
 const courses = await getCollection('courses', (c) => !c.data.draft && c.data.status === 'Open');
-const evidence = 'https://moseschisunka.github.io/EpiSphere/evidence/';
+const evidence = 'https://public-health-repos.github.io/EpiSphere/evidence/';
 
 /** Every figure on this page, with where it comes from. The climate page has the full list. */
 const sources = [
@@ -53,7 +53,7 @@ const why = [
 /** Every claim on this page, how to check it, and what is not yet proven. */
 const proof = [
   { claim: 'Our detection methods work', check: 'Trials with rules fixed in advance, every result published, including losses', checkHref: evidence, gap: 'Tested on simulated reports only. Real district reports come next, in the partner trial.' },
-  { claim: 'Built for a district office', check: 'Runs offline in a browser, nothing to install, weekly counts only', checkHref: 'https://moseschisunka.github.io/EpiSphere/try/', gap: 'Not yet in daily use by a district team.' },
+  { claim: 'Built for a district office', check: 'Runs offline in a browser, nothing to install, weekly counts only', checkHref: 'https://public-health-repos.github.io/EpiSphere/try/', gap: 'Not yet in daily use by a district team.' },
   { claim: 'Free to keep', check: 'EpiSphere is open source under the AGPL-3.0 licence', checkHref: u('/software/'), gap: '' },
   { claim: 'We show our sources', check: 'Watch is rebuilt every day from WHO and other public sources, named on every chart', checkHref: u('/standards/#data'), gap: '' },
   { claim: 'A multidisciplinary African team', check: `Founded ${site.founded} in the ${site.base}; six working groups`, checkHref: u('/task-force/'), gap: `The founding team is still forming: ${seats.length} seats are open.` },

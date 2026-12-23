@@ -3,7 +3,7 @@ title: "A district's season for new health units"
 summary: "A health unit with less than two years of reports borrows the shape of the season from the other units in its district, scaled to its own size."
 problem: "A new clinic has no past years to say what is usual in March, so the rainy-season rise looks like an outbreak, or an outbreak looks like the rainy season."
 status: On trial
-product: { name: "EpiSphere", url: "https://moseschisunka.github.io/EpiSphere/" }
+product: { name: "EpiSphere", url: "https://public-health-repos.github.io/EpiSphere/" }
 builtOn:
   - { name: "Multivariate surveillance models that borrow strength across units", citation: "Paul M, Held L, Toschke AM (2008). Stat Med 27:6250–6267", url: "https://doi.org/10.1002/sim.3440" }
   - { name: "Seasonal baseline from the same weeks of earlier years", citation: "Stroup DF et al. (1989). Stat Med 8:323–332", url: "https://doi.org/10.1002/sim.4780080312" }
@@ -16,10 +16,10 @@ evidence:
   - { figure: "10 of 10", label: "repeats in which borrowing the season found more outbreaks" }
   - { figure: "56%", label: "found by a machine-learning model trained on the whole district in an earlier, exploratory test" }
 sources:
-  - { label: "Trial protocol, written before the trials ran", url: "https://moseschisunka.github.io/EpiSphere/evidence/trial-protocol/" }
-  - { label: "All trial results", url: "https://moseschisunka.github.io/EpiSphere/evidence/trial-results/" }
-  - { label: "The method, its assumptions and their tests", url: "https://moseschisunka.github.io/EpiSphere/evidence/methods/" }
-  - { label: "Download EpiSphere to run it on your own computer", url: "https://github.com/moseschisunka/EpiSphere#readme" }
+  - { label: "Trial protocol, written before the trials ran", url: "https://public-health-repos.github.io/EpiSphere/evidence/trial-protocol/" }
+  - { label: "All trial results", url: "https://public-health-repos.github.io/EpiSphere/evidence/trial-results/" }
+  - { label: "The method, its assumptions and their tests", url: "https://public-health-repos.github.io/EpiSphere/evidence/methods/" }
+  - { label: "Download EpiSphere to run it on your own computer", url: "https://github.com/Public-Health-Repos/EpiSphere#readme" }
 updated: 2026-12-09
 order: 2
 ---
