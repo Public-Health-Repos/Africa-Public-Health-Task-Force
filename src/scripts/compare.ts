@@ -61,12 +61,14 @@ function init(root: HTMLElement) {
 
   // ---- Loading, once for each measure
   const files = new Map<string, Promise<Data>>();
+  /** The measures that have arrived, so that a message names only the one that is missing. */
+  const fileIn = new Set<string>();
   const load = (key: string): Promise<Data> => {
     let f = files.get(key);
     if (!f) {
       // A phone that has lost its connection can wait for minutes. After half a minute the reader is told.
       f = fetch(`${cfg.data}${key}.json`, { signal: AbortSignal.timeout?.(30_000) }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Data>; });
-      f.catch(() => files.delete(key));
+      f.then(() => fileIn.add(key), () => files.delete(key));
       files.set(key, f);
     }
     return f;
@@ -117,7 +119,6 @@ function init(root: HTMLElement) {
     let b: Data;
     try {
       [a, b] = await Promise.all([load(next.y), load(next.x)]);
-      fileIn.add(next.y).add(next.x);
     } catch {
       if (mine === ticket) failed(next, how);
       return;
@@ -145,7 +146,6 @@ function init(root: HTMLElement) {
     }
     paint(700, true);
   }
-  const fileIn = new Set<string>();
   function failed(next: State, how: 'push' | 'replace' | 'none', empty = false) {
     const lost = [next.y, next.x].filter((k) => !fileIn.has(k)).map((k) => inText(wordsOf.get(k)!));
     els.failSays.textContent = empty
@@ -406,6 +406,7 @@ function init(root: HTMLElement) {
     shut();
     els.country.value = p.name;
     els.country.blur();
+    chart?.tell(p.iso);
     void go({ ...st, c: p.iso }, 'push').then(() => els.plot.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }));
   }
   els.country.addEventListener('input', find);

@@ -50,7 +50,7 @@ const profile = (base: string, p: Place & { slug?: string }): string => (p.slug 
 
 /** `base` is the address of the country pages. */
 export function cardHtml(v: View, place: Place & { slug?: string }, base: string): string {
-  const clear = '<button type="button" class="linkish" data-clear>Let go</button>';
+  const clear = `<button type="button" class="linkish" data-clear aria-label="Clear ${esc(place.name)}">Clear</button>`;
   const c = cardOf(v, place);
   if (!c) return `<div class="tw-who"><b>${esc(place.name)}</b><span>${esc(regionName(place.region))}</span><span>${profile(base, place)}${clear}</span></div><p>${esc(missingText(v, place))}</p>`;
   const past = since(v, place.iso);

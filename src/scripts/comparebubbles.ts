@@ -3,7 +3,7 @@
  * and lets a reader reach every country with a mouse, a finger or the arrow keys. Where things go is worked out
  * in src/lib/comparechart.ts; which view to draw is decided in compare.ts.
  */
-import { axesSvg, arrowSvg, crossSvg, edge, figuresOf, labelsFor, labelSvg, layout, middle, middleSvg, nameOrder, pathOf, pathSvg, unusual, yearSpot, yearSvg, type Axis, type Bubble, type Layout, type Plot } from '../lib/comparechart';
+import { axesSvg, arrowSvg, crossSvg, edge, figuresOf, labelsFor, labelSvg, layout, middle, middleSvg, nameOrder, pathOf, pathSvg, unusual, yearSpot, yearSvg, type Axis, type Bubble, type Layout } from '../lib/comparechart';
 import { cardOf, isLate, isOpen, sameMethod, spoken, type Place, type Point, type View } from '../lib/compare';
 import { esc } from '../lib/linechart';
 
@@ -53,9 +53,13 @@ export function mountBubbles(box: HTMLElement, o: Options) {
   let frame = 0;
   let land: (() => void) | null = null;
   let axesNow = '';
+  /** The bubble the mouse is on. */
+  let over: string | null = null;
   /** Names on the chart, and the side each one sits on. */
   const names = new Map<string, { e: SVGGElement; side: number; text: string }>();
   let stop: string | null = null;
+  /** A country just chosen: its figures are shown beside it as soon as its bubble has arrived. */
+  let told: string | null = null;
 
   const put = (iso: string) => {
     const p = at.get(iso)!;
@@ -69,13 +73,13 @@ export function mountBubbles(box: HTMLElement, o: Options) {
   // ---- One country: its path, WHO's ranges and a ring
   let lead: SVGLineElement | null = null;
   let twin: SVGGElement | null = null;
-  function drawPath(): Plot[] {
+  function drawPath(): Pick<ReturnType<typeof pathSvg>, 'boxes' | 'trail'> {
     const iso = look.chosen;
-    if (!v || !iso || !at.has(iso)) { g.path.innerHTML = ''; lead = null; return []; }
-    const { svg: path, boxes } = pathSvg(v, l, iso);
+    if (!v || !iso || !at.has(iso)) { g.path.innerHTML = ''; lead = null; return { boxes: [], trail: [] }; }
+    const { svg: path, boxes, trail } = pathSvg(v, l, iso);
     g.path.innerHTML = `${path}<line class="so-far lead"/>`;
     lead = g.path.querySelector('.lead');
-    return boxes;
+    return { boxes, trail };
   }
   function drawOver(settled: boolean) {
     const iso = look.chosen;
@@ -98,7 +102,7 @@ export function mountBubbles(box: HTMLElement, o: Options) {
   }
 
   // ---- Names
-  function drawNames(taken: Plot[], settled: boolean) {
+  function drawNames(settled: boolean, { boxes, trail }: Partial<ReturnType<typeof drawPath>> = {}) {
     if (!v) return;
     const wide = l.size.w > 560;
     const m = v.link.word === 'none' ? null : middle(l.bubbles);
@@ -109,7 +113,7 @@ export function mountBubbles(box: HTMLElement, o: Options) {
     if (look.chosen) order = look.playing ? [] : order.slice(0, wide ? 8 : 4);
     const first = look.chosen ?? look.home;
     const must = [...(first ? [first] : []), ...edge(l.bubbles)];
-    const found = labelsFor(l.bubbles, order, called, l.plot, must, taken, new Map([...names].map(([k, n]) => [k, n.side])), figuresOf(v, l.bubbles));
+    const found = labelsFor(l.bubbles, order, called, l.plot, must, boxes, new Map([...names].map(([k, n]) => [k, n.side])), figuresOf(v, l.bubbles), trail);
     const keep = new Set(found.map((f) => f.iso));
     for (const [iso, n] of names) if (!keep.has(iso)) { n.e.remove(); names.delete(iso); }
     const by = new Map(l.bubbles.map((b) => [b.iso, b]));
@@ -204,15 +208,19 @@ export function mountBubbles(box: HTMLElement, o: Options) {
     // The path belongs to these axes. While the axes change it would point to nothing.
     if (sameAxes && look.chosen) drawPath(); else { g.path.innerHTML = ''; lead = null; }
     drawOver(false);
-    if (look.playing) drawNames([], false); else for (const [iso, n] of names) if (!l.bubbles.some((b) => b.iso === iso)) { n.e.remove(); names.delete(iso); }
+    if (look.playing) drawNames(false); else for (const [iso, n] of names) if (!l.bubbles.some((b) => b.iso === iso)) { n.e.remove(); names.delete(iso); }
     await moveTo(jump ? 0 : ms, look.playing);
     if (mine !== turn) return false;
     if (look.playing) return true;
-    const boxes = drawPath();
+    const path = drawPath();
     drawOver(true);
-    drawNames(boxes, true);
+    drawNames(true, path);
     for (const b of l.bubbles) { const d = dot.get(b.iso)!; d.arrow.innerHTML = arrowSvg(b); d.e.setAttribute('aria-label', spoken(v, place.get(b.iso)!)); }
     rove();
+    const at_ = document.activeElement;
+    const focused = at_ instanceof SVGGElement && g.dots.contains(at_) && at_.matches(':focus-visible') ? at_.dataset.iso! : null;
+    if (focused) showTip(focused); else if (told && told === look.chosen) showTip(told);
+    told = null;
     return true;
   }
   /** Only the places of the bubbles, for finding an empty corner. */
@@ -227,13 +235,18 @@ export function mountBubbles(box: HTMLElement, o: Options) {
     tip.hidden = false;
     const w = tip.offsetWidth;
     const h = tip.offsetHeight;
-    const x = Math.min(l.size.w - w, Math.max(0, p.x - w / 2));
-    const above = p.y - p.r - h - 8;
-    tip.style.transform = `translate(${Math.round(x)}px,${Math.round(above > -40 ? above : p.y + p.r + 8)}px)`;
+    // Above the bubble when there is room, or below it. For the chosen country the place that hides the least of its path.
+    const [side, gap] = [Math.min(l.size.w - w, Math.max(0, p.x - w / 2)), p.r + 8];
+    const spots = [[side, p.y - gap - h], [side, p.y + gap], [p.x + gap, p.y - h / 2], [p.x - gap - w, p.y - h / 2]].filter(([x, y]) => x >= 0 && x + w <= l.size.w && y > -40 && y + h < l.size.h + 40);
+    const path = iso === look.chosen ? pathOf(v!, iso).map((s) => [l.sx(s.x.value).p, l.sy(s.y.value).p]) : [];
+    const hides = ([x, y]: number[]) => path.filter(([a, b]) => a > x - 4 && a < x + w + 4 && b > y - 4 && b < y + h + 4).length;
+    const [x, y] = spots.sort((a, b) => hides(a) - hides(b))[0] ?? [side, p.y + gap];
+    tip.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
     dot.get(iso)!.e.classList.add('near');
   }
   function hideTip() {
     tip.hidden = true;
+    over = null;
     g.dots.querySelectorAll('.near').forEach((e) => e.classList.remove('near'));
   }
   /** The bubble under a point: the smallest one there, or else the nearest edge within reach. */
@@ -249,23 +262,22 @@ export function mountBubbles(box: HTMLElement, o: Options) {
     return best;
   }
   const where = (e: MouseEvent) => { const r = svg.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] as const; };
-  let over: string | null = null;
   svg.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch' || look.playing) return;
     const iso = under(...where(e), REACH.mouse);
     if (iso === over) return;
-    over = iso;
     hideTip();
+    over = iso;
     svg.style.cursor = iso ? 'pointer' : '';
     if (iso) showTip(iso);
   });
-  svg.addEventListener('pointerleave', () => { over = null; hideTip(); });
+  svg.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') hideTip(); });
   let finger = false;
   svg.addEventListener('pointerdown', (e) => { finger = e.pointerType !== 'mouse'; });
   svg.addEventListener('click', (e) => {
     if (e.detail === 0) return; // from the keyboard: handled below
     const iso = under(...where(e), finger ? REACH.touch : REACH.mouse);
-    if (iso) stop = iso;
+    if (iso) stop = told = iso;
     o.choose(iso === look.chosen ? null : iso);
   });
 
@@ -309,9 +321,8 @@ export function mountBubbles(box: HTMLElement, o: Options) {
     stack: (ps: Point[]) => { const first = ordered(ps); g.dots.append(...first.map((i) => dot.get(i)!.e), ...o.places.filter((p) => !first.includes(p.iso)).map((p) => dot.get(p.iso)!.e)); },
     /** Finish a movement at once. */
     settle: () => { cancelAnimationFrame(frame); land?.(); },
-    tip: showTip,
-    has: (iso: string) => at.has(iso),
+    /** Show the figures of this country beside its bubble once the next view has been drawn. */
+    tell: (iso: string) => { told = iso; },
     drawn: (): Drawn => ({ ax: l.ax, ay: l.ay, rmax: l.rmax, odd: unusual(l.bubbles, v!.link.word === 'none' ? null : middle(l.bubbles)) }),
-    steps: (iso: string) => (v ? pathOf(v, iso).length : 0),
   };
 }

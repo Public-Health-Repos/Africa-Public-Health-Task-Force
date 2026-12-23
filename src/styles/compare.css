@@ -105,7 +105,7 @@
 .tw-plot .names { pointer-events: none; }
 .tw-plot .name { font: 500 12px var(--font-body); fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 .tw-plot .names .me .name { font-weight: 700; font-size: 13px; }
-.tw-plot .names .dim { opacity: 0.55; }
+.tw-plot .names .dim :is(.name, .fig) { fill: var(--ink-3); font-weight: 400; }
 .tw-plot .name .fig { font-weight: 400; font-size: 11px; fill: var(--ink-2); }
 .tw-plot .b.home > circle { stroke: var(--ink); stroke-width: 2.5; }
 @media (prefers-reduced-motion: no-preference) {
@@ -249,6 +249,7 @@
   .tw-table caption { max-width: calc(100vw - 2 * var(--gut) - 2px); padding-inline: 0.6rem; }
   .tw-hold li { grid-template-columns: minmax(0, 1fr) auto; padding: 0.35rem 0 0; }
   .tw-hold .track { grid-column: 1 / -1; grid-row: 2; min-height: 22px; }
+  .tw-hold small { display: inline-block; min-width: 6.4rem; text-align: right; }
 }
 /* On paper the pickers are gone, so the axes carry the names, and the regions stay as the key to the colours. */
 @media print {
