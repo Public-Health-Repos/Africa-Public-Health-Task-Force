@@ -64,6 +64,16 @@ export const LIMITS: Record<string, FeatureLimits> = {
       'It covers whole countries. A country can reach a goal while some of its provinces stay far behind.',
     ],
   },
+  compare: {
+    id: 'compare', name: 'Compare two measures', href: '/watch/compare/',
+    limits: [
+      'It compares whole countries. A link between countries need not hold between the people inside them.',
+      'It cannot say which measure comes first, or what lies behind both. We check income. Age, war, climate and much else stay unchecked.',
+      'Most figures are WHO estimates. Where a country has little data of its own, WHO’s model leans on other countries, and that can make countries look more alike than they are.',
+      'There are more than 1,000 pairs to try, and some will look linked by chance. Check a link you find here against other evidence before you use it.',
+      'The range tells you how much the answer depends on which countries are on the chart. It leaves out WHO’s own uncertainty about each figure, which you can see by choosing a country.',
+    ],
+  },
   diseases: {
     id: 'diseases', name: 'Disease atlas', href: '/watch/diseases/',
     limits: [

@@ -76,7 +76,7 @@ export function sideOf(d: Data, pop: Yearly, raw = false): Side {
 export const unitOf = (s: Side): string => (s.w.count && !s.per ? s.w.count : s.w.unit);
 
 /** Are two years of this measure made with the same method? */
-const sameMethod = (s: Side, a: number, b: number): boolean => !s.d.newMethod || (a < s.d.newMethod.from) === (b < s.d.newMethod.from);
+export const sameMethod = (s: Side, a: number, b: number): boolean => !s.d.newMethod || (a < s.d.newMethod.from) === (b < s.d.newMethod.from);
 
 /** The figure for a year, or the newest from the three years before. Never across a change of method. */
 export function figureFor(s: Side, iso: string, year: number): Figure | undefined {
@@ -434,6 +434,12 @@ export function cardOf(v: View, place: Place): Card | null {
     else near = `On ${inText(v.y.w.name)}, ${theName(place.name)} ${isPast(v) ? 'was' : 'is'} near the middle of the ${closest}.`;
   }
   return { iso: place.iso, name: place.name, region: regionName(place.region), people: people(p.pop), rows, near };
+}
+/** Why a chosen country is not on the chart. */
+export function missingText(v: View, place: Place): string {
+  const none = [v.y, v.x].filter((s) => !figureFor(s, place.iso, v.year));
+  const what = none.length ? listed(none.map((s) => inText(s.w.name)), 'or') : 'its population';
+  return `${capital(theName(place.name))} is not on the chart: there is no figure on ${what} for ${v.year} or the three years before it.`;
 }
 /** A bubble read out loud. */
 export function spoken(v: View, place: Place): string {

@@ -218,7 +218,7 @@ export function twoLines(name: string): string[] {
   return words.length > 1 ? [words.slice(0, best).join(' '), words.slice(best).join(' ')] : [name];
 }
 
-export interface Label { iso: string; lines: string[]; x: number; y: number; anchor: 'start' | 'middle' | 'end'; box: Plot }
+export interface Label { iso: string; lines: string[]; x: number; y: number; anchor: 'start' | 'middle' | 'end'; box: Plot; side: number }
 export const LABEL = 12;
 const LEAD = 13;
 const meets = (a: Plot, b: Plot, gap = 0): boolean => a.l < b.r + gap && b.l < a.r + gap && a.t < b.b + gap && b.t < a.b + gap;
@@ -226,9 +226,10 @@ const meets = (a: Plot, b: Plot, gap = 0): boolean => a.l < b.r + gap && b.l < a
 /**
  * Names beside their bubbles. They are placed one after the other, the most important first. Each takes the side
  * where it hides the least, and is left out when every side would cover another name or the middle of a bubble.
- * Names in `must` are always placed.
+ * Names in `must` are always placed. `was` holds the side each name had before: it stays there when it can, so
+ * that names do not hop about while the years play.
  */
-export function labelsFor(bubbles: Bubble[], order: string[], names: Map<string, string>, plot: Plot, must: string[] = [], taken: Plot[] = []): Label[] {
+export function labelsFor(bubbles: Bubble[], order: string[], names: Map<string, string>, plot: Plot, must: string[] = [], taken: Plot[] = [], was?: Map<string, number>): Label[] {
   const by = new Map(bubbles.map((b) => [b.iso, b]));
   const placed: Label[] = [];
   for (const iso of [...new Set([...must, ...order])]) {
@@ -238,20 +239,19 @@ export function labelsFor(bubbles: Bubble[], order: string[], names: Map<string,
     const w = Math.max(...lines.map((t) => textWidth(t, LABEL)));
     const h = lines.length * LEAD;
     const gap = b.r + 4;
-    const side = b.r * 0.72 + 3;
-    // Name inside the bubble, right, left, above, below, then the four corners.
+    const slant = b.r * 0.72 + 3;
+    // Right, left, above, below, then the four corners.
     const spots: [Label['anchor'], number, number, number][] = [
-      ...(w < b.r * 2 - 5 && h < b.r * 1.5 ? [['middle', b.x, b.y - h / 2, -1] as [Label['anchor'], number, number, number]] : []),
       ['start', b.x + gap, b.y - h / 2, 0], ['end', b.x - gap, b.y - h / 2, 0.2], ['middle', b.x, b.y - gap - h, 0.3], ['middle', b.x, b.y + gap - 1, 0.4],
-      ['start', b.x + side, b.y - side - h + 4, 0.5], ['start', b.x + side, b.y + side - 4, 0.55], ['end', b.x - side, b.y - side - h + 4, 0.6], ['end', b.x - side, b.y + side - 4, 0.65],
+      ['start', b.x + slant, b.y - slant - h + 4, 0.5], ['start', b.x + slant, b.y + slant - 4, 0.55], ['end', b.x - slant, b.y - slant - h + 4, 0.6], ['end', b.x - slant, b.y + slant - 4, 0.65],
     ];
     let best: { cost: number; l: Label } | null = null;
-    for (const [anchor, x, top, base] of spots) {
+    for (const [side, [anchor, x, top, base]] of spots.entries()) {
       const l = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
       const box: Plot = { l, r: l + w, t: top, b: top + h };
       if (box.l < plot.l + 1 || box.r > plot.r + 1 || box.t < plot.t - 4 || box.b > plot.b + 2) continue;
       if (placed.some((p) => meets(p.box, box, 2)) || taken.some((t) => meets(t, box, 1))) continue;
-      let cost = base;
+      let cost = was?.get(iso) === side ? base - 1.2 : base;
       for (const o of bubbles) {
         if (o === b) continue;
         const dx = Math.max(box.l - o.x, 0, o.x - box.r);
@@ -259,7 +259,7 @@ export function labelsFor(bubbles: Bubble[], order: string[], names: Map<string,
         if (dx === 0 && dy === 0) cost += o.r > 14 ? 1.5 : 4;
         else if (Math.hypot(dx, dy) < o.r - 1) cost += 0.6;
       }
-      if (!best || cost < best.cost) best = { cost, l: { iso, lines, x, y: top, anchor, box } };
+      if (!best || cost < best.cost) best = { cost, l: { iso, lines, x, y: top, anchor, box, side } };
     }
     if (best && (best.cost < 3.5 || must.includes(iso))) placed.push(best.l);
   }
@@ -406,8 +406,8 @@ export function axisText(s: Side, a: Axis): AxisText {
     log: a.log ? `Log scale: ${a.note}` : '',
   };
 }
-/** True circles for the size key: three round populations that fit the bubble scale. */
-export const sizeKey = (most: number, rmax: number): { people: number; r: number }[] => [1e7, 5e7, 2e8].map((people) => ({ people, r: radius(people, most, rmax) }));
+/** True circles for the size key: two round populations. */
+export const sizeKey = (most: number, rmax: number): { people: number; r: number }[] => [1e7, 1e8].map((people) => ({ people, r: radius(people, most, rmax) }));
 /** Below this many people every country gets the smallest bubble. */
 export const smallestPeople = (most: number, rmax: number): number => most * (SMALLEST / rmax) ** 2;
 /** A figure held at the edge of the plot has to say what it is. */
