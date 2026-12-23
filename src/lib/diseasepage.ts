@@ -324,7 +324,7 @@ export function howTo(ms: Measure[]): string {
   const firsts = [...new Set(ms.flatMap((m) => m.views.map((v) => v.first)))].sort();
   return [
     ms.length > 1 ? 'Choose a measure first.' : '',
-    'The key under the map says what each colour means. Hatching means no data.',
+    'The key under the map says what each colour means. Stripes mean no data.',
     high ? 'The list shows the ten highest countries.' : low ? 'The list shows the ten lowest countries, where there is most to gain.' : 'The list shows the ten countries with most to gain: the highest where less is better, the lowest where more is better.',
     `The line starts in ${firsts.length === 1 ? firsts[0] : 'the first year with figures from most countries'}.`,
     counts ? `Cases and deaths come first for every 100,000 people, so that a large country does not look worst because it is large. “${NUMBER}” shows how many there were.` : '',
