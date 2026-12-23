@@ -4,6 +4,7 @@ import { scales, type ChartSpec } from '../lib/linechart';
 import { questions, blank, put, straight, finished, mark, figure, official, explain, score as tally, type Round, type Mark } from '../lib/guess';
 import { capital } from '../lib/format';
 import { keepMine, mine } from './mine';
+import { asksFor } from '../lib/match';
 
 const NS = 'http://www.w3.org/2000/svg';
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -216,9 +217,8 @@ function start(root: HTMLElement) {
   place?.addEventListener('change', () => { keepMine(place.value); void choose(place.value, r().key); });
   if (page) {
     const p = new URLSearchParams(location.search);
-    const listed = (slug: string) => (place && [...place.options].some((o) => o.value === slug) ? slug : '');
-    const c = p.get('c')?.toLowerCase() ?? '';
-    const slug = c === MIDDLE ? '' : listed(c) || listed(mine());
+    const listed = [...(place?.options ?? [])].filter((o) => o.value).map((o) => [o.value, o.text] as const);
+    const slug = p.get('c')?.toLowerCase() === MIDDLE ? '' : asksFor(p, listed)[0] || (listed.find(([s]) => s === mine())?.[0] ?? '');
     const key = p.get('q') ?? undefined;
     if (slug && place) { place.value = slug; void choose(slug, key); }
     else if (key) load(Math.max(0, rounds.findIndex((x) => x.key === key)));

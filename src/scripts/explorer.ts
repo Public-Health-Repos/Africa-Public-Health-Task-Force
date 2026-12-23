@@ -10,7 +10,7 @@ import { answer, brief, look, placesFrom, placesQuestion, rateCsv, regionName, s
 import { fromOf, legendHtml, listHtml, listNote, listTitle, missingText, notesHtml, numbersHtml, numbersTitle, pickedHtml, saysHtml, SHORT, toneHtml, trendNote, type By, type Order, type Sort } from '../lib/explorehtml';
 import { fmtDate, theName } from '../lib/format';
 import { esc } from '../lib/linechart';
-import { closest, fits } from '../lib/match';
+import { asksFor, closest, fits } from '../lib/match';
 import { nameInText } from '../lib/measures';
 
 interface Cfg {
@@ -74,8 +74,7 @@ function init(root: HTMLElement) {
     if (asked && g && asked.topic !== g) g = '';
     const i = asked?.key ?? (g ? cfg.measures.find(([, , t]) => t === g)![0] : START);
     const r = all.find((p) => p.region.toLowerCase() === (q.get('r') ?? '').toLowerCase())?.region ?? '';
-    // ?c=ZMB&c=NGA, and also ?c=ZMB,NGA, which is how the pages about diseases write it.
-    const c = [...new Set(q.getAll('c').flatMap((x) => x.toUpperCase().split(',')))].filter((x) => places.has(x)).slice(0, MOST);
+    const c = asksFor(q, all.map((p) => [p.iso, p.name])).slice(0, MOST);
     const slots: unknown = history.state?.c;
     const sort = q.get('sort');
     return {

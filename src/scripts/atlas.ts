@@ -14,6 +14,7 @@ import { capital, inWords, listed, theName } from '../lib/format.ts';
 import { closeTo, placeOf, ranked, regionId, shades, tone, unpack, type Change, type Found, type SurveyResults, type Why } from '../lib/survey.ts';
 import { areaName, caution, changeWord, kindOf, kindWords, mainKind, many as plural, sayChanges, sayMissing, sayNoSurvey, sayPlace, sayRegion, sayRegionChange, sayWhole, sayWhy, unitOf, type Kind, type Measure, type Setting } from '../lib/surveywords.ts';
 import { arrows } from './maparrows';
+import { asksFor } from '../lib/match';
 import { mine } from './mine';
 
 interface Figure { key: string; label: string; unit: string; v: string; y: number; range?: string; words: string; tone: string; reported?: true; s: [number, number][] }
@@ -767,7 +768,7 @@ function init(el: HTMLElement) {
   const fromUrl = (animate: boolean) => {
     const q = new URLSearchParams(location.search);
     const get = (k: string) => q.get(k) ?? '';
-    const c = get('c').toLowerCase();
+    const c = asksFor(q, cfg.countries.map((x) => [x.slug, x.name]))[0] ?? '';
     const asked = { a: get('a'), m: get('m'), v: get('v'), t: get('t') };
     state.by = cfg.layers.some((l) => l.key === get('by')) ? get('by') : '';
     if (!bySlug.has(c)) return showHome(animate);

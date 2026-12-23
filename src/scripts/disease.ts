@@ -12,6 +12,7 @@ import { per100k, rateDecimals, rateSeries, type Points } from '../lib/percapita
 import { sayOwn } from '../lib/diseasewords';
 import { capital, theName } from '../lib/format';
 import { limitOf, type Limit } from '../lib/atmost';
+import { asksFor } from '../lib/match';
 
 interface Cfg {
   profiles: string;
@@ -34,7 +35,7 @@ const read = () => {
     m: cfg.measures.some((x) => x.key === m) ? m : start,
     as: q.get('as') === 'number' ? 'number' : 'rate',
     // The place in this list is the colour of the country.
-    c: [...new Set((q.get('c') ?? '').toUpperCase().split(','))].filter((i) => nameOf.has(i)).slice(0, 3),
+    c: asksFor(q, cfg.countries).slice(0, 3),
   };
 };
 let st = read();

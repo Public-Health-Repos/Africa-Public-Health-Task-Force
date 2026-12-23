@@ -8,7 +8,7 @@ import { axisText, mostPeople } from '../lib/comparechart';
 import { cardHtml, holdHtml, holdRows, hundredHtml, notesHtml, sizeHtml, standoutsHtml, tableHtml, withinHtml } from '../lib/comparehtml';
 import { QUESTIONS, START, inText, wordsOf } from '../lib/comparewords';
 import { esc } from '../lib/linechart';
-import { fits } from '../lib/match';
+import { asksFor, fits } from '../lib/match';
 import { mine as remembered } from './mine';
 import { sentenceOf } from '../lib/passon';
 import { shareButton } from './share';
@@ -45,9 +45,8 @@ function init(root: HTMLElement) {
     const y = known(q.get('y')) ?? START.y;
     let x = known(q.get('x')) ?? START.x;
     if (x === y) x = y === START.x ? START.y : START.x;
-    const c = (q.get('c') ?? '').toUpperCase();
     const r = places.find((p) => p.region.toLowerCase() === (q.get('r') ?? '').toLowerCase())?.region ?? null;
-    return { y, x, year: Number(q.get('year')) || null, c: place.has(c) ? c : null, r, raw: q.get('n') === '1' };
+    return { y, x, year: Number(q.get('year')) || null, c: asksFor(q, places.map((p) => [p.iso, p.name]))[0] ?? null, r, raw: q.get('n') === '1' };
   }
   function write(how: 'push' | 'replace') {
     const q = new URLSearchParams();

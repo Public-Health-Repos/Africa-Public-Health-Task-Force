@@ -23,6 +23,17 @@ export function searchedFor(path: string, root = '/'): string[] {
   return parts.flatMap((p) => [p, ...p.split(' ').sort((a, b) => b.length - a.length)]).filter((t) => t.length > 1 && !DULL.test(t));
 }
 
+/**
+ * The countries that an address asks for. A link may say `c=ZMB,NGA` or `c=ZMB&c=NGA`, in capitals or not, and
+ * somebody who types an address by hand writes a name: `c=zambia`, `c=cote-divoire`. Anything else is passed over.
+ */
+export function asksFor(q: URLSearchParams, places: Iterable<readonly [code: string, name: string]>): string[] {
+  const letters = (s: string) => norm(s).replace(/[^a-z0-9]/g, '');
+  const by = new Map<string, string>();
+  for (const [code, name] of places) for (const word of [name, code]) by.set(letters(word), code);
+  return [...new Set(q.getAll('c').flatMap((x) => x.split(',')).flatMap((x) => by.get(letters(x)) ?? []))];
+}
+
 export interface Named { name: string; iso?: string; iso3?: string; city?: string; aliases?: string[] }
 /** Everything a country can be found by, ready to put in a `data-` attribute. */
 export const countryText = (c: Named): string => norm([c.name, c.iso ?? c.iso3 ?? '', c.city ?? '', ...(c.aliases ?? [])].join(' | '));

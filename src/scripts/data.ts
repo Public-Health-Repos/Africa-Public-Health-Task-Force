@@ -6,6 +6,7 @@ import { filesHtml, factsHtml, stripHtml, stripText, steady, rowsHtml, rowsNote,
 import { classes, keySteps } from '../lib/breaks.ts';
 import { fmtNum, fmtDate, theName } from '../lib/format.ts';
 import { mine, keepMine } from './mine.ts';
+import { asksFor } from '../lib/match';
 
 interface Cfg { places: Place[]; packs: Record<string, [string, string]>; start: Card; base: string; units: Record<string, [string, number]> }
 interface Matrix { measures: string[]; figures: Record<string, ([number, number] | 0)[]> }
@@ -39,8 +40,7 @@ function init(root: HTMLElement) {
 
   const fromAddress = () => {
     const p = new URLSearchParams(location.search);
-    const iso = (p.get('c') ?? '').toUpperCase();
-    return { m: byId.has(p.get('m') ?? '') ? p.get('m')! : cfg.start.id, c: names.has(iso) ? iso : '' };
+    return { m: byId.has(p.get('m') ?? '') ? p.get('m')! : cfg.start.id, c: asksFor(p, names)[0] ?? '' };
   };
   const st = { ...fromAddress(), topic: '' };
   if (!st.c && names.has(mine().toUpperCase())) st.c = mine().toUpperCase();

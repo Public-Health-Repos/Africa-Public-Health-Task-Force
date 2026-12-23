@@ -8,6 +8,7 @@ import { theName, soften } from '../lib/format';
 import { keepMine, mine } from './mine';
 import { sentenceOf } from '../lib/passon';
 import { shareButton } from './share';
+import { asksFor } from '../lib/match';
 
 interface Cfg { goals: (Goal & { key: string })[]; places: (Place & { slug: string })[]; matrix: Record<string, ([number, number] | Gap)[]>; start: { iso: string; key: string }; data: string }
 type Loaded = Data & { key: string };
@@ -25,9 +26,9 @@ function init(root: HTMLElement) {
 
   // The reader's country: from the link, else the one this browser remembers, else the example.
   const q = new URLSearchParams(location.search);
-  const known = (s: string | null) => (s && place.has(s.toUpperCase()) ? s.toUpperCase() : '');
+  const known = (s: string) => (place.has(s.toUpperCase()) ? s.toUpperCase() : '');
   const asked = Number.parseFloat(q.get('p') ?? '');
-  const st = { iso: known(q.get('c')) || known(mine()) || cfg.start.iso, key: goal.has(q.get('m') ?? '') ? q.get('m')! : cfg.start.key, pace: Number.isFinite(asked) ? asked / 100 : (null as number | null) };
+  const st = { iso: asksFor(q, cfg.places.map((p) => [p.iso, p.name]))[0] || known(mine()) || cfg.start.iso, key: goal.has(q.get('m') ?? '') ? q.get('m')! : cfg.start.key, pace: Number.isFinite(asked) ? asked / 100 : (null as number | null) };
 
   let v: View;
   let d: Loaded;
