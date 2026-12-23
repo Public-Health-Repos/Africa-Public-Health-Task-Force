@@ -521,24 +521,27 @@ const TOOLS = [
   {
     name: 'Model Lab: every model, every scenario, every slider', long: 2,
     async use(t) {
-      const models = pagesWith(t.dist, (h) => /class="lab" data-engine=/.test(h));
+      const models = pagesWith(t.dist, (h) => /<div class="lab"[^>]* data-engine=/.test(h));
       t.expect(models.length > 2, `only ${models.length} models were found`);
       for (const path of models) {
         await t.open(path);
+        const ready = t.page.locator('.lab .presets button'), n = await ready.count();
+        t.expect(n > 0, `no scenario was found on ${path}`);
         // On the phone every scenario is touched. On the laptop every slider goes to both of its ends.
-        if (t.phone) for (const b of await t.page.locator('.lab [data-preset], .lab [data-reset]').all()) { const name = `“${(await b.innerText()).trim()}” on ${path}`; await t.press(b, name); await t.says(`the result of ${name}`, '.lab .readouts'); }
+        if (t.phone) for (let i = 0; i < n; i++) { const name = `“${(await ready.nth(i).innerText()).trim()}” on ${path}`; await t.press(ready.nth(i), name); await t.says(`the result of ${name}`, '.lab .readouts'); }
         else {
-          const answers = await t.page.evaluate(() => {
-            const out = {};
+          const answers = await t.page.evaluate(async () => {
+            const out = {}, drawn = () => new Promise((f) => requestAnimationFrame(f));
             for (const s of document.querySelectorAll('.lab input[type=range]')) {
               const was = s.value;
-              for (const v of [s.min, s.max]) { window.pressing.set(s, v, 'input'); document.querySelectorAll('.lab .readout .value').forEach((r, i) => { out[`result ${i + 1} with ${s.name} at ${v}`] = r.innerText; }); }
+              for (const v of [s.min, s.max]) { window.pressing.set(s, v, 'input'); await drawn(); document.querySelectorAll('.lab .readout .value, .lab-says').forEach((r, i) => { out[`result ${i + 1} with ${s.name} at ${v}`] = r.innerText; }); }
               window.pressing.set(s, was, 'input');
             }
             return out;
           });
+          t.expect(Object.keys(answers).length > 5, `no slider was found on ${path}`);
           for (const w of judge({ answers })) t.expect(false, `${w} on ${path}`);
-          await t.press('.lab [data-preset]', `the first scenario on ${path}`);
+          await t.press(ready, `the first scenario on ${path}`);
         }
         await t.says(`the result on ${path}`, '.lab .readouts');
         await t.look(`after every scenario on ${path}`);
@@ -730,6 +733,7 @@ const TOOLS = [
           const { rest, seen, set } = window.pressing;
           // Links are for scripts/check-site.mjs. Nothing here may leave the page or send a form.
           addEventListener('submit', (e) => e.preventDefault(), true);
+          window.navigation?.addEventListener('navigate', (e) => { if (e.cancelable && !e.destination.sameDocument) e.preventDefault(); });
           for (const d of document.querySelectorAll('main details')) { d.removeAttribute('name'); d.open = true; }
           await rest(20);
           for (const b of [...document.querySelectorAll('main button')].slice(0, 120)) if (b.isConnected && b.type !== 'submit' && seen(b) && !b.disabled) b.click();
