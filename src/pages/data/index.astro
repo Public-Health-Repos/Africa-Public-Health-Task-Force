@@ -9,10 +9,9 @@ import AfricaMap from '../../components/AfricaMap.astro';
 import DatasetMeta from '../../components/DatasetMeta.astro';
 import '../../styles/data.css';
 import { countries } from '../../lib/data';
-import { tables, tableOf, measures, topics, summary, cardOf, csvOf, xlsxOf, jsonOf, fileOf, countryCsv, countryXlsx, allCsv, allZip, allRows, packageJson, outbreaksJson, size, bytesOf, full, searchText, termsText, newest, type Table } from '../../lib/opendata';
+import { tables, tableOf, measures, topics, summary, cardOf, csvOf, xlsxOf, jsonOf, fileOf, countryCsv, countryXlsx, allCsv, allZip, allRows, packageJson, outbreaksJson, size, bytesOf, full, searchText, placeText, termsText, newest, type Table } from '../../lib/opendata';
 import { MEASURE_COLUMNS } from '../../lib/dictionary';
 import { filesHtml, factsHtml, stripHtml, stripText, steady, rowsHtml, rowsNote, newestHtml, mapTitle, examples, citation, COUNTRIES } from '../../lib/datacard';
-import { countryText, norm } from '../../lib/match';
 import { classes, keyLabels, keySteps } from '../../lib/breaks';
 import { LIMITS } from '../../lib/limits';
 import { fmtDate, fmtNum, theName } from '../../lib/format';
@@ -33,12 +32,12 @@ const today = new Date().toISOString().slice(0, 10);
 const line = (t: Table) => (t.measure ? (({ years: [a, b], countries: n }) => `${a === b ? a : `${a} to ${b}`}, ${n} countries`)(summary(t)) : `${fmtNum(t.rows().length)} rows`);
 const shelves = await Promise.all(topics.map(async (topic) => ({
   topic,
-  list: await Promise.all(tables.filter((t) => t.topic === topic.id).map(async (t) => ({ t, line: line(t), q: norm(searchText(t)), sizes: { xlsx: size(bytesOf(xlsxOf(t))), csv: size(bytesOf(csvOf(t))), json: size(bytesOf(await jsonOf(t))) } }))),
+  list: await Promise.all(tables.filter((t) => t.topic === topic.id).map(async (t) => ({ t, line: line(t), q: searchText(t), sizes: { xlsx: size(bytesOf(xlsxOf(t))), csv: size(bytesOf(csvOf(t))), json: size(bytesOf(await jsonOf(t))) } }))),
 })));
 const KINDS = [['xlsx', 'Excel'], ['csv', 'CSV'], ['json', 'JSON']] as const;
 const packs = countries.map((c) => ({ c, csv: size(bytesOf(countryCsv(c))), xlsx: size(bytesOf(countryXlsx(c))) }));
 const zip = await allZip();
-const cfg = { places: countries.map((c) => ({ iso: c.iso3, name: c.name, text: countryText(c) })), packs: Object.fromEntries(packs.map((p) => [p.c.iso3, [p.xlsx, p.csv]])), start: card, base: u('/data/'), units: Object.fromEntries([...measures, tableOf.get('ihr_spar')!].map((t) => [t.id, [t.measure!.unit, t.measure!.decimals]])) };
+const cfg = { places: countries.map((c) => ({ iso: c.iso3, name: c.name, text: placeText(c) })), packs: Object.fromEntries(packs.map((p) => [p.c.iso3, [p.xlsx, p.csv]])), start: card, base: u('/data/'), units: Object.fromEntries([...measures, tableOf.get('ihr_spar')!].map((t) => [t.id, [t.measure!.unit, t.measure!.decimals]])) };
 
 // One real row, explained column by column.
 const t0 = tableOf.get('malaria_incidence')!;
@@ -85,6 +84,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
           </div>
           <nav class="dl-list" data-d="list" aria-label="Measures and tables">
             <p class="dl-pack" data-d="hint" hidden></p>
+            <p class="dl-nothing" data-d="nothing" hidden></p>
             {shelves.map(({ topic, list }) => (
               <div class="dl-group" data-topic={topic.id}>
                 <h3>{topic.slot > 0 && <i class={`fam f${topic.slot}`}></i>}{topic.short}</h3>
@@ -95,7 +95,6 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
                 </ul>
               </div>
             ))}
-            <p class="dl-nothing" data-d="nothing" hidden></p>
           </nav>
         </div>
 

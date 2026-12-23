@@ -2,9 +2,8 @@
  * The chooser on /data/. The first card is in the page; every other one is made here from a small file,
  * /data/preview/<table>.json, with the same functions (src/lib/datacard.ts).
  */
-import { filesHtml, factsHtml, stripHtml, stripText, steady, rowsHtml, rowsNote, newestHtml, newestText, columnsHtml, mapTitle, mapCells, mapScale, examples, citation, answer, readQuery, withUnit, type Card, type Place } from '../lib/datacard.ts';
+import { filesHtml, factsHtml, stripHtml, stripText, steady, rowsHtml, rowsNote, newestHtml, newestText, columnsHtml, mapTitle, mapCells, mapScale, examples, citation, answer, search, withUnit, type Card, type Place } from '../lib/datacard.ts';
 import { classes, keyLabels, keySteps } from '../lib/breaks.ts';
-import { fits } from '../lib/match.ts';
 import { fmtNum, theName } from '../lib/format.ts';
 import { mine, keepMine } from './mine.ts';
 
@@ -170,8 +169,10 @@ function init(root: HTMLElement) {
   };
   /** Each choice is a step that Back undoes. The country is kept with it, because a remembered one is not in the address. */
   const step = () => history.pushState({ m: st.m, c: st.c }, '', address());
-  function choose(id: string, move: boolean) {
-    const same = id === st.m;
+  function choose(id: string, move: boolean, iso = '') {
+    const place = Boolean(iso) && iso !== st.c;
+    if (place) { st.c = iso; keepMine(iso); el.pack.value = iso; paintPack(); }
+    const same = id === st.m && !place;
     st.m = id;
     if (!same) step();
     open(false);
@@ -200,33 +201,45 @@ function init(root: HTMLElement) {
   /** On a phone the list is closed until the reader types or picks a topic. */
   function open(yes: boolean) { root.classList.toggle('open', yes); }
   let matrix: Promise<Matrix> | undefined;
+  const texts = links.map((a) => a.dataset.q!);
+  const topicOf = links.map((a) => a.closest<HTMLElement>('.dl-group')!.dataset.topic!);
+  /** The country in the question, and a number for each question, so that a late answer is not written under a newer one. */
+  let asked = '', turn = 0;
   async function filter() {
     const typed = el.q.value.trim();
-    const { iso, rest } = readQuery(typed, cfg.places);
-    let n = 0;
-    for (const a of links) {
-      const group = a.closest<HTMLElement>('.dl-group')!;
-      const ok = (!st.topic || group.dataset.topic === st.topic) && fits(rest, a.dataset.q!);
-      a.parentElement!.hidden = !ok;
-      if (ok) n++;
-    }
+    const { iso, hits, how, said } = search(typed, cfg.places, texts, (i) => !st.topic || topicOf[i] === st.topic);
+    const n = hits.length, now = ++turn;
+    asked = iso;
+    links.forEach((a, i) => { a.parentElement!.hidden = !hits.includes(i); });
     root.querySelectorAll<HTMLElement>('.dl-group').forEach((g) => { g.hidden = !g.querySelector('li:not([hidden])'); });
-    el.nothing.hidden = n > 0;
-    if (!n) el.nothing.textContent = /\b(provinces?|districts?|counties|county|regions?|regional|survey|surveys|dhs)\b/i.test(typed)
+    el.nothing.hidden = how === 'fits';
+    if (how === 'elsewhere') el.nothing.textContent = `Not under “${el.topics.querySelector('[aria-pressed="true"]')!.firstChild!.textContent!.trim()}”. This is what the other topics have.`;
+    if (how === 'respelt') el.nothing.textContent = `Nothing here is called “${typed}”. This is for “${said}”.`;
+    if (how === 'partly') el.nothing.textContent = `Nothing here has every word of “${typed}”. This comes closest.`;
+    if (how === 'nothing') el.nothing.textContent = /\b(provinces?|districts?|counties|county|regions?|regional|survey|surveys|dhs)\b/i.test(typed)
       ? 'Results by province are not offered here as files yet. The reason, and where to ask for them, is at the end of “Every file” further down.'
       : `Nothing here is called “${typed}”. Try a shorter or more general word, such as “malaria”, “water” or “doctors”.`;
-    el.live.textContent = typed || st.topic ? `${n} ${n === 1 ? 'table' : 'tables'} found.` : '';
+    el.live.textContent = typed || st.topic ? `${how === 'fits' ? '' : `${el.nothing.textContent} `}${n} ${n === 1 ? 'table' : 'tables'} found.` : '';
     el.hint.hidden = !iso;
     if (iso) {
       const name = names.get(iso)!;
       const [xlsx, csv] = cfg.packs[iso];
-      el.hint.innerHTML = `<b>Everything for ${theName(name)}</b> <a href="${cfg.base}country/${iso}.xlsx" download>Excel <small>${xlsx}</small></a> <a href="${cfg.base}country/${iso}.csv" download>CSV <small>${csv}</small></a>`;
+      el.hint.innerHTML = `<b>Everything for ${theName(name)}</b> <span><a href="${cfg.base}country/${iso}.xlsx" download>Excel <small>${xlsx}</small></a> <a href="${cfg.base}country/${iso}.csv" download>CSV <small>${csv}</small></a></span>`;
+      // Many people say only "Congo" for either country.
+      if (iso === 'COG') {
+        const other = Object.assign(document.createElement('button'), { type: 'button', className: 'linkish', textContent: 'Show the Democratic Republic of the Congo' });
+        other.onclick = () => { el.q.value = el.q.value.replace(/\bcongo\b/i, 'DR Congo'); el.q.focus(); filter(); };
+        const p = document.createElement('small');
+        p.className = 'dl-which';
+        p.append('This is the Republic of the Congo, with Brazzaville as its capital. ', other);
+        el.hint.append(p);
+      }
     }
     // With a country in the question, each measure answers it at once.
     if (iso) {
       matrix ??= fetch(`${cfg.base}preview/newest.json`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
       const m = await matrix.catch(() => (matrix = undefined, null));
-      if (readQuery(el.q.value.trim(), cfg.places).iso !== iso) return;
+      if (turn !== now) return;
       const got = m && new Map(m.measures.map((id, i) => [id, m.figures[iso][i]]));
       for (const a of links) {
         const p = got?.get(a.dataset.m!);
@@ -268,9 +281,8 @@ function init(root: HTMLElement) {
     const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-m]');
     if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    const { iso } = el.list.contains(a) ? readQuery(el.q.value.trim(), cfg.places) : { iso: '' };
-    if (iso && iso !== st.c) { st.c = iso; el.pack.value = iso; paintPack(); keepMine(iso); }
-    choose(a.dataset.m!, phone.matches || !el.list.contains(a));
+    const listed = el.list.contains(a);
+    choose(a.dataset.m!, phone.matches || !listed, listed ? asked : '');
   });
 
   // ---------------------------------------------------------------- The card's own controls

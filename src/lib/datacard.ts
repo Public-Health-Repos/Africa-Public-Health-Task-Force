@@ -5,7 +5,7 @@
  * so both always look and read alike. No data in here: everything comes in through `Card`, one small file for
  * each table (/data/preview/<table>.json). Tested in tests/datacard.test.mjs.
  */
-import { norm } from './match.ts';
+import { closest, fits, norm } from './match.ts';
 import { fmtNum, fmtDate, theName, possessive } from './format.ts';
 import { limitOf, sayLimit } from './atmost.ts';
 import { sayEnd, valueIs } from './signs.ts';
@@ -252,20 +252,70 @@ export function examples(c: Card, iso: string, name: string): Record<Tool, strin
 
 // ---------------------------------------------------------------- Search
 export interface Place { iso: string; name: string; /** Everything the country is called, from countryText(). */ text: string }
-const SMALL = new Set(['in', 'of', 'for', 'the', 'and', 'by', 'en', 'au', 'aux', 'du', 'de', 'des', 'la', 'le', 'les', 'et', 'em', 'no', 'na', 'do', 'da', 'dos', 'e']);
+/** Words between the words. They never count. */
+const SMALL = new Set(['in', 'of', 'for', 'the', 'and', 'by', 'a', 'an', 'en', 'au', 'aux', 'du', 'de', 'des', 'la', 'le', 'les', 'et', 'em', 'no', 'na', 'do', 'da', 'dos', 'e']);
+/** Words that make a question of it. They count only when a table has them, such as "death rate". */
+const IDLE = new Set('what is are was were how many much there have has which who show me give get find want need rate rates number numbers figure figures data statistics stats percentage percent share level latest newest current recent today total per year country countries'.split(' '));
+const wordsOf = (typed: string) => norm(typed).replace(/[?!.,;:/&+()"“”|]/g, ' ').split(' ').filter(Boolean);
 /**
  * "malaria zambia" is a question about a measure and a country. This takes the country out, so that the rest
- * finds the measure. Only a whole name counts, or "mali" would be found in the middle of typing "malaria".
+ * finds the measure. A single word counts only as a whole name, or "mali" would be found in the middle of typing "malaria".
+ * Words together count when they fit one country only: "dr congo" is not the Congo of Brazzaville.
+ * With `knows`, which says if a measure is called by a word, the words nobody knows may also be half a name: "malaria zam".
  */
-export function readQuery(typed: string, places: Place[]): { iso: string; rest: string } {
-  const words = norm(typed).replace(/[?!.,;:]/g, ' ').split(' ').filter(Boolean);
+export function readQuery(typed: string, places: Place[], knows?: (word: string) => boolean): { iso: string; rest: string } {
+  const words = wordsOf(typed), real = (ws: string[]) => ws.filter((w) => !SMALL.has(w));
+  const fitting = (name: string) => places.filter((p) => fits(name, p.text));
   for (let n = words.length; n > 0; n--) {
     for (let i = 0; i + n <= words.length; i++) {
       const name = words.slice(i, i + n).join(' ');
       if (name.length < 3) continue;
-      const hit = places.find((p) => p.text.split(' | ').includes(name));
-      if (hit) return { iso: hit.iso, rest: [...words.slice(0, i), ...words.slice(i + n)].filter((w) => !SMALL.has(w)).join(' ') };
+      const some = n > 1 ? fitting(name) : [];
+      const hit = places.find((p) => p.text.split(' | ').includes(name)) ?? (some.length === 1 ? some[0] : undefined);
+      if (hit) return { iso: hit.iso, rest: real([...words.slice(0, i), ...words.slice(i + n)]).join(' ') };
     }
   }
-  return { iso: '', rest: words.filter((w) => !SMALL.has(w) || words.length === 1).join(' ') };
+  const left = real(words);
+  if (knows) {
+    const strange = left.filter((w) => !IDLE.has(w) && !knows(w));
+    const some = strange.length ? fitting(strange.join(' ')) : [];
+    if (some.length) return { iso: some.length === 1 ? some[0].iso : '', rest: left.filter((w) => !strange.includes(w)).join(' ') };
+  }
+  return { iso: '', rest: (left.length ? left : words).join(' ') };
+}
+export interface Found { iso: string; /** Places in the list of tables. */ hits: number[]; how: 'fits' | 'elsewhere' | 'respelt' | 'partly' | 'nothing'; /** The question with its slips put right. */ said?: string }
+/**
+ * What a question finds among the tables. `texts` is what each can be found by, `here` says which are in the chosen topic.
+ * It tries, in this order: the question as typed; the same with slips put right ("tubercolosis"); and the tables that have the
+ * rarest of its words. A topic never hides an answer.
+ */
+export function search(typed: string, places: Place[], texts: string[], here: (i: number) => boolean = () => true): Found {
+  const find = (words: string) => texts.flatMap((t, i) => (fits(words, t) ? [i] : []));
+  const busy = (words: string) => words.split(' ').filter((w) => !IDLE.has(w)).join(' ');
+  const measure = (w: string) => texts.some((t) => fits(w, t));
+  const place = (w: string) => places.some((p) => fits(w, p.text));
+  const known = (w: string) => SMALL.has(w) || IDLE.has(w) || measure(w) || place(w);
+  // "Vaccines" is also found under "vaccine", and an Arabic word with or without its article.
+  const bare = (w: string) => {
+    const b = w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w.startsWith('ال') ? w.slice(2) : w;
+    return b !== w && !place(w) && measure(b) ? b : w;
+  };
+  const ask = (words: string[]) => {
+    const { iso, rest } = readQuery(words.map(bare).join(' '), places, measure);
+    const hits = find(rest);
+    return { iso, rest, hits: hits.length ? hits : find(busy(rest)) };
+  };
+  const give = (iso: string, hits: number[], how: Found['how'], said?: string): Found => {
+    const in_ = hits.filter(here);
+    return { iso, hits: in_.length ? in_ : hits, how: how === 'fits' && !in_.length ? 'elsewhere' : how, said };
+  };
+  const words = wordsOf(typed);
+  const plain = ask(words);
+  if (plain.hits.length) return give(plain.iso, plain.hits, 'fits');
+  const all = [...new Set([...texts, ...places.map((p) => p.text)].flatMap((t) => t.split(/[^\p{L}\p{N}]+/u)))].filter((w) => w.length > 3);
+  const right = words.map((w) => (known(w) || bare(w) !== w ? w : all[closest(w, all)[0]] ?? w));
+  const again = ask(right);
+  if (again.hits.length) return give(again.iso, again.hits, 'respelt', right.join(' '));
+  const rarest = busy(again.rest).split(' ').filter(Boolean).map(find).filter((h) => h.length).sort((a, b) => a.length - b.length)[0];
+  return rarest?.length <= 12 ? give(again.iso, rarest, 'partly') : { iso: again.iso, hits: [], how: 'nothing' };
 }

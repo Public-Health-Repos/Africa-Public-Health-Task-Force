@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { answer, citation, esc, examples, factsHtml, figureText, mapCells, mapScale, mapTitle, missing, newestHtml, newestText, readQuery, rowsHtml, stripHtml, stripText, withUnit } from '../src/lib/datacard.ts';
+import { answer, citation, esc, examples, factsHtml, figureText, mapCells, mapScale, mapTitle, missing, newestHtml, newestText, readQuery, rowsHtml, search, stripHtml, stripText, withUnit } from '../src/lib/datacard.ts';
 import { countryText } from '../src/lib/match.ts';
 import { classes } from '../src/lib/breaks.ts';
 
@@ -121,6 +121,47 @@ test('a country is taken out of the question, however it is called', () => {
   assert.equal(read('south sudan measles').iso, 'SSD');
   assert.equal(read('niger water').iso, 'NER');
   assert.equal(read('nigeria water').iso, 'NGA');
+});
+test('the two Congos are never mixed up', () => {
+  for (const q of ['DR Congo measles', 'measles in dr congo', 'D.R. Congo measles', 'democratic republic of congo measles', 'DRC measles', 'measles congo (DRC)', 'congo kinshasa measles', 'democratic congo measles']) assert.deepEqual(readQuery(q, places), { iso: 'COD', rest: 'measles' }, q);
+  for (const q of ['congo measles', 'Republic of the Congo measles', 'republic of congo measles', 'congo brazzaville measles', 'congo-brazzaville measles']) assert.deepEqual(readQuery(q, places), { iso: 'COG', rest: 'measles' }, q);
+});
+test('neighbours with names in common are never mixed up', () => {
+  for (const [q, iso] of [['guinea malaria', 'GIN'], ['guinea bissau malaria', 'GNB'], ['Guinea-Bissau malaria', 'GNB'], ['equatorial guinea malaria', 'GNQ'], ['sudan malaria', 'SDN'], ['south sudan malaria', 'SSD'], ['south africa malaria', 'ZAF'], ['niger malaria', 'NER'], ['nigeria malaria', 'NGA'], ['mali malaria', 'MLI'], ['malawi malaria', 'MWI']])
+    assert.deepEqual(readQuery(q, places), { iso, rest: 'malaria' }, q);
+});
+test('the start of a country’s name counts while it is being typed, if no measure is called by it', () => {
+  const knows = (w) => ['malaria', 'water'].some((x) => x.startsWith(w));
+  assert.equal(readQuery('malaria zam', places).iso, '');
+  assert.deepEqual(readQuery('water central afr', places, knows), { iso: 'CAF', rest: 'water' });
+  assert.deepEqual(readQuery('malaria in zam', places, knows), { iso: 'ZMB', rest: 'malaria' });
+  assert.deepEqual(readQuery('burkina malaria', places, knows), { iso: 'BFA', rest: 'malaria' });
+  // Two countries begin like this, so neither is taken, and the measure is still found.
+  assert.deepEqual(readQuery('malaria south', places, knows), { iso: '', rest: 'malaria' });
+});
+test('the search answers slips, plurals, half a question and another topic', () => {
+  const texts = ['malaria incidence | paludisme | infectious', 'malaria deaths | paludisme | infectious', 'tuberculosis deaths | tb | infectious', 'dtp3 vaccine coverage | vaccination | vaccine preventable', 'diabetes prevalence | chronic', 'nurses and midwives | health systems'];
+  const ask = (q, here) => search(q, places, texts, here);
+  assert.deepEqual(ask('malaria zambia'), { iso: 'ZMB', hits: [0, 1], how: 'fits', said: undefined });
+  assert.deepEqual(ask('malaria zam').iso, 'ZMB');
+  assert.deepEqual(ask(''), { iso: '', hits: [0, 1, 2, 3, 4, 5], how: 'fits', said: undefined });
+  assert.equal(ask('vaccines ethiopia').how, 'fits');
+  assert.deepEqual(ask('vaccines ethiopia').hits, [3]);
+  assert.deepEqual(ask('tubercolosis'), { iso: '', hits: [2], how: 'respelt', said: 'tuberculosis' });
+  // The words that were right stay as they were typed.
+  assert.deepEqual(ask('chronic diabetis comoros'), { iso: 'COM', hits: [4], how: 'respelt', said: 'chronic diabetes comoros' });
+  for (const q of ['malaria comoros', 'malaria seychelles', 'malaria mauritius']) assert.match(ask(q).iso, /^(COM|SYC|MUS)$/, q);
+  assert.deepEqual(ask('malria zambai'), { iso: 'ZMB', hits: [0, 1], how: 'respelt', said: 'malaria zambia' });
+  assert.deepEqual(ask('diabetes insulin'), { iso: '', hits: [4], how: 'partly', said: undefined });
+  assert.deepEqual(ask('asdfgh'), { iso: '', hits: [], how: 'nothing' });
+  // A whole question, as people type it.
+  assert.deepEqual(ask('What is the malaria rate in Mali?'), { iso: 'MLI', hits: [0, 1], how: 'fits', said: undefined });
+  assert.deepEqual(ask('how many nurses are there in Ghana'), { iso: 'GHA', hits: [5], how: 'fits', said: undefined });
+  assert.deepEqual(ask('data for Zambia').iso, 'ZMB');
+  assert.equal(ask('data for Zambia').hits.length, texts.length);
+  // A chosen topic never hides an answer that another topic has.
+  assert.deepEqual(ask('malaria', (i) => i === 0), { iso: '', hits: [0], how: 'fits', said: undefined });
+  assert.deepEqual(ask('malaria', (i) => i === 4), { iso: '', hits: [0, 1], how: 'elsewhere', said: undefined });
 });
 test('half a word is never taken for a country', () => {
   for (const q of ['mal', 'malar', 'malaria', 'malarial']) assert.equal(readQuery(q, places).iso, '', q);
