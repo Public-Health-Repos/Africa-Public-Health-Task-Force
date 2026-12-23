@@ -137,6 +137,8 @@ export interface Place {
   value: number;
   /** WHO gives only an upper limit here: the true figure is somewhere below `value` (see atmost.ts). */
   under?: boolean;
+  /** The same where `say` writes the limit itself, as in "0.1 or less". */
+  atMost?: boolean;
 }
 /** A figure as it is printed: "under 100" where only a limit is known. */
 export const printed = (p: Pick<Place, 'value' | 'under'>, say: (v: number) => string): string => `${p.under ? 'under ' : ''}${say(p.value)}`;
@@ -147,21 +149,31 @@ export function ends(items: Place[], say: (v: number) => string): { high: Place[
   const top = s.find((x) => !x.under) ?? s[0];
   return top ? { high: s.filter((x) => text(x) === text(top)), low: s.filter((x) => text(x) === text(s.at(-1)!)) } : { high: [], low: [] };
 }
+/**
+ * The countries with only an upper limit, when they hide who is lowest: a country at "under 500" can lie below one at "under 100".
+ * Empty when the lowest is known, also when all of them share the smallest limit.
+ */
+export function hiding(items: Place[], say: (v: number) => string): Place[] {
+  const { low } = ends(items, say);
+  const limited = items.filter((x) => x.under || x.atMost);
+  return limited.some((x) => !low.includes(x)) ? limited : [];
+}
 const names = (xs: Place[]) => list(xs.map((x) => theName(x.name)));
 const many = (n: number) => (n <= 12 ? inWords(n) : String(n));
 const at = (xs: Place[]) => `in ${xs.length <= 3 ? names(xs) : `${many(xs.length)} countries`}`;
-/** "The highest is 353 cases per 1,000 people at risk, in Burkina Faso, and the lowest is 0, in Algeria, Egypt and Morocco." */
-export function sayEnds(items: Place[], say: (v: number) => string, unit = ''): string {
+/**
+ * "The highest is 353 cases per 1,000 people at risk, in Burkina Faso, and the lowest is 0, in Algeria, Egypt and Morocco."
+ * `open`: an example of a limit and the word for the figure, for when nobody can say who is lowest.
+ */
+export function sayEnds(items: Place[], say: (v: number) => string, unit = '', open?: { such: string; what: string }): string {
   if (!items.length) return '';
   const { high, low } = ends(items, say);
   const first = `${printed(high[0], say)}${unit && ` ${unit}`}`;
   if (high.length === items.length) return `Every country has the same figure, ${first}.`;
-  return `The highest is ${first}, ${at(high)}, and the lowest is ${printed(low[0], say)}, ${at(low)}.`;
-}
-/** The same for rates when WHO gives only an upper limit for some numbers: which of those countries is lowest cannot be said. */
-export function sayEndsOpen(items: Place[], say: (v: number) => string, unit: string, limited: number, limit: number, of: string): string {
-  const { high } = ends(items, say);
-  return `The highest is ${printed(high[0], say)} ${unit}, ${at(high)}. For ${many(limited)} ${limited === 1 ? 'country' : 'countries'} WHO gives only an upper limit, such as “fewer than ${exact(limit)} ${of}”, so the lowest rate is not known.`;
+  const limited = hiding(items, say);
+  if (!limited.length) return `The highest is ${first}, ${at(high)}, and the lowest is ${printed(low[0], say)}, ${at(low)}.`;
+  const such = open?.such ?? printed(limited.reduce((a, b) => (b.value > a.value ? b : a)), say);
+  return `The highest is ${first}, ${at(high)}. For ${many(limited.length)} ${limited.length === 1 ? 'country' : 'countries'} WHO gives only an upper limit, such as “${such}”, so the lowest ${open?.what ?? 'figure'} is not known.`;
 }
 /** Who has no figure: by name when there are few. */
 export function sayMissing(missing: string[], all: number, year: number): string {

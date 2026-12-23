@@ -15,7 +15,7 @@ import { verdict } from './judge';
 import { exact } from './chartwords';
 import { limitOf, sayLimit } from './atmost';
 import { per100k, rateDecimals, rateText, sayRate, together, NUMBER, PER_PEOPLE, type Points } from './percapita';
-import { bigSay, change, counted, countName, ends, figure, isPercent, list, moved, named, printed, sayEnds, sayEndsOpen, sayMiddle, sayMissing, saySwing, sayTotal, type Move, type Place, type Unit } from './diseasewords';
+import { bigSay, change, counted, countName, ends, hiding, figure, isPercent, list, moved, named, printed, sayEnds, sayMiddle, sayMissing, saySwing, sayTotal, type Move, type Place, type Unit } from './diseasewords';
 import { capital, fmtCompact, inSentence, inWords, theName } from './format';
 
 export type As = '' | 'rate' | 'number';
@@ -87,9 +87,13 @@ const who = (xs: Place[]) => (xs.length <= 2 ? list(xs.map((x) => x.name)) : `${
 
 function endTiles(items: Place[], say: (v: number) => string, short: (v: number) => string): Tile[] {
   const { high, low } = ends(items, say);
+  const lowest = printed(low[0], short);
   return [
     { label: 'Highest', value: printed(high[0], short), note: who(high) },
-    { label: 'Lowest', value: printed(low[0], short), note: who(low) },
+    // Who is lowest is not known when another country has only an upper limit.
+    hiding(items, say).length
+      ? { label: 'Lowest', value: low[0].under || low[0].atMost ? lowest : `${lowest} or less`, note: 'WHO gives only a limit' }
+      : { label: 'Lowest', value: lowest, note: who(low) },
   ];
 }
 function moveTiles(cont: Points, year: number, u: Unit, of: string, say: (v: number) => string, ind: Indicator, key: string, neutral: boolean): Tile[] {
@@ -114,7 +118,7 @@ function plainView(key: string, ind: Indicator, year: number, neutral: boolean):
     const is = limitOf(key, v.value);
     return [iso, { ...v, range: r ? ([r.lo, r.hi] as [number, number]) : undefined, atMost: is && is !== 'over' ? true : undefined }];
   }));
-  const items = Object.entries(values).map(([iso, v]) => ({ iso, name: place(iso).name, value: v.value }));
+  const items = Object.entries(values).map(([iso, v]) => ({ iso, name: place(iso).name, value: v.value, atMost: v.atMost }));
   const full = new Set(fullYears(key));
   const cont = continental(key, 'median', 20).filter(([y]) => ind.kind === 'estimate' || full.has(y));
   const now = cont.find(([y]) => y === year)?.[1] ?? median(items.map((x) => x.value));
@@ -198,7 +202,6 @@ function countViews(key: string, ind: Indicator, year: number): { views: View[];
     const totalText = (n: number) => (estimate && n < 1e6 ? bigSay(n, true) : short(n));
     const unit = rate ? `${of} per 100,000 people` : ind.unit === 'people' ? of : ind.unit;
     const tilesOfEnds = endTiles(places, say, short);
-    if (rate && limited.length) tilesOfEnds[1] = { label: 'Lowest', value: printed(ends(places, say).low[0], short), note: 'WHO gives only a limit' };
     if (rate && over.some((c) => ends(places, say).high.some((x) => x.name === c.name))) tilesOfEnds[0].note += ', more than its population';
     return {
       as, unit, say, whole: !rate,
@@ -213,7 +216,7 @@ function countViews(key: string, ind: Indicator, year: number): { views: View[];
         { label: 'Countries with a figure', value: String(items.length), note: `of ${countries.length}, for ${year}` },
       ],
       detail: [
-        rate && limited.length ? sayEndsOpen(places, rateText, `${of} per 100,000 people`, limited.length, Math.max(...limited.map((x) => x.n)), of) : rate ? sayEnds(places, rateText, `${of} per 100,000 people`) : sayEnds(places, (n) => bigSay(n), of),
+        sayEnds(places, rate ? rateText : (n) => bigSay(n), rate ? `${of} per 100,000 people` : of, limited.length ? { such: `fewer than ${exact(Math.max(...limited.map((x) => x.n)))} ${of}`, what: rate ? 'rate' : 'number' } : undefined),
         ...(lo && hi && !rate ? [saySwing([lo.y, lo.n], [hi.y, hi.n], of)] : []),
         ...(!rate && zeros && ends(places, say).low.length !== none ? [zeros] : []),
         ...(over.length ? [`In ${list(over.map((c) => theName(c.name)))} the number is larger than the population (${over.map((c) => `${bigSay(c.n)} against ${bigSay(c.pop!)}`).join('; ')}). At least one of the two figures is off, or some people were counted twice.`] : []),

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { countName, bigSay, change, counted, ends, figure, hasWords, list, moved, named, sayEnds, sayEndsOpen, sayMiddle, sayMissing, sayOwn, saySwing, sayTotal } from '../src/lib/diseasewords.ts';
+import { countName, bigSay, change, counted, ends, figure, hasWords, hiding, list, moved, named, sayEnds, sayMiddle, sayMissing, sayOwn, saySwing, sayTotal } from '../src/lib/diseasewords.ts';
 
 const pc = { decimals: 1, unit: '% of adults' };
 const whole = { decimals: 0, unit: 'cases per 1,000 population at risk' };
@@ -52,7 +52,20 @@ test('the ends of a list name everyone who shares them', () => {
 test('an upper limit is never the highest, and it hides who is lowest', () => {
   const xs = [at('Cabo Verde', 100, true), at('Mali', 60), at('Kenya', 40)];
   assert.deepEqual(ends(xs, say).high.map((x) => x.name), ['Mali']);
-  assert.equal(sayEndsOpen(xs, say, 'deaths per 100,000 people', 1, 500, 'deaths'), 'The highest is 60 deaths per 100,000 people, in Mali. For one country WHO gives only an upper limit, such as “fewer than 500 deaths”, so the lowest rate is not known.');
+  assert.equal(sayEnds(xs, say, 'deaths per 100,000 people', { such: 'fewer than 500 deaths', what: 'rate' }), 'The highest is 60 deaths per 100,000 people, in Mali. For one country WHO gives only an upper limit, such as “fewer than 500 deaths”, so the lowest rate is not known.');
+  // "Under 200" can lie below "under 100", so the one with the smallest limit is not named as the lowest.
+  const two = [at('Mali', 900), at('Cabo Verde', 100, true), at('Djibouti', 200, true)];
+  assert.deepEqual(hiding(two, say).map((x) => x.name), ['Cabo Verde', 'Djibouti']);
+  assert.match(sayEnds(two, say), /^The highest is 900, in Mali\. For two countries WHO gives only an upper limit, such as “under 200”, so the lowest figure is not known\.$/);
+  // All at the same, smallest limit: then it is known, and they share it.
+  const same = [at('Mali', 900), at('Cabo Verde', 100, true), at('Comoros', 100, true)];
+  assert.deepEqual(hiding(same, say), []);
+  assert.equal(sayEnds(same, say), 'The highest is 900, in Mali, and the lowest is under 100, in Cabo Verde and the Comoros.');
+  // The same for a limit that is written "or less".
+  const less = (name, value) => ({ name, value, atMost: true });
+  const word = (v) => (v === 0.1 ? '0.1 or less' : v === 0.01 ? 'under 0.01' : String(v));
+  assert.equal(sayEnds([at('Kenya', 2.4), less('Algeria', 0.1), less('Egypt', 0.1)], word), 'The highest is 2.4, in Kenya, and the lowest is 0.1 or less, in Algeria and Egypt.');
+  assert.match(sayEnds([at('Kenya', 2.4), less('Algeria', 0.1), less('Somalia', 0.01)], word), /For two countries WHO gives only an upper limit, such as “0\.1 or less”, so the lowest figure is not known\./);
 });
 
 test('missing countries are named when they are few', () => {
