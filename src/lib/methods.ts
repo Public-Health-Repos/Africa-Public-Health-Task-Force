@@ -186,7 +186,7 @@ export const methods: Method[] = [
   {
     id: 'surveys', group: 'reading', name: 'Survey results by province',
     asks: 'What differs inside a country, and what has clearly changed?',
-    line: 'Survey estimates with a margin of error, from the year shown.',
+    line: 'From a sample of homes in the year shown, so a small gap or change can be chance.',
     steps: [
       'Household surveys ask people in a sample of homes in every province or region. We show the newest survey from 2010 or later.',
       'We match each survey region to the area on the map with the same name and borders. When they do not match, the figure is in the list, and the map has no colour for it.',
