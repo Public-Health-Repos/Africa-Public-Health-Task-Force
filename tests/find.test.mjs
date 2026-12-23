@@ -138,6 +138,14 @@ test('two countries, a year, a country with no figure, and a country chosen befo
   assert.equal(home[1].href, '/watch/explorer/?i=malaria_incidence&c=ZMB');
   assert.equal(ask('malaria kenya', { home: 'ZMB' }).hits.some((h) => h.kind === 'Your country'), false);
 });
+test('a figure that is only a limit says so, and words in brackets do not decide what a measure is about', () => {
+  const first = ask('HIV deaths Comoros').hits[0];
+  assert.match(first.title, /^HIV-related deaths, Comoros$/);
+  const last = index.measures.find((m) => m.key === 'hiv_deaths').v[countries.findIndex((c) => c.iso3 === 'COM')];
+  const v = typeof last === 'number' ? last : last?.[0];
+  if ([100, 200, 500].includes(v)) assert.equal(first.figure, `under ${v}`);
+  assert.match(ask('tb deaths zambia').hits[0].title, /^Tuberculosis deaths/);
+});
 test('when there is nothing, it says so and shows a way on', () => {
   for (const q of ['covid', 'football', 'xyzxyz']) {
     const r = ask(q);

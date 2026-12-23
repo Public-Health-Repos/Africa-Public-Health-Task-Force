@@ -5,12 +5,15 @@
  */
 import { indicators, countries, demo } from './data';
 import { fit, slim, outlook, chance, reached, jump, reliability, type Model, type Outlook, type Aim, type Slim } from './forecast';
-import { outlookMeasures, aimFor, whyNone, type Gap, type OutlookMeasure } from './aims';
+import { outlookMeasures, aimFor, exactOnly, onlyLimit, whyNone, type Gap, type OutlookMeasure } from './aims';
+
+/** Every country's figures, without those that are only a limit, such as "0.1 or less". */
+const exact = new Map(outlookMeasures.map((m) => [m.key, exactOnly(m, indicators[m.key].series)]));
 
 export interface Fitted { m: OutlookMeasure; label: string; unit: string; model: Model; light: Slim }
 export const fitted: Fitted[] = outlookMeasures.map((m) => {
   const ind = indicators[m.key];
-  const model = fit(ind.series, m.scale);
+  const model = fit(exact.get(m.key)!, m.scale);
   return { m, label: ind.label, unit: ind.unit, model, light: slim(model) };
 });
 export const fittedBy = new Map(fitted.map((f) => [f.m.key, f]));
@@ -20,7 +23,7 @@ export interface Cell { o: Outlook; aim: Aim; p: number; met: boolean }
 export function cell(key: string, iso: string): Cell | null {
   const f = fittedBy.get(key)!;
   const o = outlook(f.light, iso);
-  const aim = aimFor(f.m, indicators[key].series[iso]);
+  const aim = aimFor(f.m, exact.get(key)![iso]);
   return o && aim ? { o, aim, p: chance(o, aim), met: reached(aim, o.base.value) } : null;
 }
 /** Chances for every country and measure. */
@@ -47,6 +50,7 @@ export const allTests = reliability(fitted.flatMap((f) => f.model.track.stated),
 export function payload(f: Fitted) {
   const ind = indicators[f.m.key];
   const jumps = Object.fromEntries(countries.flatMap((c) => { const j = jump(f.model, c.iso3); return j ? [[c.iso3, [j.before, j.now]]] : []; }));
-  return { key: f.m.key, model: f.light, series: ind.series, range: ind.range ?? {}, jumps, track: { n: f.model.track.n, typicalMiss: f.model.track.typicalMiss, caught: f.model.track.caught, ratio: f.model.track.ratio } };
+  const limits = Object.fromEntries(Object.entries(ind.series).flatMap(([iso, s]) => { const x = s.findLast(([, v]) => onlyLimit(f.m, v)); return x && !chances[iso]?.[f.m.key] ? [[iso, x]] : []; }));
+  return { key: f.m.key, model: f.light, series: exact.get(f.m.key)!, limits, range: ind.range ?? {}, jumps, track: { n: f.model.track.n, typicalMiss: f.model.track.typicalMiss, caught: f.model.track.caught, ratio: f.model.track.ratio } };
 }
 export type Payload = ReturnType<typeof payload>;

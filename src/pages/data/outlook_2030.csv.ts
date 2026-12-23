@@ -1,12 +1,10 @@
 import type { APIRoute } from 'astro';
 import { countries } from '../../lib/data';
 import { fitted, chances, gapOfCell } from '../../lib/outlooks';
+import { gapShort } from '../../lib/aims';
 import { indicators } from '../../lib/data';
 
-/** Where nothing is projected, the last column says why. */
-const WHY = { free: 'none to reduce', few: 'too few cases', none: 'no recent figure' };
-
-/** Every projection on the Road to 2030 in one table, one row for each country and goal. */
+/** Every projection on the Road to 2030 in one table, one row for each country and goal. Where nothing is projected, the last column says why. */
 const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 export const GET: APIRoute = () => {
   const out = ['iso3,country,measure,indicator,unit,latest_year,latest_value,goal,goal_is,meets_goal_now,middle_2030,low80_2030,high80_2030,low50_2030,high50_2030,chance_of_goal_percent,status'];
@@ -15,7 +13,7 @@ export const GET: APIRoute = () => {
     if (!x) {
       const last = indicators[f.m.key].series[c.iso3]?.at(-1);
       const why = gapOfCell(f.m.key, c.iso3);
-      out.push([c.iso3, q(c.name), f.m.key, q(f.label), q(f.unit), last?.[0] ?? '', last?.[1] ?? '', '', '', why === 'free' ? 'yes' : '', '', '', '', '', '', '', WHY[why]].join(','));
+      out.push([c.iso3, q(c.name), f.m.key, q(f.label), q(f.unit), last?.[0] ?? '', last?.[1] ?? '', '', '', why === 'free' ? 'yes' : '', '', '', '', '', '', '', gapShort[why]].join(','));
       continue;
     }
     const r = (v: number) => +v.toFixed(f.m.decimals + 1);

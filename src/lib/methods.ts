@@ -316,6 +316,7 @@ export const methods: Method[] = [
     ],
     limits: [
       'It does not know about new vaccines, budgets, laws or plans.',
+      'Where WHO gives only a limit for a very low rate, such as “0.1 or less” new HIV infections per 1,000 people, we leave the figure out and say that we cannot tell.',
       'Our test is easier than real forecasting, because past figures have since been revised and smoothed with later data.',
       'It is a reading of the past, not a promise and not an official projection by WHO or any government.',
     ],

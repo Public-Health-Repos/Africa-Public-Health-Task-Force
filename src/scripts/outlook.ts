@@ -269,7 +269,7 @@ function init(root: HTMLElement) {
       // Nothing to draw: take the last country's picture away, so it is never read as this one's.
       stop();
       const others = cfg.goals.filter((_, i) => typeof cfg.matrix[iso][i] !== 'string').slice(0, 2).map((x) => x.short.charAt(0).toLowerCase() + x.short.slice(1));
-      $('empty').textContent = `${gapText(g, theName(p.name), g.unit, data.series[iso])} Pick another goal above, such as ${others.join(' or ')}.`;
+      $('empty').textContent = `${gapText(g, theName(p.name), g.unit, data.limits?.[iso] ? [data.limits[iso]] : data.series[iso])} Pick another goal above, such as ${others.join(' or ')}.`;
       if (!first) save();
       return;
     }

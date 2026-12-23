@@ -38,7 +38,7 @@ const byGoal = goals.map((g) => {
   const xs = countries.map((c) => chances[c.iso3][g.key]);
   const n = (t: string) => xs.filter((x) => x && tone(x.p) === t).length;
   const gaps = countries.filter((c) => !chances[c.iso3][g.key]).map((c) => ({ c, why: gapOfCell(g.key, c.iso3) }));
-  return { g, likely: n('c-likely'), mid: n('c-mid'), low: n('c-low'), free: gaps.filter((x) => x.why === 'free').map((x) => x.c), few: gaps.filter((x) => x.why === 'few').map((x) => x.c), none: gaps.filter((x) => x.why === 'none').length };
+  return { g, likely: n('c-likely'), mid: n('c-mid'), low: n('c-low'), free: gaps.filter((x) => x.why === 'free').map((x) => x.c), few: gaps.filter((x) => x.why === 'few').map((x) => x.c), limit: gaps.filter((x) => x.why === 'limit').map((x) => x.c), none: gaps.filter((x) => x.why === 'none').length };
 }).sort((a, b) => b.likely - a.likely || b.mid - a.mid);
 const pairs = byGoal.reduce((t, r) => t + r.likely + r.mid + r.low, 0);
 const likely = byGoal.reduce((t, r) => t + r.likely, 0);
@@ -46,6 +46,9 @@ const nobody = byGoal.filter((r) => r.likely + r.mid === 0).map((r) => r.g.short
 const bestOfNone = Math.max(...byGoal.filter((r) => r.likely + r.mid === 0).flatMap((r) => countries.map((c) => chances[c.iso3][r.g.key]?.p ?? 0)));
 const free = byGoal.filter((r) => r.free.length > 0);
 const few = byGoal.filter((r) => r.few.length > 0);
+const limit = byGoal.filter((r) => r.limit.length > 0);
+/** How many countries we cannot say anything about, and why. */
+const cannot = (r: (typeof byGoal)[number]) => ([['No recent figure', r.none], ['Too few cases', r.few.length], ['Too low to measure', r.limit.length]] as const).filter(([, n]) => n > 0);
 const listed = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 
 // Track record.
@@ -172,18 +175,19 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => f.m
         <div class="figure">
           <h3>How many countries are likely to get there?</h3>
           <p class="sub">Countries by their chance of reaching each goal</p>
-          <p class="ol-legend"><span><i class="c-likely"></i>Likely (65 in 100 or more)</span><span><i class="c-mid"></i>Could go either way</span><span><i class="c-low"></i>Unlikely (under 35)</span>{free.length > 0 && <span><i class="c-free"></i>None to reduce</span>}<span><i class="c-none"></i>No recent figure</span></p>
+          <p class="ol-legend"><span><i class="c-likely"></i>Likely (65 in 100 or more)</span><span><i class="c-mid"></i>Could go either way</span><span><i class="c-low"></i>Unlikely (under 35)</span>{free.length > 0 && <span><i class="c-free"></i>None to reduce</span>}<span><i class="c-none"></i>Cannot say</span></p>
           <div class="ol-all">
             {byGoal.map((r) => (
               <div class="ol-row">
                 <span>{r.g.short}</span>
-                <div class="bar" role="img" aria-label={`${r.g.short}: likely in ${r.likely}, could go either way in ${r.mid}, unlikely in ${r.low}${r.free.length ? `, none to reduce in ${r.free.length}` : ''}${r.few.length ? `, too few cases in ${r.few.length}` : ''}, no figure for ${r.none}`}>
-                  {([['c-likely', r.likely, 'Likely'], ['c-mid', r.mid, 'Could go either way'], ['c-low', r.low, 'Unlikely'], ['c-free', r.free.length, 'None to reduce'], ['c-none', r.none + r.few.length, r.few.length ? 'No recent figure, or too few cases' : 'No recent figure']] as const).filter(([, n]) => n > 0).map(([c, n, l]) => <span class={c} style={`flex:${n}`} data-tip={`${r.g.short}|${l}: ${n} ${n === 1 ? 'country' : 'countries'}`}>{n >= 3 ? n : ''}</span>)}
+                <div class="bar" role="img" aria-label={`${r.g.short}: likely in ${r.likely}, could go either way in ${r.mid}, unlikely in ${r.low}${r.free.length ? `, none to reduce in ${r.free.length}` : ''}${cannot(r).map(([why, n]) => `, ${why.toLowerCase()} in ${n}`).join('')}`}>
+                  {([['c-likely', r.likely, 'Likely'], ['c-mid', r.mid, 'Could go either way'], ['c-low', r.low, 'Unlikely'], ['c-free', r.free.length, 'None to reduce'], ['c-none', r.none + r.few.length + r.limit.length, 'Cannot say']] as const).filter(([, n]) => n > 0).map(([c, n, l]) => <span class={c} style={`flex:${n}`} data-tip={`${r.g.short}|${l}: ${n} ${n === 1 ? 'country' : 'countries'}${c === 'c-none' ? cannot(r).map(([why, k]) => `|${why}: ${k}`).join('') : ''}`}>{n >= 3 ? n : ''}</span>)}
                 </div>
               </div>
             ))}
           </div>
           {free.map((r) => <p class="ol-sub">{listed(r.free.map((c) => c.name))} {r.free.length === 1 ? 'has' : 'have'} no {r.g.short.toLowerCase()} to reduce: WHO’s figure was 0 in {(r.g.aim as { from: number }).from} and is 0 now.{few.filter((f) => f.g.key === r.g.key).map((f) => ` ${listed(f.few.map((c) => c.name))} ${f.few.length === 1 ? 'has' : 'have'} too few cases to project.`)}</p>)}
+          {limit.map((r) => <p class="ol-sub">For {r.g.gap} in {r.limit.length} countries, WHO gives only a limit, such as “0.1 or less”. That is low, but too rough to say how far they still have to go: {listed(r.limit.map((c) => c.name))}.</p>)}
           <Assumptions id="projection" />
         </div>
         <div class="figure">
@@ -204,13 +208,13 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => f.m
             <tbody>
               {places.map((p) => (
                 <tr><th scope="row"><a href={`?c=${p.iso.toLowerCase()}#outlook`}>{p.name}</a></th>
-                  {matrix[p.iso].map((c) => (typeof c === 'string' ? <td class={c === 'free' ? 'c-free' : 'c-none'}>{c === 'free' ? '✓' : c === 'few' ? 'few' : '·'}</td> : <td class={tone(c[0])}>{c[1] ? '✓ ' : ''}{chanceShort(c[0])}</td>))}
+                  {matrix[p.iso].map((c) => (typeof c === 'string' ? <td class={c === 'free' ? 'c-free' : 'c-none'}>{{ free: '✓', few: 'few', limit: 'low', none: '·' }[c]}</td> : <td class={tone(c[0])}>{c[1] ? '✓ ' : ''}{chanceShort(c[0])}</td>))}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p class="ol-sub mt1">Chance in 100. ✓ means the country meets the goal today; without a number, it has none to reduce. “Few” means too few cases to project. A dot means no recent figure.</p>
+        <p class="ol-sub mt1">Chance in 100. ✓ means the country meets the goal today; without a number, it has none to reduce. “Few” means too few cases to project. “Low” means a rate so low that WHO gives only a limit. A dot means no recent figure.</p>
       </details>
     </div>
   </section>

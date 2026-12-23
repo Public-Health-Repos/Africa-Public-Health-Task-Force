@@ -5,6 +5,7 @@
  *
  * No data in here. The index is built by src/lib/findindex.ts; tests/find.test.mjs asks it about 150 questions.
  */
+import { limitOf, sayLimit } from './atmost.ts';
 import { fmtDate, fmtNum, inSentence, listed, theName } from './format.ts';
 import { mayslip, norm, slips } from './match.ts';
 import type { FindIndex, FindMeasure } from './findindex.ts';
@@ -90,9 +91,12 @@ function answer(f: Finder, m: FindMeasure, c: number, year?: number, yours = fal
   if (x == null) return { title, kind, href, figure: 'No figure', note: `Our source gives no recent one for ${theName(name)}` };
   const v = typeof x === 'number' ? x : x[0], y = typeof x === 'number' ? m.year : x[1], pc = m.unit.startsWith('%');
   const r = m.r?.[c], unit = pc ? unitOf(m).slice(1).trim() : unitOf(m);
+  // Some figures are only a limit: WHO writes "<100", and that is not 100.
+  const said = limitOf(m.key, v) ? sayLimit(m.key, v, `${v}${pc ? '%' : ''}`) : `${num(v, m)}${pc ? '%' : ''}`;
+  const edge = (b: number, sign = '') => (limitOf(m.key, b) ? sayLimit(m.key, b, `${b}${sign}`) : `${num(b, m)}${sign}`);
   return {
-    title, kind, href, figure: `${num(v, m)}${pc ? '%' : ''}`,
-    note: [`${unit}, ${y}`, r && r[1] > r[0] ? `WHO’s range ${num(r[0], m)} to ${num(r[1], m)}${pc ? '%' : ''}` : '', m.page ? '' : `middle African country ${num(m.mid, m)}${pc ? '%' : ''}`].filter(Boolean).join(' · '),
+    title, kind, href, figure: said,
+    note: [`${unit}, ${y}`, r && r[1] > r[0] ? `WHO’s range ${edge(r[0])} to ${edge(r[1], pc ? '%' : '')}` : '', m.page ? '' : `middle African country ${num(m.mid, m)}${pc ? '%' : ''}`].filter(Boolean).join(' · '),
   };
 }
 
@@ -111,10 +115,12 @@ function measuresFor(f: Finder, tokens: Token[]): FindMeasure[] {
   const hard = tokens.some((k) => !k.soft);
   const out: [number, FindMeasure][] = [];
   for (const m of f.index.measures) {
-    const t = wordsOf(m.label).map(stem), a = wordsOf(m.words).map(stem), topic = f.topicOf.get(m.key);
+    // What stands in brackets is an aside: "Tuberculosis deaths (HIV-negative)" is not about HIV.
+    const t = wordsOf(m.label.replace(/\(.*?\)/g, ' ')).map(stem), aside = wordsOf(m.label.match(/\((.*?)\)/)?.[1] ?? '').map(stem);
+    const a = wordsOf(m.words).map(stem), topic = f.topicOf.get(m.key);
     let sum = 0, ok = true;
     for (const k of tokens) {
-      const s = Math.max(fit(k, t, 10, 6), fit(k, a, 8, 4.5), topic ? Math.max(fit(k, topic.name, 7, 4), fit(k, topic.strong, 6, 3)) : 0);
+      const s = Math.max(fit(k, t, 10, 6), fit(k, aside, 5, 3), fit(k, a, 8, 4.5), topic ? Math.max(fit(k, topic.name, 7, 4), fit(k, topic.strong, 6, 3)) : 0);
       if (!s && (!k.soft || !hard)) { ok = false; break; }
       sum += s;
     }
