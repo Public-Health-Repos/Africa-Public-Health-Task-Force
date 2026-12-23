@@ -3,7 +3,9 @@
  * on a phone the curve stands still above the sliders, on a laptop it stands beside them.
  * src/scripts/lab.ts measures --head (the bars above) and --stage (the part that stays), so nothing ends up under them.
  */
-.lab { --head: var(--top); --stage: 20rem; --plot: clamp(14rem, calc(100vh - 32rem), 25rem); --plot: clamp(14rem, calc(100svh - 32rem), 25rem); display: grid; gap: clamp(1rem, 1.8vw, 1.4rem); grid-template-columns: minmax(0, 1fr); align-items: start; }
+.lab { --head: var(--top); --stage: 20rem; --plot: clamp(14rem, calc(100vh - 32rem), 25rem); --plot: clamp(14rem, calc(100svh - 32rem), 25rem); }
+/* The curve stands still beside or above a column that moves: the sliders, then the other figures. It stays inside this frame, so it never covers what comes after. */
+.lab, .lab-work, .lab-side { display: grid; gap: clamp(1rem, 1.8vw, 1.4rem); grid-template-columns: minmax(0, 1fr); align-items: start; }
 .lab-stage { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: clamp(1rem, 1.8vw, 1.4rem); padding-bottom: 0.7rem; }
 .lab-says { font-size: 1.16rem; line-height: 1.42; margin: 0; }
 .lab-says b, .lab-range b, .lg-now b { font-weight: 650; font-variant-numeric: tabular-nums; }
@@ -91,24 +93,26 @@
 .lab .readout .value { margin-top: 0.15rem; }
 .lab .readout .note { font-size: 0.78rem; line-height: 1.4; margin-top: 0.15rem; }
 .lab-compare { margin-top: 0.8rem; }
-.lab-compare thead th { font: 600 0.86rem/1.3 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--ink); }
+.lab-compare :is(th, td) { vertical-align: top; }
+.lab-compare thead th { font: 600 0.86rem/1.3 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--ink); vertical-align: middle; }
 .lab-compare thead th .lab-letter { margin-right: 0.5rem; }
 .lab-compare thead button { min-height: 32px; padding: 0 0.2rem; border: 0; background: none; color: var(--ink-2); font: 400 0.8rem var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .lab-compare td { min-width: 9rem; }
 .lab-compare .lab-set td { font-size: 0.82rem; line-height: 1.4; color: var(--ink-2); }
 .lab-compare .num { text-align: left; font-weight: 600; }
 .lab-print { display: none; }
+/* Two in a row: an odd one at the end takes the whole row. */
+@media (max-width: 31em), (min-width: 980px) { .lab .readout:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 
 @media (min-width: 980px) {
-  .lab { grid-template-columns: minmax(0, 1fr) 22.5rem; }
-  /* The curve and its notes stay beside the sliders. They must be shorter than a laptop's screen, so the read-outs have a row of their own. */
-  .lab .readouts, .lab-results { grid-column: 1 / -1; }
+  .lab-work { grid-template-columns: minmax(0, 1fr) 22.5rem; }
 }
 @media (min-width: 980px) and (min-height: 560px) { .lab-top { position: sticky; top: calc(var(--head) + 0.75rem); } }
 
 /* One column: a phone, or a tablet held upright. */
 @media (max-width: 979px) {
-  .lab { --plot: clamp(8.4rem, 24vh, 16rem); --plot: clamp(8.4rem, 24svh, 16rem); display: flex; flex-direction: column; align-items: stretch; }
+  .lab { --plot: clamp(8.4rem, 24vh, 16rem); --plot: clamp(8.4rem, 24svh, 16rem); }
+  .lab-work { display: flex; flex-direction: column; align-items: stretch; }
   .lab-top { display: contents; }
   /* The words, the curve, the warning, the sliders. Then the rest of the figures. */
   .lab-stage { margin-inline: calc(-1 * var(--gut)); border-width: 1px 0; border-radius: 0; box-shadow: none; padding: 0.7rem var(--gut) 0.3rem; }
@@ -127,7 +131,8 @@
 /* The curve stands still while the sliders move under it. Held sideways there is no room for that, and it scrolls. */
 @media (max-width: 979px) and (min-height: 560px) {
   .lab-stage { position: sticky; top: var(--head); z-index: 20; }
-  .controls :is(input, button, summary), .lab-notes summary, .lab-results :is(summary, button, .table-wrap) { scroll-margin-top: calc(var(--head) + var(--stage) + 1rem); }
+  .controls :is(input, button, summary), .lab-notes summary { scroll-margin-top: calc(var(--head) + var(--stage) + 1rem); }
+  .lab-results :is(summary, button, .table-wrap) { scroll-margin-top: calc(var(--head) + 1rem); }
 }
 @media (max-width: 560px) { .lab-notes .trial-stamp { display: block; font-size: 0.82rem; line-height: 1.5; padding: 0.55rem 0.75rem; } .lab-notes .trial-mark { float: left; margin: 0.1rem 0.6rem 0.1rem 0; } }
 /* Very large text: the words alone would fill the screen, so everything scrolls. */
@@ -183,7 +188,7 @@
   .lab-switch input:checked + i { background: Highlight; border-color: Highlight; }
 }
 @media print {
-  .lab { display: block; } .lab-stage { position: static; border: 0; padding: 0; } .lab .lc-plot { height: auto; }
+  .lab, .lab-work, .lab-side { display: block; } .lab-stage { position: static; border: 0; padding: 0; } .lab .lc-plot { height: auto; }
   .lab-print { display: block; margin: 0 0 6pt; font-size: 9.5pt; } .lab-switch, .lab-tools, .lg-by, .lab-more:not([open]), .ctl-foot { display: none; }
   /* The full list of assumptions is printed further down. */
   .lab-notes .assume { display: none; } .lab .readouts { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8pt; } .lab-about .eq { break-inside: avoid; white-space: pre-wrap; overflow: visible; }

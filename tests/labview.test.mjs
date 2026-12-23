@@ -4,6 +4,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { models, defaults, infects, near, outOf100, seirPath } from '../src/models/registry.ts';
 import { LETTERS, dotAt, fromQuery, fullSpec, gridHTML, gridSize, gridTableHTML, inSquare, inTable, keptRun, letterSpots, numbersHTML, paramOf, readoutsHTML, compareHTML, sameRun, snap, strong, toQuery } from '../src/lib/labview.ts';
 import { fullGrid } from '../src/lib/labruns.ts';
@@ -188,4 +189,27 @@ test('every square is in the picture once, and a phone has every second one', ()
   });
   // Half the nets torn, as on the page.
   assert.match(gridHTML(nets, fullGrid(nets.grid, defaults(nets), 0), 0), /data-r="5" data-c="8"[^>]*>19</);
+});
+
+// ------------------------------------------------------------------ The curve that stands still
+
+test('the curve that stands still has a frame that ends before the results, so it covers nothing', () => {
+  const page = readFileSync(new URL('../src/components/ModelLab.astro', import.meta.url), 'utf8');
+  const start = page.indexOf('<div class="lab-work">');
+  let depth = 0;
+  let end = start;
+  for (const m of page.slice(start).matchAll(/<div\b(?![^>]*\/>)|<\/div>/g)) {
+    depth += m[0] === '</div>' ? -1 : 1;
+    end = start + m.index;
+    if (!depth) break;
+  }
+  const inside = (mark) => {
+    const at = page.indexOf(mark);
+    assert.ok(at > 0, `${mark} is on the page`);
+    return at > start && at < end;
+  };
+  for (const mark of ['class="lab-top"', 'class="lab-stage"', 'class="controls"', 'class="readouts"']) assert.ok(inside(mark), `${mark} moves beside the curve`);
+  for (const mark of ['class="lab-results"', 'class="lab-compare', 'data-l="numbers"']) assert.ok(!inside(mark), `${mark} comes after the frame`);
+  const css = readFileSync(new URL('../src/styles/lab.css', import.meta.url), 'utf8');
+  assert.deepEqual([...css.matchAll(/(\.lab[\w-]*) \{ position: sticky/g)].map((m) => m[1]).sort(), ['.lab-stage', '.lab-top'], 'nothing else in the lab stands still');
 });

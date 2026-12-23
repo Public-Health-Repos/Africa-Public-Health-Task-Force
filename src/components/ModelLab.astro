@@ -29,60 +29,64 @@ const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 ---
 <div class="lab" id="lab" data-engine={engine}>
-  <div class="lab-top">
-    <section class="lab-stage" aria-label="The result" data-l="stage" data-no-terms>
-      <p class="lab-says" data-l="says" set:html={strong(res.say)} />
-      <p class="lab-range" data-l="range" hidden></p>
-      <h2 class="lab-cap"><span class="lab-sim">Simulated</span> {def.chartTitle}</h2>
-      <div class="lc" data-live="1" data-numbers="off"><div class="lc-plot" set:html={renderLineChart(res.spec, 760)} /></div>
-      <div class="lab-key" data-l="key" set:html={keyHTML(res)} />
-      <div class="lab-tools" data-needs-script>
-        <button type="button" class="btn ghost sm" data-l="keep">Keep this run</button>
-        <button type="button" class="btn ghost sm" data-l="clear" hidden>Clear</button>
-        <label class="lab-switch"><input type="checkbox" role="switch" data-l="doubt" /><i aria-hidden="true"></i>Show the doubt</label>
+  <div class="lab-work">
+    <div class="lab-top">
+      <section class="lab-stage" aria-label="The result" data-l="stage" data-no-terms>
+        <p class="lab-says" data-l="says" set:html={strong(res.say)} />
+        <p class="lab-range" data-l="range" hidden></p>
+        <h2 class="lab-cap"><span class="lab-sim">Simulated</span> {def.chartTitle}</h2>
+        <div class="lc" data-live="1" data-numbers="off"><div class="lc-plot" set:html={renderLineChart(res.spec, 760)} /></div>
+        <div class="lab-key" data-l="key" set:html={keyHTML(res)} />
+        <div class="lab-tools" data-needs-script>
+          <button type="button" class="btn ghost sm" data-l="keep">Keep this run</button>
+          <button type="button" class="btn ghost sm" data-l="clear" hidden>Clear</button>
+          <label class="lab-switch"><input type="checkbox" role="switch" data-l="doubt" /><i aria-hidden="true"></i>Show the doubt</label>
+        </div>
+      </section>
+      <div class="lab-notes">
+        <details class="lab-more lab-ranges" data-l="ranges" hidden>
+          <summary>Where the doubt comes from</summary>
+          <div></div>
+        </details>
+        <TrialStamp status={status} confirmedBy={confirmedBy} says="A teaching model with example settings. It is not a forecast, and nobody has checked it against a real outbreak yet." />
+        <Assumptions list={assumptions} href={href} />
       </div>
-    </section>
-    <div class="lab-notes">
-      <details class="lab-more lab-ranges" data-l="ranges" hidden>
-        <summary>Where the doubt comes from</summary>
-        <div></div>
-      </details>
-      <TrialStamp status={status} confirmedBy={confirmedBy} says="A teaching model with example settings. It is not a forecast, and nobody has checked it against a real outbreak yet." />
-      <Assumptions list={assumptions} href={href} />
+    </div>
+    <div class="lab-side">
+      <form class="controls" aria-label="Change the settings">
+        <noscript><p class="small muted mt0">The sliders need JavaScript. The result shown is for the settings listed here.</p></noscript>
+        {groups.map((g, i) => (
+          <section class="ctl-set">
+            <h3>{g.group}</h3>
+            {g.items.length > 0 && (
+              <div class="presets" data-needs-script role="group" aria-label={`Ready-made settings: ${lower(g.group)}`}>
+                {g.items.map((s, k) => <button type="button" data-set={`${i}.${k}`} aria-pressed={isOn(s, p) ? 'true' : 'false'}>{s.label}</button>)}
+              </div>
+            )}
+            {i > 0 && <p class="ctl-says" data-says={i}>{upper(groupSays(def, g.group, p))}.</p>}
+            <Fragment set:html={i > 0 ? `<details class="ctl-more"><summary>Change ${lower(g.group)}</summary>` : ''} />
+            {g.params.map((d) => (
+              <div class="ctl">
+                <div class="ctl-top"><label for={`p-${d.id}`}>{d.label}</label><output for={`p-${d.id}`}>{fmtParam(d, d.value)}</output></div>
+                <div class="ctl-line">
+                  <button type="button" class="ctl-step" data-step="-1" data-of={d.id} tabindex="-1" aria-hidden="true">&minus;</button>
+                  <input type="range" id={`p-${d.id}`} name={d.id} min={d.min} max={d.max} step={d.step} value={d.value} aria-valuetext={fmtParam(d, d.value)} aria-describedby={d.help ? `h-${d.id}` : undefined} />
+                  <button type="button" class="ctl-step" data-step="1" data-of={d.id} tabindex="-1" aria-hidden="true">+</button>
+                </div>
+                {d.help && <small id={`h-${d.id}`}>{d.help}</small>}
+              </div>
+            ))}
+            <Fragment set:html={i > 0 ? '</details>' : ''} />
+          </section>
+        ))}
+        <div class="ctl-foot" data-needs-script>
+          <button type="button" class="linkish" data-l="reset">Back to the first settings</button>
+          <button type="button" class="linkish" data-l="share">Copy link</button>
+        </div>
+      </form>
+      <dl class="readouts" data-l="readouts" data-no-terms set:html={readoutsHTML(res.readouts)} />
     </div>
   </div>
-  <form class="controls" aria-label="Change the settings">
-    <noscript><p class="small muted mt0">The sliders need JavaScript. The result shown is for the settings listed here.</p></noscript>
-    {groups.map((g, i) => (
-      <section class="ctl-set">
-        <h3>{g.group}</h3>
-        {g.items.length > 0 && (
-          <div class="presets" data-needs-script role="group" aria-label={`Ready-made settings: ${lower(g.group)}`}>
-            {g.items.map((s, k) => <button type="button" data-set={`${i}.${k}`} aria-pressed={isOn(s, p) ? 'true' : 'false'}>{s.label}</button>)}
-          </div>
-        )}
-        {i > 0 && <p class="ctl-says" data-says={i}>{upper(groupSays(def, g.group, p))}.</p>}
-        <Fragment set:html={i > 0 ? `<details class="ctl-more"><summary>Change ${lower(g.group)}</summary>` : ''} />
-        {g.params.map((d) => (
-          <div class="ctl">
-            <div class="ctl-top"><label for={`p-${d.id}`}>{d.label}</label><output for={`p-${d.id}`}>{fmtParam(d, d.value)}</output></div>
-            <div class="ctl-line">
-              <button type="button" class="ctl-step" data-step="-1" data-of={d.id} tabindex="-1" aria-hidden="true">&minus;</button>
-              <input type="range" id={`p-${d.id}`} name={d.id} min={d.min} max={d.max} step={d.step} value={d.value} aria-valuetext={fmtParam(d, d.value)} aria-describedby={d.help ? `h-${d.id}` : undefined} />
-              <button type="button" class="ctl-step" data-step="1" data-of={d.id} tabindex="-1" aria-hidden="true">+</button>
-            </div>
-            {d.help && <small id={`h-${d.id}`}>{d.help}</small>}
-          </div>
-        ))}
-        <Fragment set:html={i > 0 ? '</details>' : ''} />
-      </section>
-    ))}
-    <div class="ctl-foot" data-needs-script>
-      <button type="button" class="linkish" data-l="reset">Back to the first settings</button>
-      <button type="button" class="linkish" data-l="share">Copy link</button>
-    </div>
-  </form>
-  <dl class="readouts" data-l="readouts" data-no-terms set:html={readoutsHTML(res.readouts)} />
   <div class="lab-results">
     <p class="lab-print" data-l="print">{settingsSay(def, p)}</p>
     <div class="lab-compare table-wrap" data-l="compare" tabindex="0" role="region" aria-label="Kept runs compared" hidden></div>
