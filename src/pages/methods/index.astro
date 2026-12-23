@@ -1,0 +1,260 @@
+---
+/**
+ * How we work it out: every sum, score, comparison, forecast and simulation we do ourselves,
+ * as a question with its method, assumptions, limits and tests. All of it comes from
+ * src/lib/methods.ts and the Model Lab, the same words the "Assumptions" control shows beside a result.
+ */
+import '../../styles/methods.css';
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import SectionTabs from '../../components/SectionTabs.astro';
+import OnThisPage from '../../components/OnThisPage.astro';
+import MethodPicture from '../../components/MethodPicture.astro';
+import Calibration from '../../components/Calibration.astro';
+import { methods, methodGroups } from '../../lib/methods';
+import { rangeLevels } from '../../lib/levels';
+import { fitted, allTests } from '../../lib/outlooks';
+import { pc, missText } from '../../lib/outlookview';
+import { indicators, countries, latestMap, median } from '../../lib/data';
+import { mean, rankRanges } from '../../lib/stats';
+import { listed, theName, fmtNum, ordinal } from '../../lib/format';
+import { models as engines } from '../../models/registry';
+import { u } from '../../lib/paths';
+
+const lab = (await getCollection('models')).sort((a, b) => (a.data.order ?? 9) - (b.data.order ?? 9));
+// Every automatic test in the repository. deploy.yml runs them first and stops if one fails.
+const testFiles = import.meta.glob('/tests/*.test.mjs', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const tests = Object.values(testFiles).reduce((n, t) => n + (t.match(/^test\(/gm)?.length ?? 0), 0);
+const assumptions = methods.reduce((n, m) => n + m.assumes.length, 0) + lab.reduce((n, m) => n + m.data.assumptions.length, 0);
+const lower = (s: string) => s.replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase());
+
+// ---- The forecasting record
+const record = fitted.map((f) => ({ f, t: f.model.track, name: f.m.short }));
+const better = record.filter((r) => r.t.ratio <= 0.98);
+const noBetter = record.filter((r) => r.t.ratio > 0.98).map((r) => lower(r.name));
+const narrow = record.filter((r) => r.t.caught < 0.7).map((r) => lower(r.name));
+const n = record.reduce((s, r) => s + r.t.n, 0);
+const ahead = record[0].t.horizon;
+
+// ---- How wide each range is meant to be
+const label = (k: string) => indicators[k].label;
+const byLevel = [80, 90, 95].map((level) => ({ level, keys: Object.keys(rangeLevels).filter((k) => rangeLevels[k].level === level) }));
+const stated = { yes: 'Stated for this measure', related: 'Stated for a related figure', no: 'Not found' };
+
+// ---- Try it: the middle country and the average, on real figures
+const U5 = 'under5_mortality';
+const u5 = latestMap(U5).values;
+const strip = countries.flatMap((c) => (u5[c.iso3] ? [{ name: c.name, v: u5[c.iso3].value }] : [])).sort((a, b) => a.v - b.v);
+const far = strip.at(-1)!;
+const S = { w: 480, h: 142, l: 8, r: 8, base: 100, max: Math.ceil((far.v * 2) / 20) * 20 };
+const sx = (v: number) => S.l + (v / S.max) * (S.w - S.l - S.r);
+// Dots that would overlap are stacked.
+const cols = new Map<number, number>();
+const dots = strip.map((d) => { const k = Math.round(sx(d.v) / 8); const up = cols.get(k) ?? 0; cols.set(k, up + 1); return { ...d, x: k * 8, y: S.base - 6 - up * 8 }; });
+const mid = median(strip.map((d) => d.v));
+const avg = mean(strip.map((d) => d.v));
+
+// ---- Try it: where a country could rank, once the doubt in every figure is allowed for
+const MM = 'maternal_mortality';
+const mmNow = latestMap(MM);
+const mm = countries.flatMap((c) => {
+  const now = mmNow.values[c.iso3];
+  const r = indicators[MM].range?.[c.iso3]?.find(([y]) => y === now?.year);
+  return now ? [{ id: c.iso3, name: c.name, who: theName(c.name), slug: c.slug, value: now.value, ...(r ? { lo: r[1], hi: r[2] } : {}) }] : [];
+});
+const START = 'KEN';
+const places = new Map(rankRanges(mm, 'low', rangeLevels[MM].level).map((x) => [x.id, x]));
+const demo = { level: rangeLevels[MM].level, start: START, items: mm.map(({ id, name, who, slug, value, lo, hi }) => [id, name, who, slug, value, lo, hi]) };
+const T = { w: 480, h: 142, base: 100 };
+const tw = T.w / mm.length;
+const kenya = mm.find((x) => x.id === START)!;
+const kp = places.get(START)!;
+
+const sectionsHere = [
+  ...methodGroups.map((g) => ({ id: g.id, label: g.name })),
+  { id: 'model-lab', label: 'Models you can run' },
+  { id: 'track-record', label: 'Our forecasting record' },
+  { id: 'range-levels', label: 'How wide ranges are' },
+];
+---
+<Base title="How we work it out: every method, its assumptions and its tests" description="Every sum, score, comparison, forecast and simulation on this site: the question it answers, how it works, what it assumes, what it cannot tell you and how we tested it.">
+  <PageHero compact title="How we work it out" lede="Most figures here are WHO’s own, shown as published. This page is about the rest: every score, comparison, forecast and simulation we do ourselves. Open a question to see how it works, what has to be true for it to be right, and how we checked.">
+    <div class="numbers m-nums">
+      <div><b>{methods.length + lab.length}</b><span>methods and models, each written up in plain words</span></div>
+      <div><b>{assumptions}</b><span>assumptions, stated one by one</span></div>
+      <div><b>{tests}</b><span>automatic tests run first. If one fails, nothing new is published</span></div>
+      <div><b>{n.toLocaleString('en-GB')}</b><span>test forecasts of past years, <a href="#track-record">compared with what happened</a></span></div>
+    </div>
+  </PageHero>
+  <SectionTabs group="trust" />
+
+  <section class="section tight" id="methods" data-methods>
+    <div class="wrap">
+      <OnThisPage items={sectionsHere} />
+      {methodGroups.map((g, gi) => (
+        <section class="m-group" id={g.id} aria-labelledby={`h-${g.id}`}>
+          <div class="m-group-head">
+            <div><h2 id={`h-${g.id}`}>{g.name}</h2><p>{g.blurb}</p></div>
+            {gi === 0 && <button type="button" class="btn ghost sm" data-m-all aria-pressed="false" hidden>Open all</button>}
+          </div>
+          <div class="m-list">
+            {methods.filter((m) => m.group === g.id).map((m) => (
+              <details class="m" id={m.id}>
+                <summary>
+                  <MethodPicture id={m.id} />
+                  <span><span class="m-name">{m.name}</span><h3>{m.asks}</h3><span class="m-line">{m.line}</span></span>
+                </summary>
+                <div class="m-body">
+                  {m.id === 'typical' && (
+                    <div class="m-try m-wide" data-try="middle">
+                      <h4>Try it: pull one country away from the rest</h4>
+                      <p>Each dot is an African country, placed by its latest under-five death rate. Pretend the highest, {theName(far.name)}, were even higher.</p>
+                      <svg viewBox={`0 0 ${S.w} ${S.h}`} role="img" data-l={S.l} data-w={S.w - S.l - S.r} aria-label={`Under-five death rates of ${strip.length} African countries. The middle country is at ${fmtNum(mid, 0)}, the average at ${fmtNum(avg, 0)}.`} data-max={S.max}>
+                        <line class="axis" x1={S.l} x2={S.w - S.r} y1={S.base} y2={S.base} />
+                        <g class="dots">{dots.map((d, i) => <circle cx={d.x} cy={d.y} r="3.6" class={i === dots.length - 1 ? 'far' : undefined} />)}</g>
+                        <line class="mid" data-mid x1={sx(mid)} x2={sx(mid)} y1="20" y2={S.base + 5} /><text class="strong" x={sx(mid) - 5} y="16" text-anchor="end">Middle</text>
+                        <line class="avg" data-avg x1={sx(avg)} x2={sx(avg)} y1="20" y2={S.base + 5} /><text data-avg-t x={sx(avg) + 5} y="16">Average</text>
+                        {[0, 0.25, 0.5, 0.75, 1].map((q) => <text x={sx(q * S.max)} y={S.base + 19} text-anchor={q === 0 ? 'start' : q === 1 ? 'end' : 'middle'}>{q * S.max}</text>)}
+                        <text x={S.w / 2} y={S.h - 4} text-anchor="middle">deaths per 1,000 live births</text>
+                      </svg>
+                      <div class="m-ctl"><label><span>{far.name}’s rate</span><input type="range" min="1" max="2" step="0.02" value="1" data-far={far.v} data-n={strip.length} data-mean={avg} data-median={mid} aria-label={`Pretend rate for ${theName(far.name)}`} /></label></div>
+                      <p class="m-say" data-say aria-live="polite">Middle country: {fmtNum(mid, 1)}. Average: {fmtNum(avg, 1)}. Move the slider and see which one changes.</p>
+                    </div>
+                  )}
+                  {m.id === 'ranks' && (
+                    <div class="m-try m-wide" data-try="places">
+                      <h4>Try it: draw a country’s place, again and again</h4>
+                      <p>Maternal deaths, {mmNow.year}. Each draw picks one believable value for all {mm.length} countries from WHO’s ranges, then ranks them. Place 1 has the lowest rate.</p>
+                      <svg viewBox={`0 0 ${T.w} ${T.h}`} data-w={T.w} data-base={T.base} role="img" aria-label={`Places ${kenya.who} took in repeated draws`} data-n={mm.length}>
+                        <rect class="span" data-span x={(kp.lo - 1) * tw} width={(kp.hi - kp.lo + 1) * tw} y="0" height={T.base} />
+                        <g data-towers>{mm.map((_, i) => <rect class:list={['tower', i + 1 >= kp.lo && i + 1 <= kp.hi && 'in']} x={i * tw + 0.6} width={tw - 1.2} y={T.base} height="0" />)}</g>
+                        <line class="axis" x1="0" x2={T.w} y1={T.base} y2={T.base} />
+                        {[1, 10, 20, 30, 40, mm.length].map((p) => <text x={(p - 0.5) * tw} y={T.base + 19} text-anchor={p === 1 ? 'start' : p === mm.length ? 'end' : 'middle'}>{p}</text>)}
+                        <text x={T.w / 2} y={T.h - 1} text-anchor="middle">Place among {mm.length} countries</text>
+                      </svg>
+                      <div class="m-ctl">
+                        <label><span>Country</span><select data-who>{mm.map((x) => <option value={x.id} selected={x.id === START}>{x.name}</option>)}</select></label>
+                        <button type="button" class="btn sm" data-draw="1">Draw once</button>
+                        <button type="button" class="btn ghost sm" data-draw="1000">Draw 1,000 times</button>
+                      </div>
+                      <p class="m-say" data-say aria-live="polite">On WHO’s own figures {kenya.who} is {ordinal(kp.rank)} of {mm.length}. The shaded band shows where it lands in 9 of 10 draws: {kp.lo} to {kp.hi}.</p>
+                      <script type="application/json" data-demo set:html={JSON.stringify(demo)} />
+                    </div>
+                  )}
+                  <div class="m-stack">
+                    <div class="m-how"><h4>How it works</h4><ol>{m.steps.map((s) => <li>{s}</li>)}</ol></div>
+                    {m.formula && <div><h4>The formula</h4><pre class="m-f">{m.formula}</pre></div>}
+                  </div>
+                  <div class="m-stack">
+                    <div class="m-true"><h4>Assumptions <small>· what has to be true for it to be right</small></h4><ul>{m.assumes.map((a) => <li>{a}</li>)}</ul></div>
+                    {m.limits && <div class="m-not"><h4>What it cannot tell you</h4><ul>{m.limits.map((a) => <li>{a}</li>)}</ul></div>}
+                    <div class="m-check"><h4>How we checked it</h4><ul>{m.checked.map((a) => <li>{a}</li>)}</ul></div>
+                    {m.refs && <div class="m-refs"><h4>Based on</h4><ul>{m.refs.map((r) => <li style="padding-left:0"><a href={r.url} rel="noopener">{r.cite}</a>. {r.title}. {r.where}.</li>)}</ul></div>}
+                  </div>
+                  <div class="m-foot m-wide">
+                    <span>Used on</span>{m.used.map((x) => <a href={u(x.href)}>{x.label}</a>)}
+                    <button type="button" class="linkish" data-m-link={m.id}>Copy link to this method</button>
+                  </div>
+                </div>
+              </details>
+            ))}
+          </div>
+        </section>
+      ))}
+
+      <section class="m-group" id="model-lab" aria-labelledby="h-lab">
+        <div class="m-group-head"><div><h2 id="h-lab">Models you can run</h2><p>The disease models in the Model Lab. They teach how something works, with example settings. None is a forecast{lab.every((m) => m.data.status === 'On trial') && ', and all are still on trial'}.</p></div><a class="btn ghost sm" href={u('/models/')}>Open the Model Lab</a></div>
+        <div class="m-list">
+          {lab.map((m) => (
+            <details class="m" id={`model-${m.id}`}>
+              <summary>
+                <MethodPicture id={m.data.engine} />
+                <span><span class="m-name">{m.data.title}</span><h3>{m.data.question}</h3><span class="m-line">{m.data.assumptions[0]}</span></span>
+              </summary>
+              <div class="m-body">
+                <div class="m-stack">
+                  <div class="m-how"><h4>What it is</h4><p class="m-line" style="margin:0">{m.data.summary}</p></div>
+                  <div><h4>The equations</h4><pre class="m-f">{engines[m.data.engine].equations}</pre></div>
+                </div>
+                <div class="m-stack">
+                  <div class="m-true"><h4>Assumptions <small>· what has to be true for it to be right</small></h4><ul>{m.data.assumptions.map((a) => <li>{a}</li>)}</ul></div>
+                  <div class="m-not"><h4>What it cannot tell you</h4><ul>{m.data.limitations.map((a) => <li>{a}</li>)}</ul></div>
+                </div>
+                <div class="m-foot m-wide"><span>Try it</span><a href={u(`/models/${m.id}/`)}>Run this model</a><button type="button" class="linkish" data-m-link={`model-${m.id}`}>Copy link to this method</button></div>
+              </div>
+            </details>
+          ))}
+        </div>
+        <p class="small muted mt1">New ways to find outbreaks, with the trials they have been through, are under <a href={u('/breakthroughs/')}>Breakthroughs</a>. A few forecasting methods we are developing are kept in-house. When we offer one, its test record is published with it. None of them is behind a figure on this site.</p>
+      </section>
+    </div>
+  </section>
+
+  <section class="section rec" id="track-record">
+    <div class="wrap">
+      <div class="section-head"><div>
+        <h2>How often have our forecasts been right?</h2>
+        <p>Before showing you 2030, we made the same forecast for past years, {ahead} years ahead each time, using only what was known then. This is the whole record, bad results included.</p>
+      </div></div>
+      <div class="table-wrap">
+        <table class="proof">
+          <caption class="visually-hidden">Test record of the 2030 projections for each goal</caption>
+          <thead><tr><th scope="col">Goal</th><th scope="col">Range held, times in 100 (aim: 80)</th><th scope="col">Against “nothing changes”</th><th scope="col">Typical miss</th><th scope="col">Tests</th></tr></thead>
+          <tbody>
+            {record.map(({ f, t, name }) => (
+              <tr>
+                <th scope="row"><a href={u(`/watch/outlook/?m=${f.m.key}`)}>{name}</a></th>
+                <td data-label="Range held, times in 100 (aim: 80)"><span class:list={['meter', t.caught < 0.7 && 'low']} style={`--v:${(t.caught * 100).toFixed(0)}%`}><i></i><b>{Math.round(t.caught * 100)}</b></span></td>
+                <td data-label="Against “nothing changes”">{t.ratio > 0.98 ? (t.ratio > 1.005 ? `${pc(t.ratio - 1)} larger misses` : 'No better') : `${pc(1 - t.ratio)} smaller misses`}</td>
+                <td data-label="Typical miss">{missText({ ...f.m, label: f.label, unit: f.unit }, t.typicalMiss)}</td>
+                <td data-label="Tests">{t.n.toLocaleString('en-GB')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div class="rec-more">
+        <div class="figure">
+          <h3>When it said 30 in 100, did it happen 30 times in 100?</h3>
+          <p class="sub">Dots on the line mean yes</p>
+          <Calibration />
+          <p class="small muted">{allTests.n.toLocaleString('en-GB')} stated chances, over all goals and years tested. Rare outcomes happened more often than stated, so we never print a chance below 5 or above 95 in 100.</p>
+        </div>
+        <div class="figure">
+          <h3>What we learned from it</h3>
+          <ul class="checks">
+            <li>On {better.length} of {record.length} goals our middle path came closer than simply assuming that nothing changes.</li>
+            {noBetter.length > 0 && <li>For {listed(noBetter)} it did not. There, read the range and not the line.</li>}
+            {narrow.length > 0 && <li>For {listed(narrow)} the range was too narrow even after we stretched it, so surprises are likelier than it suggests.</li>}
+            <li>The test is kinder than real life. Past figures have since been revised with later data, and we forecast those smoother versions.</li>
+          </ul>
+          <p class="mt2"><a class="btn sm" href={u('/watch/outlook/')}>Play 100 futures for a country</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="range-levels">
+    <div class="wrap">
+      <div class="section-head"><div>
+        <h2>How sure is a WHO range meant to be?</h2>
+        <p>WHO gives a range with {Object.keys(rangeLevels).length} of the {Object.keys(indicators).length} measures here. They are not all equally wide by design, so we looked up each one. Ranks and “too close to call” use these levels.</p>
+      </div></div>
+      <ul class="levels">
+        {byLevel.map((l) => <li><b>{l.level}%</b><span>{l.level === 95 ? `The other ${l.keys.length} measures` : listed(l.keys.map((k, i) => (i ? lower(label(k)) : label(k))))}: the range should hold the true figure {l.level} times in 100.</span></li>)}
+      </ul>
+      <details class="data mt2">
+        <summary>See the level and WHO’s source for every measure</summary>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Measure</th><th scope="col">Level</th><th scope="col">Where WHO says so</th></tr></thead>
+            <tbody>{Object.entries(rangeLevels).map(([k, r]) => <tr><td>{label(k)}</td><td>{r.level}%</td><td><a href={r.source} rel="noopener">{stated[r.stated]}</a>{r.note && <><br /><span class="small muted">{r.note}</span></>}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </details>
+      <div class="callout info mt2"><strong>Think one of these is wrong?</strong> We would like to know. <a href={u('/corrections/#report')}>Tell us</a>, and if you are right we will fix it and say so in public. To check the sums yourself, <a href={u('/data/')}>download every table</a>.</div>
+    </div>
+  </section>
+  <script>import '../../scripts/methods.ts';</script>
+</Base>
