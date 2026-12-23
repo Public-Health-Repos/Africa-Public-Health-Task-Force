@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { models, defaults, infects, near, outOf100, seirPath } from '../src/models/registry.ts';
-import { LETTERS, dotAt, fromQuery, fullSpec, gridHTML, gridSize, gridTableHTML, inSquare, inTable, keptRun, letterSpots, numbersHTML, paramOf, readoutsHTML, compareHTML, sameRun, snap, strong, toQuery } from '../src/lib/labview.ts';
+import { LETTERS, dotAt, fromQuery, fullSpec, gridHTML, gridSize, gridTableHTML, inSquare, inTable, keptRun, letterSpots, numbersHTML, onSquare, paramOf, readoutsHTML, compareHTML, sameRun, snap, strong, toQuery } from '../src/lib/labview.ts';
 import { fullGrid } from '../src/lib/labruns.ts';
 import { scales, niceTicks } from '../src/lib/linechart.ts';
 import { rng } from '../src/lib/stats.ts';
@@ -172,6 +172,7 @@ test('the mark stands on the square of the present settings', () => {
     assert.equal(gridSize(g, axis), `--nx:${across};--hx:${Math.ceil(across / 2)};--ny:${up};--hy:${Math.ceil(up / 2)}`);
     g.x.values.forEach((x, c) => y.values.forEach((v, r) => assert.equal(dotAt(g, { ...p, [g.x.id]: x, [y.id]: v }, axis), `--sx:${c};--sy:${r}`)));
     assert.equal(dotAt(g, { ...p, [g.x.id]: (g.x.values[0] + g.x.values[1]) / 2, [y.id]: y.values[1] }, axis), '--sx:0.5;--sy:1');
+    assert.deepEqual(['--sx:2;--sy:4', '--sx:1;--sy:4', '--sx:0;--sy:0', '--sx:0.5;--sy:1', ''].map(onSquare), ['phone', 'whole', 'phone', '', '']);
     const beyond = paramOf(def, g.x.id).max;
     if (beyond > g.x.values.at(-1)) assert.equal(dotAt(g, { ...p, [g.x.id]: beyond }, axis), '', 'a setting outside the picture gets no mark');
   });

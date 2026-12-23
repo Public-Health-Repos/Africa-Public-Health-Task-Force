@@ -186,3 +186,9 @@ export function dotAt(g: Grid, p: P, axis: number): string {
   const y = place(g.ys[axis].values, p[g.ys[axis].id]);
   return x == null || y == null ? '' : `--sx:${x};--sy:${y}`;
 }
+/** Does that mark stand on a square? "phone": also on one of the squares a phone shows. "whole": only in the whole picture. Empty: between squares. */
+export function onSquare(at: string): '' | 'whole' | 'phone' {
+  const n = (at.match(/[\d.]+/g) ?? []).map(Number);
+  if (n.length !== 2 || !n.every(Number.isInteger)) return '';
+  return n.every((i) => i % 2 === 0) ? 'phone' : 'whole';
+}

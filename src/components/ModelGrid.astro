@@ -6,7 +6,7 @@
  */
 import { models, defaults } from '../models/registry';
 import { fullGrid } from '../lib/labruns';
-import { gridHTML, gridKeyHTML, gridSize, gridTableHTML, dotAt, strong } from '../lib/labview';
+import { gridHTML, gridKeyHTML, gridSize, gridTableHTML, dotAt, onSquare, strong } from '../lib/labview';
 import '../styles/lab.css';
 interface Props { engine: string }
 const def = models[Astro.props.engine];
@@ -29,7 +29,7 @@ const dot = dotAt(g, p, 0);
       <p class="lg-axis lg-ylab" data-l="ylab">{g.ys[0].label}</p>
       <div class="lg-wrap" data-l="grid-wrap" style={gridSize(g, 0)}>
         <div role="grid" aria-labelledby="lg-title" aria-describedby="lg-sub" data-l="grid" set:html={gridHTML(def, at, 0)} />
-        <div class="lg-dots" aria-hidden="true"><i data-l="dot" style={dot || 'display:none'}></i></div>
+        <div class="lg-dots" aria-hidden="true"><i data-l="dot" data-on={onSquare(dot)} style={dot || 'display:none'}></i></div>
       </div>
       <p class="lg-axis lg-xlab">{g.x.label}</p>
       <div class="lg-key" data-l="grid-key"><Fragment set:html={gridKeyHTML(g.counts)} /><span class="lc-key"><i class="lg-dotkey"></i>Your settings</span></div>

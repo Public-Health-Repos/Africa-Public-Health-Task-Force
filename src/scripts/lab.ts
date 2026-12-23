@@ -6,7 +6,7 @@
 import { mountChart } from './charts';
 import { scales, fmtX } from '../lib/linechart';
 import { models, defaults, fmtParam, groupsOf, groupSays, isOn } from '../models/registry';
-import { fromQuery, toQuery, sameRun, keptRun, fullSpec, keyHTML, strong, readoutsHTML, compareHTML, numbersHTML, inTable, letterSpots, rangesHTML, settingsSay, gridHTML, gridTableHTML, gridSize, dotAt, squareSays, inSquare, paramOf, LETTERS, type Kept } from '../lib/labview';
+import { fromQuery, toQuery, sameRun, keptRun, fullSpec, keyHTML, strong, readoutsHTML, compareHTML, numbersHTML, inTable, letterSpots, rangesHTML, settingsSay, gridHTML, gridTableHTML, gridSize, dotAt, onSquare, squareSays, inSquare, paramOf, LETTERS, type Kept } from '../lib/labview';
 import { RUNS, doubtRuns, doubtSummary, emptyGrid, classOf, type DoubtResult } from '../lib/labruns';
 
 const root = document.getElementById('lab');
@@ -331,7 +331,9 @@ function init(root: HTMLElement) {
     }
     /** Shows where the sliders stand, and what they give. */
     function mark() {
-      $('dot').style.cssText = dotAt(g, v.p, v.axis) || 'display:none';
+      const at = dotAt(g, v.p, v.axis);
+      $('dot').style.cssText = at || 'display:none';
+      $('dot').dataset.on = onSquare(at);
       // A phone shows every second square only.
       const by = shown(0, 1) ? 1 : 2;
       const [c, r] = [near(g.x.values, v.p[g.x.id]), near(y().values, v.p[y().id])];

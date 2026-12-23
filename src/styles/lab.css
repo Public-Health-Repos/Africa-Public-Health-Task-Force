@@ -159,12 +159,14 @@
 :is(.lg-c, .lg-sw).b4 { background: color-mix(in srgb, var(--burden-4) 80%, var(--burden-5)); }
 .lg-c:is(.b1, .b2, .b3) { color: var(--ink); } .lg-c:is(.b4, .b5) { color: var(--surface); }
 .lg-c:hover, .lg-c:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; z-index: 1; position: relative; }
-.lg-dots { position: absolute; inset: 0 0 calc(1.3rem + 2px) calc(var(--yw) + 2px); pointer-events: none; }
-.lg-dots i { position: absolute; left: calc((var(--sx) / var(--by) + 0.5) / var(--cols) * 100%); bottom: calc((var(--sy) / var(--by) + 0.5) / var(--rows) * 100%); width: 1.15rem; height: 1.15rem; margin: -0.575rem; border: 3px solid var(--ink); border-radius: 50%; box-shadow: 0 0 0 2px var(--surface), inset 0 0 0 2px var(--surface); }
+.lg-dots { position: absolute; inset: 0 -2px calc(1.3rem + 2px) calc(var(--yw) + 2px); pointer-events: none; }
+/* Your settings: a frame around their square, so that the number in it can be read. Between two squares the frame is small. */
+.lg-dots i { --w: 1.15rem; --h: 1.15rem; position: absolute; left: calc((var(--sx) / var(--by) + 0.5) / var(--cols) * 100%); bottom: calc((var(--sy) / var(--by) + 0.5) / var(--rows) * 100%); width: var(--w); height: var(--h); transform: translate(calc(-50% - 1px), calc(50% - 1px)); border: 3px solid var(--ink); border-radius: 5px; box-shadow: 0 0 0 2px var(--surface), inset 0 0 0 1.5px var(--surface); }
+.lg-dots i:is([data-on='whole'], [data-on='phone']) { --w: calc(100% / var(--cols)); --h: calc(100% / var(--rows)); }
 .lg-key { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; margin-top: 0.7rem; font-size: 0.8rem; color: var(--ink-2); }
 .lg-what { flex: 1 1 100%; font-weight: 500; }
 .lg-sw { width: 0.95rem; height: 0.8rem; border-radius: 2px; flex: none; }
-.lg-dotkey { width: 0.85rem; height: 0.85rem; border: 2.5px solid var(--ink); border-radius: 50%; flex: none; }
+.lg-dotkey { width: 0.85rem; height: 0.85rem; border: 2.5px solid var(--ink); border-radius: 4px; flex: none; }
 .lg[aria-busy] .lg-wrap { opacity: 0.75; }
 .lg-words h3 { font: 600 0.98rem/1.3 var(--font-body); letter-spacing: 0; margin: 0 0 0.5rem; }
 .lg-words ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; font-size: 0.95rem; line-height: 1.5; }
@@ -174,6 +176,7 @@
   .lg-wrap { --yw: 2.3rem; --cols: var(--hx); --rows: var(--hy); --by: 2; }
   .lg-wrap .lg-odd, .lg-wrap [role='row'] > :nth-child(2n + 3) { display: none; }
   .lg-c { height: 44px; font-size: 0.84rem; } .lg-xlab { padding-left: 2.3rem; }
+  .lg-dots i[data-on='whole'] { --w: 1.15rem; --h: 1.15rem; }
 }
 @media (pointer: coarse) { .lg-by button { min-height: 44px; } }
 
@@ -189,7 +192,7 @@
 }
 @media print {
   .lab, .lab-work, .lab-side { display: block; } .lab-stage { position: static; border: 0; padding: 0; } .lab .lc-plot { height: auto; }
-  .lab-print { display: block; margin: 0 0 6pt; font-size: 9.5pt; } .lab-switch, .lab-tools, .lg-by, .lab-more:not([open]), .ctl-foot { display: none; }
+  .lab-print { display: block; margin: 0 0 6pt; font-size: 9.5pt; } .lab-switch, .lab-tools, .lg-by, .lab-more:not([open]), .ctl-foot, .lab-compare thead button { display: none; }
   /* The full list of assumptions is printed further down. */
   .lab-notes .assume { display: none; } .lab .readouts { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8pt; } .lab-about .eq { break-inside: avoid; white-space: pre-wrap; overflow: visible; }
   .lab-says, .lab-range { min-height: 0 !important; }
