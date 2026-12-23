@@ -102,7 +102,7 @@ const next = countries[(idx + 1) % countries.length];
 <Base wide title={`${c.name}: public health profile`} description={`Outbreak notices, disease trends, health system capacity and emergency readiness for ${c.name}.`}>
   <PageHero compact eyebrow={`Country profile · ${c.region === 'Southern' ? 'Southern' : c.region} Africa`} title={c.name} crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/countries/', label: 'Countries' }, { href: `/watch/countries/${c.slug}/`, label: c.name }]}>
     <div class="stats mt2">
-      <div class="stat"><div class="label">IHR readiness score</div><div class="value">{myIhr ? fmtNum(myIhr.total.at(-1)![1]) : 'n/a'}</div><div class="note">{myIhr ? `${myIhr.total.at(-1)![0]} · African median ${fmtNum(ihrMed)}` : 'No recent self-assessment'}</div></div>
+      <div class="stat"><div class="label">Emergency readiness score</div><div class="value">{myIhr ? fmtNum(myIhr.total.at(-1)![1]) : 'n/a'}</div><div class="note">{myIhr ? `${myIhr.total.at(-1)![0]} · African median ${fmtNum(ihrMed)}` : 'No recent self-assessment'}</div></div>
       <div class="stat"><div class="label">Outbreak events on record</div><div class="value">{events.length}</div><div class="note">WHO notices since {since}{notices.regional.length > 0 && `, and ${notices.regional.length} more in regional notices`}</div></div>
       {system.slice(0, 1).map(({ ind, mine, med }) => (
         <div class="stat"><div class="label">{ind.label}</div><div class="value">{fmtNum(mine?.value, ind.decimals)}</div><div class="note">{mine ? `${mine.year} · African median ${fmtNum(med, ind.decimals)}` : 'No data'}</div></div>

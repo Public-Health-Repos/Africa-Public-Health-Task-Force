@@ -4,6 +4,8 @@
  * always says what is on screen: a slider rewrites it, and a choice adds a step that Back undoes.
  */
 import { mountChart } from './charts';
+import { shareButton } from './share';
+import { sentenceOf } from '../lib/passon';
 import { scales, fmtX } from '../lib/linechart';
 import { models, defaults, fmtParam, groupsOf, groupSays, isOn } from '../models/registry';
 import { fromQuery, toQuery, sameRun, keptRun, fullSpec, keyHTML, strong, readoutsHTML, compareHTML, numbersHTML, inTable, letterSpots, rangesHTML, settingsSay, gridHTML, gridTableHTML, gridSize, dotAt, onSquare, squareSays, inSquare, paramOf, LETTERS, type Kept } from '../lib/labview';
@@ -269,20 +271,9 @@ function init(root: HTMLElement) {
   }
   doubtBox.addEventListener('change', () => choose(() => { v.doubt = doubtBox.checked; }));
 
-  // ---------------------------------------------------------------- Copy link
+  // ---------------------------------------------------------------- Passing a run on
 
-  const share = $<HTMLButtonElement>('share');
-  share.addEventListener('click', async () => {
-    flush();
-    const words = share.textContent;
-    try {
-      await navigator.clipboard.writeText(location.href);
-      share.textContent = 'Link copied';
-    } catch {
-      share.textContent = 'The link is in the address bar';
-    }
-    setTimeout(() => { share.textContent = words; }, 2500);
-  });
+  shareButton($<HTMLButtonElement>('share'), () => sentenceOf($('says').textContent, 'A simulation with example settings by the Africa Public Health Task Force, not a forecast'), flush);
 
   // ---------------------------------------------------------------- When and how strong: the picture of every choice
 

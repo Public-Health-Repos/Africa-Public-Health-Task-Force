@@ -81,7 +81,7 @@ Add one line to the `INDICATORS` list in `scripts/fetch-data.mjs` with the WHO G
 
 ## Adding a model
 
-1. Write a `ModelDef` in `src/models/registry.ts`: parameters, scenarios, equations and a `run()` function that returns a chart and read-outs.
+1. Write a `ModelDef` in `src/models/registry.ts`. It holds the settings a reader can change, a few ready-made scenarios, the equations, how sure we are of each setting (`doubt`, for “Show the doubt”), and a `run()` function. `run()` gives back one sentence with the result, a chart and the main figures.
 2. Register it in the `models` object.
 3. Add a Markdown page in `src/content/models/` whose `engine` matches the model's key, with its assumptions and limitations.
 
