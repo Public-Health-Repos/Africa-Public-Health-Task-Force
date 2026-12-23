@@ -1,0 +1,48 @@
+---
+/**
+ * Draw your guess. The reader sees the first years, draws what they think came next, and then the figures
+ * appear over the drawing. A slider does the same job for people who cannot draw or use a keyboard.
+ * `rounds` are the questions to ask; with more than one the script moves between them.
+ */
+import '../styles/guess.css';
+import { questions, blank, type Round } from '../lib/guess';
+import { renderLineChart, legendHTML, type ChartSpec } from '../lib/linechart';
+import { u } from '../lib/paths';
+interface Props {
+  rounds: Round[];
+  /** Whose figures, as written in a sentence: "the middle African country". */
+  who?: string;
+  /** Home page: one question, with a link to the rest. */
+  single?: boolean;
+  heading?: 'h2' | 'h3';
+}
+const { rounds, who = 'the middle African country', single = false, heading: H = 'h3' } = Astro.props;
+const r = rounds[0];
+const q = questions.find((x) => x.key === r.key)!;
+const last = r.years.at(-1)!;
+const spec: ChartSpec = { x: r.years, series: [{ name: 'WHO', values: r.values.map((v, i) => (i < r.known ? v : null)), slot: 1 }, { name: 'Your guess', values: r.years.map(() => null), slot: 2, dashed: true }], xFmt: 'year', yMax: r.top, decimals: r.d, height: [250, 320], yLabel: q.ask, ahead: { x: r.years[r.known - 1], label: 'Draw here' } };
+---
+<div class="figure guess" data-guess data-phase="draw" data-who={who} data-single={single ? '' : undefined} data-base={u('/')}>
+  <div class="g-head">
+    {!single && <p class="g-step" data-g-step>Question 1 of {rounds.length}</p>}
+    <H class="g-ask" data-g-ask>{q.ask}</H>
+    <p class="sub" data-g-of>{`${q.of.charAt(0).toUpperCase()}${q.of.slice(1)}, in ${who}`}</p>
+  </div>
+  <div class="lc" data-g-chart>
+    <div class="lc-legend" set:html={legendHTML(spec)} />
+    <div data-g-area><div class="lc-plot" set:html={renderLineChart(spec, 720)} /><i class="g-grab" data-g-grab></i></div>
+  </div>
+  <p class="g-say" data-g-say aria-live="polite">The line stops in {r.years[r.known - 1]}. <b>Start at its end and draw</b> what you think came next.</p>
+  <div class="g-bar">
+    <label class="g-end"><span>Or slide to your guess for <b data-g-last>{last}</b></span><input type="range" min="0" max={r.top} step={r.top / 200} value={blank(r)[r.known - 1]!} data-g-end /></label>
+    <div class="btn-row">
+      <button type="button" class="btn" data-g-show disabled>Show what happened</button>
+      <button type="button" class="btn ghost" data-g-again hidden>Draw again</button>
+      {!single && <button type="button" class="btn" data-g-next hidden>Next question</button>}
+      <a class="btn ghost" href={u(single ? '/watch/guess/' : `/watch/explorer/?i=${q.key}`)} data-g-more hidden>{single ? 'Seven more questions' : 'See every country'}</a>
+    </div>
+  </div>
+  <noscript><p class="small muted">Drawing needs JavaScript. From {r.years[0]} to {last} the figure went from {r.values[0]}{q.suffix} to {r.values.at(-1)}{q.suffix}.</p></noscript>
+  <script type="application/json" data-g-data set:html={JSON.stringify(rounds)} />
+</div>
+<script>import '../scripts/guess.ts';</script>
