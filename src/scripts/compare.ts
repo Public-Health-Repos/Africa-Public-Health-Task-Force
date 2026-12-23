@@ -3,7 +3,7 @@
  * telling the same story. What is worked out and said comes from src/lib/compare.ts, the chart from comparebubbles.ts.
  */
 import { mountBubbles } from './comparebubbles';
-import { answer, cardOf, csvOf, givenIncome, incomeText, isLate, limitsAtZero, limitsText, linkOf, missingText, pairsInHundred, pairsText, pointsAt, seedFor, sideOf, stopsOf, trapText, viewOf, warnings, withinCountries, withinText, withoutParts, yearList, yearsText, sortPoints, type Credit, type Data, type Link, type Place, type Point, type Side, type SortKey, type View, type Yearly } from '../lib/compare';
+import { answer, shortAnswer, cardOf, csvOf, givenIncome, incomeText, isLate, limitsAtZero, limitsText, linkOf, missingText, pairsInHundred, pairsText, pointsAt, seedFor, sideOf, stopsOf, trapText, viewOf, warnings, withinCountries, withinText, withoutParts, yearList, yearsText, sortPoints, type Credit, type Data, type Link, type Place, type Point, type Side, type SortKey, type View, type Yearly } from '../lib/compare';
 import { axisText, mostPeople } from '../lib/comparechart';
 import { cardHtml, holdHtml, holdRows, hundredHtml, notesHtml, sizeHtml, standoutsHtml, tableHtml, withinHtml } from '../lib/comparehtml';
 import { QUESTIONS, START, inText, wordsOf } from '../lib/comparewords';
@@ -30,7 +30,7 @@ function init(root: HTMLElement) {
   /** The country this reader looked at elsewhere on the site. It gets a ring and a name, and the rest stays as it is. */
   const home = place.has(remembered().toUpperCase()) ? remembered().toUpperCase() : null;
   const els = {
-    y: $<HTMLSelectElement>('y'), x: $<HTMLSelectElement>('x'), says: $('says'), strength: $('strength'), notes: $('notes'), answer: $('answer'),
+    y: $<HTMLSelectElement>('y'), x: $<HTMLSelectElement>('x'), says: $('says'), strength: $('strength'), short: $('short'), notes: $('notes'), answer: $('answer'),
     fail: $('fail'), failSays: $('fail-says'), wait: $('wait'), plot: $('plot'), ytitle: $('ytitle'), xtitle: $('xtitle'), regions: $('regions'), size: $('size'),
     time: $('time'), play: $<HTMLButtonElement>('play'), year: $<HTMLInputElement>('year'), yearOut: $('year-out'), years: $('years'), late: $('late'), limits: $('limits'), limitsSay: $('limits-say'), raw: $<HTMLButtonElement>('raw'),
     country: $<HTMLInputElement>('country'), found: $('found'), card: $('card'), live: $('live'), hold: $('hold'), table: $('table'), sources: $('sources'),
@@ -173,6 +173,7 @@ function init(root: HTMLElement) {
     const said = answer(view);
     set(els.says, said.says);
     set(els.strength, said.strength);
+    set(els.short, shortAnswer(view.link));
     const i = view.stops.indexOf(view.year);
     els.year.value = String(i);
     els.year.setAttribute('aria-valuetext', String(view.year));

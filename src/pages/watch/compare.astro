@@ -7,7 +7,7 @@ import '../../styles/compare.css';
 import { countries, byIso, indicators, indicatorsFetchedAt, families, demographics, newMethod } from '../../lib/data';
 import { WORDS, LEFT_OUT, QUESTIONS, START } from '../../lib/comparewords';
 import {
-  answer, givenIncome, incomeText, isLate, limitsAtZero, limitsText, linkOf, pairsInHundred, pairsText, pointsAt, seedFor, sideOf, strongPairs, strongText, viewOf, warnings, withinCountries, withinText, withoutParts, yearList, yearsText,
+  answer, shortAnswer, givenIncome, incomeText, isLate, limitsAtZero, limitsText, linkOf, pairsInHundred, pairsText, pointsAt, seedFor, sideOf, strongPairs, strongText, viewOf, warnings, withinCountries, withinText, withoutParts, yearList, yearsText,
   type Data, type Side, type Yearly,
 } from '../../lib/compare';
 import { axisText, layout, middle, mostPeople, picture, unusual } from '../../lib/comparechart';
@@ -100,6 +100,7 @@ const cfg = {
           <div class="tw-fail" data-c="fail" role="alert" hidden><p data-c="fail-says"></p><button type="button" class="btn sm" data-c="retry">Try again</button></div>
 
           <p class="tw-axis up" data-c="ytitle"><b>{ty.name},</b> {ty.unit} {ty.better && <small>↓ {ty.better}</small>}</p>
+          <p class="tw-short" data-c="short" aria-hidden="true">{shortAnswer(v.link)}</p>
           <div class="tw-plot" data-c="plot">
             <Fragment set:html={picture(v, WIDE, most, region, names, aria).replace('<svg ', '<svg class="wide" ')} />
             <Fragment set:html={picture(v, SLIM, most, region, names, aria).replace('<svg ', '<svg class="slim" ')} />

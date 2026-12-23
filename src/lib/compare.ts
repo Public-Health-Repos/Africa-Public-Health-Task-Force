@@ -439,6 +439,9 @@ export function answer(v: View): { says: string; strength: string } {
   };
 }
 
+/** The answer in three words and a number, for the line above the chart on a phone, where the sentence lies below the first screen. */
+export const shortAnswer = (l: Link): string => (Number.isFinite(l.rho) ? `${capital(STRENGTH[l.word])}: ${signed(l.rho)}` : '');
+
 /** What the number means, for someone who has never met a correlation. */
 export function pairsText(v: View): string {
   const { link: l, x, y } = v;
