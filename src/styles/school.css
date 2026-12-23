@@ -206,7 +206,7 @@
   .ms-tip { forced-color-adjust: none; background: CanvasText; color: Canvas; }
 }
 @media print {
-  .ms-pick, .ms-drive, .ms-share, .ms-tune, .ms-more, .ms-picked, .ms-tap { display: none; }
+  .ms-pick, .ms-drive, .ms-share, .ms-tune, .ms-more, .ms-picked, .ms-tap, .ms-try { display: none; }
   .ms-below .figure { break-inside: avoid; }
 }
 /* A short phone: the title and the tabs under it already say where we are, and Play belongs on the first screen. */

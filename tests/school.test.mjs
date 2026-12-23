@@ -82,7 +82,7 @@ test('campaign doses are said to be left out on the first screen, and their size
   const m = methods.find((x) => x.id === 'classroom');
   const size = 'Campaigns reached about 341 million people in WHO’s African Region from 2017 to 2021';
   assert.ok(m.assumes.some((x) => x.includes(size)), 'in the assumptions');
-  assert.match(readFileSync(new URL('../src/lib/limits.ts', import.meta.url), 'utf8'), /Campaign doses are left out/, 'in the limits');
+  assert.match(readFileSync(new URL('../src/lib/limits.ts', import.meta.url), 'utf8'), /Campaign doses count only if you add them/, 'in the limits');
   assert.ok(m.refs.some((r) => r.url === 'https://doi.org/10.15585/mmwr.mm7236a3'), 'with the report it comes from');
   // The visible line names the campaign first, and changes once the reader has added one.
   assert.match(m.line, /^Assumes no child had a campaign dose or measles before/);

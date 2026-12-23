@@ -280,7 +280,7 @@ const ICON = {
         </div>
         <div class="figure" id="france">
           <h3>France, 2023, and our model of the same school</h3>
-          <p>Of {REAL.size} students, {REAL.two} had two doses, {REAL.one} had one, {REAL.none} had none and {REAL.unknown} had no record. {REAL.ill} fell ill: all {REAL.none} without a dose, and {REAL.ill - REAL.none} with two. None of the {REAL.unknown} fell ill, so we count them as vaccinated.</p>
+          <p>Of {REAL.size} students, {REAL.two} had two doses, {REAL.one} had one, {REAL.none} had none and {REAL.unknown} had no record. {REAL.ill} fell ill: all {REAL.none} without a dose, and {REAL.ill - REAL.none} with two. None of the {REAL.unknown} fell ill, so we count them as fully vaccinated.</p>
           <p>In half of {RUNS.toLocaleString('en-GB')} simulated runs, {real.middle} or fewer caught it. In {asMany(real)}, {REAL.ill} or more did. So this outbreak was larger than usual, or measles moves faster in a school than in our model. With the spread found in <a href={doi(SOURCES.inSchool.doi)} rel="noopener">one German school</a>, {asMany(faster)} reach {REAL.ill}.</p>
           <div class="ms-strip" role="img" aria-label={`Simulated: 9 in 10 runs ended between ${real.low} and ${real.high} students, the middle run with ${real.middle}. The real outbreak reached ${REAL.ill}.`}>
             <i class="ms-strip-range" style={`left:${(real.low / strip) * 100}%;width:${((real.high - real.low) / strip) * 100}%`}></i>

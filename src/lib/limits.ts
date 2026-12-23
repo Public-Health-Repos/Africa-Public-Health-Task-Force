@@ -124,7 +124,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
       'It is a simulation with made-up children. It is not a forecast for a real school, and it is not an official estimate.',
       'Nobody steps in. In real life, catch-up vaccination and staying at home can stop an outbreak early.',
       'The school gets the coverage of its country. A real school can be far above it or far below it, because children without the vaccine often live near each other.',
-      'The coverage counts routine services only. Campaign doses are left out, and so is protection from having had measles. So the real risk can be lower.',
+      'The coverage counts routine services only. Campaign doses count only if you add them, and protection from having had measles is left out. So the real risk can be lower.',
       'A school at 95% can be less safe than it looks here. The vaccine may protect fewer children, above all after a first dose at 9 months, and measles may spread faster.',
       'It counts the children who catch measles. It does not say how ill they become, and leaves out families, teachers and neighbours.',
     ],

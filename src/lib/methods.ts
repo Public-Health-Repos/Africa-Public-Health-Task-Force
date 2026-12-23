@@ -396,7 +396,7 @@ export const methods: Method[] = [
     ],
     assumes: [
       'No child had a dose in a campaign, and none had measles before. The estimates by WHO and UNICEF count only the doses that routine services give. Campaigns reached about 341 million people in WHO’s African Region from 2017 to 2021, with follow-up campaigns every 2 to 4 years. So the real risk can be lower than shown.',
-      'The campaign slider is the reader’s own “what if”. The page does not know how many children campaigns reached in a country, so the slider starts at 0.',
+      'The campaign slider is the reader’s own “what if”. The page does not know how many children campaigns reached in a country, so the slider starts at 0. The school at WHO’s 95% counts every dose, wherever it was given.',
       'A campaign on the slider reaches children by chance, whether or not they had a dose, and its dose protects like a routine one. Real campaigns reach children without a dose less often. In 12 surveys after campaigns, 12 to 92 in 100 of those children had been reached. Each time that was a smaller share than of all children. So a real campaign can protect fewer children than one of the same size here.',
       'Children mix evenly. In real schools they sit in classes and play with friends.',
       'Nobody steps in: no catch-up vaccination, no staying at home, no closed school.',
