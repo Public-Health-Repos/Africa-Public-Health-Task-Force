@@ -201,7 +201,7 @@ test('the bars are drawn to one scale, stay inside the drawing, and mark the run
     assert.equal((svg.match(/class="ms-bar on"/g) ?? []).length, 1);
     assert.match(svg, new RegExp(`this run ${o.middle}<`));
     assert.match(svg, new RegExp(`middle ${o.middle}<`));
-    const highs = [...svg.matchAll(/class="ms-bar[^"]*" d="M[\d.]+ [\d.]+v(-?[\d.]+)q0 (-?[\d.]+)/g)].map((m) => -num(m[1]) - num(m[2]));
+    const highs = [...svg.matchAll(/class="ms-bar[^"]*" data-b="\d+" d="M[\d.]+ [\d.]+v(-?[\d.]+)q0 (-?[\d.]+)/g)].map((m) => -num(m[1]) - num(m[2]));
     const some = counts.filter((n) => n > 0);
     assert.equal(highs.length, some.length);
     some.forEach((n, i) => { const want = Math.max(1.5, (n / o.runs / top) * 104); assert.ok(Math.abs(highs[i] - want) < 0.21, `${highs[i]} for ${want}`); });
