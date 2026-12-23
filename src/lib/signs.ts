@@ -17,6 +17,11 @@ export function places(v: number, decimals: number): number {
   const has = String(Number(size.toFixed(4))).split('.')[1]?.length ?? 0;
   return Math.max(decimals, Math.min(has, size < 1 ? 2 : size < 10 ? 1 : 0));
 }
+/** A figure we worked out ourselves, rounded for a file. A small one keeps its first two digits, or 0.034 would be written as 0. */
+export function trim(v: number, decimals: number): number {
+  const size = Math.abs(v);
+  return +v.toFixed(size > 0 && size < 1 ? Math.max(decimals, 1 - Math.floor(Math.log10(size))) : decimals);
+}
 const of = (key: string, v: Figure) => (v == null ? undefined : limitOf(key, v));
 
 /** What stands in the column value_is. The number alone would say something else than WHO does. */

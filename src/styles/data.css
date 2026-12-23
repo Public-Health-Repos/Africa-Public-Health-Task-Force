@@ -106,6 +106,7 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 .dl-fold[hidden] { display: none; }
 .dl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; margin: 0.1rem 0 0.7rem; }
 .dl-tall { max-height: 24rem; overflow: auto; }
+.dl-tall caption { text-align: left; font-size: 0.86rem; color: var(--ink-2); padding: 0.6rem 0.7rem; }
 .dl-tall thead th { position: sticky; top: 0; z-index: 2; background: var(--surface-2); }
 .dl-tall tr.on > * { background: color-mix(in srgb, var(--brand) 12%, var(--surface)); }
 .dl-tall td, .dl-tall th { padding: 0.45rem 0.7rem; }

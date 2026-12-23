@@ -12,7 +12,7 @@ import { xlsx, letters } from '../src/lib/xlsx.ts';
 import { MEANINGS, MEASURE_COLUMNS, READINESS, SHELVES, SOURCES, TABLES, latestColumns, whoPage } from '../src/lib/dictionary.ts';
 import { datapackage, catalogue, longText, WORDS } from '../src/lib/describe.ts';
 import { noticeList, noticeRows, noticeFeed, aboutNotice, listed } from '../src/lib/feed.ts';
-import { places, valueIs, endIs, valueSign, endSign, limitFields, sayEnd } from '../src/lib/signs.ts';
+import { places, trim, valueIs, endIs, valueSign, endSign, limitFields, sayEnd } from '../src/lib/signs.ts';
 import { limitOf } from '../src/lib/atmost.ts';
 
 const load = (p) => JSON.parse(readFileSync(new URL(`../src/data/${p}`, import.meta.url), 'utf8'));
@@ -193,6 +193,10 @@ test('the lists that repeat such a figure repeat the word for it', () => {
 test('a small figure keeps enough decimals to be told apart from nought, and gets none it does not have', () => {
   const said = [[0.12, 0], [0.6, 1], [0.6, 0], [1.96, 0], [9.94, 0], [12.34, 0], [5, 0], [0, 0], [0, 2], [-0.16, 1], [0.008308, 0], [267.96, 0]].map(([v, d]) => places(v, d));
   assert.deepEqual(said, [2, 1, 1, 1, 1, 0, 0, 0, 2, 2, 2, 0]);
+});
+test('a figure we worked out is never rounded to nought in a file', () => {
+  const kept = [[0.034, 1], [0.0004, 1], [-0.0271, 1], [0.1234, 3], [0.5, 1], [19.4871, 1], [0, 1]].map(([v, d]) => trim(v, d));
+  assert.deepEqual(kept, [0.034, 0.0004, -0.027, 0.123, 0.5, 19.5, 0]);
 });
 
 // ---------------------------------------------------------------- For programs and search engines

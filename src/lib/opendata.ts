@@ -26,7 +26,7 @@ import { otherNames } from './findindex.ts';
 import { topicFor } from './topics';
 import { measureWords, topicWords } from '../data/otherwords.ts';
 import { noticeList, noticeRows } from './feed.ts';
-import { endIs, endSign, places, valueIs, valueSign, type Sign } from './signs.ts';
+import { endIs, endSign, places, valueIs, valueSign, type Sign, trim } from './signs.ts';
 import { datapackage, type TableFacts, type PackageFacts } from './describe.ts';
 import { GET as whoJson } from '../pages/data/[key].json';
 import { GET as populationJson } from '../pages/data/population.json';
@@ -154,7 +154,7 @@ const rows: Record<string, () => Cell[][]> = {
   rain_capitals: () => rainfall.cities.slice().sort((a, b) => byName(a.iso3, b.iso3)).flatMap((c) => c.days.map(([d, mm]) => [c.iso3, nameOf(c.iso3), c.city, d, mm, d < rainfall.today ? 'past' : 'forecast', region(c.iso3), rainfall.sourceUrl, day(rainfall.fetchedAt)])),
   health_targets: () => countries.flatMap((c) => targets.map((t) => {
     const r = read(t, c.iso3);
-    return [c.iso3, c.name, t.key, t.label, t.goal, t.source, statusLabel[r.status] ?? r.status, r.note, r.year, r.value, valueIs(t.key, r.value), r.base == null ? null : t.baseYear, r.base, valueIs(t.key, r.base), tidy(r.need, 3), region(c.iso3), day(indicatorsFetchedAt)];
+    return [c.iso3, c.name, t.key, t.label, t.goal, t.source, statusLabel[r.status] ?? r.status, r.note, r.year, r.value, valueIs(t.key, r.value), r.base == null ? null : t.baseYear, r.base, valueIs(t.key, r.base), r.need == null ? null : trim(r.need, 3), region(c.iso3), day(indicatorsFetchedAt)];
   })),
   // One row for each country and goal. Where nothing is projected the row says why, so that a gap is never taken for a zero.
   outlook_2030: () => countries.flatMap((c) => fitted.map((f) => {
@@ -166,7 +166,7 @@ const rows: Record<string, () => Cell[][]> = {
       const why = gapOfCell(f.m.key, c.iso3);
       return [c.iso3, c.name, f.m.key, f.label, f.unit, last?.[0], last?.[1], null, null, why === 'free' ? 'yes' : null, null, null, null, null, null, null, gapShort[why], ...tail(last?.[1])];
     }
-    const v = (n: number) => +n.toFixed(f.m.decimals + 1);
+    const v = (n: number) => trim(n, f.m.decimals + 1);
     const { o, aim } = x;
     // `close`: WHO's range for the latest figure allows both answers.
     const now = 'close' in x && x.close ? 'too close to call' : x.met ? 'yes' : 'no';

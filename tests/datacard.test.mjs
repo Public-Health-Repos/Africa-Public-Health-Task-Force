@@ -52,6 +52,14 @@ test('a small figure is never printed as nought', () => {
   assert.deepEqual(['CMR', 'TCD', 'KEN', 'GHA'].map((x) => tips.get(x).tip.split('|')[1]), ['0.01 for every 100,000 people', 'under 0.01 for every 100,000 people', '0 for every 100,000 people', '2.0 for every 100,000 people']);
   assert.match(newestHtml(rare, new Map([['TCD', 'Chad']])), /<td class="num">1<\/td><td class="num">under 0.01<\/td>/);
 });
+test('a country whose figure is too old for the map has no rate, and the table says so', () => {
+  const cases = card({ id: 'yellow_fever_cases' }, { unit: 'reported cases', range: false, newest: [['CMR', 2025, 36], ['BDI', 2011, 0]], map: { ramp: 'burden', per: 100_000, values: [['CMR', 0.12]], from: 2022 } });
+  const html = newestHtml(cases, new Map([['CMR', 'Cameroon'], ['BDI', 'Burundi']]));
+  assert.ok(html.startsWith('<caption>There is no rate for a figure from before 2022.</caption><thead>'));
+  assert.match(html, /Burundi<\/th><td class="num">2011<\/td><td class="num">0<\/td><td class="num"><\/td>/);
+  assert.ok(!newestHtml(deaths, names).includes('<caption>'), 'nothing to explain when every figure has its rate');
+  assert.ok(!newestHtml(card(), names).includes('<caption>'), 'a measure that is a rate already has no such column');
+});
 test('the key of the map never shows the same number twice', () => {
   const many = [...Array(20).fill(0), ...[0.0002, 0.0008, 0.002, 0.004, 0.006, 0.009, 0.01, 0.02, 0.03, 0.04, 0.05, 0.08, 0.12, 0.3, 0.9]];
   const key = mapKey(classes(many, false));

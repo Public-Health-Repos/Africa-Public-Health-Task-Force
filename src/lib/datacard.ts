@@ -167,7 +167,9 @@ export function newestHtml(c: Card, names: Map<string, string>): string {
     const p = m.newest.find((x) => x[0] === iso);
     return `<tr data-iso="${iso}"><th scope="row">${esc(name)}</th>${p ? cell(String(p[1])) + cell(figureText(c.id, p[2], m.decimals)) + (m.map.per ? cell(per.has(iso) ? rateText(c, p[2], per.get(iso)!) : '') : '') + (m.range ? end(p[3]) + end(p[4]) : '') : `<td colspan="${cols.length - 1}">No figure</td>`}</tr>`;
   });
-  return `<thead><tr>${cols.map((h, i) => `<th scope="col"${i ? ' class="num"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody>`;
+  // The map leaves out figures that are too old to stand beside the others, so they have no rate either.
+  const old = m.map.per != null && m.newest.some((p) => !per.has(p[0]));
+  return `${old ? `<caption>There is no rate for a figure from before ${m.map.from}.</caption>` : ''}<thead><tr>${cols.map((h, i) => `<th scope="col"${i ? ' class="num"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody>`;
 }
 /** The same table as text with tabs, which any spreadsheet accepts when it is pasted. Figures are given in full, and a figure that is only a limit has a word beside it. */
 export function newestText(c: Card, names: Map<string, string>, day: string): string {
