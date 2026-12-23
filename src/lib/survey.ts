@@ -62,8 +62,14 @@ export const WIDER = 1.5;
  * value fits, so we take the worst case: every place that was visited counts as one answer. A place is about 30
  * homes (Skiles and others, 2013, for Rwanda) with five people each.
  */
-export const SHARED = new Set(['water', 'sanitation', 'electricity']);
+export const SHARED = new Set(['water', 'sanitation', 'no_toilet', 'electricity']);
 export const PLACE = 150;
+/**
+ * In reading, neighbours are more alike than in health. The women of a region hardly learn or forget to read within
+ * three years, but between two surveys that close the figures moved about 1.8 times as far as the usual margin allows
+ * (259 regions, 23 December 2026). So their margin is 2.5 times that of a simple random sample.
+ */
+export const ALIKE: Record<string, number> = { literacy_women: 2.5 };
 
 /** A 95% range for a share, from the number of people asked (Wilson's score interval). It never leaves 0 to 1. */
 export function wilson(p: number, n: number, z = Z[95]): [number, number] {
@@ -76,7 +82,7 @@ export function wilson(p: number, n: number, z = Z[95]): [number, number] {
 export function rangeOf(r: Region, key: string, unit: string): [number, number] | null {
   if (r.lo != null && r.hi != null) return [r.lo, r.hi];
   if (!r.n || !unit.startsWith('%')) return null;
-  const [lo, hi] = wilson(r.value / 100, r.n / (SHARED.has(key) ? PLACE : WIDER ** 2));
+  const [lo, hi] = wilson(r.value / 100, r.n / (SHARED.has(key) ? PLACE : (ALIKE[key] ?? WIDER) ** 2));
   return [Math.min(r.value, lo * 100), Math.max(r.value, hi * 100)];
 }
 
@@ -125,11 +131,57 @@ export const TEN_YEARS = new Set(['under5']);
 /** The survey programme changed its HIV testing "around 2015" and says that this may affect trends. So a survey from 2015 stands alone. */
 export const NEW_TEST: Record<string, number> = { hiv: 2015 };
 const sameTest = (key: string, a: number, b: number): boolean => NEW_TEST[key] == null || Math.sign(a - NEW_TEST[key]) * Math.sign(b - NEW_TEST[key]) > 0;
+/**
+ * Surveys count different latrines as improved. In Malawi the share went from 17% in 2014 to 84% in 2015 and back to 18%
+ * in 2017, while the share of people with no toilet at all fell slowly. So this figure is shown and never compared.
+ */
+export const NEVER = new Set(['sanitation']);
+
+/** A survey as the file has it, with the first and the last month of its visits: "2023-10". */
+export interface Fieldwork { year: number; from?: string; to?: string }
+/** What people have in the weeks before a visit, or do in the rains, depends on the month of the visit. */
+export const SEASONAL = new Set(['malaria_children', 'itn_children', 'fever', 'diarrhoea', 'ari', 'wasting']);
+/** The months of the year in which people were visited, 1 to 12. */
+function monthsOf(s: Fieldwork | undefined): Set<number> {
+  if (!s?.from || !s.to) return new Set();
+  const [a, b] = [s.from, s.to].map((x) => { const [y, m] = x.split('-').map(Number); return y * 12 + m - 1; });
+  return new Set(Array.from({ length: Math.max(0, Math.min(12, b - a + 1)) }, (_, i) => ((a + i) % 12) + 1));
+}
+/** At least half of the shorter survey was done in months that the other one covers too. Unknown months are not the same season. */
+export function sameSeason(a: Fieldwork | undefined, b: Fieldwork | undefined): boolean {
+  const [x, y] = [monthsOf(a), monthsOf(b)];
+  return x.size > 0 && y.size > 0 && [...x].filter((m) => y.has(m)).length * 2 >= Math.min(x.size, y.size);
+}
+
+/**
+ * Regions that kept their name while part of the land and people moved to a neighbour, or while the survey began to
+ * draw a city wider. A survey from before the year is not compared with one from that year or later.
+ *
+ * Found by laying the survey programme's own outlines of the two surveys over each other, and by comparing which share
+ * of the country's people the region holds (23 December 2026). Moves of less than about 1 in 20 people are left out.
+ */
+export const MOVED: Record<string, [year: number, regions: string[]][]> = {
+  // The city of Abidjan, and from 2021 the whole district around it.
+  CIV: [[2021, ['abidjan']]],
+  // In 2012 only the south of Mopti could be visited, so that survey stands alone there.
+  MLI: [[2012, ['mopti']], [2013, ['mopti']]],
+  // The city of Lomé, and from 2013 all of the built-up area.
+  TGO: [[2013, ['~lome', '~maritime-excluding-lome']]],
+  // New regions were cut out of these in 2012.
+  TZA: [[2012, ['shinyanga', 'rukwa', 'iringa', 'mwanza', 'kagera']]],
+  // The AIDS survey of 2004 drew this region twice as large.
+  UGA: [[2011, ['~east-central-ais-mis']]],
+  // Provincial borders moved in 2006.
+  ZAF: [[2006, ['north-west', 'northern-cape', 'limpopo', 'mpumalanga']]],
+  // The district of Chama went from Muchinga to Eastern Province after the survey of 2018.
+  ZMB: [[2022, ['muchinga', 'eastern']]],
+};
+const moved = (iso: string | undefined, r: Region, then: number, now: number): boolean => (MOVED[iso ?? ''] ?? []).some(([year, regions]) => then < year && now >= year && regions.includes(regionId(r)));
 /** HIV prevalence is never called better or worse: it also rises when treatment keeps people alive. */
 export const goodEnd = (m: { key: string; dir: string }): 'high' | 'low' | null => (m.key === 'hiv' || m.dir === 'neutral' ? null : m.dir === 'better' ? 'high' : 'low');
-export const tone = (m: { key: string; dir: string }, c: Change | null): 'good' | 'bad' | '' => {
+export const tone = (m: { key: string; dir: string }, c: Told | null): 'good' | 'bad' | '' => {
   const good = goodEnd(m);
-  return !good || !c || c === 'none' ? '' : (c === 'rise') === (good === 'high') ? 'good' : 'bad';
+  return !good || (c !== 'rise' && c !== 'fall') ? '' : (c === 'rise') === (good === 'high') ? 'good' : 'bad';
 };
 
 /**
@@ -144,11 +196,16 @@ export interface Found extends Region {
   /** Null when there is nothing to compare with. */
   change: Change | null;
 }
+/** What a reader is told about one region: a clear change or none, that nobody can tell, or that it cannot be compared. */
+export type Told = Change | 'unknown' | 'apart';
+/** Without a range and without a number of people asked, a real change cannot be told from chance. */
+export const told = (r: Found): Told => (!r.was || !r.change ? 'apart' : r.lo == null || r.was.lo == null ? 'unknown' : r.change);
 /**
- * Why no earlier survey is shown: there is none, it divided the country in another way (fewer than a third of today's
- * regions had the same borders), the ten-year periods overlap, or the test changed.
+ * Why no earlier survey is shown, taken from the newest of them: there is none, it divided the country in another way
+ * (fewer than a third of today's regions had the same borders), the ten-year periods overlap, the test changed, it was
+ * done in another season, surveys count different things, or that survey is out of line with the ones around it.
  */
-export type Why = 'first' | 'regions' | 'periods' | 'test';
+export type Why = 'first' | 'regions' | 'periods' | 'test' | 'season' | 'kinds' | 'alone';
 export interface Result {
   survey: string;
   /** Highest figure first. */
@@ -157,25 +214,36 @@ export interface Result {
   why: Why | null;
 }
 
-/** Everything the atlas says about one measure in one country. `runs` start with the newest survey; `years` gives the year of each. */
-export function resultOf(m: { key: string; unit: string }, runs: SurveyRun[], years: Record<string, number>, o: { iso?: string; inside?: Record<string, Record<string, string>> } = {}): Result {
+/** What is known about a country's surveys besides their figures. `alone` names the measures in which one stands far from its neighbours. */
+export interface About { iso?: string; inside?: Record<string, Record<string, string>>; alone?: Record<string, string[]> }
+/** Everything the atlas says about one measure in one country. `runs` start with the newest survey; `surveys` says when each was done. */
+export function resultOf(m: { key: string; unit: string }, runs: SurveyRun[], surveys: Record<string, Fieldwork>, o: About = {}): Result {
   const read = (run: SurveyRun) => regionsOf(run, { iso: o.iso, inside: o.inside?.[run.survey] }).map((r) => {
     const [lo, hi] = rangeOf(r, m.key, m.unit) ?? [null, null];
     return { ...r, lo, hi };
   });
   const now = read(runs[0]);
-  const year = years[runs[0].survey];
+  const { year } = surveys[runs[0].survey];
   const enough = Math.max(Math.min(3, now.length), now.length / 3);
+  /** What stands between today's survey and an earlier one, whatever its regions are. */
+  const barrier = (survey: string): Why | null => {
+    const { year: then } = surveys[survey];
+    if (NEVER.has(m.key)) return 'kinds';
+    if (TEN_YEARS.has(m.key) && year - then < 10) return 'periods';
+    if (!sameTest(m.key, then, year)) return 'test';
+    if (SEASONAL.has(m.key) && !sameSeason(surveys[survey], surveys[runs[0].survey])) return 'season';
+    return o.alone?.[survey]?.includes(m.key) ? 'alone' : null;
+  };
   let why: Why = 'first';
   let best: { survey: string; pairs: Map<Region, Region> } | null = null;
   for (const run of runs.slice(1)) {
-    const then = years[run.survey];
+    const then = surveys[run.survey].year;
     if (!(then < year)) continue;
-    if (TEN_YEARS.has(m.key) && year - then < 10) { if (why === 'first') why = 'periods'; continue; }
-    if (!sameTest(m.key, then, year)) { why = 'test'; continue; }
+    const no = barrier(run.survey);
+    if (no) { if (why === 'first') why = no; continue; }
     const old = read(run);
     const pairs = new Map<Region, Region>();
-    for (const r of now) { const p = old.find((x) => same(r, x)); if (p) pairs.set(r, p); }
+    for (const r of now) { const p = moved(o.iso, r, then, year) ? null : old.find((x) => same(r, x)); if (p) pairs.set(r, p); }
     if (pairs.size < enough) { if (why === 'first') why = 'regions'; continue; }
     // The newest survey with at least half of today's regions. Failing that, the one with most of them.
     if (!best || pairs.size > best.pairs.size) best = { survey: run.survey, pairs };
@@ -273,7 +341,7 @@ export const OLDEST = 2010;
 export interface SurveyResults {
   /** The measure the map opens on. */
   first: string;
-  surveys: Record<string, { year: number; label: string }>;
+  surveys: Record<string, Fieldwork & { label: string }>;
   catalogue: { key: string; label: string; unit: string; group: string; dir: string; decimals: number }[];
   /** For each measure: the survey, the one before it, or the reason why there is none, and the regions. */
   results: Record<string, { s: string; b: string | null; y: Why | null; r: Packed[] }>;

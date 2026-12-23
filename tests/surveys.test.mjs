@@ -2,16 +2,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { readSurveys } from '../scripts/lib/parse.mjs';
-import { SUBNATIONAL, OLD_MAP } from '../scripts/fetch-data.mjs';
+import { dropSurveys, readSurveys } from '../scripts/lib/parse.mjs';
+import { CITY_APART, SUBNATIONAL, OLD_MAP } from '../scripts/fetch-data.mjs';
 
 const { columns, surveys } = JSON.parse(readFileSync(new URL('./fixtures/surveys.json', import.meta.url)));
 const areas = JSON.parse(readFileSync(new URL('../src/data/areas.json', import.meta.url)));
-const read = (id, change = (rows) => rows) => {
+const read = (id, change = (rows) => rows, more = {}) => {
   const s = surveys[id];
   const rows = s.rows.map((r) => ({ SurveyId: id, SurveyYear: s.year, SurveyYearLabel: s.yearLabel, SurveyType: s.type, ...Object.fromEntries(columns.map((c, i) => [c, r[i]])) }));
   const whole = s.whole.map(([IndicatorId, Value, DenominatorUnweighted, IsPreferred]) => ({ SurveyId: id, IndicatorId, Value, DenominatorUnweighted, IsPreferred }));
-  return readSurveys(change(rows), { whole, measures: SUBNATIONAL, areas: areas[s.iso].areas, oldMap: OLD_MAP[s.iso] });
+  return readSurveys(change(rows), { whole, measures: SUBNATIONAL, areas: areas[s.iso].areas, oldMap: OLD_MAP[s.iso], apart: CITY_APART[s.iso], ...more });
 };
 const names = (o, key) => o.measures[key][0].rows.map((r) => r[0]);
 const area = (o, key, name) => o.measures[key][0].rows.find((r) => r[0] === name)?.[2];
@@ -50,6 +50,39 @@ test('Malawi: a city listed beside its own district is marked, and never drawn a
   assert.ok(area(o, 'malaria_children', 'Lilongwe'));
   const rows = o.measures.malaria_children[0].rows;
   assert.equal(new Set(rows.filter((r) => r[2]).map((r) => r[2])).size, rows.filter((r) => r[2]).length, 'one figure for each area on the map');
+});
+
+test('a region that is reported without its city is not drawn as the whole region', () => {
+  // On our map Lomé lies in Maritime. The survey gives Maritime without Lomé, and Lomé beside it.
+  const togo = read('TG2017MIS');
+  assert.equal(area(togo, 'electricity', 'Maritime (excluding Lomé)'), null);
+  assert.ok(names(togo, 'electricity').includes('Lomé') && !names(togo, 'electricity').includes('Maritime'));
+  // The same for Mzimba and Mzuzu City in Malawi, in both surveys. In 2015 the city is listed apart from the districts.
+  for (const [id, key] of [['MW2015DHS', 'electricity'], ['MW2024DHS', 'malaria_children']]) {
+    const o = read(id);
+    assert.equal(area(o, key, 'Mzimba (excluding Mzuzu City)'), null, id);
+    assert.ok(names(o, key).includes('Mzuzu City'), id);
+  }
+  const malawi = read('MW2015DHS');
+  assert.deepEqual(malawi.added.MW2015DHS, ['Mzuzu City']);
+  for (const [key, [t]] of Object.entries(malawi.measures)) assert.equal(asked(t), t.asked, `${key}: with the city, everybody who was asked is there once`);
+  // Without a city in the list the region is whole.
+  assert.ok(area(read('MW2015DHS', (rows) => rows.filter((r) => !/Mzuzu/.test(r.CharacteristicLabel))), 'electricity', 'Mzimba'));
+});
+
+test('DR Congo 2007: the four large regions of the HIV figures hold everybody', () => {
+  const [t] = read('CD2007DHS').measures.hiv;
+  assert.equal(asked(t), t.asked);
+  assert.equal(t.rows.length, 4);
+});
+
+test('a survey that a person has taken out is not read, and leaves an earlier copy too', () => {
+  const o = read('SL2016MIS', undefined, { leaveOut: new Set(['SL2016MIS']) });
+  assert.deepEqual([o.surveys, o.measures], [{}, {}]);
+  const copy = { surveys: { A: { year: 2013 }, B: { year: 2019 } }, measures: { fever: [{ survey: 'B', rows: [] }, { survey: 'A', rows: [] }], hiv: [{ survey: 'A', rows: [] }] }, inside: { A: {} }, odd: {} };
+  const rest = dropSurveys(copy, new Set(['A']));
+  assert.deepEqual(rest, { surveys: { B: { year: 2019 } }, measures: { fever: [{ survey: 'B', rows: [] }] }, inside: {}, odd: {}, alone: {} });
+  assert.equal(copy.measures.fever.length, 2, 'the copy itself is not changed');
 });
 
 test('a subtotal and a second way of dividing the country are left out', () => {

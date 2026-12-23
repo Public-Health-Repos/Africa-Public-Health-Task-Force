@@ -1,0 +1,11 @@
+[
+  {
+    "survey": "SL2013DHS",
+    "iso": "SLE",
+    "year": 2013,
+    "keep": false,
+    "looked": "2026-12-23",
+    "why": "In the survey programme’s data service its regions have each other’s names. The figures of the capital’s area stand under two other districts, Bo and Bonthe.",
+    "proof": "https://doi.org/10.1186/s12939-020-01212-5"
+  }
+]

@@ -61,6 +61,17 @@ for (const f of raw.features) {
 const NE_CREDIT = 'Natural Earth (public domain)';
 const GB = 'https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/releaseData/gbOpen';
 const NEWER = {
+  // Luanda and Bengo have had other borders since 2011. Natural Earth draws Luanda seven times too small.
+  AGO: {
+    level: 'ADM1', type: 'Province',
+    credit: 'geoBoundaries, from the U.S. Census Bureau (public domain)',
+    alt: {
+      Bengo: ['Bengo Province'], Benguela: ['Benguella'], Bié: ['Provincia do Bie'], 'Cuando Cubango': ['Kuando Kubango'],
+      'Cuanza Norte': ['Cuanza-Nord', 'Kwanza Norte', 'Cuanza Norte Province'], 'Cuanza Sul': ['Cuanza-Sud', 'Kwanza Sul'], Cunene: ['Cunene Province'],
+      Huíla: ['Huila Province'], Luanda: ['Loanda', 'Luanda Province'], 'Lunda Norte': ['Lunda Norte Province'], Malanje: ['Malange', 'Malanje Province'],
+      Namibe: ['Moçâmedes', 'Mossamedes', 'Namibe Province'], Uíge: ['Provincia do Uige', 'Uige'],
+    },
+  },
   KEN: {
     level: 'ADM1', type: 'County',
     credit: 'geoBoundaries, from the RCMRD GeoPortal (public domain)',

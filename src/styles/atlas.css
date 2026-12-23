@@ -40,10 +40,10 @@
 .atlas-map.neutral .q3, .atlas .legend.neutral i.q3 { --c: color-mix(in srgb, var(--s1) 56%, var(--surface)); }
 .atlas-map.neutral .q4, .atlas .legend.neutral i.q4 { --c: color-mix(in srgb, var(--s1) 78%, var(--surface)); }
 .atlas-map.neutral .q5, .atlas .legend.neutral i.q5 { --c: var(--s1); }
-.atlas-map.neutral :is(.q1, .q2, .q3, .q4, .q5) { fill: var(--c); } .atlas .legend.neutral i:not(.q0) { background: var(--c); }
+.atlas-map.neutral :is(.q1, .q2, .q3, .q4, .q5) { fill: var(--c); } .atlas .legend.neutral i:is(.q1, .q2, .q3, .q4, .q5) { background: var(--c); }
 .atlas .bar-fill.neutral { background: var(--s1); }
 
-/* What has changed since the survey before. Grey says one thing only: no clear change. Hatched: not compared. */
+/* What has changed since the survey before. Grey says one thing only: no clear change. Stripes: we cannot say, or did not compare. */
 .atlas-map .c-good { fill: var(--cover-4); } .atlas-map .c-bad { fill: var(--burden-4); }
 .atlas-map .c-rise { fill: var(--s1); } .atlas-map .c-fall { fill: color-mix(in srgb, var(--s1) 42%, var(--surface)); }
 .atlas-map .c-none { fill: color-mix(in srgb, var(--ink-3) 30%, var(--surface)); }

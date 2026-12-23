@@ -7,7 +7,7 @@
  */
 import { exact } from './chartwords.ts';
 import { capital, inWords, listed, ordinal } from './format.ts';
-import { OLDEST, TEN_YEARS, closeTo, commonKind, goodEnd, placeOf, placeSpan, ranked, type Change, type Found, type Region, type Result, type Why } from './survey.ts';
+import { OLDEST, SEASONAL, TEN_YEARS, closeTo, commonKind, goodEnd, placeOf, placeSpan, ranked, told, type Fieldwork, type Found, type Region, type Result, type Told, type Why } from './survey.ts';
 
 export interface Measure { key: string; label: string; unit: string; dir: string; decimals: number; group?: string }
 
@@ -113,6 +113,7 @@ const SAY: Record<string, (x: string) => string> = {
   fertility: (x) => `a woman would give birth ${x} times in her life, at the rates of the three years before the survey`,
   water: (x) => `${x} of people had an improved water source`,
   sanitation: (x) => `${x} of people had improved sanitation`,
+  no_toilet: (x) => `${x} of people had no toilet at home`,
   electricity: (x) => `${x} of people lived in a home with electricity`,
   literacy_women: (x) => `${x} ${women} could read`,
 };
@@ -183,35 +184,36 @@ export function sayRegion(m: Measure, regions: Region[], r: Region, s: Setting):
 // ------------------------------------------------------------------ Since an earlier survey
 
 /** Beside a region, in the key and in the sentence: the same words for the same thing. */
-export function changeWord(m: Measure, c: Change | null): string {
-  if (c == null) return 'Not compared';
+export function changeWord(m: Measure, c: Told): string {
+  if (c === 'apart') return 'Not compared';
+  if (c === 'unknown') return 'Cannot say';
   if (c === 'none') return 'No clear change';
   const good = goodEnd(m);
   return !good ? (c === 'rise' ? 'Clear rise' : 'Clear fall') : (c === 'rise') === (good === 'high') ? 'Clearly better' : 'Clearly worse';
 }
-/** One of the two surveys gives no range and no number of people asked, so a real change cannot be told from chance. */
-const blind = (r: Found) => r.was != null && (r.lo == null || r.was.lo == null);
 
 /** How many regions have clearly changed since the earlier survey, and which. */
 export function sayChanges(m: Measure, regions: Found[], s: Setting): string {
   const all = ranked(regions);
-  const pairs = all.filter((r) => r.change != null);
-  const lost = all.length - pairs.length;
+  const both = all.filter((r) => told(r) !== 'apart');
+  const pairs = both.filter((r) => told(r) !== 'unknown');
+  const [lost, unsure] = [all.length - both.length, both.length - pairs.length];
   const good = goodEnd(m);
   const out: string[] = [];
-  const of = `the ${count(pairs.length, s.kind)}${lost ? ' that can be compared' : ''}`;
-  const group = (c: Change, word: string) => {
-    const rs = pairs.filter((r) => r.change === c);
+  const of = `the ${count(pairs.length, s.kind)}${lost || unsure ? ' that can be compared' : ''}`;
+  const group = (c: Told, word: string) => {
+    const rs = pairs.filter((r) => told(r) === c);
     return { n: rs.length, word, names: rs.length > 4 ? '' : ` (${names(rs)})` };
   };
   const groups = (good === 'low' ? [group('fall', 'better'), group('rise', 'worse')] : good === 'high' ? [group('rise', 'better'), group('fall', 'worse')] : [group('rise', 'higher'), group('fall', 'lower')]).filter((g) => g.n);
   const none = pairs.length - groups.reduce((n, g) => n + g.n, 0);
-  if (pairs.every(blind)) out.push(`The surveys give no margin of error for this figure, so we cannot tell which changes since ${s.then} are real.`);
-  else if (!groups.length) out.push(`Since ${s.then} there is no clear change in any of ${of}. The differences can be chance.`);
+  if (!pairs.length) return `The surveys give no margin of error for this figure, so we cannot tell which changes since ${s.then} are real.`;
+  if (!groups.length) out.push(`Since ${s.then} there is no clear change in any of ${of}. The differences can be chance.`);
   else {
     out.push(`Since ${s.then} the figure is ${groups.map((g, i) => `clearly ${g.word} in ${i ? inWords(g.n) : g.n === pairs.length ? `all of ${of}` : `${inWords(g.n)} of ${of}`}${g.n === pairs.length ? '' : g.names}`).join(' and ')}.`);
     if (none) out.push(`In the other ${none === 1 ? 'one' : inWords(none)} there is no clear change: the difference can be chance.`);
   }
+  if (unsure) out.push(`For ${count(unsure, s.kind)} the surveys give no margin of error, so we cannot say.`);
   if (lost) out.push(`${capital(count(lost, s.kind))} cannot be compared: the borders changed, or one of the surveys has no figure.`);
   return out.join(' ');
 }
@@ -220,7 +222,7 @@ export function sayRegionChange(m: Measure, r: Found, s: Setting): string {
   const at = inPlace(r.name, s.type(r));
   if (!r.was || !r.change) return `In ${at}, ${says(m, r.value)}. There is nothing to compare it with: the borders changed, or the earlier survey has no figure.`;
   const move = `In ${at}, the figure was ${fig(m, r.was.value)} in the ${s.then} survey and is ${fig(m, r.value)} in the ${s.year} survey.`;
-  if (blind(r)) return `${move} The surveys give no margin of error for it, so we cannot tell whether the change is real.`;
+  if (told(r) === 'unknown') return `${move} The surveys give no margin of error for it, so we cannot tell whether the change is real.`;
   if (r.change === 'none') return r.value === r.was.value ? `In ${at}, the figure is the same in both surveys, ${fig(m, r.value)}.` : `${move} That is no clear change: the difference can be chance.`;
   return `${move} That is ${changeWord(m, r.change).replace(/^Clear /, 'a clear ').replace(/^Clearly/, 'clearly')}.`;
 }
@@ -230,11 +232,16 @@ export function sayWhy(why: Why, year: number): string {
   if (why === 'periods') return 'No change is shown: each survey gives the average of the ten years before it, and those periods overlap.';
   if (why === 'test') return 'No change is shown: these surveys changed their HIV test around 2015, so older and newer figures cannot be compared.';
   if (why === 'regions') return 'No change is shown: the earlier surveys divided the country into other regions.';
+  if (why === 'season') return 'No change is shown: this figure follows the seasons, and the earlier surveys were done in other months.';
+  if (why === 'kinds') return 'No change is shown: surveys differ in which latrines they count as improved. “No toilet at home” can be compared.';
+  if (why === 'alone') return 'No change is shown: the earlier survey is far out of line with the surveys before and after it.';
   return `No change is shown: the ${year} survey is the first in our sources with this figure for each region.`;
 }
 
-/** The survey has no figure for this area: it did not go there, or it divided the country in another way. */
-export const sayMissing = (name: string, year: number): string => `The ${year} survey gives no figure for ${name}.`;
+/** The survey has no figure for this area: it did not go there, or it drew other borders and its own regions are in the list. */
+export const sayMissing = (name: string, year: number, others: boolean): string => (others
+  ? `The ${year} survey has no figure for ${name} with the borders on this map. The survey’s own regions are in the list.`
+  : `The ${year} survey gives no figure for ${name}.`);
 /** No survey at all, or only old ones. `country` comes with its article: "the Gambia". */
 export const sayNoSurvey = (country: string): string => `Our sources have no survey from ${OLDEST} or later that shows what differs inside ${country}.`;
 
@@ -242,8 +249,17 @@ export const sayNoSurvey = (country: string): string => `Our sources have no sur
 export function caution(key: string, change: boolean): string {
   if (TEN_YEARS.has(key)) return change ? 'Each survey gives the average of the ten years before it.' : 'An average over ten years says little about last year.';
   if (key === 'fertility' && change) return 'Each survey counts the births of the three years before it.';
-  if (key === 'malaria_children' && change) return 'Malaria follows the rains. Two surveys done in different months can differ for that reason alone.';
+  if (SEASONAL.has(key) && change) return 'This figure follows the seasons. Both surveys were done at about the same time of year.';
   return '';
+}
+
+const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** When people were visited: "from May to September", "from November 2023 to February 2024". Empty when the source does not say. */
+export function sayMonths(s: Fieldwork): string {
+  if (!s.from || !s.to) return '';
+  const [[a, m], [b, n]] = [s.from, s.to].map((x) => x.split('-').map(Number));
+  const last = `${MONTH[n - 1]}${b === s.year && a === b ? '' : ` ${b}`}`;
+  return a === b && m === n ? `in ${last}` : `from ${MONTH[m - 1]}${a === b ? '' : ` ${a}`} to ${last}`;
 }
 
 /** All sentences about one result, for the list that we read before publishing. */

@@ -25,6 +25,22 @@ export interface Correction {
 
 export const corrections: Correction[] = [
   {
+    id: 'mixed-regions', fixed: '2026-12-23', origin: 'source', wrongFrom: '2026-12-09', wrongTo: '2026-12-23',
+    title: 'In a survey of Sierra Leone, regions had each other’s figures',
+    wrong: 'We copy survey results from the survey programme’s data service. There, the regions of Sierra Leone’s 2013 survey have each other’s names. The figures of the capital’s area stand under two other districts, Bo and Bonthe. So in Bonthe, a rural district, electricity at home seemed to fall from 67% of people in 2013 to 5% in 2016. On the Countries page, 133 changes in Sierra Leone rested on this survey.',
+    found: 'In December 2026, by holding each survey against the other surveys of its country. A study that used another copy of the same survey gives the regions their right figures (doi 10.1186/s12939-020-01212-5).',
+    fix: 'We left this survey out, and the page on Sierra Leone says so. A new test now asks of every survey: would the figures fit much better if the regions exchanged their names? If they would, the country keeps its earlier figures until a person has looked. We tried the test on 92 surveys. It found this one and no other.',
+    where: [{ label: 'Countries', href: '/watch/countries/?c=sle' }],
+  },
+  {
+    id: 'explorer-places', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',
+    title: 'The data explorer gave each country a place of its own, also where several were equal',
+    wrong: 'The data explorer put countries in order by their figure alone. For yellow fever in 2025 it named Egypt as the lowest, though 24 countries had reported no case. For measles vaccine Seychelles stood 1st and Morocco 2nd, both with 98% of children vaccinated. For malaria Burkina Faso stood 1st, and nothing said that by WHO’s own ranges it could stand anywhere from 1st to 15th.',
+    found: 'In December 2026, while we rebuilt the data explorer.',
+    fix: 'Equal figures now share a place, and every country that shares the highest or the lowest figure is named or counted. Beside a place stands how far up or down the country could be, where WHO gives a range. Tests check this for every measure.',
+    where: [{ label: 'Data explorer', href: '/watch/explorer/' }],
+  },
+  {
     id: 'hiv-limits', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',
     title: 'Some HIV figures were only limits, and we gave them as exact',
     wrong: 'For very small HIV figures WHO publishes only a limit, such as “<100”. We left the sign out and kept the number. So Comoros seemed to have 100 deaths from HIV in 2025, where WHO says fewer than 100. This was so for 1,152 figures of four measures in 21 countries. Rates, places in a list and changes were worked out from these numbers too. On the health targets page, 13 countries were rated on such a figure: nine “Off track”, three “Close” and Somalia “Target met”.',
@@ -45,20 +61,20 @@ export const corrections: Correction[] = [
   {
     id: 'model-counts', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',
     title: 'Small faults in three models: a week too many, values without a name, and “0%” for 1,789 people',
-    wrong: 'In the detection sandbox an outbreak of eight weeks counted as nine. The page also said that its false alarms came from 95 ordinary weeks, but no alert was possible in the first nine. It did not say that the rule never takes ordinary weeks to vary by less than 0.5 cases. The malaria net model used three fixed values without naming them, and called mosquitoes infectious when it meant infected. The outbreak model wrote “0% of the population” for 1,789 of 500,000 people.',
+    wrong: 'In the detection sandbox an outbreak of eight weeks counted as nine. The page also said that its false alarms came from 95 ordinary weeks, but no alert was possible in the first nine. It did not say that the rule never takes ordinary weeks to vary by less than 0.5 cases. With its slider at the lowest end there was no outbreak, yet the page could still say that it was found. The malaria net model used three fixed values without naming them, and called mosquitoes infectious when it meant infected. The outbreak model wrote “0% of the population” for 1,789 of 500,000 people.',
     found: 'In our audit of December 2026, by comparing each model with the equations on its own page.',
-    fix: 'An outbreak of eight weeks now counts as eight, and false alarms are counted only over weeks in which an alert is possible. Each page names its fixed values. A share that is small but not zero reads “fewer than 1 in 100”. New tests check all of this before each update of the site.',
+    fix: 'An outbreak of eight weeks now counts as eight, and false alarms are counted only over weeks in which an alert is possible. Where there is no outbreak, the page says so, and every alert is a false alarm. Each page names its fixed values. A share that is small but not zero reads “fewer than 1 in 100”. New tests check all of this before each update of the site.',
     where: [{ label: 'Outbreak detection sandbox', href: '/models/outbreak-detection-sandbox/' }, { label: 'Malaria net model', href: '/models/malaria-effective-coverage/' }, { label: 'Outbreak model', href: '/models/seir-response-timing/' }],
     examples: { caption: 'What the pages showed, and what is right', head: ['What', 'We showed', 'Correct'], rows: [['Weeks in an outbreak of eight weeks', '9', '8'], ['Ordinary weeks in which an alert was possible', '95', '87'], ['1,789 people infected among 500,000', '0%', 'Fewer than 1 in 100']] },
   },
   {
     id: 'survey-changes', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-09', wrongTo: '2026-12-23',
-    title: 'Small changes between two surveys were called better or worse when they could be chance',
-    wrong: 'The Countries page shows survey results for provinces, counties and states. It coloured each change since the survey before as better or worse, however small it was. A survey asks only some homes, so a small change can be chance. We had coloured about 7,000 changes in 28 countries. Once the number of people asked is taken into account, about one in five of them is clear. Child deaths by province were also shown with a single year. They are averages over ten years.',
-    found: 'In our audit of December 2026, by comparing each coloured change with the range that the survey itself gives.',
-    fix: 'A change now has a colour only when chance is an unlikely reason for it. The more areas are compared, the clearer a change has to be. Every other change is grey and says “No clear change”. Child deaths say that they are averages over ten years. Tests compare the rule with simulated surveys.',
+    title: 'Changes between two surveys were called better or worse when they could be chance, or could not be compared',
+    wrong: 'The Countries page shows survey results for provinces, counties and states. It coloured each change since the survey before as better or worse, however small it was. A survey asks only some homes, so a small change can be chance. Other changes should not have been compared at all. Fever and bed nets follow the seasons, and some surveys were done in other months. Surveys differ in which latrines they count as improved. Some regions kept their name but not their borders. Child deaths by province were also shown with a single year. They are averages over ten years.',
+    found: 'In our audit of December 2026, by comparing each coloured change with the range that the survey itself gives. We also laid the maps of different surveys over each other.',
+    fix: 'A change now has a colour only when chance is an unlikely reason for it. The more areas are compared, the clearer a change has to be. Every other change is grey and says “No clear change”. Where two surveys cannot be compared, the page says why. Of about 7,000 changes that we had coloured in 28 countries, about one in six is left. Tests compare the rule with simulated surveys.',
     where: [{ label: 'Countries', href: '/watch/countries/' }],
-    examples: { caption: 'Two changes that we had coloured, and that can be chance', head: ['Area and measure', 'We showed', 'What the surveys say'], rows: [['Taita Taveta, Kenya: deaths before age five for every 1,000 births', 'Worse, from 29 to 46', '15 to 44, then 20 to 72'], ['North-Western, Zambia: adults with HIV', 'Worse, from 6.1% to 6.2%', '4.3% to 7.9%, then 4.5% to 7.8%']] },
+    examples: { caption: 'Three changes that we had coloured', head: ['Area and measure', 'We showed', 'What the surveys say'], rows: [['Kwilu, Democratic Republic of the Congo: people with improved sanitation', 'Worse, from 56.5% to 4.5%', 'Not to be compared: surveys differ in which latrines they count'], ['Taita Taveta, Kenya: deaths before age five for every 1,000 births', 'Worse, from 29 to 46', '15 to 44, then 20 to 72'], ['North-Western, Zambia: adults with HIV', 'Worse, from 6.1% to 6.2%', '4.3% to 7.9%, then 4.5% to 7.8%']] },
   },
   {
     id: 'maps-of-numbers', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',
@@ -66,7 +82,7 @@ export const corrections: Correction[] = [
     wrong: 'Our maps of cases and deaths shaded each country by its number, so large countries looked worst. South Africa has the most deaths from HIV, but eight countries have more for every 100,000 people. Some maps also used only the palest shades. On the diphtheria map Nigeria, with 15,273 cases in 2025, had the same shade as South Africa, with 314. Sudan, with 186, had the same shade as 23 countries that reported none.',
     found: 'In our audit of December 2026, by working out the rate for each country and reading the key of each map.',
     fix: 'These maps and lists now open with the cases or deaths for every 100,000 people. A button shows the number. Where many countries report none, those countries have a shade of their own, and the highest figures have a dark one. Tests check the shades of every measure.',
-    where: [{ label: 'Diphtheria and tetanus', href: '/watch/diseases/diphtheria-and-tetanus/' }, { label: 'HIV', href: '/watch/diseases/hiv/' }, { label: 'Malaria', href: '/watch/diseases/malaria/' }, { label: 'Measles', href: '/watch/diseases/measles/' }, { label: 'Yellow fever', href: '/watch/diseases/yellow-fever/' }, { label: 'Neglected tropical diseases', href: '/watch/diseases/neglected-tropical-diseases/' }],
+    where: [{ label: 'Diphtheria and tetanus', href: '/watch/diseases/diphtheria-and-tetanus/' }, { label: 'HIV', href: '/watch/diseases/hiv/' }, { label: 'Malaria', href: '/watch/diseases/malaria/' }, { label: 'Measles', href: '/watch/diseases/measles/' }, { label: 'Yellow fever', href: '/watch/diseases/yellow-fever/' }, { label: 'Neglected tropical diseases', href: '/watch/diseases/neglected-tropical-diseases/' }, { label: 'Data explorer', href: '/watch/explorer/' }],
   },
   {
     id: 'no-data-colour', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',

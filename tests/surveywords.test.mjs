@@ -2,13 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { caution, changeWord, fig, hasSentence, inPlace, kindOf, kindWords, mainKind, oneIn, regionName, sayChanges, sayRegion, sayRegionChange, sayWhole, sayWhy } from '../src/lib/surveywords.ts';
+import { caution, changeWord, fig, hasSentence, inPlace, kindOf, kindWords, mainKind, oneIn, regionName, sayChanges, sayMissing, sayMonths, sayRegion, sayRegionChange, sayWhole, sayWhy } from '../src/lib/surveywords.ts';
 import { resultOf } from '../src/lib/survey.ts';
 
 const net = { key: 'itn_children', label: 'Children sleeping under a treated net', unit: '% of children under 5', dir: 'better', decimals: 1 };
 const hiv = { key: 'hiv', label: 'HIV prevalence', unit: '% of adults tested', dir: 'worse', decimals: 1 };
 const under5 = { key: 'under5', label: 'Under-five mortality', unit: 'deaths per 1,000 live births', dir: 'worse', decimals: 0 };
-const years = { OLD: 2014, NEW: 2024 };
+const years = { OLD: { year: 2014, from: '2014-05', to: '2014-09' }, NEW: { year: 2024, from: '2024-05', to: '2024-09' } };
 const setting = (n, then) => ({ kind: kindWords('ZMB', Array(n).fill('Province')), type: () => 'Province', year: 2024, then });
 const rows = (o, n = 600) => Object.entries(o).map(([name, v]) => (Array.isArray(v) ? [name, v[0], name.toLowerCase(), v[1], v[2], null] : [name, v, name.toLowerCase(), null, null, n]));
 const result = (m, now, was, n) => resultOf(m, [{ survey: 'NEW', rows: rows(now, n) }, ...(was ? [{ survey: 'OLD', rows: rows(was, n) }] : [])], years);
@@ -53,10 +53,31 @@ test('since the earlier survey: only clear changes are named, and grey means tha
   // HIV prevalence is told as higher or lower, never as better or worse.
   const h = result(hiv, { Luapula: [5, 4, 6], Lusaka: [12, 11, 13], Eastern: [7, 6, 8] }, { Luapula: [9, 8, 10], Lusaka: [12, 11, 13], Eastern: [7, 6, 8] });
   assert.equal(h.why, 'test');
-  const later = resultOf(hiv, [{ survey: 'NEW', rows: rows({ Luapula: [5, 4, 6], Lusaka: [12, 11, 13], Eastern: [7, 6, 8] }) }, { survey: 'OLD', rows: rows({ Luapula: [9, 8, 10], Lusaka: [12, 11, 13], Eastern: [7, 6, 8] }) }], { NEW: 2024, OLD: 2018 });
+  const later = resultOf(hiv, [{ survey: 'NEW', rows: rows({ Luapula: [5, 4, 6], Lusaka: [12, 11, 13], Eastern: [7, 6, 8] }) }, { survey: 'OLD', rows: rows({ Luapula: [9, 8, 10], Lusaka: [12, 11, 13], Eastern: [7, 6, 8] }) }], { NEW: { year: 2024 }, OLD: { year: 2018 } });
   assert.match(sayChanges(hiv, later.regions, setting(3, 2018)), /^Since 2018 the figure is clearly lower in one of the three provinces \(Luapula\)\./);
   assert.equal(changeWord(hiv, 'fall'), 'Clear fall');
-  assert.equal(changeWord(net, null), 'Not compared');
+  assert.equal(changeWord(net, 'apart'), 'Not compared');
+  assert.equal(changeWord(net, 'unknown'), 'Cannot say');
+  // Some regions with a margin of error, one without, one that is new.
+  const some = resultOf(net, [
+    { survey: 'NEW', rows: [...rows({ Luapula: 90, Lusaka: 45, Eastern: 60 }), ['Northern', 20, 'northern', null, null, null], ['Muchinga', 30, 'muchinga', null, null, 600]] },
+    { survey: 'OLD', rows: [...rows({ Luapula: 60, Lusaka: 44, Eastern: 61 }), ['Northern', 55, 'northern', null, null, null]] },
+  ], years);
+  assert.equal(sayChanges(net, some.regions, setting(5, 2014)), 'Since 2014 the figure is clearly better in one of the three provinces that can be compared (Luapula). In the other two there is no clear change: the difference can be chance. For one province the surveys give no margin of error, so we cannot say. One province cannot be compared: the borders changed, or one of the surveys has no figure.');
+  assert.match(sayRegionChange(net, some.regions.find((x) => x.name === 'Northern'), setting(5, 2014)), /we cannot tell whether the change is real\.$/);
+});
+
+test('why a figure is missing or not compared, and when people were visited', () => {
+  assert.equal(sayMissing('Kidal', 2024, false), 'The 2024 survey gives no figure for Kidal.');
+  assert.equal(sayMissing('Sidama', 2024, true), 'The 2024 survey has no figure for Sidama with the borders on this map. The survey’s own regions are in the list.');
+  for (const why of ['first', 'regions', 'periods', 'test', 'season', 'kinds', 'alone']) assert.match(sayWhy(why, 2024), /^No change is shown: .*\.$|^This is the first|^\S.*\.$/, why);
+  assert.equal(new Set(['first', 'regions', 'periods', 'test', 'season', 'kinds', 'alone'].map((w) => sayWhy(w, 2024))).size, 7, 'every reason has words of its own');
+  assert.equal(sayMonths({ year: 2019, from: '2019-05', to: '2019-09' }), 'from May to September');
+  assert.equal(sayMonths({ year: 2023, from: '2023-11', to: '2024-02' }), 'from November 2023 to February 2024');
+  assert.equal(sayMonths({ year: 2020, from: '2019-06', to: '2019-06' }), 'in June 2019');
+  assert.equal(sayMonths({ year: 2020 }), '');
+  assert.match(caution('fever', true), /same time of year/);
+  assert.equal(caution('fever', false), '');
 });
 
 test('child deaths say that they are averages over ten years', () => {

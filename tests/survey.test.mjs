@@ -1,8 +1,9 @@
 // The country atlas: which regions a survey has, how sure each figure is, what has clearly changed, and who is highest.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { chanceOfChange } from '../src/lib/stats.ts';
-import { byChance, clearOnes, closeTo, commonKind, pack, placeOf, placeSpan, ranked, rangeOf, regionId, regionsOf, resultOf, shades, tone, unpack, wilson } from '../src/lib/survey.ts';
+import { MOVED, NEVER, SEASONAL, byChance, clearOnes, closeTo, commonKind, pack, placeOf, placeSpan, ranked, rangeOf, regionId, regionsOf, resultOf, sameSeason, shades, told, tone, unpack, wilson } from '../src/lib/survey.ts';
 
 const net = { key: 'itn_children', unit: '% of children under 5', dir: 'better' };
 const hiv = { key: 'hiv', unit: '% of adults tested', dir: 'worse' };
@@ -86,7 +87,8 @@ test('the more regions are compared, the clearer a change has to be', () => {
 });
 
 const run = (survey, rows) => ({ survey, rows });
-const years = { A2010: 2010, B2015: 2015, C2020: 2020, D2024: 2024 };
+// All four were done from June to September, so the season never stands between them.
+const years = Object.fromEntries(Object.entries({ A2010: 2010, B2015: 2015, C2020: 2020, D2024: 2024 }).map(([k, year]) => [k, { year, from: `${year}-06`, to: `${year}-09` }]));
 
 test('a change is coloured only when it is clear, and never without a range or a number of people', () => {
   const was = run('C2020', [['Kwale', 40, 'kwale', null, null, 600], ['Mombasa', 50, 'mombasa', null, null, 600], ['Garissa', 30, 'garissa', null, null, 600]]);
@@ -99,7 +101,60 @@ test('a change is coloured only when it is clear, and never without a range or a
   assert.equal(tone(hiv, 'rise'), '');
   // The old file has no numbers of people: however large the difference, it cannot be told from chance.
   const bare = (x) => run(x.survey, x.rows.map((y) => y.slice(0, 3)));
-  assert.deepEqual(resultOf(net, [bare(now), bare(was)], years).regions.map((x) => x.change), ['none', 'none', 'none']);
+  const blind = resultOf(net, [bare(now), bare(was)], years).regions;
+  assert.deepEqual(blind.map((x) => x.change), ['none', 'none', 'none']);
+  assert.deepEqual(blind.map(told), ['unknown', 'unknown', 'unknown'], 'the reader is told that nobody can say, not that nothing changed');
+  assert.deepEqual(r.regions.map(told), ['rise', 'none', 'fall']);
+  assert.deepEqual(resultOf(net, [now], years).regions.map(told), ['apart', 'apart', 'apart']);
+});
+
+test('what follows the seasons is compared only with a survey from the same months', () => {
+  const at = (year, from, to) => ({ year, from: `${year}-${from}`, to: `${to < from ? year + 1 : year}-${to}` });
+  assert.equal(sameSeason(at(2018, '08', '12'), at(2024, '10', '12')), true);
+  assert.equal(sameSeason(at(2023, '10', '12'), at(2025, '07', '11')), true, 'two of three months are shared');
+  assert.equal(sameSeason(at(2018, '02', '06'), at(2024, '08', '10')), false);
+  assert.equal(sameSeason(at(2018, '11', '02'), at(2024, '01', '03')), true, 'over the turn of the year');
+  assert.equal(sameSeason(at(2018, '11', '02'), at(2024, '03', '06')), false);
+  assert.equal(sameSeason({ year: 2018 }, at(2024, '01', '12')), false, 'unknown months are not the same season');
+  assert.equal(sameSeason({ year: 2018, from: '2018-05', to: '2019-10' }, at(2024, '02', '02')), true, 'a survey of more than a year covers every season');
+  // The survey before was done in the dry months, the one before that in the rains like today's.
+  const rows = (v) => ['a', 'b', 'c'].map((n) => [n, v, n, 1, 99, null]);
+  const when = { OLD: at(2014, '08', '10'), DRY: at(2019, '02', '05'), NEW: at(2024, '08', '11') };
+  const pick = (key, ...ids) => { const r = resultOf({ key, unit: '%' }, ids.map((id) => run(id, rows(20))), when); return r.before ?? r.why; };
+  for (const key of SEASONAL) assert.equal(pick(key, 'NEW', 'DRY', 'OLD'), 'OLD', key);
+  assert.equal(pick('fever', 'NEW', 'DRY'), 'season');
+  assert.equal(pick('stunting', 'NEW', 'DRY', 'OLD'), 'DRY');
+});
+
+test('a figure that surveys count in different ways is never compared, and a survey out of line is passed over', () => {
+  const rows = (v) => ['a', 'b', 'c'].map((n) => [n, v, n, null, null, 900]);
+  for (const key of NEVER) {
+    const r = resultOf({ key, unit: '% of population' }, [run('D2024', rows(80)), run('C2020', rows(20))], years);
+    assert.deepEqual([r.before, r.why], [null, 'kinds']);
+    assert.ok(r.regions.every((x) => x.was === null && told(x) === 'apart'));
+  }
+  const electricity = { key: 'electricity', unit: '% of population' };
+  const runs = [run('D2024', rows(50)), run('C2020', rows(30)), run('B2015', rows(48))];
+  assert.equal(resultOf(electricity, runs, years).before, 'C2020');
+  assert.equal(resultOf(electricity, runs, years, { alone: { C2020: ['electricity'] } }).before, 'B2015');
+  assert.equal(resultOf(electricity, runs.slice(0, 2), years, { alone: { C2020: ['electricity'] } }).why, 'alone');
+  assert.equal(resultOf(electricity, runs, years, { alone: { C2020: ['water'] } }).before, 'C2020', 'only for the figure that is out of line');
+});
+
+test('a region that kept its name but not its area is not compared across that year', () => {
+  const rows = ['Muchinga', 'Eastern', 'Lusaka', 'Southern', 'Western'].map((n) => [n, 40, n.toLowerCase(), null, null, 900]);
+  const when = { Z2013: { year: 2013 }, Z2018: { year: 2018 }, Z2024: { year: 2024 } };
+  const water = { key: 'water', unit: '% of population' };
+  const pairs = (iso, a, b) => resultOf(water, [run(a, rows), run(b, rows)], when, { iso }).regions.filter((r) => r.was).map((r) => r.name).sort();
+  assert.deepEqual(pairs('ZMB', 'Z2024', 'Z2018'), ['Lusaka', 'Southern', 'Western']);
+  assert.deepEqual(pairs('ZMB', 'Z2018', 'Z2013'), ['Eastern', 'Lusaka', 'Muchinga', 'Southern', 'Western'], 'both from before the move');
+  assert.deepEqual(pairs('ZWE', 'Z2024', 'Z2018'), ['Eastern', 'Lusaka', 'Muchinga', 'Southern', 'Western'], 'another country');
+  // Every region in the list has to be one that a survey or our map really has, or the rule would do nothing.
+  const areas = JSON.parse(readFileSync(new URL('../src/data/areas.json', import.meta.url), 'utf8'));
+  for (const [iso, moves] of Object.entries(MOVED)) for (const [year, regions] of moves) {
+    assert.ok(year > 1990 && year <= new Date().getFullYear(), iso);
+    for (const id of regions) assert.ok(id.startsWith('~') || areas[iso].areas.some((a) => a.id === id), `${iso} ${id}`);
+  }
 });
 
 test('regions are compared only when they have the same borders', () => {

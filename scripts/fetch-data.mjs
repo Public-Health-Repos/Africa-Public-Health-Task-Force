@@ -25,7 +25,8 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { readNotices, readIndicator, readReadiness, readRain, readSurveys } from './lib/parse.mjs';
+import { dropSurveys, readNotices, readIndicator, readReadiness, readRain, readSurveys } from './lib/parse.mjs';
+import { strangeNames } from './lib/doubts.mjs';
 import { compareSeries, compareNotices, compareReadiness, checkRain, decide, diffSeries, describe } from './lib/gate.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -339,15 +340,24 @@ export const SUBNATIONAL = [
   D('FE_FRTR_W_TFR', 'fertility', 'Births per woman', 'total fertility rate', 'Mothers and children', 'neutral'),
   D('WS_SRCE_P_IMP', 'water', 'Improved water source', '% of population', 'Living conditions', 'better'),
   D('WS_TLET_P_IMP', 'sanitation', 'Improved sanitation', '% of population', 'Living conditions', 'better'),
+  D('WS_TLET_P_NFC', 'no_toilet', 'No toilet at home', '% of population', 'Living conditions', 'worse'),
   D('HC_ELEC_P_ELC', 'electricity', 'Homes with electricity', '% of population', 'Living conditions', 'better'),
   D('ED_LITR_W_LIT', 'literacy_women', 'Women who can read', '% of women 15 to 49', 'Living conditions', 'better'),
 ];
 // Countries whose map shows the borders from before a reform in the given year.
 export const OLD_MAP = { COG: 2024, SLE: 2017, TZA: 2016 };
+// Regions that the surveys report without a city, which has a line of its own. On our map the city lies inside the region.
+export const CITY_APART = { CMR: { Centre: 'Yaoundé', Littoral: 'Douala' }, MWI: { Mzimba: 'Mzuzu City' }, TGO: { Maritime: 'Lomé' } };
 const DHS = 'https://api.dhsprogram.com/rest/dhs';
 async function fetchSubnational(prev) {
   const areas = JSON.parse(await readFile(path.join(root, 'src/data/areas.json'), 'utf8'));
   const list = (await getJson(`${DHS}/countries?f=json&perpage=300`)).Data.filter((c) => ISO.has(c.ISO3_CountryCode));
+  // Surveys that a person has looked at, with the reason: left out, or right although the test of the names doubts them.
+  const looked = JSON.parse(await readFile(path.join(root, 'src/data/surveys-checked.json'), 'utf8'));
+  const leaveOut = new Set(looked.filter((s) => !s.keep).map((s) => s.survey));
+  const fine = new Set(looked.filter((s) => s.keep).map((s) => s.survey));
+  // The months in which people were visited. Fever, malaria and thinness follow the seasons.
+  const field = new Map((await getJson(`${DHS}/surveys?f=json&perpage=2000&countryIds=${list.map((c) => c.DHS_CountryCode).join(',')}&returnFields=SurveyId,FieldworkStart,FieldworkEnd`)).Data.map((s) => [s.SurveyId, [s.FieldworkStart, s.FieldworkEnd].map((d) => (/^\d{4}-\d\d/.test(d ?? '') ? d.slice(0, 7) : null))]));
   const ids = SUBNATIONAL.map((d) => d.id);
   const ask = async (query, fields) => {
     const rows = [];
@@ -358,9 +368,9 @@ async function fetchSubnational(prev) {
     }
     return rows;
   };
-  // How many people each survey asked in the whole country, for all countries at once: the regions must add up to it.
+  // How many people each survey asked in the whole country, and what it found, for all countries at once: the regions must add up to it.
   const whole = [];
-  for (let i = 0; i < ids.length; i += 9) whole.push(...await ask(`countryIds=${list.map((c) => c.DHS_CountryCode).join(',')}&indicatorIds=${ids.slice(i, i + 9).join(',')}&breakdown=national`, 'SurveyId,IndicatorId,DenominatorUnweighted,IsPreferred'));
+  for (let i = 0; i < ids.length; i += 9) whole.push(...await ask(`countryIds=${list.map((c) => c.DHS_CountryCode).join(',')}&indicatorIds=${ids.slice(i, i + 9).join(',')}&breakdown=national`, 'SurveyId,IndicatorId,Value,DenominatorUnweighted,IsPreferred'));
   const out = {};
   const carried = {};
   for (const c of list) {
@@ -368,7 +378,11 @@ async function fetchSubnational(prev) {
     const code = c.DHS_CountryCode;
     try {
       const rows = await ask(`countryIds=${code}&indicatorIds=${ids.join(',')}&breakdown=subnational`, 'IndicatorId,Value,SurveyId,SurveyYear,SurveyYearLabel,SurveyType,CharacteristicLabel,CharacteristicOrder,CILow,CIHigh,LevelRank,IsPreferred,DenominatorUnweighted');
-      const { left, added, ...record } = readSurveys(rows, { whole: whole.filter((r) => r.SurveyId.startsWith(code)), measures: SUBNATIONAL, areas: areas[iso]?.areas, oldMap: OLD_MAP[iso] });
+      const { left, added, ...record } = readSurveys(rows, { whole: whole.filter((r) => r.SurveyId.startsWith(code)), measures: SUBNATIONAL, areas: areas[iso]?.areas, oldMap: OLD_MAP[iso], apart: CITY_APART[iso], leaveOut });
+      for (const [id, s] of Object.entries(record.surveys)) { const [from, to] = field.get(id) ?? []; if (from && to && from <= to) Object.assign(s, { from, to }); }
+      // A survey whose regions no longer look like themselves has its names mixed up, or needs a person to say that it has not.
+      const [odd] = strangeNames(record.measures, record.surveys).filter((s) => !fine.has(s.survey));
+      if (odd) throw new Error(`the regions of its ${record.surveys[odd.survey].label} survey do not look like the same regions in the ${record.surveys[odd.beside].label} survey. Their names may be mixed up. A person has to look (src/data/surveys-checked.json)`);
       for (const [survey, l] of Object.entries(left)) console.log(`  ${iso} ${survey}: left out ${l.join(', ')}, whose people are also in smaller regions of the list`);
       for (const [survey, l] of Object.entries(added)) console.log(`  ${iso} ${survey}: added ${l.join(', ')}, listed elsewhere in the survey`);
       if (Object.keys(record.measures).length) out[iso] = record;
@@ -377,7 +391,7 @@ async function fetchSubnational(prev) {
       console.warn(`  ${iso}: ${err.message}`);
       // One country's failure must not remove it from the maps.
       if (prev?.countries?.[iso]) {
-        out[iso] = prev.countries[iso];
+        out[iso] = dropSurveys(prev.countries[iso], leaveOut);
         carried[iso] = { since: prev.carried?.[iso]?.since ?? (prev.fetchedAt ?? '').slice(0, 10), why: String(err.message).slice(0, 220) };
       }
     }

@@ -38,6 +38,8 @@ const [indicatorsRaw, ihr, signals, rainfall, demographics, subnational, status,
 const acknowledged = await load(path.join(root, 'src/data/review-acknowledged.json'), []);
 const looked = (item) => acknowledged.find((a) => item.startsWith(a.starts));
 const methodChanges = await load(path.join(root, 'src/data/method-changes.json'), {});
+// Surveys that a person has taken out of the site, or has found right although a test doubted them.
+const surveysLooked = await load(path.join(root, 'src/data/surveys-checked.json'), []);
 const indicators = indicatorsRaw.indicators;
 const name = Object.fromEntries(countries.map((c) => [c.iso3, c.name]));
 const N = countries.length;
@@ -184,6 +186,8 @@ if (worse.length) add('Surveys and maps', 'flag', `The map fits the newest surve
 if (poorFit.length) add('Surveys and maps', 'note', `In ${poorFit.length} ${poorFit.length === 1 ? 'country' : 'countries'} fewer than 7 in 10 survey regions match the map`, 'Usually because the survey reports by broad zones rather than provinces. Unmatched figures are listed without shading, never drawn on the wrong area.', poorFit);
 if (oldSurvey.length) add('Surveys and maps', 'note', `The newest survey is more than six years old in ${oldSurvey.length} ${oldSurvey.length === 1 ? 'country' : 'countries'}`, 'The atlas marks these as old. Only a new survey can fix this.', oldSurvey);
 if (none.length) add('Surveys and maps', 'note', `${none.length} countries have no survey results below national level`, 'Their provinces are drawn without figures.', none);
+const setAside = surveysLooked.filter((s) => !s.keep);
+if (setAside.length) add('Surveys and maps', 'note', `${setAside.length} ${setAside.length === 1 ? 'survey is' : 'surveys are'} left out, because a person found that the figures cannot be right`, 'The page of the country says so too.', setAside.map((s) => `${name[s.iso]}: survey of ${s.year} (${s.survey}). ${s.why}`));
 if (!fresh.length && !worse.length) add('Surveys and maps', 'ok', `Survey regions and map areas are in step for ${Object.keys(surveyIds).length} countries`, 'No new survey and no drop in how well regions match the map since the last review.');
 
 // -------------------------------- 8. Province figures against national figures

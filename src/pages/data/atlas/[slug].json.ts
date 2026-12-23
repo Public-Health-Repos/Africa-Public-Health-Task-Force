@@ -8,7 +8,7 @@ import { countryLimits } from '../../../lib/limits';
 import { verdict } from '../../../lib/judge';
 import { limitOf, sayLimit } from '../../../lib/atmost';
 import { figure } from '../../../lib/diseasewords';
-import { OLDEST, pack, resultOf, type Found, type SurveyResults, type SurveyRun } from '../../../lib/survey';
+import { OLDEST, pack, resultOf, type About, type Found, type SurveyResults, type SurveyRun } from '../../../lib/survey';
 import { areaName, regionName } from '../../../lib/surveywords';
 
 export function getStaticPaths() {
@@ -45,9 +45,8 @@ function figureOf(key: string, iso: string) {
 
 /** Everything surveys found inside a country, worked out by the rules in src/lib/survey.ts, so that the browser only has to show it. */
 function surveysOf(iso: string): SurveyResults | null {
-  const src = subnational.countries[iso] as unknown as { surveys: SurveyResults['surveys']; measures: Record<string, SurveyRun[]>; inside?: Record<string, Record<string, string>> } | undefined;
+  const src = subnational.countries[iso] as unknown as { surveys: SurveyResults['surveys']; measures: Record<string, SurveyRun[]> } & About | undefined;
   if (!src) return null;
-  const years = Object.fromEntries(Object.entries(src.surveys).map(([k, s]) => [k, s.year]));
   const onMap = new Map((areas[iso]?.areas ?? []).map((a) => [a.id, areaName(a.name)]));
   /** A region has the name it has on the map, so that a reader finds it there. Never a name that another region of the list has already. */
   const named = (all: Found[]) => {
@@ -63,8 +62,8 @@ function surveysOf(iso: string): SurveyResults | null {
   for (const m of subnational.catalogue) {
     const runs = src.measures[m.key] ?? [];
     // Older surveys are used only to show what has changed since.
-    if (!runs.length || years[runs[0].survey] < OLDEST) continue;
-    const r = resultOf(m, runs, years, { iso, inside: src.inside });
+    if (!runs.length || src.surveys[runs[0].survey].year < OLDEST) continue;
+    const r = resultOf(m, runs, src.surveys, { iso, inside: src.inside, alone: src.alone });
     const name = named(r.regions);
     results[m.key] = { s: r.survey, b: r.before, y: r.why, r: r.regions.map((x) => pack({ ...x, name: name.get(x.name)!, inside: x.inside && (name.get(x.inside) ?? null) }, m.decimals)) };
     fit[m.key] = r.regions.filter((x) => x.area).length / r.regions.length;

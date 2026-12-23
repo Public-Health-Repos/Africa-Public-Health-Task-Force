@@ -7,6 +7,7 @@
  */
 import { areas, subnational, countries, byIso, indicators, latest } from './data';
 import review from '../data/generated/review.json';
+import looked from '../data/surveys-checked.json';
 
 export interface FeatureLimits { id: string; name: string; href: string; limits: string[] }
 
@@ -15,8 +16,9 @@ export const LIMITS: Record<string, FeatureLimits> = {
     id: 'atlas', name: 'Countries', href: '/watch/countries/',
     limits: [
       'Province and county figures come from household surveys. They are estimates with a margin of error, and the newest survey for a country can be several years old. Surveys from before 2010 are left out.',
-      'Survey regions do not always match the areas drawn. Where they do not, the figure is in the list, and the map has no colour for it.',
+      'Survey regions do not always match the areas drawn. Where they do not, the figure is in the list, and the map has stripes there.',
       'A change between two surveys has a colour only when it is clearly more than chance. Grey does not mean that nothing changed.',
+      'Two surveys are not always alike. We compare only the same borders and, for what follows the seasons, the same months. That leaves some measures without a comparison.',
       'Boundaries can be behind recent reforms. Each country panel names the source of its boundaries and any known gap.',
       'National figures are mostly modelled estimates from WHO and the World Bank, usually one to three years behind today.',
       'No outbreak notice does not mean no outbreak. WHO publishes notices for a small share of events.',
@@ -191,6 +193,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
 
 /** Where a country's boundaries on the atlas differ from what is on the ground today. */
 export const BOUNDARY_NOTES: Record<string, string> = {
+  AGO: 'Shows the 18 provinces used by the latest survey. A law of 2024 divided the country into 21, which are not on the map yet.',
   KEN: 'Shows the 47 counties in place since 2013. Surveys before 2014 reported by the eight former provinces and are listed without shading.',
   GHA: 'Shows the 16 regions in place since 2019. Older surveys used 10 regions; where a region was split, the old figure is listed without shading.',
   COD: 'Shows the 26 provinces in place since 2015. Surveys before then used 11 provinces; those that were split are listed without shading.',
@@ -207,7 +210,6 @@ export const BOUNDARY_NOTES: Record<string, string> = {
   TZA: 'Shows Mbeya as it was before 2016, when Songwe was separated from it.',
   TCD: 'Shows Ennedi as one region. It was divided into Ennedi-Est and Ennedi-Ouest in 2012.',
   NAM: 'Shows Kavango as one region. It was divided into Kavango East and Kavango West in 2013.',
-  MOZ: 'Maputo City and Maputo Province are both labelled "Maputo".',
   MWI: 'Shows the 28 districts. The three regions that some surveys report by are not drawn.',
   NGA: 'Shows the 36 states and the Federal Capital Territory. The six geopolitical zones that surveys also report by are not drawn.',
   EGY: 'Shows governorates. The latest survey reports only by broad groups of governorates, which are not drawn.',
@@ -251,6 +253,7 @@ export function countryLimits(iso: string): string[] {
     const measures = Object.keys(src.measures).length;
     if (measures < subnational.catalogue.length) out.push(`Only ${measures} of our ${subnational.catalogue.length} survey measures are available below national level for ${c.name}.`);
     out.push('Survey figures have a margin of error. A small gap between two areas may not be a real difference.');
+    for (const s of looked.filter((x) => x.iso === iso && !x.keep)) out.push(`We leave out the survey of ${s.year}. ${s.why}`);
   }
   if (BOUNDARY_NOTES[iso]) out.push(`Boundaries: ${BOUNDARY_NOTES[iso]}`);
   out.push(`Boundary source: ${a?.credit ?? 'Natural Earth (public domain)'}. Lines are simplified for the screen and are approximate.`);
