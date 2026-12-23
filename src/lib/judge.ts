@@ -14,7 +14,7 @@ export type Good = 'low' | 'high' | 'neutral';
 
 const ranged = (f: Figure): f is { value: number; lo: number; hi: number } => f.lo != null && f.hi != null;
 
-/** How far from the African middle a figure without a range has to be before we call it different. */
+/** How far from the African median a figure without a range has to be before we call it different. */
 export const MARGIN = 0.05;
 
 export interface Verdict {

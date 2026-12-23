@@ -10,7 +10,7 @@ export const GET: APIRoute = async () => {
   const rows: [string, string, string, string][] = [];
   const add = (t: string, k: string, h: string, x = '') => rows.push([t, k, u(h), x]);
   for (const [t, h, x] of [
-    ['Surveillance desk', '/watch/', 'watch dashboard'],
+    ['Today at a glance', '/watch/', 'surveillance desk watch dashboard today'],
     ['Africa Health Bulletin', '/watch/bulletin/', 'weekly situation report sitrep print'],
     ['Africa Health Scorecard', '/watch/scorecard/', 'targets sdg goals progress ranking'],
     ['Data explorer', '/watch/explorer/', 'map chart compare indicators download'],
