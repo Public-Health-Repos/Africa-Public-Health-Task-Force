@@ -79,6 +79,11 @@ jobs:
           cache: npm
       - run: npm ci
 
+      # The rules for reading sources, the gate every new copy must pass, and the
+      # statistics behind the tools. If one of these fails, nothing is published.
+      - name: Test the data rules and the statistics
+        run: npm test
+
       # A failed fetch keeps the previous snapshot, so the build below still succeeds.
       - name: Refresh open data snapshots
         run: npm run data

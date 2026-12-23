@@ -3,6 +3,7 @@ import indicatorsRaw from '../data/generated/indicators.json';
 import ihrRaw from '../data/generated/ihr.json';
 import signalsRaw from '../data/generated/signals.json';
 import rainfallRaw from '../data/generated/rainfall.json';
+import statusRaw from '../data/generated/status.json';
 
 export interface Country {
   iso3: string;
@@ -34,6 +35,10 @@ export interface Indicator {
   bySex?: { F: Record<string, [number, number][]>; M: Record<string, [number, number][]> };
   /** Date WHO last changed any value in this indicator (YYYY-MM-DD). */
   sourceUpdated?: string;
+  /** When we last read this indicator. Older than the rest when a new version failed or was held back. */
+  fetchedAt?: string;
+  /** WHO's own lower and upper bounds, [year, low, high], for the measures that have them. */
+  range?: Record<string, [number, number, number][]>;
   source: string;
   sourceUrl: string;
   api: string;
@@ -41,6 +46,13 @@ export interface Indicator {
 }
 export const indicators = indicatorsRaw.indicators as unknown as Record<string, Indicator>;
 export const indicatorsFetchedAt = indicatorsRaw.fetchedAt;
+/** WHO's published range around one figure, or null when WHO gives none. */
+export function rangeOf(key: string, iso: string, year?: number): { lo: number; hi: number } | null {
+  const r = indicators[key]?.range?.[iso];
+  const y = year ?? indicators[key]?.series[iso]?.at(-1)?.[0];
+  const hit = r?.find(([x]) => x === y);
+  return hit ? { lo: hit[1], hi: hit[2] } : null;
+}
 export const indicatorList = Object.values(indicators);
 
 /** The six families every indicator and topic belongs to. `slot` picks its colour. */
@@ -170,8 +182,20 @@ export interface Signal {
   countries: string[];
   regional: boolean;
   summary: string;
+  /** Countries named in the text of a regional notice, for reading only. They are not counted. */
+  named?: string[];
 }
-export const signals = signalsRaw as unknown as { fetchedAt: string; source: string; sourceUrl: string; scanned: number; items: Signal[] };
+/** A notice about several parts of the world that names African countries in its text. Shown with WHO's own sentence, never counted. */
+export interface WiderNotice {
+  id: string;
+  title: string;
+  disease: string;
+  date: string;
+  url: string;
+  named: string[];
+  quotes: { text: string; countries: string[] }[];
+}
+export const signals = signalsRaw as unknown as { fetchedAt: string; source: string; sourceUrl: string; scanned: number; inWindow: number; items: Signal[]; wider: WiderNotice[] };
 
 export interface OutbreakEvent {
   key: string;
@@ -183,12 +207,8 @@ export interface OutbreakEvent {
   notices: Signal[];
 }
 
-const eventKey = (d: string) =>
-  d
-    .toLowerCase()
-    .replace(/^outbreak of (suspected )?/, '')
-    .replace(/haemorrhagic fever/, 'virus disease')
-    .trim();
+/** Disease names are already in one spelling (scripts/lib/parse.mjs). */
+const eventKey = (d: string) => d.toLowerCase().trim();
 
 /**
  * Group notices into events: same disease, with no gap longer than 120 days
@@ -215,6 +235,21 @@ export function outbreakEvents(): OutbreakEvent[] {
   return events;
 }
 
+export interface WiderEvent { disease: string; named: string[]; latest: WiderNotice; notices: WiderNotice[] }
+/** Wider notices grouped the same way as events. Never mixed with them. */
+export function widerEvents(): WiderEvent[] {
+  const out: WiderEvent[] = [];
+  for (const w of signals.wider) {
+    const same = out.find((e) => eventKey(e.disease) === eventKey(w.disease) && new Date(e.notices.at(-1)!.date).getTime() - new Date(w.date).getTime() <= 120 * 86_400_000);
+    if (!same) out.push({ disease: w.disease, named: [...w.named], latest: w, notices: [w] });
+    else {
+      same.notices.push(w);
+      for (const c of w.named) if (!same.named.includes(c)) same.named.push(c);
+    }
+  }
+  return out;
+}
+
 /** Events with a WHO notice in the `days` before the snapshot was taken. */
 export function recentEvents(days = 120): OutbreakEvent[] {
   const ref = new Date(signals.fetchedAt).getTime();
@@ -234,17 +269,33 @@ export const rainfall = rainfallRaw as unknown as {
   sourceUrl: string;
   today: string;
   unit: string;
-  cities: { iso3: string; city: string; days: [string, number][] }[];
+  /** A day the weather service sent no figure for is null, never zero. */
+  cities: { iso3: string; city: string; days: [string, number | null][] }[];
 };
 
 export function rainSummary() {
   return rainfall.cities.map((c) => {
     const past = c.days.filter(([d]) => d < rainfall.today);
     const next = c.days.filter(([d]) => d >= rainfall.today);
-    const sum = (a: [string, number][]) => Math.round(a.reduce((t, [, v]) => t + v, 0) * 10) / 10;
-    return { ...c, country: byIso.get(c.iso3)!, past30: sum(past), last7: sum(past.slice(-7)), next7: sum(next), wettest: Math.max(...c.days.map(([, v]) => v)) };
+    const sum = (a: [string, number | null][]) => Math.round(a.reduce((t, [, v]) => t + (v ?? 0), 0) * 10) / 10;
+    const gaps = (a: [string, number | null][]) => a.filter(([, v]) => v == null).length;
+    return {
+      ...c, country: byIso.get(c.iso3)!, past30: sum(past), last7: sum(past.slice(-7)), next7: sum(next),
+      wettest: Math.max(0, ...c.days.map(([, v]) => v ?? 0)), missing: gaps(past), missingNext: gaps(next),
+    };
   });
 }
+
+// ---- How fresh is all this? ----------------------------------------------
+export interface SourceStatus { lastSuccess?: string; lastAttempt?: string; ok: boolean; error?: string; carried?: Record<string, { since: string; why: string }>; held?: Record<string, unknown> }
+export const sourceStatus = statusRaw as unknown as Record<string, SourceStatus>;
+/**
+ * The date in the bar at the top of every page: the older of the two sources most
+ * pages rest on, so the bar never claims more than is true. A source that has
+ * fallen more than three days behind the rest is counted separately.
+ */
+export const refreshedAt = [sourceStatus.signals?.lastSuccess ?? signals.fetchedAt, sourceStatus.indicators?.lastSuccess ?? indicatorsFetchedAt].sort()[0];
+export const behind = Object.values(sourceStatus).filter((s) => !s.lastSuccess || new Date(refreshedAt).getTime() - new Date(s.lastSuccess).getTime() > 3 * 86_400_000).length;
 
 // ---- Demographics (World Bank) -------------------------------------------
 import demographicsRaw from '../data/generated/demographics.json';

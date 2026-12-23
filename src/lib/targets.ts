@@ -6,6 +6,9 @@
  *   min  met when the value is at or above the threshold; "close" within 90% of it
  *   cut  met when the value has fallen by the required share since the baseline year;
  *        "close" when at least half of the required fall has been achieved
+ *
+ * Every figure here is one that a single country can be held to. The maternal goal of
+ * 70 is for the world; the matching limit for one country is twice that (WHO).
  */
 import { indicators, latest, byIso } from './data';
 
@@ -25,7 +28,7 @@ export interface Target {
 }
 
 export const targets: Target[] = [
-  { id: 'mmr', key: 'maternal_mortality', short: 'Maternal deaths', label: 'Maternal mortality', goal: 'Below 70 deaths per 100,000 live births by 2030', source: 'Sustainable Development Goal 3.1', kind: 'max', threshold: 70, decimals: 0 },
+  { id: 'mmr', key: 'maternal_mortality', short: 'Maternal deaths', label: 'Maternal mortality', goal: 'No more than 140 deaths per 100,000 live births by 2030: twice the global goal of 70, the limit for any one country', source: 'Sustainable Development Goal 3.1', kind: 'max', threshold: 140, decimals: 0 },
   { id: 'u5', key: 'under5_mortality', short: 'Under-five deaths', label: 'Under-five mortality', goal: '25 or fewer deaths per 1,000 live births by 2030', source: 'Sustainable Development Goal 3.2', kind: 'max', threshold: 25, decimals: 0 },
   { id: 'nmr', key: 'neonatal_mortality', short: 'Newborn deaths', label: 'Neonatal mortality', goal: '12 or fewer deaths per 1,000 live births by 2030', source: 'Sustainable Development Goal 3.2', kind: 'max', threshold: 12, decimals: 0 },
   { id: 'mcv', key: 'mcv1', short: 'Measles vaccine', label: 'Measles vaccine coverage, first dose', goal: 'At least 95% of children, the level that stops measles spreading', source: 'WHO measles elimination guidance', kind: 'min', threshold: 95, decimals: 0 },
@@ -34,8 +37,8 @@ export const targets: Target[] = [
   { id: 'art', key: 'art_coverage', short: 'HIV treatment', label: 'Antiretroviral therapy coverage', goal: 'About 90% of people living with HIV on treatment (95% diagnosed, 95% of them treated)', source: 'UNAIDS 95-95-95 targets', kind: 'min', threshold: 90, decimals: 0 },
   { id: 'hiv', key: 'hiv_incidence', short: 'New HIV infections', label: 'New HIV infections', goal: '90% lower than in 2010, by 2030', source: 'UNAIDS and Sustainable Development Goal 3.3', kind: 'cut', baseYear: 2010, cut: 0.9, decimals: 2 },
   { id: 'tbt', key: 'tb_treatment', short: 'TB treatment', label: 'Tuberculosis treatment coverage', goal: 'At least 90% of people with tuberculosis reached with treatment by 2027', source: 'UN high-level meeting on tuberculosis, 2023', kind: 'min', threshold: 90, decimals: 0 },
-  { id: 'tbi', key: 'tb_incidence', short: 'TB incidence', label: 'Tuberculosis incidence', goal: '50% lower than in 2015, by 2025', source: 'WHO End TB Strategy milestone', kind: 'cut', baseYear: 2015, cut: 0.5, decimals: 0 },
-  { id: 'mal', key: 'malaria_incidence', short: 'Malaria incidence', label: 'Malaria incidence', goal: '75% lower than in 2015, by 2025', source: 'WHO Global Technical Strategy for Malaria milestone', kind: 'cut', baseYear: 2015, cut: 0.75, decimals: 0 },
+  { id: 'tbi', key: 'tb_incidence', short: 'TB incidence', label: 'Tuberculosis incidence', goal: '80% lower than in 2015, by 2030', source: 'WHO End TB Strategy', kind: 'cut', baseYear: 2015, cut: 0.8, decimals: 0 },
+  { id: 'mal', key: 'malaria_incidence', short: 'Malaria incidence', label: 'Malaria incidence', goal: '90% lower than in 2015, by 2030', source: 'WHO Global Technical Strategy for Malaria', kind: 'cut', baseYear: 2015, cut: 0.9, decimals: 0 },
   { id: 'ncd', key: 'ncd_premature', short: 'Chronic disease deaths', label: 'Premature death from chronic disease', goal: 'One third lower than in 2015, by 2030', source: 'Sustainable Development Goal 3.4', kind: 'cut', baseYear: 2015, cut: 1 / 3, decimals: 1 },
   { id: 'hwf', key: 'workforce', short: 'Health workers', label: 'Doctors, nurses and midwives', goal: 'At least 44.5 per 10,000 people', source: 'WHO health workforce threshold for the Sustainable Development Goals', kind: 'min', threshold: 44.5, decimals: 1 },
 ];

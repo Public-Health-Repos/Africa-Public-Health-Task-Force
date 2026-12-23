@@ -2,13 +2,13 @@
 import Base from '../../../layouts/Base.astro';
 import WatchNav from '../../../components/WatchNav.astro';
 import { getCollection } from 'astro:content';
-import { countries, byIso, signals, recentEvents, rainSummary, rainfall, indicatorList, indicatorsFetchedAt, familyOf, ihr } from '../../../lib/data';
+import { countries, byIso, signals, recentEvents, rainSummary, rainfall, indicatorList, indicatorsFetchedAt, refreshedAt, familyOf, ihr } from '../../../lib/data';
 import { targets, scorecard } from '../../../lib/targets';
 import { fmtDate, fmtNum, isoWeek, daysBetween } from '../../../lib/format';
 import { site } from '../../../site';
 import { u } from '../../../lib/paths';
 
-const issued = [signals.fetchedAt, indicatorsFetchedAt, rainfall.fetchedAt].sort().at(-1)!;
+const issued = refreshedAt;
 const wk = isoWeek(issued);
 const recent = recentEvents(30);
 const window = recent.length ? 30 : 120;
@@ -59,7 +59,7 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
                 {events.map((e) => (
                   <tr>
                     <td><a href={e.latest.url} rel="noopener"><strong>{e.disease}</strong></a></td>
-                    <td>{e.countries.length ? e.countries.map((i, n) => <>{n > 0 && ', '}<a href={u(`/watch/countries/${byIso.get(i)?.slug}/`)}>{byIso.get(i)?.name}</a></>) : 'Several countries'}</td>
+                    <td>{e.countries.length ? e.countries.map((i, n) => <>{n > 0 && ', '}<a href={u(`/watch/countries/${byIso.get(i)?.slug}/`)}>{byIso.get(i)?.name}</a></>) : e.latest.named?.length ? `Regional notice, naming ${e.latest.named.map((i) => byIso.get(i)?.name).join(', ')}` : 'African Region'}</td>
                     <td><time datetime={e.latest.date}>{fmtDate(e.latest.date)}</time></td>
                     <td class="num">{e.notices.length}</td>
                   </tr>

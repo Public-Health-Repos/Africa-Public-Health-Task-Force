@@ -4,7 +4,8 @@
  * publishes at /sources/.
  *
  *   node scripts/review-sources.mjs            quick review of the stored snapshots
- *   node scripts/review-sources.mjs --full     also asks a second publisher and
+ *   node scripts/review-sources.mjs --full     also reads a share of the figures again
+ *                                              from WHO, asks a second publisher and
  *                                              looks for newer boundary files
  *   --accept-boundaries   record today's boundary files as the ones on the map
  *                         (run after scripts/build-geo.mjs)
@@ -63,8 +64,15 @@ const sources = Object.entries(SOURCES).map(([key, [publisher, what]]) => {
 });
 const stale = sources.filter((s) => s.ageDays == null || s.ageDays > 8);
 const failing = sources.filter((s) => status[s.key]?.ok === false);
-if (failing.length) add('Sources', 'flag', `${failing.length} ${failing.length === 1 ? 'source' : 'sources'} failed on the last attempt`, 'The site is still showing the last good copy. If this persists the source may have moved or changed format.', failing.map((s) => `${s.publisher}: ${s.error ?? 'no detail'}`));
+// One missed answer is ordinary, and the next refresh is hours away. It needs a person only when it lasts.
+if (failing.length) add('Sources', failing.some((s) => s.ageDays == null || s.ageDays > 2) ? 'flag' : 'note', `${failing.length} ${failing.length === 1 ? 'source' : 'sources'} did not answer on the last attempt`, 'The site is still showing the last good copy, with its date. This becomes a flag if it lasts more than two days: the source may have moved or changed format.', failing.map((s) => `${s.publisher}: ${s.error ?? 'no detail'}`));
 if (stale.length) add('Sources', 'flag', `${stale.length} ${stale.length === 1 ? 'source has' : 'sources have'} not refreshed for more than eight days`, 'Sources are fetched every day. A gap this long means the fetch is failing quietly.', stale.map((s) => `${s.publisher}: ${s.ageDays == null ? 'never fetched' : `${s.ageDays} days ago`}`));
+// Parts that failed on their own, or that the gate held back, keep an older copy. Say which, and for how long.
+const partName = (k, part) => (k === 'indicators' ? indicators[part]?.label : name[part]) ?? part;
+const carried = Object.entries(status).flatMap(([k, s]) => Object.entries(s?.carried ?? {}).map(([part, c]) => ({ line: `${SOURCES[k]?.[0] ?? k}, ${partName(k, part)}: copy from ${c.since || 'an earlier day'} (${c.why})`, age: c.since ? days(c.since) : 99 })));
+const heldNow = Object.entries(status).filter(([, s]) => s?.held && Object.keys(s.held).length);
+if (carried.length) add('Sources', carried.some((c) => c.age > 8) ? 'flag' : 'note', `${carried.length} ${carried.length === 1 ? 'part of a source is' : 'parts of our sources are'} older than the rest`, 'A new version failed to arrive or did not pass our checks, so the last good copy is still shown with its date. A person should look if this lasts more than eight days.', carried.map((c) => c.line));
+if (heldNow.length) add('Sources', 'note', `A new version is being held back for ${heldNow.length} ${heldNow.length === 1 ? 'source' : 'sources'}`, 'It changed more than we expect. It will be accepted if the source repeats it on three different days.', heldNow.map(([k]) => SOURCES[k]?.[0] ?? k));
 if (!failing.length && !stale.length) add('Sources', 'ok', `All ${sources.length} sources refreshed within the last eight days`, 'Every source answered and returned data in the expected shape.');
 
 // ------------------------------------------------------------- 2. Indicators
@@ -116,6 +124,12 @@ else add('Demographics', YEAR - popYear >= 3 ? 'note' : 'ok', `Population figure
 const ihrMissing = countries.filter((c) => !ihr.countries?.[c.iso3] || ihr.countries[c.iso3].total.at(-1)?.[0] !== ihr.latestYear).map((c) => c.name);
 add('Readiness', YEAR - (ihr.latestYear ?? 0) >= 2 ? 'note' : 'ok', `Readiness scores are for ${ihr.latestYear}`, ihrMissing.length ? `${ihrMissing.length} ${ihrMissing.length === 1 ? 'country has' : 'countries have'} not reported for that year and ${ihrMissing.length === 1 ? 'shows' : 'show'} an earlier score.` : 'Every country has reported for that year.', ihrMissing);
 
+// The fifteen capacities must add up to WHO's own total.
+const mismatch = Object.values(ihr.corrected ?? {}).reduce((t, n) => t + n, 0);
+if (ihr.offTotal?.length) add('Readiness', 'flag', `The fifteen capacities do not add up to the published score in ${ihr.offTotal.length} ${ihr.offTotal.length === 1 ? 'country' : 'countries'}`, 'WHO publishes a total and its parts. When they disagree, one of them is wrong.', ihr.offTotal.map((i) => name[i] ?? i));
+else if (ihr.offTotal) add('Readiness', 'ok', 'The fifteen capacities add up to WHO\'s published score in every country', 'Checked for each country\'s latest year.');
+if (mismatch) add('Readiness', 'note', `WHO\'s ready-made score for one capacity disagrees with its own questions in ${mismatch} ${mismatch === 1 ? 'country' : 'countries'}`, 'We work the score out from the questions, which add up to WHO\'s total. The ready-made score does not.', Object.entries(ihr.corrected).map(([c, n]) => `${ihr.capacities?.[c] ?? c}: ${n} ${n === 1 ? 'country' : 'countries'}`));
+
 // ------------------------------------------------------------ 5. Outbreak feed
 const newestNotice = signals.items?.[0]?.date;
 if (!newestNotice || days(newestNotice) > 45) add('Outbreak notices', 'flag', newestNotice ? `No new WHO notice about Africa for ${days(newestNotice)} days` : 'No outbreak notices found', 'WHO rarely goes this long without a notice naming an African country. The feed address or format may have changed.');
@@ -125,6 +139,8 @@ if (unplaced.length) add('Outbreak notices', 'flag', `${unplaced.length} ${unpla
 
 // ----------------------------------------------------------------- 6. Rainfall
 const noRain = countries.filter((c) => !(rainfall.cities ?? []).some((x) => x.iso3 === c.iso3 && x.days?.length >= 30)).map((c) => c.name);
+const dry = (rainfall.cities ?? []).flatMap((c) => { const n = c.days.filter(([, v]) => v == null).length; return n ? [`${c.city}: ${n} ${n === 1 ? 'day' : 'days'}`] : []; });
+if (dry.length) add('Rainfall', 'note', `The weather service sent no figure for some days in ${dry.length} ${dry.length === 1 ? 'capital' : 'capitals'}`, 'These days are shown as missing. They are never counted as dry days.', dry);
 if (noRain.length) add('Rainfall', 'flag', `Rainfall is missing or short for ${noRain.length} ${noRain.length === 1 ? 'capital' : 'capitals'}`, 'Each capital should have 30 days behind and a forecast ahead.', noRain);
 else add('Rainfall', 'ok', `All ${N} capitals have rainfall for the last 30 days and a forecast`, `Read on ${rainfall.today}.`);
 
@@ -185,6 +201,43 @@ const beforeFull = checks.length;
 if (!FULL) for (const c of previous?.checks ?? []) if (c.fullAt) checks.push(c);
 if (FULL) {
   fullCheckedAt = now.toISOString();
+
+  // Read a share of our figures again, straight from WHO, with separate code from the
+  // refresh. A different share each night, so every indicator is checked every six days.
+  const { INDICATORS } = await import('./fetch-data.mjs');
+  const night = Math.floor(now.getTime() / 864e5);
+  const tonight = INDICATORS.filter((_, i) => i % 6 === night % 6);
+  const wrong = [], unread = [];
+  let same = 0;
+  for (const ind of tonight) {
+    try {
+      let url = `https://ghoapi.azureedge.net/api/${ind.code}`;
+      const seen = new Map();
+      while (url) {
+        const page = await getJson(url);
+        for (const r of page.value) {
+          if (r.SpatialDimType !== 'COUNTRY' || !name[r.SpatialDim] || r.NumericValue == null || r.TimeDim < 2000 || r.TimeDim > (ind.maxYear ?? 9999)) continue;
+          if (ind.sex && r.Dim1 && r.Dim1 !== 'SEX_BTSX') continue;
+          if (Object.entries(ind.pin ?? {}).some(([d, v]) => r[d] !== v)) continue;
+          const id = `${r.SpatialDim}|${r.TimeDim}`;
+          (seen.get(id) ?? seen.set(id, new Set()).get(id)).add(Number(r.NumericValue));
+        }
+        url = page['@odata.nextLink'] ?? null;
+      }
+      const label = indicators[ind.key]?.label ?? ind.key;
+      for (const [iso, s] of Object.entries(indicators[ind.key]?.series ?? {})) for (const [y, v] of s) {
+        const theirs = [...(seen.get(`${iso}|${y}`) ?? [])];
+        const slack = Math.max(0.5 * 10 ** -(ind.decimals ?? 0), 0.005) + 1e-9;
+        if (theirs.length && theirs.every((t) => Math.abs(t - v) <= slack)) same++;
+        else wrong.push(`${label}, ${name[iso]}, ${y}: we show ${v}, WHO gives ${theirs.length ? theirs.slice(0, 4).join(' and ') : 'nothing'}`);
+      }
+    } catch (err) { unread.push(`${ind.label}: ${err.message}`); }
+  }
+  const n = (v) => v.toLocaleString('en-GB');
+  if (wrong.length) add('Cross-checks', 'flag', `${n(wrong.length)} of ${n(same + wrong.length)} figures read again tonight do not match WHO`, 'Tonight\'s share of our figures was read again from WHO with separate code. A difference means WHO changed the figure in the last few hours, or that we are reading it wrongly.', wrong);
+  else if (same) add('Cross-checks', 'ok', `${n(same)} figures read again from WHO, and all match`, `Tonight's share: ${tonight.length} of ${INDICATORS.length} indicators, read with separate code from the daily refresh. Every indicator is checked this way every six days.`);
+  if (unread.length) add('Cross-checks', 'note', `${unread.length} ${unread.length === 1 ? 'indicator' : 'indicators'} could not be read again tonight`, 'They will be tried again in six days.', unread);
+
   const WB = [['life_expectancy', 'SP.DYN.LE00.IN', 4, 'years'], ['under5_mortality', 'SH.DYN.MORT', 0.2, 'ratio'], ['maternal_mortality', 'SH.STA.MMRT', 0.3, 'ratio'], ['tb_incidence', 'SH.TBS.INCD', 0.2, 'ratio']];
   const disagree = [];
   let compared = 0, wbFailed = 0;

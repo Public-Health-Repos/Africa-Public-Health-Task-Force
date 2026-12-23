@@ -1,0 +1,586 @@
+{
+ "gaps": [
+  {
+   "from": "2026-12-18",
+   "to": "2026-12-22",
+   "kind": "none",
+   "why": "The scheduled refreshes did not run because of a problem with our account at the service that builds the site. The figures shown on those days were from 17 December."
+  },
+  {
+   "from": "2026-12-07",
+   "to": "2026-12-08",
+   "kind": "unsaved",
+   "why": "The sources were read and the site was updated, but our software did not yet keep a copy of what it had read on scheduled days. It has kept one since 10 December."
+  }
+ ],
+ "runs": [
+  {
+   "at": "2026-12-23T08:24:35.703Z",
+   "sources": {
+    "signals": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-23T08:23:11.760Z",
+   "sources": {
+    "signals": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-23T08:18:06.794Z",
+   "sources": {
+    "rainfall": "failed"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-23T08:07:35.033Z",
+   "sources": {
+    "rainfall": "failed",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-23T08:06:47.538Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "demographics": "ok"
+   },
+   "changes": [
+    "Measles vaccine coverage (second dose): 1,393 new figures (to 2025), in 54 countries"
+   ]
+  },
+  {
+   "at": "2026-12-23T03:56:18.561Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": [
+    "Income per person (World Bank): 200 revised, in 33 countries",
+    "2 new outbreak notices: Ebola disease caused by Bundibugyo virus (Democratic Republic of the Congo, 2026-12-18); Yellow fever (African Region, 2026-12-18)"
+   ]
+  },
+  {
+   "at": "2026-12-17T16:57:52.079Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-17T02:14:16.216Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-16T20:02:58.910Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-16T09:47:18.459Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "failed",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-16T04:52:34.791Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": [
+    "Deaths from unsafe water, sanitation and hygiene: 1,204 revised, in 54 countries",
+    "Health spending: 54 new figures (to 2024), 400 revised, in 54 countries",
+    "Out-of-pocket health spending: 54 new figures (to 2024), 276 revised, in 54 countries"
+   ]
+  },
+  {
+   "at": "2026-12-15T15:59:50.408Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-15T07:59:08.605Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": [
+    "Deaths from unsafe water, sanitation and hygiene: 1 revised, in 1 country"
+   ]
+  },
+  {
+   "at": "2026-12-14T09:57:38.824Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-14T05:58:28.164Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-13T09:35:44.578Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-12T11:49:23.351Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-11T11:32:04.577Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": [
+    "Deaths from unsafe water, sanitation and hygiene: 10 revised, in 10 countries"
+   ]
+  },
+  {
+   "at": "2026-12-10T12:31:25.284Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-10T12:19:58.354Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-10T11:57:51.283Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-10T10:19:41.499Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-10T08:41:42.818Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-10T07:29:11.571Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-10T07:21:09.806Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-10T06:30:58.617Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-10T03:12:59.681Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": [
+    "Malaria incidence: 49 new figures (to 2025), 744 revised, 1 withdrawn, in 50 countries",
+    "Malaria deaths: 49 new figures (to 2025), 871 revised, 1 withdrawn, in 50 countries"
+   ]
+  },
+  {
+   "at": "2026-12-09T18:31:24.122Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-09T17:31:56.336Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-09T15:41:28.639Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-09T15:17:38.479Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-09T15:13:21.181Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-09T13:18:18.319Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-09T12:36:05.501Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-09T12:30:21.535Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-09T12:11:51.160Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": [
+    "New survey for Burkina Faso: 2010 DHS",
+    "New survey for Burkina Faso: 2014 MIS",
+    "New survey for Burkina Faso: 2017-18 MIS",
+    "New survey for Burkina Faso: 2021 DHS"
+   ]
+  },
+  {
+   "at": "2026-12-09T11:32:39.997Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-09T10:44:35.873Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-09T10:42:12.922Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok"
+   },
+   "changes": [
+    "Deaths from unsafe water, sanitation and hygiene: 1,242 new figures (to 2023), 54 revised, in 54 countries"
+   ]
+  },
+  {
+   "at": "2026-12-08T15:29:39.942Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok"
+   },
+   "changes": [],
+   "unsaved": true
+  },
+  {
+   "at": "2026-12-07T15:16:29.168Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok"
+   },
+   "changes": [],
+   "unsaved": true
+  },
+  {
+   "at": "2026-12-06T07:11:54.611Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-06T04:39:28.304Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-05T17:25:21.570Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-05T17:14:32.378Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-05T16:59:33.481Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-05T16:53:50.805Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-05T16:42:27.958Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-05T16:01:39.754Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok"
+   },
+   "changes": []
+  }
+ ]
+}

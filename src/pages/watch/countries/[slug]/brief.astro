@@ -2,7 +2,7 @@
 /** A two-page country brief laid out for A4: what a decision-maker can read in five minutes. */
 import Base from '../../../../layouts/Base.astro';
 import Logo from '../../../../components/Logo.astro';
-import { countries, indicators, latest, latestMap, seriesOf, median, sparkPath, ihr, ihrLatest, outbreakEvents, rainSummary, signals, indicatorsFetchedAt, familyOf } from '../../../../lib/data';
+import { countries, indicators, latest, latestMap, seriesOf, median, sparkPath, ihr, ihrLatest, outbreakEvents, rainSummary, signals, indicatorsFetchedAt, refreshedAt, familyOf } from '../../../../lib/data';
 import { targets, read, statusLabel, statusMark } from '../../../../lib/targets';
 import { fmtNum, fmtDate } from '../../../../lib/format';
 import { site } from '../../../../site';
@@ -12,7 +12,7 @@ export function getStaticPaths() {
   return countries.map((c) => ({ params: { slug: c.slug }, props: { c } }));
 }
 const { c } = Astro.props;
-const issued = [signals.fetchedAt, indicatorsFetchedAt].sort().at(-1)!;
+const issued = refreshedAt;
 const short = (unit: string) => unit.replace(/, .*$/, '').replace(/^% chance of dying.*/, '% chance, ages 30 to 70');
 
 const row = (key: string) => {
@@ -120,7 +120,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
               {caps.length > 0 && <p class="small"><strong>Weakest capacities:</strong> {caps.slice(0, 3).map((x) => `${x.name} (${fmtNum(x.value)})`).join('; ')}.</p>}
             </>
           ) : <p class="muted">No recent International Health Regulations self-assessment.</p>}
-          {rain && <p class="small"><strong>Rain, {c.city}:</strong> {fmtNum(rain.last7)} mm in the last 7 days, {fmtNum(rain.next7)} mm forecast for the next 7.</p>}
+          {rain && <p class="small"><strong>Rain, {c.city}:</strong> {fmtNum(rain.last7)} mm estimated in the last 7 days, {fmtNum(rain.next7)} mm forecast for the next 7.</p>}
         </div>
       </div>
       <footer class="sheet-foot"><span>{url}</span><span>Not an official assessment. Not clinical advice.</span></footer>

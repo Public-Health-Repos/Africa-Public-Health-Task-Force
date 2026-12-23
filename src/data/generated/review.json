@@ -1,17 +1,17 @@
 {
- "checkedAt": "2026-12-23T03:56:47.091Z",
- "fullCheckedAt": "2026-12-17T02:14:42.764Z",
+ "checkedAt": "2026-12-23T08:18:44.352Z",
+ "fullCheckedAt": "2026-12-23T08:18:44.352Z",
  "totals": {
-  "flag": 0,
-  "note": 8,
-  "ok": 8
+  "flag": 1,
+  "note": 9,
+  "ok": 9
  },
  "sources": [
   {
    "key": "indicators",
    "publisher": "WHO Global Health Observatory",
    "what": "Health indicators for every country",
-   "lastSuccess": "2026-12-23T03:56:18.561Z",
+   "lastSuccess": "2026-12-23T08:07:16.463Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -20,7 +20,7 @@
    "key": "ihr",
    "publisher": "WHO e-SPAR",
    "what": "Emergency readiness scores",
-   "lastSuccess": "2026-12-23T03:56:21.439Z",
+   "lastSuccess": "2026-12-23T08:07:22.602Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -29,7 +29,7 @@
    "key": "signals",
    "publisher": "WHO Disease Outbreak News",
    "what": "Outbreak notices",
-   "lastSuccess": "2026-12-23T03:56:26.612Z",
+   "lastSuccess": "2026-12-23T08:07:26.117Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -39,15 +39,15 @@
    "publisher": "Open-Meteo",
    "what": "Rainfall for each capital",
    "lastSuccess": "2026-12-23T03:56:26.679Z",
-   "ok": true,
+   "ok": false,
    "ageDays": 0,
-   "error": null
+   "error": "https://api.open-meteo.com/v1/forecast?latitude=36.75,30.04,32.89,18.08,34.02,36.81,6.5,12… failed: HTTP 503"
   },
   {
    "key": "demographics",
    "publisher": "World Bank World Development Indicators",
    "what": "Population and age structure",
-   "lastSuccess": "2026-12-23T03:56:34.965Z",
+   "lastSuccess": "2026-12-23T08:07:27.208Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -56,13 +56,24 @@
    "key": "subnational",
    "publisher": "The DHS Program",
    "what": "Survey results by province and county",
-   "lastSuccess": "2026-12-23T03:56:47.009Z",
+   "lastSuccess": "2026-12-23T08:08:01.674Z",
    "ok": true,
    "ageDays": 0,
    "error": null
   }
  ],
  "checks": [
+  {
+   "id": "Sources-1",
+   "group": "Sources",
+   "level": "flag",
+   "title": "1 source failed on the last attempt",
+   "detail": "The site is still showing the last good copy. If this persists the source may have moved or changed format.",
+   "items": [
+    "Open-Meteo: https://api.open-meteo.com/v1/forecast?latitude=36.75,30.04,32.89,18.08,34.02,36.81,6.5,12… failed: HTTP 503"
+   ],
+   "more": 0
+  },
   {
    "id": "Health indicators-2",
    "group": "Health indicators",
@@ -80,7 +91,7 @@
    "id": "Health indicators-4",
    "group": "Health indicators",
    "level": "note",
-   "title": "3 of 47 indicators have no figure newer than five years",
+   "title": "3 of 48 indicators have no figure newer than five years",
    "detail": "WHO has not published a newer year. Pages that use these say which year they show.",
    "items": [
     "Hypertension prevalence: newest figure is for 2019",
@@ -93,7 +104,7 @@
    "id": "Health indicators-5",
    "group": "Health indicators",
    "level": "note",
-   "title": "32 figures moved by more than half in a single year",
+   "title": "34 figures moved by more than half in a single year",
    "detail": "Often a revision of the method rather than a change on the ground. Check before quoting.",
    "items": [
     "Malaria incidence, Botswana: 0.2 in 2024 to 1.96 in 2025",
@@ -121,6 +132,8 @@
     "Tuberculosis treatment coverage, Sudan: 51 in 2024 to 85 in 2025",
     "Deaths from unsafe water, sanitation and hygiene, Central African Republic: 749.54 in 2022 to 104.88 in 2023",
     "Deaths from unsafe water, sanitation and hygiene, Libya: 1.16 in 2022 to 2.11 in 2023",
+    "Measles vaccine coverage (second dose), Sudan: 36 in 2024 to 56 in 2025",
+    "Measles vaccine coverage (second dose), Equatorial Guinea: 31 in 2024 to 53 in 2025",
     "DTP3 vaccine coverage, Sudan: 39 in 2024 to 71 in 2025",
     "Hepatitis B vaccine coverage (third dose), Sudan: 39 in 2024 to 71 in 2025",
     "Maternal mortality, Tanzania: 151.65 in 2022 to 275.84 in 2023",
@@ -132,7 +145,18 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-10",
+   "id": "Readiness-9",
+   "group": "Readiness",
+   "level": "note",
+   "title": "WHO's ready-made score for one capacity disagrees with its own questions in 42 countries",
+   "detail": "We work the score out from the questions, which add up to WHO's total. The ready-made score does not.",
+   "items": [
+    "Radiation emergencies: 42 countries"
+   ],
+   "more": 0
+  },
+  {
+   "id": "Surveys and maps-12",
    "group": "Surveys and maps",
    "level": "note",
    "title": "In 9 countries fewer than 7 in 10 survey regions match the map",
@@ -151,7 +175,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-11",
+   "id": "Surveys and maps-13",
    "group": "Surveys and maps",
    "level": "note",
    "title": "The newest survey is more than six years old in 20 countries",
@@ -181,7 +205,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-12",
+   "id": "Surveys and maps-14",
    "group": "Surveys and maps",
    "level": "note",
    "title": "11 countries have no survey results below national level",
@@ -202,7 +226,7 @@
    "more": 0
   },
   {
-   "id": "Cross-checks-14",
+   "id": "Cross-checks-16",
    "group": "Cross-checks",
    "level": "note",
    "title": "1 national figure sits outside the range of that country's own provinces",
@@ -213,10 +237,10 @@
    "more": 0
   },
   {
-   "id": "Cross-checks-15",
+   "id": "Cross-checks-18",
    "group": "Cross-checks",
    "level": "note",
-   "title": "WHO and the World Bank disagree on 6 of 54 figures",
+   "title": "WHO and the World Bank disagree on 9 of 216 figures",
    "detail": "Same country, same year, two publishers. They use different methods, so some gap is normal; these are the widest. Quote either with care.",
    "items": [
     "Life expectancy at birth, Benin, 2023: WHO 65, World Bank 60.8",
@@ -224,25 +248,19 @@
     "Life expectancy at birth, Central African Republic, 2023: WHO 52.7, World Bank 57.4",
     "Life expectancy at birth, Chad, 2023: WHO 61.2, World Bank 55.1",
     "Life expectancy at birth, South Sudan, 2023: WHO 61.7, World Bank 57.6",
-    "Life expectancy at birth, Eswatini, 2023: WHO 59.1, World Bank 64.1"
+    "Life expectancy at birth, Eswatini, 2023: WHO 59.1, World Bank 64.1",
+    "Maternal mortality, Kenya, 2023: WHO 378.8, World Bank 149",
+    "Tuberculosis incidence, Djibouti, 2024: WHO 253, World Bank 495",
+    "Tuberculosis incidence, Zimbabwe, 2024: WHO 161, World Bank 203"
    ],
    "more": 0,
-   "fullAt": "2026-12-17T02:14:42.764Z"
-  },
-  {
-   "id": "Sources-1",
-   "group": "Sources",
-   "level": "ok",
-   "title": "All 6 sources refreshed within the last eight days",
-   "detail": "Every source answered and returned data in the expected shape.",
-   "items": [],
-   "more": 0
+   "fullAt": "2026-12-23T08:18:44.352Z"
   },
   {
    "id": "Health indicators-3",
    "group": "Health indicators",
    "level": "ok",
-   "title": "All other values in 47 indicators are within their possible range",
+   "title": "All other values in 48 indicators are within their possible range",
    "detail": "No negative numbers, no percentages above 100, no impossible life expectancies.",
    "items": [],
    "more": 0
@@ -266,7 +284,16 @@
    "more": 0
   },
   {
-   "id": "Outbreak notices-8",
+   "id": "Readiness-8",
+   "group": "Readiness",
+   "level": "ok",
+   "title": "The fifteen capacities add up to WHO's published score in every country",
+   "detail": "Checked for each country's latest year.",
+   "items": [],
+   "more": 0
+  },
+  {
+   "id": "Outbreak notices-10",
    "group": "Outbreak notices",
    "level": "ok",
    "title": "Newest notice is 5 days old",
@@ -275,7 +302,7 @@
    "more": 0
   },
   {
-   "id": "Rainfall-9",
+   "id": "Rainfall-11",
    "group": "Rainfall",
    "level": "ok",
    "title": "All 54 capitals have rainfall for the last 30 days and a forecast",
@@ -284,7 +311,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-13",
+   "id": "Surveys and maps-15",
    "group": "Surveys and maps",
    "level": "ok",
    "title": "Survey regions and map areas are in step for 43 countries",
@@ -293,14 +320,24 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-16",
+   "id": "Cross-checks-17",
+   "group": "Cross-checks",
+   "level": "ok",
+   "title": "8,755 figures read again from WHO, and all match",
+   "detail": "Tonight's share: 8 of 48 indicators, read with separate code from the daily refresh. Every indicator is checked this way every six days.",
+   "items": [],
+   "more": 0,
+   "fullAt": "2026-12-23T08:18:44.352Z"
+  },
+  {
+   "id": "Surveys and maps-19",
    "group": "Surveys and maps",
    "level": "ok",
    "title": "No newer boundary files have been published",
    "detail": "Checked 54 countries against geoBoundaries.",
    "items": [],
    "more": 0,
-   "fullAt": "2026-12-17T02:14:42.764Z"
+   "fullAt": "2026-12-23T08:18:44.352Z"
   }
  ],
  "boundaries": {
@@ -377,6 +414,7 @@
    "wash_mortality": 54,
    "measles_cases": 54,
    "mcv1": 54,
+   "mcv2": 54,
    "dtp3": 54,
    "hepb3": 54,
    "diphtheria_cases": 54,

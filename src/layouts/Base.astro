@@ -11,7 +11,7 @@ import { site, nav } from '../site';
 import Logo from '../components/Logo.astro';
 import { u, isActive } from '../lib/paths';
 import { fmtDate } from '../lib/format';
-import { signals, recentEvents, indicatorsFetchedAt } from '../lib/data';
+import { recentEvents, refreshedAt, behind } from '../lib/data';
 
 interface Props {
   title?: string;
@@ -25,7 +25,7 @@ const fullTitle = title ? `${title} · ${site.short}` : `${site.name}: ${site.ta
 const path = Astro.url.pathname;
 const canonical = new URL(path, Astro.site);
 const active30 = recentEvents(30).length;
-const refreshed = [signals.fetchedAt, indicatorsFetchedAt].sort().at(-1)!;
+const refreshed = refreshedAt;
 const built = new Date().toISOString();
 ---
 <!doctype html>
@@ -66,7 +66,7 @@ const built = new Date().toISOString();
     <a class="skip" href="#main">Skip to content</a>
     <aside class="statusbar" aria-label="Site status">
       <div class="wrap">
-        <span><span class="pulse"></span>Data refreshed {fmtDate(refreshed)}</span>
+        <a class="fresh" href={u('/sources/#freshness')} data-refreshed={refreshed}><span class="pulse"></span><span data-fresh-text>Data refreshed {fmtDate(refreshed)}{behind > 0 && ` · ${behind} ${behind === 1 ? 'source' : 'sources'} behind`}</span></a>
         <a href={u('/watch/signals/')}>{active30} WHO outbreak {active30 === 1 ? 'event' : 'events'}<span class="sb-long"> in Africa</span> in the last 30 days</a>
         <a class="right" href={u('/join/')}>Join the task force →</a>
       </div>
@@ -157,6 +157,7 @@ const built = new Date().toISOString();
             <ul>
               <li><a href={u('/standards/')}>Standards and methods</a></li>
               <li><a href={u('/sources/')}>Source review</a></li>
+              <li><a href={u('/corrections/')}>Corrections</a></li>
               <li><a href={u('/limitations/')}>Limitations</a></li>
               <li><a href={u('/glossary/')}>Glossary</a></li>
               <li><a href={u('/roadmap/')}>Roadmap</a></li>
@@ -175,6 +176,7 @@ const built = new Date().toISOString();
       </div>
     </footer>
     <script>
+      import '../scripts/fresh.ts';
       import '../scripts/search.ts';
       import '../scripts/compactfilters.ts';
       // One shared hover read-out for map shapes and other marks carrying data-tip.
@@ -219,6 +221,15 @@ const built = new Date().toISOString();
           applyTheme(next);
         }),
       );
+      // A table wider than the screen scrolls inside its own box; make that box reachable from the keyboard.
+      const headings = [...document.querySelectorAll<HTMLElement>('main :is(h1, h2, h3)')];
+      const reachable = () => document.querySelectorAll<HTMLElement>('.table-wrap').forEach((t, n) => {
+        const wide = t.scrollWidth > t.clientWidth + 1;
+        if (wide) { t.tabIndex = 0; t.setAttribute('role', 'region'); t.setAttribute('aria-label', t.getAttribute('aria-label') ?? `Table ${n + 1}: ${headings.filter((h) => h.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING).at(-1)?.textContent?.trim() ?? ''}. Scrolls sideways.`); }
+        else { t.removeAttribute('tabindex'); t.removeAttribute('role'); }
+      });
+      reachable();
+      addEventListener('resize', reachable);
       // Close the mobile menu when a link is chosen.
       document.querySelector('.menu nav')?.addEventListener('click', () => document.querySelector('.menu')?.removeAttribute('open'));
       // "More" in the main navigation closes on a click elsewhere or on Escape, and returns focus to its button.

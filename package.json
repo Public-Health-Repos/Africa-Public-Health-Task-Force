@@ -12,6 +12,7 @@
     "data": "node scripts/fetch-data.mjs",
     "review": "node scripts/review-sources.mjs",
     "check": "astro check",
+    "test": "node --test tests/*.test.mjs",
     "logo": "node scripts/build-logo.mjs"
   },
   "dependencies": {

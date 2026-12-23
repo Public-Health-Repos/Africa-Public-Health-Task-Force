@@ -69,7 +69,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
       'A notice describes a moment. It is not a live case count, and an event can continue long after its last notice.',
       'Notices are read by software. Diseases and countries are picked out of the text by rules and can occasionally be grouped wrongly.',
       'Dates are publication dates, which can be weeks after the first case.',
-      'Regional notices that name no country are listed but not drawn on the map.',
+      'Regional notices, and notices about several parts of the world, are listed but not drawn on the map or added to a country’s total.',
     ],
   },
   readiness: {
@@ -85,7 +85,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
     id: 'climate', name: 'Climate watch', href: '/watch/climate/',
     limits: [
       'Rainfall is for one point in each capital city. It says little about the rest of the country.',
-      'The values come from a weather model, not from rain gauges.',
+      'All values, past days included, come from a weather model, not from rain gauges.',
       'There is no comparison with the normal for the season yet, so a large total is not necessarily unusual.',
       'This is context for an analyst. It is not a flood forecast or an outbreak forecast.',
     ],

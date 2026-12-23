@@ -7,6 +7,11 @@
  * from those snapshots, so a failed fetch never breaks the site: the previous
  * snapshot simply stays in place and the page shows its real "last updated" date.
  *
+ * Every download passes a gate (scripts/lib/gate.mjs) before it replaces the copy
+ * we have, and every refresh is written to history.json, which the site publishes.
+ * The rules for reading each source are in scripts/lib/parse.mjs and are tested
+ * by `npm test`.
+ *
  * Sources (all open, no API key):
  *   - WHO Global Health Observatory OData API  (annual indicators)
  *   - WHO Disease Outbreak News API            (outbreak signals)
@@ -20,6 +25,8 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { readNotices, readIndicator, readReadiness, readRain } from './lib/parse.mjs';
+import { compareSeries, compareNotices, compareReadiness, checkRain, decide, diffSeries, describe } from './lib/gate.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.join(root, 'src/data/generated');
@@ -56,10 +63,11 @@ export const INDICATORS = [
   I('ntd_interventions', 'SDGNTDTREATMENT', 'People needing treatment for neglected tropical diseases', 'people', 'Infectious diseases', 'worse', 'reported'),
   I('leprosy_cases', 'WHS3_45', 'Leprosy, new cases', 'reported cases', 'Infectious diseases', 'worse', 'reported'),
   I('sleeping_sickness', 'NTD_4', 'Sleeping sickness (gambiense), new cases', 'reported cases', 'Infectious diseases', 'worse', 'reported'),
-  I('wash_mortality', 'SDGWSHBOD', 'Deaths from unsafe water, sanitation and hygiene', 'deaths per 100,000 population', 'Infectious diseases', 'worse', 'estimate', 1, SEX),
+  I('wash_mortality', 'SDGWSHBOD', 'Deaths from unsafe water, sanitation and hygiene', 'deaths per 100,000 population', 'Infectious diseases', 'worse', 'estimate', 1, { ...SEX, pin: { Dim2: 'AGEGROUP_YEARSALL' } }),
   // --- Vaccine-preventable diseases
   I('measles_cases', 'WHS3_62', 'Measles cases', 'reported cases', 'Vaccine-preventable diseases', 'worse', 'reported'),
   I('mcv1', 'WHS8_110', 'Measles vaccine coverage (first dose)', '% of one-year-olds', 'Vaccine-preventable diseases', 'better', 'estimate'),
+  I('mcv2', 'MCV2', 'Measles vaccine coverage (second dose)', '% of children by the recommended age', 'Vaccine-preventable diseases', 'better', 'estimate'),
   I('dtp3', 'WHS4_100', 'DTP3 vaccine coverage', '% of one-year-olds', 'Vaccine-preventable diseases', 'better', 'estimate'),
   I('hepb3', 'WHS4_117', 'Hepatitis B vaccine coverage (third dose)', '% of one-year-olds', 'Vaccine-preventable diseases', 'better', 'estimate'),
   I('diphtheria_cases', 'WHS3_41', 'Diphtheria cases', 'reported cases', 'Vaccine-preventable diseases', 'worse', 'reported'),
@@ -142,88 +150,72 @@ async function gho(code, filter) {
   return rows;
 }
 
-const round = (v, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
-
-const SEXES = { SEX_BTSX: 'B', SEX_FMLE: 'F', SEX_MLE: 'M' };
+const today = () => new Date().toISOString().slice(0, 10);
 
 async function fetchIndicator(ind) {
   let filter = `SpatialDimType eq 'COUNTRY' and TimeDim ge 2000`;
   for (const [dim, value] of Object.entries(ind.pin ?? {})) filter += ` and ${dim} eq '${value}'`;
-  const rows = await gho(ind.code, filter);
-  const out = { B: {}, F: {}, M: {} };
-  let sourceUpdated = '';
-  for (const r of rows) {
-    if (!ISO.has(r.SpatialDim) || r.NumericValue == null) continue;
-    if (ind.maxYear && r.TimeDim > ind.maxYear) continue;
-    const s = ind.sex ? SEXES[r.Dim1] : 'B';
-    if (!s) continue;
-    (out[s][r.SpatialDim] ??= new Map()).set(r.TimeDim, round(r.NumericValue, 2));
-    // WHO stamps each value with the date it last changed; keep the newest as "source last updated".
-    const changed = r.Date ? new Date(r.Date).toISOString().slice(0, 10) : '';
-    if (changed > sourceUpdated) sourceUpdated = changed;
-  }
-  const tidy = (m) => Object.fromEntries(Object.entries(m).map(([iso, ys]) => [iso, [...ys.entries()].sort((a, b) => a[0] - b[0])]));
-  const series = tidy(out.B);
+  const { series, F, M, range, sourceUpdated } = readIndicator(await gho(ind.code, filter), ind, ISO);
   if (Object.keys(series).length < 10) throw new Error(`${ind.code}: only ${Object.keys(series).length} countries returned`);
   const { pin, maxYear, ...meta } = ind;
-  const result = { ...meta, sex: Boolean(ind.sex), sourceUpdated, source: 'WHO Global Health Observatory', sourceUrl: 'https://www.who.int/data/gho/data/indicators', api: `${GHO}/${ind.code}`, series };
-  if (ind.sex) result.bySex = { F: tidy(out.F), M: tidy(out.M) };
+  const result = { ...meta, sex: Boolean(ind.sex), fetchedAt: new Date().toISOString(), sourceUpdated, source: 'WHO Global Health Observatory', sourceUrl: 'https://www.who.int/data/gho/data/indicators', api: `${GHO}/${ind.code}`, series };
+  if (ind.sex) result.bySex = { F, M };
+  // WHO's own lower and upper bounds, for the measures that have them.
+  if (Object.keys(range).length) result.range = range;
   return result;
 }
 
-async function fetchIndicators() {
+/**
+ * Each indicator stands on its own: one that fails, or that the gate holds back,
+ * keeps its last good copy with its real date and a note of why.
+ */
+async function fetchIndicators(prev, status) {
+  const old = prev?.indicators ?? {};
+  const held = status.held ?? {};
   const out = {};
   const queue = [...INDICATORS];
-  const failed = [];
+  const report = { carried: {}, held: {}, changes: [] };
+  let failed = 0;
+  const keep = (ind, why) => {
+    if (!old[ind.key]) return;
+    out[ind.key] = { ...old[ind.key], fetchedAt: old[ind.key].fetchedAt ?? prev.fetchedAt };
+    report.carried[ind.key] = { since: (out[ind.key].fetchedAt ?? '').slice(0, 10), why: String(why).slice(0, 220) };
+  };
   // A few requests at a time: quick, without leaning on the WHO service.
   await Promise.all(
     Array.from({ length: 5 }, async () => {
       for (let ind; (ind = queue.shift()); ) {
         try {
-          out[ind.key] = await fetchIndicator(ind);
-          console.log(`  ${ind.key}: ${Object.keys(out[ind.key].series).length} countries`);
+          const next = await fetchIndicator(ind);
+          const verdict = decide(compareSeries(old[ind.key]?.series, next.series, { unit: ind.unit, key: ind.key }), next.series, held[ind.key], today());
+          if (verdict.action === 'accept') {
+            out[ind.key] = next;
+            const line = describe(ind.label, diffSeries(old[ind.key]?.series, next.series));
+            if (line) report.changes.push(verdict.afterHold ? `${line} (accepted after WHO repeated it on ${verdict.afterHold} days)` : line);
+            console.log(`  ${ind.key}: ${Object.keys(next.series).length} countries`);
+          } else {
+            if (verdict.held) report.held[ind.key] = verdict.held;
+            failed++;
+            keep(ind, `new version ${verdict.action === 'hold' ? 'held back' : 'refused'}: ${verdict.reasons.join('; ')}`);
+            console.error(`  ! ${ind.key} ${verdict.action === 'hold' ? 'held back' : 'refused'}: ${verdict.reasons.join('; ')}`);
+          }
         } catch (err) {
-          failed.push(ind.key);
+          failed++;
+          keep(ind, err.message);
           console.error(`  ✗ ${ind.key}: ${err.message}`);
         }
       }
     }),
   );
-  // If some indicators failed, carry their previous snapshot forward instead of dropping them.
-  if (failed.length) {
-    const prev = JSON.parse(await readFile(path.join(outDir, 'indicators.json'), 'utf8').catch(() => '{"indicators":{}}')).indicators;
-    for (const key of failed) if (prev[key]) out[key] = prev[key];
-    if (failed.length > INDICATORS.length / 2) throw new Error(`${failed.length} indicators failed`);
-  }
+  if (failed > INDICATORS.length / 2) throw new Error(`${failed} of ${INDICATORS.length} indicators failed`);
   // Keep the catalogue order.
-  return { indicators: Object.fromEntries(INDICATORS.filter((i) => out[i.key]).map((i) => [i.key, out[i.key]])) };
+  return { data: { indicators: Object.fromEntries(INDICATORS.filter((i) => out[i.key]).map((i) => [i.key, out[i.key]])) }, ...report };
 }
 
 async function fetchIhr() {
-  const rows = await gho('SDGIHR2021', `SpatialDimType eq 'COUNTRY' and (ParentLocationCode eq 'AFR' or ParentLocationCode eq 'EMR')`);
-  const byCountry = {};
-  let latestYear = 0;
-  for (const r of rows) {
-    if (!ISO.has(r.SpatialDim) || r.NumericValue == null) continue;
-    const c = (byCountry[r.SpatialDim] ??= { total: {}, caps: {} });
-    if (r.Dim1 === 'IHRSPARCAPACITYLEVEL_TOTL') {
-      c.total[r.TimeDim] = r.NumericValue;
-      latestYear = Math.max(latestYear, r.TimeDim);
-    } else {
-      // Capacity-level averages carry a Dim2 code with no "_n" indicator suffix.
-      const m = /^IHRSPARINDICATORSCORE_(C\d\d)$/.exec(r.Dim2 ?? '');
-      if (m) ((c.caps[r.TimeDim] ??= {})[m[1]] = r.NumericValue);
-    }
-  }
-  const out = {};
-  for (const [iso, c] of Object.entries(byCountry)) {
-    const years = Object.keys(c.total).map(Number).sort((a, b) => a - b);
-    if (!years.length) continue;
-    const last = years.at(-1);
-    out[iso] = { total: years.map((y) => [y, c.total[y]]), capYear: last, caps: c.caps[last] ?? {} };
-  }
-  if (Object.keys(out).length < 10) throw new Error('IHR: too few countries');
-  console.log(`  ihr: ${Object.keys(out).length} countries, latest year ${latestYear}`);
+  const { countries: list, latestYear, corrected, offTotal } = readReadiness(await gho('SDGIHR2021', `SpatialDimType eq 'COUNTRY' and (ParentLocationCode eq 'AFR' or ParentLocationCode eq 'EMR')`), ISO);
+  console.log(`  ihr: ${Object.keys(list).length} countries, latest year ${latestYear}, corrected ${JSON.stringify(corrected)}`);
+  if (offTotal.length) console.warn(`  ihr: capacity scores do not add up to the total for ${offTotal.join(', ')}`);
   return {
     label: 'IHR core capacity score (SPAR)',
     unit: 'average of 15 capacities, 0 to 100',
@@ -231,93 +223,32 @@ async function fetchIhr() {
     sourceUrl: 'https://extranet.who.int/e-spar',
     latestYear,
     capacities: IHR_CAPACITIES,
-    countries: out,
+    // Countries whose ready-made score at WHO differs from its own indicators, by capacity.
+    corrected,
+    offTotal,
+    countries: list,
   };
-}
-
-const stripHtml = (html = '') =>
-  html
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&rsquo;|&#39;|&lsquo;/g, "'")
-    .replace(/&ldquo;|&rdquo;|&quot;/g, '"')
-    .replace(/&ndash;|&mdash;/g, '-')
-    .replace(/&[a-z]+;/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-/** Match African countries in a headline. Longest names first, so "Guinea-Bissau" never counts as "Guinea". */
-function countriesIn(title) {
-  let text = ` ${title.normalize('NFC')} `.replace(/Papua New Guinea|Dominican Republic|Crimean[-\s]Congo/gi, ' ');
-  const names = countries
-    .flatMap((c) => [c.name, ...c.aliases].map((n) => [n, c.iso3]))
-    .sort((a, b) => b[0].length - a[0].length);
-  const found = new Set();
-  for (const [name, iso] of names) {
-    const re = new RegExp(`(^|[^\\p{L}])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[^\\p{L}]|$)`, 'iu');
-    if (re.test(text)) {
-      found.add(iso);
-      text = text.replace(new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu'), ' ');
-    }
-  }
-  return [...found];
-}
-
-/** The event name: the headline up to the first place name ("Cholera - Sudan" → "Cholera"). */
-function diseaseOf(title) {
-  const names = countries.flatMap((c) => [c.name, ...c.aliases]).concat(['WHO African Region', 'African Region', 'Africa']);
-  let cut = title.length;
-  const hay = title.toLowerCase().replace(/crimean[-\s]congo/g, 'crimean-c0ngo');
-  for (const n of names) {
-    const i = hay.indexOf(n.toLowerCase());
-    if (i > 0 && i < cut) cut = i;
-  }
-  const head = title.slice(0, cut).replace(/[\s,\-–—:(]+$/u, '').replace(/\s+(in|in the|the|the republic of|united republic of)$/i, '').replace(/[\s,\-–—:(]+$/u, '').trim();
-  return head || title;
 }
 
 async function fetchSignals() {
   const select = 'Title,PublicationDate,UrlName,Summary,Overview,DonId';
   // The API caps $top at 100, so page through the most recent 300 notices.
-  const page = { value: [] };
+  const rows = [];
   for (let skip = 0; skip < 300; skip += 100) {
     const url = `https://www.who.int/api/news/diseaseoutbreaknews?$orderby=PublicationDate%20desc&$top=100&$skip=${skip}&$select=${select}`;
     const res = await getJson(url);
-    page.value.push(...res.value);
+    rows.push(...res.value);
     if (res.value.length < 100) break;
   }
-  const items = [];
-  // Keep a rolling two-year window. Older notices are sometimes re-dated in bulk
-  // by the source, which would otherwise show up as a false surge.
-  const cutoff = new Date(Date.now() - 730 * 86_400_000).toISOString();
-  for (const r of page.value) {
-    if (r.PublicationDate < cutoff) continue;
-    const title = stripHtml(r.Title);
-    const iso = countriesIn(title);
-    const regional = /\bAfrica(n)?\b/i.test(title);
-    if (!iso.length && !regional) continue;
-    const text = stripHtml(r.Summary || r.Overview);
-    const summary = text.length > 360 ? text.slice(0, text.lastIndexOf(' ', 360)) + '…' : text;
-    const disease = diseaseOf(title);
-    items.push({
-      id: r.DonId || r.UrlName,
-      title,
-      disease,
-      date: r.PublicationDate.slice(0, 10),
-      url: `https://www.who.int/emergencies/disease-outbreak-news/item/${r.UrlName}`,
-      countries: iso,
-      regional,
-      summary,
-    });
-  }
-  if (!items.length) throw new Error('signals: no African items found');
-  console.log(`  signals: ${items.length} Africa-related items of ${page.value.length}, newest ${items[0].date}`);
+  const { items, wider, inWindow } = readNotices(rows, countries);
+  console.log(`  signals: ${items.length} notices about Africa and ${wider.length} wider ones naming it, of ${inWindow} in two years; newest ${items[0]?.date}`);
   return {
     source: 'WHO Disease Outbreak News',
     sourceUrl: 'https://www.who.int/emergencies/disease-outbreak-news',
-    scanned: page.value.length,
-    items: items.slice(0, 120),
+    scanned: rows.length,
+    inWindow,
+    items: items.slice(0, 160),
+    wider: wider.slice(0, 40),
   };
 }
 
@@ -332,17 +263,13 @@ async function fetchRainfall() {
       `&daily=precipitation_sum&past_days=30&forecast_days=7&timezone=UTC`;
     const res = await getJson(url);
     const list = Array.isArray(res) ? res : [res];
-    list.forEach((loc, j) => {
-      const days = loc.daily.time.map((t, k) => [t, loc.daily.precipitation_sum[k] ?? 0]);
-      out.push({ iso3: chunk[j].iso3, city: chunk[j].city, days });
-    });
+    list.forEach((loc, j) => out.push({ iso3: chunk[j].iso3, city: chunk[j].city, days: readRain(loc.daily) }));
   }
-  const today = new Date().toISOString().slice(0, 10);
   console.log(`  rainfall: ${out.length} cities`);
   return {
     source: 'Open-Meteo weather API (CC BY 4.0)',
     sourceUrl: 'https://open-meteo.com/',
-    today,
+    today: today(),
     unit: 'mm per day',
     cities: out,
   };
@@ -420,12 +347,12 @@ const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCa
   .replace(/[^a-z0-9]/g, '');
 // Countries whose map shows the borders from before a reform in the given year.
 const OLD_MAP = { SLE: 2017, TZA: 2016 };
-async function fetchSubnational() {
+async function fetchSubnational(prev) {
   const areas = JSON.parse(await readFile(path.join(root, 'src/data/areas.json'), 'utf8'));
   const list = (await getJson('https://api.dhsprogram.com/rest/dhs/countries?f=json&perpage=300')).Data.filter((c) => ISO.has(c.ISO3_CountryCode));
   const byId = new Map(SUBNATIONAL.map((d) => [d.id, d]));
   const out = {};
-  let failed = 0;
+  const carried = {};
   for (const c of list) {
     const iso = c.ISO3_CountryCode;
     try {
@@ -490,15 +417,21 @@ async function fetchSubnational() {
       }
       const used = new Set(Object.values(keep).flatMap((l) => l.map((s) => s.survey)));
       if (Object.keys(keep).length) out[iso] = { surveys: Object.fromEntries(Object.entries(surveys).filter(([k]) => used.has(k))), measures: keep };
+      else if (prev?.countries?.[iso]) throw new Error('its surveys came back empty');
     } catch (err) {
-      failed++;
       console.warn(`  ${iso}: ${err.message}`);
+      // One country's failure must not remove it from the maps.
+      if (prev?.countries?.[iso]) {
+        out[iso] = prev.countries[iso];
+        carried[iso] = { since: prev.carried?.[iso]?.since ?? (prev.fetchedAt ?? '').slice(0, 10), why: String(err.message).slice(0, 220) };
+      }
     }
   }
   const n = Object.keys(out).length;
-  console.log(`  subnational: ${n} countries (${failed} failed)`);
-  if (n < 25) throw new Error('too few countries returned');
+  console.log(`  subnational: ${n} countries (${Object.keys(carried).length} carried forward)`);
+  if (n - Object.keys(carried).length < 25) throw new Error('too few countries returned');
   return {
+    carried,
     source: 'The DHS Program (Demographic and Health Surveys), ICF',
     sourceUrl: 'https://www.dhsprogram.com/',
     api: 'https://api.dhsprogram.com/',
@@ -507,31 +440,108 @@ async function fetchSubnational() {
   };
 }
 
-const SOURCES = { indicators: fetchIndicators, ihr: fetchIhr, signals: fetchSignals, rainfall: fetchRainfall, demographics: fetchDemographics, subnational: fetchSubnational };
+/** Each source: how to fetch it, how to judge the new version, and what to say about a change. */
+const names = new Map(countries.map((c) => [c.iso3, c.name]));
+const SOURCES = {
+  indicators: { fetch: fetchIndicators },
+  ihr: {
+    fetch: fetchIhr,
+    judge: compareReadiness,
+    changes: (a, b) => [describe('Readiness scores', diffSeries(Object.fromEntries(Object.entries(a?.countries ?? {}).map(([k, c]) => [k, c.total])), Object.fromEntries(Object.entries(b.countries).map(([k, c]) => [k, c.total]))))],
+  },
+  signals: {
+    fetch: fetchSignals,
+    judge: compareNotices,
+    changes: (a, b) => {
+      const seen = new Set((a?.items ?? []).map((s) => s.url));
+      const fresh = b.items.filter((s) => !seen.has(s.url));
+      return fresh.length && a ? [`${fresh.length} new outbreak ${fresh.length === 1 ? 'notice' : 'notices'}: ${fresh.slice(0, 5).map((s) => `${s.disease} (${s.countries.map((i) => names.get(i)).join(', ') || 'African Region'}, ${s.date})`).join('; ')}${fresh.length > 5 ? '; and more' : ''}`] : [];
+    },
+  },
+  rainfall: { fetch: fetchRainfall, judge: (a, b) => checkRain(b, countries.length) },
+  demographics: {
+    fetch: fetchDemographics,
+    judge: (a, b) => {
+      const all = { refuse: [], hold: [] };
+      for (const [k, m] of Object.entries(b.measures)) {
+        const v = compareSeries(a?.measures?.[k]?.series, m.series, { key: k });
+        // Growth can be negative, so "impossible" there only means not a number.
+        if (k !== 'pop_growth') all.refuse.push(...v.refuse.map((r) => `${m.label}: ${r}`));
+        all.hold.push(...v.hold.map((r) => `${m.label}: ${r}`));
+      }
+      return all;
+    },
+    changes: (a, b) => Object.entries(b.measures).map(([k, m]) => describe(`${m.label} (World Bank)`, diffSeries(a?.measures?.[k]?.series, m.series))),
+  },
+  subnational: {
+    fetch: fetchSubnational,
+    judge: (a, b) => {
+      const lost = Object.keys(a?.countries ?? {}).filter((i) => !b.countries[i]);
+      return { refuse: [], hold: lost.length ? [`survey results disappeared for ${lost.map((i) => names.get(i)).join(', ')}`] : [] };
+    },
+    changes: (a, b) => {
+      const had = (i) => new Set(Object.keys(a?.countries?.[i]?.surveys ?? {}));
+      return a ? Object.entries(b.countries).flatMap(([i, c]) => Object.entries(c.surveys).filter(([id]) => !had(i).has(id)).map(([, v]) => `New survey for ${names.get(i)}: ${v.label}`)) : [];
+    },
+  },
+};
 
 async function main() {
   await mkdir(outDir, { recursive: true });
   const only = process.argv.slice(2).filter((a) => a in SOURCES);
   const todo = only.length ? only : Object.keys(SOURCES);
-  const statusPath = path.join(outDir, 'status.json');
-  const status = JSON.parse(await readFile(statusPath, 'utf8').catch(() => '{}'));
+  const load = async (name, fallback) => JSON.parse(await readFile(path.join(outDir, `${name}.json`), 'utf8').catch(() => JSON.stringify(fallback)));
+  const status = await load('status', {});
+  const history = await load('history', { runs: [] });
+  const run = { at: new Date().toISOString(), sources: {}, changes: [] };
   let ok = 0;
   for (const name of todo) {
     console.log(`→ ${name}`);
+    const src = SOURCES[name];
+    const before = status[name] ?? {};
+    const prev = await load(name, null);
+    const attempt = new Date().toISOString();
     try {
-      const data = await SOURCES[name]();
+      let data = await src.fetch(prev, before);
+      let extra = {};
+      let changes = [];
+      if (data.data) {
+        // Indicators judge themselves one by one.
+        const { data: inner, changes: c, ...rest } = data;
+        data = inner; changes = c; extra = rest;
+      } else {
+        const verdict = decide(src.judge(prev, data), data, before.held?.all, today());
+        if (verdict.action !== 'accept') {
+          const why = verdict.reasons.join('; ');
+          console.error(`  ! ${name} ${verdict.action === 'hold' ? 'held back' : 'refused'}: ${why}`);
+          status[name] = { ...before, lastAttempt: attempt, ok: false, error: `New version ${verdict.action === 'hold' ? 'held back' : 'refused'}: ${why}`.slice(0, 300), held: verdict.held ? { all: verdict.held } : undefined };
+          run.sources[name] = verdict.action;
+          continue;
+        }
+        changes = (src.changes?.(prev, data) ?? []).filter(Boolean);
+        if (data.carried && Object.keys(data.carried).length) extra = { carried: data.carried };
+      }
       const now = new Date().toISOString();
       await writeFile(path.join(outDir, `${name}.json`), JSON.stringify({ fetchedAt: now, ...data }));
-      status[name] = { lastSuccess: now, lastAttempt: now, ok: true };
+      status[name] = { lastSuccess: now, lastAttempt: attempt, ok: true };
+      for (const k of ['carried', 'held']) if (extra[k] && Object.keys(extra[k]).length) status[name][k] = extra[k];
+      const kept = Object.keys(extra.carried ?? {}).length;
+      run.sources[name] = kept ? `ok, ${kept} kept from before` : 'ok';
+      run.changes.push(...changes);
       ok++;
     } catch (err) {
       console.error(`  ✗ ${name} failed, keeping previous snapshot: ${err.message}`);
-      status[name] = { ...(status[name] ?? {}), lastAttempt: new Date().toISOString(), ok: false, error: String(err.message).slice(0, 200) };
+      status[name] = { ...before, lastAttempt: attempt, ok: false, error: String(err.message).slice(0, 300) };
+      run.sources[name] = 'failed';
     }
   }
-  await writeFile(statusPath, JSON.stringify(status, null, 2) + '\n');
-  console.log(`Done: ${ok}/${todo.length} sources refreshed.`);
+  run.changes = run.changes.slice(0, 80);
+  history.runs = [run, ...history.runs].slice(0, 200);
+  await writeFile(path.join(outDir, 'history.json'), JSON.stringify(history, null, 1) + '\n');
+  await writeFile(path.join(outDir, 'status.json'), JSON.stringify(status, null, 2) + '\n');
+  console.log(`Done: ${ok}/${todo.length} sources refreshed, ${run.changes.length} ${run.changes.length === 1 ? 'change' : 'changes'}.`);
   if (ok === 0) process.exit(1);
 }
 
-await main();
+// Only when run directly: the nightly review imports the indicator list from this file.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

@@ -2,7 +2,7 @@
 import Logo from '../../components/Logo.astro';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import { indicators, ihr, signals, rainfall } from '../../lib/data';
+import { indicators, ihr, signals, rainfall, demographics, subnational } from '../../lib/data';
 import { fmtDate } from '../../lib/format';
 import { site } from '../../site';
 import { u } from '../../lib/paths';
@@ -13,7 +13,9 @@ const sources = [
   { name: 'WHO Disease Outbreak News', used: 'Outbreak signals', cadence: 'Daily', at: signals.fetchedAt, url: signals.sourceUrl, ok: (status as any).signals?.ok },
   { name: 'WHO Global Health Observatory', used: `${Object.keys(indicators).length} indicators across infectious, vaccine-preventable and chronic disease, risk factors, maternal and child health and health systems`, cadence: 'Daily check; WHO updates annually', at: (status as any).indicators?.lastSuccess, url: 'https://www.who.int/data/gho', ok: (status as any).indicators?.ok },
   { name: 'WHO e-SPAR (IHR self-assessment)', used: 'Readiness scores', cadence: 'Daily check; WHO updates annually', at: ihr.fetchedAt, url: ihr.sourceUrl, ok: (status as any).ihr?.ok },
-  { name: 'Open-Meteo', used: 'Rainfall, recorded and forecast', cadence: 'Daily', at: rainfall.fetchedAt, url: rainfall.sourceUrl, ok: (status as any).rainfall?.ok },
+  { name: 'Open-Meteo', used: 'Rainfall in capital cities: model estimates for past days, and the forecast', cadence: 'Daily', at: rainfall.fetchedAt, url: rainfall.sourceUrl, ok: (status as any).rainfall?.ok },
+  { name: 'World Bank, World Development Indicators', used: 'Population, births, age structure and income', cadence: 'Daily check; updated a few times a year', at: demographics.fetchedAt, url: demographics.sourceUrl, ok: (status as any).demographics?.ok },
+  { name: 'The DHS Program', used: 'Household survey results by province, region or county', cadence: 'Daily check; a country is surveyed every few years', at: subnational.fetchedAt, url: subnational.sourceUrl, ok: (status as any).subnational?.ok },
 ];
 const people = await getCollection('people');
 const pieces = [
@@ -33,7 +35,7 @@ const tally = REVIEW_LEVELS.map((l) => ({ ...l, n: pieces.filter((x) => x.level 
         <li><div><strong>Review by a second discipline</strong><span>We ask a member from a different working group, or a named expert outside the task force, to review each piece. Every briefing, model and method shows its review status, and the site works that status out for itself. <a href="#review">How review works</a>.</span></div></li>
         <li><div><strong>Sources and dates on every number</strong><span>Each chart shows where its data came from and when it was retrieved, with a download link.</span></div></li>
         <li><div><strong>Estimates are labelled as estimates</strong><span>We distinguish modelled estimates from reported counts, and say when a figure is self-assessed.</span></div></li>
-        <li><div><strong>Corrections in public</strong><span>Errors are fixed with a dated note. The full history of every page is in our public repository.</span></div></li>
+        <li><div><strong>Corrections in public</strong><span>Every error is fixed and written up on our <a href={u('/corrections/')}>corrections page</a>: what was wrong, for how long and what now stops it. The full history of every page is in our public repository.</span></div></li>
         <li><div><strong>No clinical advice</strong><span>We write for health professionals and decision-makers. Nothing here replaces national guidelines or a clinician.</span></div></li>
       </ol>
     </div>
@@ -71,7 +73,7 @@ const tally = REVIEW_LEVELS.map((l) => ({ ...l, n: pieces.filter((x) => x.level 
           <tbody>{sources.map((s) => <tr><td><a href={s.url} rel="noopener"><strong>{s.name}</strong></a></td><td>{s.used}</td><td>{s.cadence}</td><td>{s.at ? fmtDate(s.at) : 'n/a'}</td><td>{s.ok ? <span class="tag brand">OK</span> : <span class="tag alert">Using last snapshot</span>}</td></tr>)}</tbody>
         </table>
       </div>
-      <p class="small muted mt1">WHO data are reproduced under the terms of WHO's open data licence (CC BY-NC-SA 3.0 IGO); WHO does not endorse this site. Weather data by Open-Meteo.com (CC BY 4.0). Country boundaries from Natural Earth; boundaries shown do not imply any opinion on the legal status of any territory. Where each figure comes from is listed under <a href={u('/sources/')}>Sources</a>.</p>
+      <p class="small muted mt1">WHO data are reproduced under the terms of WHO's open data licence (CC BY-NC-SA 3.0 IGO); WHO does not endorse this site. Weather data by Open-Meteo.com (CC BY 4.0). World Bank data under CC BY 4.0. Survey results from the DHS Program. Country boundaries from Natural Earth, and province boundaries from Natural Earth and geoBoundaries (CC BY 4.0); boundaries shown do not imply any opinion on the legal status of any territory. Where each figure comes from is listed under <a href={u('/sources/')}>Sources</a>.</p>
     </div>
   </section>
   <section class="section">

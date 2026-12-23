@@ -230,7 +230,7 @@ export const topics: Topic[] = [
     lede: 'Maternal deaths per 100,000 live births, and anaemia among women of reproductive age.',
     indicators: ['maternal_mortality', 'anaemia_women'],
     reading: [
-      'The maternal mortality ratio is the risk attached to each birth. The global target is below 70 per 100,000 live births.',
+      'The maternal mortality ratio is the risk attached to each birth. The goal for the world is below 70 per 100,000 live births, and for any one country no more than twice that.',
       'Most maternal deaths follow bleeding, infection, high blood pressure or obstructed labour, and most are preventable with skilled care.',
       'Anaemia raises the risk of dying from bleeding in childbirth.',
     ],

@@ -6,10 +6,38 @@ import { LIMITS } from '../../lib/limits';
 import { fmtDate } from '../../lib/format';
 import { u } from '../../lib/paths';
 import reviewRaw from '../../data/generated/review.json';
+import historyRaw from '../../data/generated/history.json';
+import { indicators, sourceStatus } from '../../lib/data';
+import { corrections } from '../../data/corrections';
 
 interface Check { id: string; group: string; level: 'flag' | 'note' | 'ok'; title: string; detail: string; items: string[]; more: number; fullAt?: string }
 interface Source { key: string; publisher: string; what: string; lastSuccess: string | null; ok: boolean; ageDays: number | null; error: string | null }
 const review = reviewRaw as unknown as { checkedAt: string; fullCheckedAt: string | null; totals: { flag: number; note: number; ok: number }; sources: Source[]; checks: Check[] };
+
+// ---- The record of refreshes: every attempt, what each source answered, and what changed.
+interface Run { at: string; sources: Record<string, string>; changes: string[] }
+const history = historyRaw as unknown as { gaps: { from: string; to: string; kind: 'none' | 'unsaved'; why: string }[]; runs: Run[] };
+const SOURCE_KEYS = ['signals', 'indicators', 'ihr', 'rainfall', 'demographics', 'subnational'];
+const SOURCE_NAMES: Record<string, string> = { signals: 'Outbreak notices', indicators: 'Health indicators', ihr: 'Readiness', rainfall: 'Rainfall', demographics: 'Population', subnational: 'Surveys' };
+const DAY = 86_400_000;
+const lastDay = Date.parse(history.runs[0].at.slice(0, 10));
+const firstDay = Math.max(lastDay - 29 * DAY, Date.parse(history.runs.at(-1)!.at.slice(0, 10)));
+const calendar = Array.from({ length: Math.round((lastDay - firstDay) / DAY) + 1 }, (_, i) => {
+  const day = new Date(firstDay + i * DAY).toISOString().slice(0, 10);
+  const runs = history.runs.filter((r) => r.at.startsWith(day));
+  // The best answer of the day counts: a source that failed at noon but answered at midnight was read that day.
+  const cell = (k: string) => {
+    const got = runs.map((r) => r.sources[k]).filter(Boolean);
+    if (!got.length) return runs.length ? 'idle' : 'none';
+    return got.some((s) => s === 'ok') ? 'ok' : got.some((s) => s.startsWith('ok')) ? 'part' : got.some((s) => s === 'hold' || s === 'refuse') ? 'held' : 'fail';
+  };
+  return { day, runs: runs.length, cells: Object.fromEntries(SOURCE_KEYS.map((k) => [k, cell(k)])) };
+});
+const CELL: Record<string, string> = { ok: 'Read', part: 'Read, some parts kept from before', held: 'New version held back', fail: 'No answer', none: 'No refresh that day', idle: 'Not read that day' };
+const changed = history.runs.filter((r) => r.changes.length).slice(0, 12);
+const daysRead = calendar.filter((d) => d.runs > 0).length;
+// Parts that are older than the rest, with the reason.
+const older = Object.entries(sourceStatus).flatMap(([k, s]) => Object.entries(s.carried ?? {}).map(([part, c]) => ({ source: SOURCE_NAMES[k] ?? k, part: indicators[part]?.label ?? part, ...c })));
 
 const { totals } = review;
 const all = totals.flag + totals.note + totals.ok;
@@ -110,12 +138,61 @@ const says = [
     </div>
   </section>
 
+  {older.length > 0 && (
+    <section class="section tight" id="older">
+      <div class="wrap">
+        <div class="section-head"><div><p class="eyebrow">Older than the rest</p><h2>{plural(older.length, 'part is', 'parts are')} still shown from an earlier day</h2><p>A new version failed to arrive, or looked wrong and was held back. The last good copy stays on the site.</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Source</th><th>Part</th><th>Copy from</th><th>Why</th></tr></thead><tbody>{older.map((o) => <tr><td>{o.source}</td><td><strong>{o.part}</strong></td><td>{o.since ? fmtDate(o.since) : 'n/a'}</td><td>{o.why}</td></tr>)}</tbody></table></div>
+      </div>
+    </section>
+  )}
+
+  <section class="section tight" id="record">
+    <div class="wrap">
+      <div class="section-head"><div><p class="eyebrow">Record of refreshes</p><h2>Read on {daysRead} of the last {calendar.length} days</h2><p>One column for each day. A gap is shown as a gap.</p></div></div>
+      <div class="figure">
+        <div class="uptime" role="table" aria-label={`Whether each source was read, day by day, from ${fmtDate(calendar[0].day)} to ${fmtDate(calendar.at(-1)!.day)}`}>
+          {SOURCE_KEYS.map((k) => (
+            <div class="up-row" role="row">
+              <span class="up-name" role="rowheader">{SOURCE_NAMES[k]}</span>
+              <span class="up-cells">{calendar.map((d) => <i role="cell" class={d.cells[k]} data-tip={`${fmtDate(d.day)}|${SOURCE_NAMES[k]}|${CELL[d.cells[k]]}`}><span class="visually-hidden">{fmtDate(d.day)}: {CELL[d.cells[k]]}</span></i>)}</span>
+            </div>
+          ))}
+          <div class="up-row up-axis" aria-hidden="true"><span></span><span class="up-ends"><span>{fmtDate(calendar[0].day)}</span><span>{fmtDate(calendar.at(-1)!.day)}</span></span></div>
+        </div>
+        <p class="up-key"><span><i class="ok"></i>Read</span><span><i class="part"></i>Partly read</span><span><i class="held"></i>Held back</span><span><i class="fail"></i>No answer</span><span><i class="none"></i>No refresh</span>{calendar.some((d) => SOURCE_KEYS.some((k) => d.cells[k] === 'idle')) && <span><i class="idle"></i>Not read that day</span>}</p>
+      </div>
+      {history.gaps.map((g) => <p class="callout mt1"><strong>{fmtDate(g.from)} to {fmtDate(g.to)}: {g.kind === 'none' ? 'no refresh' : 'read, but no copy kept'}.</strong> {g.why}</p>)}
+    </div>
+  </section>
+
+  <section class="section tight" id="changes">
+    <div class="wrap split">
+      <div>
+        <p class="eyebrow">What changed</p>
+        <h2>Figures move. This is when, and how many.</h2>
+        <p class="muted">WHO and others revise past years as well as adding new ones. Each time we read a source we compare the new copy with the last and write down the difference.</p>
+        <p class="muted">If a change looks impossible, it is refused. If it looks doubtful, it is held back until the source has repeated it on three different days.</p>
+        <p><a class="btn ghost sm" href={u('/corrections/')}>{corrections.length} corrections on record</a></p>
+      </div>
+      <ol class="changes">
+        {changed.map((r) => (
+          <li>
+            <time datetime={r.at}>{fmtDate(r.at)}</time>
+            <ul>{r.changes.slice(0, 4).map((c) => <li>{c}</li>)}</ul>
+            {r.changes.length > 4 && <details><summary>{r.changes.length - 4} more</summary><ul>{r.changes.slice(4).map((c) => <li>{c}</li>)}</ul></details>}
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
   <section class="section" id="how">
     <div class="wrap split">
       <div>
         <p class="eyebrow">How it works</p>
         <h2>Refreshed daily, reviewed daily, changed by a person</h2>
-        <p class="muted">Three rules keep the figures current without letting a machine redraw a map on its own.</p>
+        <p class="muted">A few rules keep the figures current without letting a machine redraw a map on its own.</p>
         <div class="btn-row mt2">
           <a class="btn sm" href={u('/data/review.csv')} download="aphtf-source-review.csv">Download as a spreadsheet</a>
           <a class="btn ghost sm" href={u('/data/review.json')}>Data file for developers</a>
@@ -127,7 +204,8 @@ const says = [
         <li><div><strong>Twice a day: refresh</strong><span>Each source is read again and the site is rebuilt, on a schedule set for just after midnight and just after midday in Zambia. GitHub, which runs the schedule, sometimes starts it hours late, so a new outbreak notice or a revised figure usually appears within half a day. The date of the last refresh is shown at the top of every page.</span></div></li>
         <li><div><strong>Every day: full review</strong><span>After the midnight refresh, our figures are compared with a second publisher, each survey is checked against the map, and we look for new surveys and newer boundary files. The result is published here and sent to the task force when a new flag appears.</span></div></li>
         <li><div><strong>Figures update on their own. Structure does not.</strong><span>A newer number replaces an older one without anyone touching it. A change of structure, such as a new set of provinces or a survey that reports by different regions, is flagged for a person to make, so no map is ever redrawn silently.</span></div></li>
-        <li><div><strong>Nothing is hidden</strong><span>A flag stays on this page until it is fixed or explained. When a flag is explained rather than fixed, the explanation is shown beside the figures.</span></div></li>
+        <li><div><strong>Every new copy passes a gate</strong><span>Before a new copy replaces the old one, it must have the countries, years and units it had before, and no impossible values. A copy that fails is refused or held back, and the last good one stays with its date.</span></div></li>
+        <li><div><strong>Nothing is hidden</strong><span>A flag stays on this page until it is fixed or explained. When a flag is explained rather than fixed, the explanation is shown beside the figures. Errors that reached the site are written up under <a href={u('/corrections/')}>Corrections</a>.</span></div></li>
       </ol>
     </div>
   </section>
