@@ -131,7 +131,8 @@
 @media (pointer: coarse) {
   .ex-row { min-height: 44px; }
   .ex-off { width: 44px; height: 44px; margin: -8px -10px -8px 0; }
-  .ex-play, .ex-year input, .ex-box li, .ex-find .linkish, .ex-unit button, .ex-order .seg button, .ex-links > *, .ex-pills a, .ex-one .linkish, .ex-go a, .ex-fail .btn, .ex-take summary { min-height: 44px; }
+  .ex-play, .ex-year input, .ex-box li, .ex-find .linkish, .ex-unit button, .ex-order .seg button, .ex-links > *, .ex-pills a, .ex-one .linkish, .ex-go a, .ex-fail .btn, .ex-take summary, .cite .btn, .ex-bar .filter-toggle, .ex-all { min-height: 44px; }
+  .ex-table tbody th a { display: inline-block; padding-block: 0.55rem; }
   .ex-links > *, .ex-pills a, .ex-go a { display: inline-flex; align-items: center; }
   .ex-take summary { padding-block: 0.85rem; }
   .ex-table th button { position: relative; } .ex-table th button::before { content: ''; position: absolute; inset: -10px -7px -13px; }
