@@ -166,7 +166,11 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
 .statusbar .right { margin-left: auto; }
 @media (max-width: 640px) { .statusbar .right, .statusbar .sb-long { display: none; } .statusbar .wrap { gap: 0.3rem 1rem; } }
 .site-header { border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: saturate(1.4) blur(10px); position: sticky; top: 0; z-index: 40; }
-.site-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 64px; }
+.site-header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; padding-block: 0.3rem; min-height: 64px; }
+/* When only the text is made larger, the widths above do not change. The menu then takes a row of its own and never runs off the screen. */
+.site-header .brand { flex: 1 1 8rem; }
+.site-header .nav { flex-wrap: wrap; }
+.site-header .mobile-tools { margin-left: auto; }
 .brand { display: flex; align-items: center; gap: 0.7rem; text-decoration: none; color: var(--ink); }
 .brand-mark { width: 30px; height: 30px; flex: none; }
 .brand-name { font-family: var(--font-display); font-weight: 600; font-size: 1.02rem; line-height: 1.05; letter-spacing: -0.01em; }
@@ -182,14 +186,14 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
 /* The menu itself is in menu.css. */
 
 @media (max-width: 400px) {
-  .site-header .wrap, .brand { gap: 0.5rem; }
+  .site-header .wrap, .brand { column-gap: 0.5rem; }
   .brand-name { font-size: 0.9rem; }
   .brand-name { min-width: 6.4rem; }
   .brand-name span { font-size: 0.56rem; letter-spacing: 0.08em; }
   .mobile-tools { gap: 0.35rem; }
 }
 @media (max-width: 360px) {
-  .site-header .wrap { gap: 0.3rem; }
+  .site-header .wrap { column-gap: 0.3rem; }
   .brand { gap: 0.4rem; }
   .brand-mark { width: 27px; height: 27px; }
   .brand-name { min-width: 5.6rem; font-size: 0.82rem; }
@@ -714,7 +718,7 @@ td .spark { width: 90px; height: 24px; }
 .sc.met { background: var(--ok); color: #fff; }
 .sc.near { background: color-mix(in srgb, var(--accent) 30%, var(--surface)); color: var(--ink); }
 .sc.far { background: var(--alert); color: #fff; }
-.sc.none { background: var(--nodata); color: var(--ink-3); }
+.sc.none { background: var(--nodata); color: var(--ink-2); }
 :root[data-theme='dark'] .sc.met, :root[data-theme='dark'] .sc.far { color: #0d1512; }
 .legend.sc-legend i.sc { width: 20px; height: 20px; border-radius: 4px; font-size: 0.7rem; }
 .tbars { display: grid; gap: 0.55rem; margin-top: 1.1rem; }
