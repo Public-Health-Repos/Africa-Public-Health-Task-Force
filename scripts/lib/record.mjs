@@ -4,7 +4,7 @@
  * Dates stand as YYYY-MM-DD: the site puts them into words (src/lib/changes.ts). It also reads the words "revised",
  * "withdrawn" and "new figures" as a change in the figures, so no line in here uses them.
  *
- * Pure functions, tested in tests/record.test.mjs.
+ * Pure functions, tested in tests/change-record.test.mjs.
  */
 const n = (v) => v.toLocaleString('en-GB');
 const notices = (k) => `${n(k)} outbreak ${k === 1 ? 'notice' : 'notices'}`;
