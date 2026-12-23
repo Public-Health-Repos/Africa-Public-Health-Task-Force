@@ -26,10 +26,11 @@ export const LIMITS: Record<string, FeatureLimits> = {
     id: 'profile', name: 'Country profiles and two-page briefs', href: '/watch/countries/',
     limits: [
       'Each figure is the latest published for that country, so two figures on the same page can be from different years. The year is shown beside each one.',
-      'Ranks compare each country\'s latest figure, and those can be from different years too.',
-      'The count of indicators better or worse than the African median treats every indicator as equally important. It is a summary, not a score.',
-      'Readiness scores are each government\'s own assessment and are not independently checked.',
-      'Outbreak events are only those WHO chose to publish a notice about.',
+      '“Better” and “worse” compare a country with the middle African country. They do not say whether a level is good enough.',
+      'A place compares each country’s latest figure. The range beside it shows how uncertain it is. Measures without a WHO range, such as vaccine coverage, show the place alone.',
+      'The count of better and worse treats every measure as equally important. It is a summary, not a score.',
+      'Emergency readiness scores are each government’s own. Nobody checks them independently.',
+      'Outbreak notices are only those WHO chose to publish.',
     ],
   },
   explorer: {
@@ -44,13 +45,14 @@ export const LIMITS: Record<string, FeatureLimits> = {
     ],
   },
   scorecard: {
-    id: 'scorecard', name: 'Africa Health Scorecard', href: '/watch/scorecard/',
+    id: 'scorecard', name: 'Health targets', href: '/watch/scorecard/',
     limits: [
-      'Each target is read with one stated rule on the latest published figure. A country improving fast can still be shown as off track.',
+      'Each target is read with one stated rule on the latest published figure. A country improving fast can still be far from a target.',
+      'Several goals were set for the world as a whole. A country may have agreed another target of its own.',
       'The figures lag by one to three years, so recent gains or setbacks do not show yet.',
-      'Estimates carry uncertainty that a met, close or off-track mark cannot show.',
-      '"No data" means no usable figure in our source. It does not mean zero.',
-      'Thirteen targets are a sample of what a health system does, not the whole of it.',
+      'Vaccine coverage and numbers of health workers have no published range, so their marks look more certain than they are.',
+      '“Not rated” means that there is no usable figure, or nothing to compare. It does not mean zero.',
+      'Thirteen targets cover only part of what a health system does.',
     ],
   },
   outlook: {
@@ -84,11 +86,12 @@ export const LIMITS: Record<string, FeatureLimits> = {
     ],
   },
   readiness: {
-    id: 'readiness', name: 'Readiness', href: '/watch/readiness/',
+    id: 'readiness', name: 'Emergency readiness', href: '/watch/readiness/',
     limits: [
-      'Scores are each government\'s own assessment, reported to WHO once a year. Nobody checks them independently.',
+      'Scores are each government’s own assessment, reported to WHO once a year. Nobody checks them independently.',
       'Governments score themselves more or less strictly, so comparing two countries is rough at best.',
       'A score describes capacity on paper. It does not show how a country performed in a real emergency.',
+      'A jump from one year to the next can come from a change in how a government marked itself.',
       'Scores start in 2021, when the current questionnaire began. Earlier years used a different one and are not shown.',
     ],
   },
