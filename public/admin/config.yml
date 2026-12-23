@@ -164,9 +164,9 @@ collections:
       - { name: body, label: Notes (not shown), widget: markdown, required: false }
 
   - name: library
-    label: Library (files and media)
-    label_singular: Library item
-    description: Reports, datasets, slides, images and videos. Upload a file, or link to a video hosted elsewhere.
+    label: Templates and files
+    label_singular: File
+    description: Templates, reports, slides, images and videos on the page “Templates and files”. Upload a file, or link to a video hosted elsewhere.
     folder: src/content/library
     create: true
     slug: "{{slug}}"
@@ -179,6 +179,8 @@ collections:
       - { name: date, label: Date, widget: datetime, format: YYYY-MM-DD, date_format: YYYY-MM-DD, time_format: false }
       - { name: file, label: File, widget: file, required: false, hint: "Up to about 25 MB. Host long videos on YouTube or Vimeo and paste the link below." }
       - { name: url, label: Link, widget: string, required: false, hint: "For videos or material hosted elsewhere." }
+      - { name: page, label: Page of this site, widget: string, required: false, pattern: ['^/(?!/)\S*$', 'Start with one "/", for example /data/'], hint: "Opens a page of this site in place of a file, for example /data/." }
+      - { name: updated, label: Last changed, widget: datetime, required: false, format: YYYY-MM-DD, date_format: YYYY-MM-DD, time_format: false }
       - { name: authors, label: Authors, <<: *people }
       - { name: licence, label: Licence, widget: string, default: CC BY 4.0 }
       - { name: body, label: Notes, widget: markdown, required: false }

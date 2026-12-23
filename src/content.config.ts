@@ -1,9 +1,14 @@
 import { defineCollection } from 'astro:content';
-import { glob } from 'astro/loaders';
+import { glob, type Loader } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { ytId, series as videoSeries, pillars, audiences } from './lib/video';
+import { filled } from './lib/filled';
 
-const md = (dir: string) => glob({ pattern: '**/*.{md,mdx}', base: `./src/content/${dir}` });
+/** Every file of a folder. A field that was left empty in the editor counts as not given (src/lib/filled.ts). */
+const md = (dir: string): Loader => {
+  const all = glob({ pattern: '**/*.{md,mdx}', base: `./src/content/${dir}` });
+  return { ...all, load: (context) => all.load({ ...context, parseData: (entry) => context.parseData({ ...entry, data: filled(entry.data) }) }) } as Loader;
+};
 const groupId = z.enum(['surveillance', 'modelling', 'clinical', 'environment', 'engineering', 'policy']);
 
 /**
