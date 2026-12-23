@@ -39,7 +39,7 @@ const pct = (d: string) => +((daysBetween(from, d) / Math.max(1, daysBetween(fro
           <details class="fix" id={c.id}>
             <summary>
               <span class="fix-strip" aria-hidden="true"><i style={`left:${pct(c.wrongFrom)}%;right:${100 - pct(c.wrongTo)}%`}></i></span>
-              <span><h2>{c.title}</h2><span class="fix-meta">{ORIGIN[c.origin]} · {days[i]} days on the site · fixed {fmtDate(c.fixed)}</span></span>
+              <span><h2>{c.title}</h2><span class="fix-meta">{ORIGIN[c.origin]} · {days[i] ? `${days[i]} days` : 'less than a day'} on the site · fixed {fmtDate(c.fixed)}</span></span>
             </summary>
             <div class="fix-body">
               <p>{c.wrong}</p>

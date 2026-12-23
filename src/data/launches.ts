@@ -6,6 +6,7 @@ export interface Launch { date: string; title: string; text: string; href: strin
 export const launches: Launch[] = [
   { date: '2026-12-23', title: 'Road to 2030', text: 'Will a country reach its health goals? Play 100 possible futures, or change the pace yourself.', href: '/watch/outlook/' },
   { date: '2026-12-23', title: 'Measles in one school', text: 'One case walks in. Watch who catches it, with the vaccine coverage of any African country.', href: '/models/measles-school/' },
+  { date: '2026-12-23', title: 'Compare two measures', text: 'Do fewer young children die where more people have basic water? Set any two measures side by side.', href: '/watch/compare/' },
   { date: '2026-12-23', title: 'Two years of outbreak notices', text: 'Press play and watch WHO’s notices about Africa arrive on the map, one by one.', href: '/watch/signals/#replay' },
   { date: '2026-12-23', title: 'Draw your guess', text: 'Eight questions about health since 2000. Draw the line you expect, then see the real one.', href: '/watch/guess/' },
   { date: '2026-12-23', title: 'Rain watch, on a map', text: 'Rain in 54 cities: the week ahead, the month behind, or day by day.', href: '/watch/climate/' },

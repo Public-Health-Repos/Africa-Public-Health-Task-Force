@@ -280,7 +280,7 @@ a.card:hover, .card.link:hover { border-color: var(--brand); transform: translat
 a.board-row:hover { background: var(--surface-2); }
 .board-row time { font: 400 0.76rem/1.6 var(--font-mono); color: var(--ink-3); white-space: nowrap; }
 .board-row strong { font-weight: 600; line-height: 1.3; display: block; }
-.board-row .where { font-size: 0.88rem; color: var(--ink-2); line-height: 1.4; }
+.board-row .where { display: block; margin-top: 0.15rem; font-size: 0.88rem; color: var(--ink-2); line-height: 1.45; }
 .board-foot { padding: 0.7rem 1.1rem; font-size: 0.78rem; color: var(--ink-3); border-top: 1px solid var(--line); background: var(--surface-2); }
 
 /* ---- Source / freshness stamp ---- */

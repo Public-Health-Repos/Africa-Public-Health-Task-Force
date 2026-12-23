@@ -16,8 +16,8 @@ export const RAIN_PLACES = 'one city in each country, nearly always the capital'
 /** "1 briefing", "3 briefings". */
 export const counted = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 
-/** Where the simulations that stand beside the Model Lab live. */
-const WHERE: Record<keyof typeof tools, string> = { outlook: '/watch/outlook/', school: '/models/measles-school/' };
+/** Where the tools of src/data/tools.ts live. */
+const WHERE: Record<keyof typeof tools, string> = { outlook: '/watch/outlook/', school: '/models/measles-school/', compare: '/watch/compare/' };
 
 export async function facts() {
   const briefings = await getCollection('briefings', (b) => !b.data.draft);
@@ -25,7 +25,7 @@ export async function facts() {
   const methods = await getCollection('breakthroughs');
   const seats = await getCollection('seats', (s) => s.data.open);
   const people = await getCollection('people');
-  const simulations = Object.values(tools);
+  const simulations = Object.values(tools).filter((t) => t.kind === 'Simulation');
   const hours = seats.flatMap((s) => s.data.commitment?.match(/\d+/g) ?? []).map(Number);
   return {
     briefings: briefings.length,
@@ -43,12 +43,12 @@ export async function facts() {
   };
 }
 
-/** The simulations as rows of the register on /research/ and of a member's own page. */
+/** The tools as rows of the register on /research/ and of a member's own page. */
 export async function simulationRows(): Promise<Output[]> {
   const people = await getCollection('people');
   return (Object.keys(tools) as (keyof typeof tools)[]).map((id) => {
     const t = tools[id];
-    return { title: t.title, href: WHERE[id], external: false, category: 'Model', type: 'Simulation', date: t.updated, members: [...t.authors], authorLine: t.authors.map((a) => people.find((p) => p.id === a)?.data.name ?? a).join(', '), status: t.status, summary: t.says, taskForce: true };
+    return { title: t.title, href: WHERE[id], external: false, category: 'Model', type: t.kind, date: t.updated, members: [...t.authors], authorLine: t.authors.map((a) => people.find((p) => p.id === a)?.data.name ?? a).join(', '), status: t.status, summary: t.says, taskForce: true };
   });
 }
 
