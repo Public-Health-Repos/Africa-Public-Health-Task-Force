@@ -239,7 +239,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
   <section class="section tight" id="columns">
     <div class="wrap dl-explain">
       <div class="section-head"><div><h2>How to read the columns</h2><p>Every measure has the same {MEASURE_COLUMNS.length} columns in the same order. Here is one real row of <code>malaria_incidence.csv</code>. The number in front is the place of the column in the file.</p></div></div>
-      <p class="dl-says">In plain words: WHO estimates that {at('year')} brought <b>{said('value')} new malaria cases for every 1,000 people</b> who live where malaria spreads in {theName(String(at('country')))}. WHO’s {at('range_level')}% range runs from {said('low')} to {said('high')}, so the true number is very likely between the two.</p>
+      <p class="dl-says">In plain words: WHO estimates that {at('year')} brought <b>{said('value')} new malaria cases for every 1,000 people</b> who live where malaria spreads in {theName(String(at('country')))}.{at('low') != null && at('high') != null && ` WHO’s ${at('range_level')}% range runs from ${said('low')} to ${said('high')}, so the true number is very likely between the two.`}</p>
       <div class="dl-split">
         <div>
           <dl class="dl-row1">{parts[0].map((c) => <div><dt><small>{c.place}</small>{c.name}</dt><dd class="v">{c.value || <i>empty</i>}</dd><dd>{c.text}</dd></div>)}</dl>
