@@ -4,6 +4,10 @@
  * set in small letters gave "dTP3 vaccine" and "tB incidence". No data in here, so the tests
  * can check that every measure has an entry (tests/places.test.mjs).
  */
+import { fmtDate, inSentence } from './format.ts';
+
+export { listed } from './format.ts';
+
 interface Said {
   /** Stands after "for" or "on": "for new HIV infections". */
   name: string;
@@ -75,8 +79,21 @@ export const withSign = (key: string, figure: string): string => `${figure}${say
 /** The unit without its percent sign: " of one-year-olds", " per 1,000 live births". */
 export const afterSign = (key: string): string => say[key].after.replace(/^%/, '');
 
-/** "a", "a and b", "a, b and c". */
-export const listed = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
+/** A disease after "on": "cholera", "a cluster of community deaths". */
+export const called = (disease: string): string => (/^Cluster\b/.test(disease) ? `a ${inSentence(disease)}` : inSentence(disease));
+
+/** One outbreak in a country, as its notices tell it. `over`: WHO has said, in a notice of that day, that the outbreak there has ended. */
+interface Told { disease: string; notices: unknown[]; latest: { date: string }; over?: { said: string } }
+/**
+ * The notices with one country in their title, in short sentences: "In the last two years, WHO has published outbreak notices
+ * about Kenya. The last one on measles came on 26 Apr 2025. It said that the outbreak in Kenya was over."
+ */
+export function sayNotices(name: string, told: Told[]): string {
+  const ended = (e: Told) => (e.over ? [e.over.said > e.latest.date ? `The outbreak in ${name} has since been declared over.` : `It said that the outbreak in ${name} was over.`] : []);
+  const one = told.length === 1 && told[0].notices.length === 1 ? told[0] : undefined;
+  if (one) return [`In the last two years, WHO has published one outbreak notice about ${name}, on ${called(one.disease)}.`, `It came on ${fmtDate(one.latest.date)}.`, ...ended(one)].join(' ');
+  return [`In the last two years, WHO has published outbreak notices about ${name}.`, ...told.flatMap((e) => [`The ${e.notices.length > 1 ? 'last ' : ''}one on ${called(e.disease)} came on ${fmtDate(e.latest.date)}.`, ...ended(e)])].join(' ');
+}
 
 /** Words that keep their capital inside a sentence. */
 const PROPER = /^(Africa|African|DTP3|TB|HIV|IHR|WHO|Ebola|Universal Health)\b/;

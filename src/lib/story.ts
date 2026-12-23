@@ -4,11 +4,11 @@
  * snapshots as the charts, so the words can never drift from the numbers.
  */
 import { byIso, latest, demo, noticesOf } from './data';
-import { fmtDate, theName, capital, inSentence } from './format';
+import { fmtDate, theName, capital } from './format';
 import { standingOf, extremesOf } from './standing';
 import { placeText } from './places.ts';
 import { limitOf } from './atmost.ts';
-import { listed, spoken } from './spoken.ts';
+import { called, listed, sayNotices, spoken } from './spoken.ts';
 
 export { ordinal } from './places.ts';
 const n0 = (v: number, d = 0) => new Intl.NumberFormat('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
@@ -47,9 +47,6 @@ export function hundreds(iso: string): Hundred[] {
     return [{ key: h.key, n: Math.round(v.value), exact: v.value, of: h.of, text: limitOf(h.key, v.value) === 'over' ? `${h.text}, or more` : h.text, tone: h.tone, year: v.year }];
   });
 }
-
-/** A disease after "for": "cholera", "a cluster of community deaths". */
-const called = (disease: string): string => (/^Cluster\b/.test(disease) ? `a ${inSentence(disease)}` : inSentence(disease));
 
 /** Who lives in a country and how long: its people, life expectancy, and the chances of dying young. */
 export function peopleStory(iso: string): string[] {
@@ -97,9 +94,9 @@ export function countryStory(iso: string): string[] {
   // One entry for each disease, with the last day a notice named this country for it.
   const { own, regional } = noticesOf(iso);
   const ev = own.filter((e, i, all) => all.findIndex((x) => x.disease === e.disease) === i).slice(0, 3);
-  if (ev.length) out.push(`In the last two years, WHO outbreak notices have named ${theName(c.name)} for ${listed(ev.map((e) => `${called(e.disease)} (last on ${fmtDate(e.latest.date)})`))}.`);
+  if (ev.length) out.push(sayNotices(theName(c.name), ev));
   // Regional notices name countries in the text, not the title. Say so, unless a newer notice of its own covers the same disease.
   const reg = regional.filter((r) => !ev.some((e) => e.disease === r.disease && e.latest.date >= r.latest.date)).slice(0, 2);
-  if (reg.length) out.push(`${ev.length ? 'It is also' : `${who} is`} named in ${reg.length === 1 ? 'a WHO notice' : 'WHO notices'} about the African Region on ${listed(reg.map((r) => `${called(r.disease)} (${fmtDate(r.latest.date)})`))}.`);
+  if (reg.length) out.push(`${who} is ${ev.length ? 'also ' : ''}named in ${reg.length === 1 ? 'a WHO notice' : 'WHO notices'} about the African Region on ${listed(reg.map((r) => `${called(r.disease)} (${fmtDate(r.latest.date)})`))}.`);
   return out;
 }

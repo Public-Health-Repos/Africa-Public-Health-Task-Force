@@ -6,7 +6,7 @@ import { sharedPlaces, placeText, spanText, shareOf, ordinal, verdictWord, verdi
 import { verdict, tooClose } from '../src/lib/judge.ts';
 import { rankRanges } from '../src/lib/stats.ts';
 import { levelOf } from '../src/lib/levels.ts';
-import { spokenKeys, spoken, withUnit, withSign, listed, lowerFirst } from '../src/lib/spoken.ts';
+import { spokenKeys, spoken, withUnit, withSign, listed, lowerFirst, sayNotices } from '../src/lib/spoken.ts';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url)));
 const { indicators } = read('../src/data/generated/indicators.json');
@@ -142,4 +142,10 @@ test('names keep their capitals inside a sentence', () => {
   assert.equal(lowerFirst('IHR coordination'), 'IHR coordination');
   assert.equal(listed(['a']), 'a');
   assert.equal(listed(['a', 'b', 'c']), 'a, b and c');
+});
+test('a country’s outbreak notices are told in short sentences', () => {
+  const told = (disease, count, date, said) => ({ disease, notices: Array(count).fill({}), latest: { date }, ...(said && { over: { said } }) });
+  assert.equal(sayNotices('Angola', [told('Cholera', 1, '2025-03-28')]), 'In the last two years, WHO has published one outbreak notice about Angola, on cholera. It came on 28 Mar 2025.');
+  assert.equal(sayNotices('the Gambia', [told('Ebola disease', 4, '2026-07-17', '2026-08-18'), told('Cluster of deaths', 1, '2025-03-03', '2025-03-03')]),
+    'In the last two years, WHO has published outbreak notices about the Gambia. The last one on Ebola disease came on 17 Jul 2026. The outbreak in the Gambia has since been declared over. The one on a cluster of deaths came on 3 Mar 2025. It said that the outbreak in the Gambia was over.');
 });
