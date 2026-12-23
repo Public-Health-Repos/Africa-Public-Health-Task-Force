@@ -154,7 +154,9 @@ const rows: Record<string, () => Cell[][]> = {
   rain_capitals: () => rainfall.cities.slice().sort((a, b) => byName(a.iso3, b.iso3)).flatMap((c) => c.days.map(([d, mm]) => [c.iso3, nameOf(c.iso3), c.city, d, mm, d < rainfall.today ? 'past' : 'forecast', region(c.iso3), rainfall.sourceUrl, day(rainfall.fetchedAt)])),
   health_targets: () => countries.flatMap((c) => targets.map((t) => {
     const r = read(t, c.iso3);
-    return [c.iso3, c.name, t.key, t.label, t.goal, t.source, statusLabel[r.status] ?? r.status, r.note, r.year, r.value, valueIs(t.key, r.value), r.base == null ? null : t.baseYear, r.base, valueIs(t.key, r.base), r.need == null ? null : trim(r.need, 3), region(c.iso3), day(indicatorsFetchedAt)];
+    // The status as the pages word it: a reading may say more than its class does, such as "Too low to measure".
+    const status = ('label' in r && typeof r.label === 'string' && r.label) || statusLabel[r.status] || r.status;
+    return [c.iso3, c.name, t.key, t.label, t.goal, t.source, status, r.note, r.year, r.value, valueIs(t.key, r.value), r.base == null ? null : t.baseYear, r.base, valueIs(t.key, r.base), r.need == null ? null : trim(r.need, 3), region(c.iso3), day(indicatorsFetchedAt)];
   })),
   // One row for each country and goal. Where nothing is projected the row says why, so that a gap is never taken for a zero.
   outlook_2030: () => countries.flatMap((c) => fitted.map((f) => {
