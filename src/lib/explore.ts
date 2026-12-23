@@ -586,7 +586,8 @@ export const middleName = (v: View): string => (v.counts ? (v.rate ? `${regionNa
  * which points are only a limit (`limits` of a line), and how its numbers may be said.
  */
 export type Line = ChartSpec['series'][number] & { limits?: (Limit | null)[] };
-export type Trend = Omit<ChartSpec, 'series'> & { series: Line[]; key?: string; rounded?: boolean; jumps?: boolean };
+export type Band = NonNullable<ChartSpec['bands']>[number] & { limits?: { lo: (Limit | null)[]; hi: (Limit | null)[] } };
+export type Trend = Omit<ChartSpec, 'series' | 'bands'> & { series: Line[]; bands: Band[]; key?: string; rounded?: boolean; jumps?: boolean };
 
 /** The chart for the chosen countries. `chosen` has one entry for each colour, in order. */
 export function trend(v: View, chosen: (string | null)[], places: Place[]): Trend {
@@ -605,9 +606,14 @@ export function trend(v: View, chosen: (string | null)[], places: Place[]): Tren
   const all = !(v.counts && !v.rate && picked.length);
   if (all) series.push({ name: middleName(v), slot: 'muted', dashed: picked.length > 0, ...line(middle) });
   // One country: its range is drawn. Several: the page hides the bands (explorer.css), and the ranges stand in the read-out.
-  const bands: NonNullable<ChartSpec['bands']> = picked.flatMap(({ iso, slot }) => {
-    const c = cells(iso);
-    return c.some((q) => q?.lo != null) ? [{ name: picked.length > 1 ? `${nameOf(iso)}, ${rangeName(v.m.key).replace('WHO’s ', '')}` : rangeName(v.m.key), slot, lo: c.map((q) => q?.lo ?? null), hi: c.map((q) => q?.hi ?? null) }] : [];
+  // Around a figure that is only a limit there is nothing to draw a range around.
+  const bands: Band[] = picked.flatMap(({ iso, slot }) => {
+    const c = cells(iso).map((q) => (q?.lo == null || q.hi == null || q.edge ? null : q));
+    if (!c.some(Boolean)) return [];
+    const name = picked.length > 1 ? `${nameOf(iso)}, ${rangeName(v.m.key).replace('WHO’s ', '')}` : rangeName(v.m.key);
+    // For WHO's own figures the chart finds the ends that are only a limit by itself. For a rate it has to be told.
+    const limits = v.rate && { lo: c.map((q) => (q && limitOf(v.m.key, q.nlo!)) ?? null), hi: c.map((q) => (q && limitOf(v.m.key, q.nhi!)) ?? null) };
+    return [{ name, slot, lo: c.map((q) => q?.lo ?? null), hi: c.map((q) => q?.hi ?? null), ...(limits && { limits }) }];
   });
   // With a region chosen, every one of its countries is there as a thin line.
   const ghosts: NonNullable<ChartSpec['ghosts']> = v.region
@@ -665,10 +671,12 @@ export function neighbour(points: Point[], from: string, dx: number, dy: number)
 export function rateCsv(v: View): string {
   const q = (s: string) => `"${s.replace(/"/g, '""')}"`;
   const short = (x?: number) => (x == null ? '' : Number(x.toPrecision(6)));
+  // The same words as in the site's other files: for the figure, and for the two ends of its range.
   const is = { under: 'less than', 'or less': 'this or less', over: 'more than' };
-  const lines = ['iso3,country,year,number,population,per_100000_people,low_per_100000,high_per_100000,value_is,title,who_gho_code,region'];
+  const end = (n?: number) => { const l = n == null ? undefined : limitOf(v.m.key, n); return !l ? '' : l === 'over' ? 'this or more' : 'this or less'; };
+  const lines = ['iso3,country,year,number,population,per_100000_people,low_per_100000,high_per_100000,value_is,low_is,high_is,title,who_gho_code,region'];
   for (const p of v.scope)
     for (const [y, c] of [...(v.at.get(p.iso) ?? [])].sort((a, b) => a[0] - b[0]))
-      lines.push([p.iso, q(p.name), y, c.n, c.pop, short(c.v), short(c.lo), short(c.hi), c.edge ? is[c.edge] : '', q(titleOf(v)), v.m.code, q(regionName(p.region))].join(','));
+      lines.push([p.iso, q(p.name), y, c.n, c.pop, short(c.v), short(c.lo), short(c.hi), c.edge ? is[c.edge] : '', end(c.nlo), end(c.nhi), q(titleOf(v)), v.m.code, q(regionName(p.region))].join(','));
   return `\ufeff${lines.join('\r\n')}\r\n`;
 }
