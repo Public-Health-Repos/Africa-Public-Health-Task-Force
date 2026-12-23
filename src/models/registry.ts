@@ -130,12 +130,22 @@ export interface ModelDef {
 
 // ------------------------------------------------------------------ Words and numbers
 
-/** Three significant figures. A teaching model does not know more than that. */
-export const near = (v: number): string => (Math.abs(v) < 1000 ? Math.round(v) : Number(v.toPrecision(3))).toLocaleString('en-GB');
+/** Three significant figures. A teaching model does not know more than that. Something above 0 never reads as 0. */
+export const near = (v: number): string => (v > 0 && v < 0.5 ? 'under 1' : (Math.abs(v) < 1000 ? Math.round(v) || 0 : Number(v.toPrecision(3))).toLocaleString('en-GB'));
 /** "41 in 100", and never "0 in 100" when somebody is counted. */
 export const outOf100 = (share: number): string => (share <= 0 ? '0 in 100' : share < 0.01 ? 'fewer than 1 in 100' : share > 0.99 && share < 1 ? 'more than 99 in 100' : `${Math.round(share * 100)} in 100`);
 const trim = (v: number, d = 2): string => String(+v.toFixed(d));
 const people = (n: number): string => `${near(n)} ${Math.round(n) === 1 ? 'person' : 'people'}`;
+/** "20,900 people are infected", "1 person is infected". */
+const infected = (n: number): string => `${people(n)} ${Math.round(n) === 1 ? 'is' : 'are'} infected`;
+/** What a week's delay adds: "14,700 more". */
+const more = (d: number, fewer = ''): string => (Math.abs(d) < 0.5 ? 'about the same' : d < 0 ? `${near(-d)} fewer${fewer}` : `${near(d)} more`);
+/** How many people one case infects. At 1 an outbreak turns from growing to shrinking, so a number just above or below 1 never reads as 1. */
+export function infects(r: number, decimals = 1): string {
+  if (r > 0 && r < 0.005) return 'under 0.01';
+  for (let d = r < 1 ? 2 : decimals; d < 5; d++) if (Math.sign(+r.toFixed(d) - 1) === Math.sign(r - 1)) return trim(r, d);
+  return '1';
+}
 const plural = (n: number, one: string, many = `${one}s`): string => `${trim(n)} ${n === 1 ? one : many}`;
 const listed = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 const ORDER = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
@@ -334,12 +344,12 @@ v = share of susceptible people vaccinated each day, once the response starts`,
     const crest = base.curve.indexOf(Math.max(...base.curve));
     const later = seirPath({ ...p, start: p.start + 7 }).total;
     const say = before < 1
-      ? `Here one case infects fewer than one other person, so the outbreak dies out by itself. In a year about ${people(resp.total)} ${Math.round(resp.total) === 1 ? 'is' : 'are'} infected.`
+      ? `Here one case infects fewer than one other person, so the outbreak dies out by itself. In a year about ${infected(resp.total)}.`
       : !what
-        ? `With nothing done, about ${near(base.total)} people are infected in a year. That is ${outOf100(base.total / N)}.`
+        ? `With nothing done, about ${infected(base.total)} in a year. That is ${outOf100(base.total / N)}.`
         : p.start > crest && saved < base.total * 0.01
-          ? `By day ${p.start} the outbreak has passed, so this response changes almost nothing. About ${near(resp.total)} people are infected.`
-          : `With ${what} from day ${p.start}, about ${near(resp.total)} people are infected in a year, instead of ${near(base.total)} if nothing is done.`;
+          ? `By day ${p.start} the outbreak has passed, so this response changes almost nothing. About ${infected(resp.total)}.`
+          : `With ${what} from day ${p.start}, about ${infected(resp.total)} in a year, instead of ${near(base.total)} if nothing is done.`;
     return {
       spec: {
         x: base.curve.map((_, i) => i),
@@ -348,8 +358,8 @@ v = share of susceptible people vaccinated each day, once the response starts`,
         yLabel: 'People infectious',
         marks: what ? [{ x: p.start, label: 'Response starts' }] : [],
         series: [
-          { name: 'No response', values: base.curve.map(Math.round), slot: 'muted', dashed: true },
-          { name: 'With response', values: resp.curve.map(Math.round), slot: 2 },
+          { name: 'No response', values: base.curve, slot: 'muted', dashed: true },
+          { name: 'With response', values: resp.curve, slot: 2 },
         ],
       },
       say,
@@ -360,8 +370,8 @@ v = share of susceptible people vaccinated each day, once the response starts`,
         { label: 'People infected', value: near(resp.total), note: `${outOf100(resp.total / N)} in a year${open ? ', and not over yet' : ''}` },
         { label: 'Infections avoided', value: near(saved), note: 'compared with no response' },
         { label: 'Deaths avoided', value: near((saved * p.ifr) / 100), note: `with ${plural(p.ifr, 'death')} per 100 people infected` },
-        ...(what ? [{ label: 'If it starts a week later', value: near(later), note: `people infected, ${near(Math.max(0, later - resp.total))} more` }] : []),
-        { label: 'One case infects', value: p.contact > 0 ? `${trim(before, 1)}, then ${trim(after, 1)}` : trim(before, 1), note: `${p.contact > 0 ? 'before and after the response starts; ' : ''}below 1 an outbreak shrinks` },
+        ...(what ? [{ label: 'If it starts a week later', value: near(later), note: `people infected, ${more(later - resp.total)}` }] : []),
+        { label: 'One case infects', value: p.contact > 0 ? `${infects(before)}, then ${infects(after)}` : infects(before), note: `${p.contact > 0 ? 'before and after the response starts; ' : ''}below 1 an outbreak shrinks` },
       ],
     };
   },
@@ -418,7 +428,7 @@ v = share of susceptible people vaccinated each day, once the response starts`,
       const calm = seirPath(p, { respond: false }).total / p.population;
       const spreads = p.r0 * (1 - p.immune / 100);
       const out = readsTiming(at, this.x, this.ys[axis], calm, spreads);
-      if (this.ys[axis].id === 'contact' && p.vaccination === 0 && spreads > 1 && calm >= 0.01) out.push(`At the start one case infects ${trim(spreads, 1)} people, so the outbreak shrinks only when spread is cut by more than ${trim((1 - 1 / spreads) * 100, 1)}%.`);
+      if (this.ys[axis].id === 'contact' && p.vaccination === 0 && spreads > 1 && calm >= 0.01) out.push(`At the start one case infects ${infects(spreads)} people, so the outbreak shrinks only when spread is cut by more than ${trim((1 - 1 / spreads) * 100, 1)}%.`);
       return out;
     },
   },
@@ -547,8 +557,8 @@ v = -ln(1 - coverage × effectiveness) / 14 for the 14 days of the campaign, the
       marks[1].label = '';
     }
     const say = !what
-      ? `${flood ? `With a flood on day ${p.floodDay} and nothing done` : 'With nothing done'}, about ${people(base.total)} ${Math.round(base.total) === 1 ? 'is' : 'are'} infected in a year. That is ${outOf100(base.total / N)}.`
-      : `${flood ? `A flood comes on day ${p.floodDay}. ` : ''}With ${what} from day ${p.start}, about ${people(resp.total)} ${Math.round(resp.total) === 1 ? 'is' : 'are'} infected in a year, instead of ${near(base.total)} if nothing is done.`;
+      ? `${flood ? `With a flood on day ${p.floodDay} and nothing done` : 'With nothing done'}, about ${infected(base.total)} in a year. That is ${outOf100(base.total / N)}.`
+      : `${flood ? `A flood comes on day ${p.floodDay}. ` : ''}With ${what} from day ${p.start}, about ${infected(resp.total)} in a year, instead of ${near(base.total)} if nothing is done.`;
     return {
       spec: {
         x: base.curve.map((_, i) => i),
@@ -557,8 +567,8 @@ v = -ln(1 - coverage × effectiveness) / 14 for the 14 days of the campaign, the
         yLabel: 'People newly infected each day',
         marks: marks.sort((a, b) => a.x - b.x),
         series: [
-          { name: 'No response', values: base.curve.map(Math.round), slot: 'muted', dashed: true },
-          { name: 'With response', values: resp.curve.map(Math.round), slot: 1 },
+          { name: 'No response', values: base.curve, slot: 'muted', dashed: true },
+          { name: 'With response', values: resp.curve, slot: 1 },
         ],
       },
       say,
@@ -566,10 +576,10 @@ v = -ln(1 - coverage × effectiveness) / 14 for the 14 days of the campaign, the
       main: `${near(resp.total)} infected`,
       readouts: [
         { label: 'People infected', value: near(resp.total), note: `${outOf100(resp.total / N)} in a year; many have no symptoms` },
-        { label: 'Most new infections in a day', value: near(peak), note: `on day ${resp.curve.indexOf(peak)}` },
+        { label: 'Most new infections in a day', value: near(peak), note: peak > 0 ? `on day ${resp.curve.indexOf(peak)}` : 'nobody passes it on' },
         { label: 'Infections avoided', value: near(saved), note: `${outOf100(saved / base.total)} of those with no response` },
-        ...(what ? [{ label: 'If it starts a week later', value: near(resp.total + later), note: `people infected, ${Math.round(later) < 0 ? `${near(-later)} fewer: the flood finds fewer people still at risk` : `${near(later)} more`}` }] : []),
-        { label: 'One case infects', value: trim(r0), note: r0 === 0 ? 'so nobody else is infected' : `people at the start, ${p.rWater === 0 ? 'all of them directly' : p.rPerson === 0 ? 'all of them through water' : `${Math.round((p.rWater / r0) * 100)}% of them through water`}` },
+        ...(what ? [{ label: 'If it starts a week later', value: near(resp.total + later), note: `people infected, ${more(later, ': the flood finds fewer people still at risk')}` }] : []),
+        { label: 'One case infects', value: infects(r0, 2), note: r0 === 0 ? 'so nobody else is infected' : `${infects(r0, 2) === '1' ? 'person' : 'people'} at the start, ${p.rWater === 0 ? 'all directly' : p.rPerson === 0 ? 'all through water' : `${Math.round((p.rWater / r0) * 100)}% through water`}` },
       ],
     };
   },
@@ -718,7 +728,7 @@ Effective coverage = people under a net × nets intact`,
     const real = malariaPath(p, effective);
     const last = (r: { share: number[] }) => r.share.at(-1)!;
     const rule = (R: number) => (R < 1 ? 'below 1, so malaria dies out in time' : 'above 1, so malaria stays');
-    const pct = (s: number[]) => s.map((v) => +(v * 100).toFixed(2));
+    const pct = (s: number[]) => s.map((v) => v * 100);
     const say = none.R0 <= 1
       ? 'With these settings malaria cannot last here, even with no nets.'
       : p.usage === 0
@@ -745,10 +755,10 @@ Effective coverage = people under a net × nets intact`,
       main: `${outOf100(last(real))} after three years`,
       readouts: [
         { label: 'On paper', value: `${p.usage}%`, note: 'of people sleep under a net' },
-        { label: 'Protected', value: `${Math.round(effective * 100)}%`, note: 'sleep under a net that is intact' },
-        { label: 'One infection leads to', value: trim(none.R0, 1), note: `more with no nets; ${rule(none.R0)}` },
-        { label: 'If every net were intact', value: trim(paper.Rc, 2), note: rule(paper.Rc) },
-        { label: 'With torn nets counted out', value: trim(real.Rc, 2), note: rule(real.Rc) },
+        { label: 'Protected', value: effective > 0 && effective < 0.005 ? 'under 1%' : `${Math.round(effective * 100)}%`, note: 'sleep under a net that is intact' },
+        { label: 'One infection leads to', value: infects(none.R0), note: `more with no nets; ${rule(none.R0)}` },
+        { label: 'If every net were intact', value: infects(paper.Rc, 2), note: rule(paper.Rc) },
+        { label: 'With torn nets counted out', value: infects(real.Rc, 2), note: rule(real.Rc) },
         { label: 'After three years', value: outOf100(last(real)), note: 'people carry malaria parasites' },
       ],
     };

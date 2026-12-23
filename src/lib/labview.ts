@@ -3,7 +3,7 @@
  * picture of every choice. The build and the browser use the same functions, so what a reader
  * sees before the script runs is exactly what the script would draw.
  */
-import { esc, scales, compact, fmtX, type ChartSpec } from './linechart.ts';
+import { esc, scales, fmtX, type ChartSpec } from './linechart.ts';
 import { classOf, rangeText, EDGE_LABELS, type DoubtResult } from './labruns.ts';
 import { changed, defaults, fmtParam, groupsOf, groupSays, runLabel, type Grid, type ModelDef, type ModelResult, type P, type Param, type Readout, type Uncertain } from '../models/registry.ts';
 
@@ -51,6 +51,15 @@ export const strong = (say: string): string =>
     .replace(/\b\d{1,3}(?:,\d{3})+\b|(?:fewer than |more than )?\b\d+ in 100\b/g, '<b>$&</b>')
     .replace(/\bbetween ((?:fewer than )?\d+) and (\d+\b)?/, (_, low, high) => `between <b>${low}</b> and ${high ? `<b>${high}</b>` : ''}`);
 
+/** A number for a table. One that is small but not nothing never reads as 0. People come whole: "under 1". A share has decimals: "0.04". */
+export function inTable(v: number, decimals = 0): string {
+  if (!decimals) return v > 0 && v < 0.5 ? 'under 1' : Math.round(v).toLocaleString('en-GB');
+  if (v > 0 && v < 0.005) return 'under 0.01';
+  return v.toFixed(v > 0 && v < 0.995 ? Math.max(2, decimals) : decimals);
+}
+/** What a line says where it has no value yet. */
+const gap = { none: 'none yet' };
+
 /** The chart of this run, with the kept runs behind it and the doubt around it. The axis has room for all of them. */
 export function fullSpec(def: ModelDef, res: ModelResult, kept: Kept[], doubt?: DoubtResult): ChartSpec {
   const series = [...kept.map((k, i) => ({ name: `Run ${LETTERS[i]}`, values: k.values, slot: 'muted' as const })), ...res.spec.series];
@@ -59,7 +68,7 @@ export function fullSpec(def: ModelDef, res: ModelResult, kept: Kept[], doubt?: 
   for (const v of [...series.flatMap((s) => s.values), ...bands.flatMap((b) => b.hi)]) if (v != null && v > top) top = v;
   // People come whole: on an axis shorter than 4 the same number would be printed twice.
   const yMax = res.spec.yMax != null ? Math.max(res.spec.yMax, Math.ceil(top / 10) * 10) : top < 4 ? 4 : undefined;
-  return { ...res.spec, series, bands, yMax };
+  return { ...res.spec, ...gap, series, bands, yMax };
 }
 
 export function keyHTML(res: ModelResult, kept: Kept[] = [], band?: ChartSpec['bands']): string {
@@ -89,7 +98,7 @@ export function compareHTML(def: ModelDef, p: P, res: ModelResult, kept: Kept[])
 export function numbersHTML(spec: ChartSpec): string {
   const every = spec.x.length > 150 ? 10 : 1;
   const rows = spec.x.map((x, k) => ({ x, k })).filter(({ k }) => k % every === 0);
-  const f = (v: number | null) => (v == null ? 'none yet' : v >= 1000 ? Math.round(v).toLocaleString('en-GB') : compact(v, spec.decimals));
+  const f = (v: number | null) => (v == null ? gap.none : inTable(v, spec.decimals));
   const b = spec.bands?.[0];
   const flags = spec.series.find((s) => s.flags)?.flags;
   const head = [...spec.series.map((s) => s.name), ...(flags ? ['Alert'] : []), ...(b ? [b.name] : [])];
@@ -135,8 +144,8 @@ export function rangesHTML(def: ModelDef, p: P): string {
 
 // ------------------------------------------------------------------ The picture of every choice
 
-/** The figure inside a square: a share of 100 people. */
-export const inSquare = (share: number): string => (!Number.isFinite(share) ? '' : share > 0 && share < 0.01 ? '<1' : String(Math.round(share * 100)));
+/** The figure inside a square: a share of 100 people. It agrees with `outOf100`, which says the same in words. */
+export const inSquare = (share: number): string => (!Number.isFinite(share) ? '' : share > 0 && share < 0.01 ? '<1' : share > 0.99 && share < 1 ? '>99' : String(Math.round(share * 100)));
 export const paramOf = (def: ModelDef, id: string): Param => def.params.find((d) => d.id === id)!;
 /** "Day the response starts: 20. Cut in spread: 60%." */
 export function squareSays(def: ModelDef, p: P, x: number, y: number, axis: number, share: number): string {
@@ -158,7 +167,7 @@ export function gridTableHTML(def: ModelDef, at: number[][], axis: number): stri
   const yp = paramOf(def, g.ys[axis].id);
   const xp = paramOf(def, g.x.id);
   return `<table class="lab-table"><caption>${esc(capital(g.counts))} in every 100, by ${esc(lower(g.ys[axis].label))} (down) and ${esc(lower(g.x.label))} (across)</caption><thead><tr><td></td>${g.x.values.map((v) => `<th scope="col">${esc(fmtParam(xp, v))}</th>`).join('')}</tr></thead><tbody>${at
-    .map((row, r) => `<tr><th scope="row">${esc(fmtParam(yp, g.ys[axis].values[r]))}</th>${row.map((v) => `<td class="num">${(v * 100).toFixed(1)}</td>`).join('')}</tr>`)
+    .map((row, r) => `<tr><th scope="row">${esc(fmtParam(yp, g.ys[axis].values[r]))}</th>${row.map((v) => `<td class="num">${v > 0.9995 && v < 1 ? 'over 99.9' : inTable(v * 100, 1)}</td>`).join('')}</tr>`)
     .reverse()
     .join('')}</tbody></table>`;
 }

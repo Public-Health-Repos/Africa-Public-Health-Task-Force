@@ -6,7 +6,7 @@
 import { mountChart } from './charts';
 import { scales, fmtX } from '../lib/linechart';
 import { models, defaults, fmtParam, groupsOf, groupSays, isOn } from '../models/registry';
-import { fromQuery, toQuery, sameRun, keptRun, fullSpec, keyHTML, strong, readoutsHTML, compareHTML, numbersHTML, letterSpots, rangesHTML, settingsSay, gridHTML, gridTableHTML, gridSize, dotAt, squareSays, inSquare, paramOf, LETTERS, type Kept } from '../lib/labview';
+import { fromQuery, toQuery, sameRun, keptRun, fullSpec, keyHTML, strong, readoutsHTML, compareHTML, numbersHTML, inTable, letterSpots, rangesHTML, settingsSay, gridHTML, gridTableHTML, gridSize, dotAt, squareSays, inSquare, paramOf, LETTERS, type Kept } from '../lib/labview';
 import { RUNS, doubtRuns, doubtSummary, emptyGrid, classOf, type DoubtResult } from '../lib/labruns';
 
 const root = document.getElementById('lab');
@@ -60,25 +60,28 @@ function init(root: HTMLElement) {
     });
   });
 
-  // The arrow keys read the chart, as a pointer does.
-  let read = -1;
-  plot.tabIndex = 0;
-  plot.setAttribute('role', 'group');
-  plot.setAttribute('aria-label', `Chart: ${def.chartTitle}. The left and right arrow keys read it.`);
-  plot.addEventListener('keydown', (ev) => {
-    const s = spec();
-    const last = s.x.length - 1;
-    const by = last > 150 ? 5 : 1;
-    const to = { ArrowRight: read + by, ArrowLeft: read < 0 ? last : read - by, Home: 0, End: last }[ev.key];
-    if (to == null) return;
-    ev.preventDefault();
-    read = Math.max(0, Math.min(last, to));
-    const box = plot.querySelector('svg')!.getBoundingClientRect();
-    const { sx, L } = scales(s, box.width);
-    plot.dispatchEvent(new PointerEvent('pointermove', { clientX: box.left + (sx(s.x[read]) / L.w) * box.width, clientY: box.top }));
-    say(`${s.xFmt === 'num' ? `Month ${s.x[read]}` : fmtX(s.x[read], s.xFmt)}: ${s.series.map((l) => `${l.name} ${l.values[read] == null ? 'none yet' : Math.round(l.values[read]!).toLocaleString('en-GB')}`).join(', ')}`, 150);
-  });
-  plot.addEventListener('blur', () => { read = -1; plot.dispatchEvent(new PointerEvent('pointerleave')); });
+  // The arrow keys read the chart, as a pointer does. A chart that already takes the keyboard needs no help.
+  if (plot.tabIndex < 0) keys();
+  function keys() {
+    let read = -1;
+    plot.tabIndex = 0;
+    plot.setAttribute('role', 'group');
+    plot.setAttribute('aria-label', `Chart: ${def.chartTitle}. The left and right arrow keys read it.`);
+    plot.addEventListener('keydown', (ev) => {
+      const s = spec();
+      const last = s.x.length - 1;
+      const by = last > 150 ? 5 : 1;
+      const to = { ArrowRight: read + by, ArrowLeft: read < 0 ? last : read - by, Home: 0, End: last }[ev.key];
+      if (to == null) return;
+      ev.preventDefault();
+      read = Math.max(0, Math.min(last, to));
+      const box = plot.querySelector('svg')!.getBoundingClientRect();
+      const { sx, L } = scales(s, box.width);
+      plot.dispatchEvent(new PointerEvent('pointermove', { clientX: box.left + (sx(s.x[read]) / L.w) * box.width, clientY: box.top }));
+      say(`${s.xFmt === 'num' ? `Month ${s.x[read]}` : fmtX(s.x[read], s.xFmt)}: ${s.series.map((l) => `${l.name} ${l.values[read] == null ? 'none yet' : inTable(l.values[read]!, s.decimals)}`).join(', ')}`, 150);
+    });
+    plot.addEventListener('blur', () => { read = -1; plot.dispatchEvent(new PointerEvent('pointerleave')); });
+  }
 
   // ---------------------------------------------------------------- Drawing everything
 

@@ -34,7 +34,7 @@ const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
       <p class="lab-says" data-l="says" set:html={strong(res.say)} />
       <p class="lab-range" data-l="range" hidden></p>
       <h2 class="lab-cap"><span class="lab-sim">Simulated</span> {def.chartTitle}</h2>
-      <div class="lc" data-live="1"><div class="lc-plot" set:html={renderLineChart(res.spec, 760)} /></div>
+      <div class="lc" data-live="1" data-numbers="off"><div class="lc-plot" set:html={renderLineChart(res.spec, 760)} /></div>
       <div class="lab-key" data-l="key" set:html={keyHTML(res)} />
       <div class="lab-tools" data-needs-script>
         <button type="button" class="btn ghost sm" data-l="keep">Keep this run</button>
