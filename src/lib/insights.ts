@@ -23,6 +23,8 @@ export function earlierText(e: OutbreakEvent): string {
 }
 /** The outbreaks with a notice of the newest day. Often more than one. */
 const newest = (events: OutbreakEvent[]) => events.filter((e) => e.latest.date === events[0].latest.date);
+/** Long names last. "Ebola disease caused by Bundibugyo virus and yellow fever" sounds like one disease with two causes. */
+const shortFirst = (names: string[]) => [...names].sort((a, b) => a.length - b.length);
 const whereOf = (e: OutbreakEvent) => (e.countries.length ? list(e.countries.map(nameOf)) : 'the WHO African Region');
 
 export function sayContinent(): string[] {
@@ -33,7 +35,7 @@ export function sayContinent(): string[] {
     `Africa is home to about ${fmtNum(africaPopulation() / 1e9, 2)} billion people in ${countries.length} countries.`,
     `In the middle African country, a baby born in ${lives.year} could expect to live about ${fmtNum(life, 0)} years.`,
     recent.length
-      ? `In the last 120 days WHO has published notices on ${recent.length} outbreak ${recent.length === 1 ? 'event' : 'events'}${named.length ? `, naming ${named.length} ${named.length === 1 ? 'country' : 'countries'}` : ''}. The latest, of ${fmtDate(recent[0].latest.date)}, ${newest(recent).length === 1 ? 'is' : 'are'} about ${list(newest(recent).map((e) => inSentence(e.disease)))}.`
+      ? `In the last 120 days WHO has published notices on ${recent.length} outbreak ${recent.length === 1 ? 'event' : 'events'}${named.length ? `, naming ${named.length} ${named.length === 1 ? 'country' : 'countries'}` : ''}. The latest, of ${fmtDate(recent[0].latest.date)}, ${newest(recent).length === 1 ? 'is' : 'are'} about ${list(shortFirst(newest(recent).map((e) => inSentence(e.disease))))}.`
       : 'WHO has published no outbreak notice naming an African country in the last 120 days.',
   ];
 }
