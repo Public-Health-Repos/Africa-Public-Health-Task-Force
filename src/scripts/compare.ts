@@ -3,7 +3,7 @@
  * telling the same story. What is worked out and said comes from src/lib/compare.ts, the chart from comparebubbles.ts.
  */
 import { mountBubbles } from './comparebubbles';
-import { answer, shortAnswer, cardOf, csvOf, givenIncome, incomeText, isLate, limitsAtZero, limitsText, linkOf, missingText, pairsInHundred, pairsText, pointsAt, seedFor, sideOf, stopsOf, trapText, viewOf, warnings, withinCountries, withinText, withoutParts, yearList, yearsText, sortPoints, type Credit, type Data, type Link, type Place, type Point, type Side, type SortKey, type View, type Yearly } from '../lib/compare';
+import { answer, shortAnswer, cardOf, csvOf, fetchedText, givenIncome, incomeText, isLate, limitsAtZero, limitsText, linkOf, missingText, pairsInHundred, pairsText, pointsAt, seedFor, sideOf, stopsOf, trapText, viewOf, warnings, withinCountries, withinText, withoutParts, yearList, yearsText, sortPoints, type Credit, type Data, type Link, type Place, type Point, type Side, type SortKey, type View, type Yearly } from '../lib/compare';
 import { axisText, mostPeople } from '../lib/comparechart';
 import { cardHtml, holdHtml, holdRows, hundredHtml, notesHtml, sizeHtml, standoutsHtml, tableHtml, withinHtml } from '../lib/comparehtml';
 import { QUESTIONS, START, inText, wordsOf } from '../lib/comparewords';
@@ -267,6 +267,7 @@ function init(root: HTMLElement) {
     set($('gaps'), view.stops.length > 1 ? `Years with both measures in 25 countries or more: ${yearList(view.stops)}.` : `Only ${view.stops[0]} has both measures in 25 countries or more, so there are no years to play.`);
     paintTable(view);
     els.sources.innerHTML = [view.y, view.x].map((s) => `${esc(s.d.label)} (${esc(s.d.code)})`).join('; ');
+    set($('retrieved'), fetchedText(view));
     // Work out the other years while nobody is waiting, so that they play without a hitch.
     let i = p.stops.length;
     const idle = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 30));

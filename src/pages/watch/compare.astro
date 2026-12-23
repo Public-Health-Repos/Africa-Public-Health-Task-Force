@@ -3,16 +3,15 @@ import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import Assumptions from '../../components/Assumptions.astro';
 import '../../styles/compare.css';
-import { countries, byIso, indicators, indicatorsFetchedAt, families, demographics, newMethod } from '../../lib/data';
+import { countries, byIso, indicators, families, demographics, newMethod } from '../../lib/data';
 import { WORDS, LEFT_OUT, QUESTIONS, START } from '../../lib/comparewords';
 import {
-  answer, shortAnswer, givenIncome, incomeText, isLate, limitsAtZero, limitsText, linkOf, pairsInHundred, pairsText, pointsAt, seedFor, sideOf, strongPairs, strongText, viewOf, warnings, withinCountries, withinText, withoutParts, yearList, yearsText,
+  answer, shortAnswer, fetchedText, givenIncome, incomeText, isLate, limitsAtZero, limitsText, linkOf, pairsInHundred, pairsText, pointsAt, seedFor, sideOf, strongPairs, strongText, viewOf, warnings, withinCountries, withinText, withoutParts, yearList, yearsText,
   type Data, type Side, type Yearly,
 } from '../../lib/compare';
 import { axisText, layout, middle, mostPeople, picture, unusual } from '../../lib/comparechart';
 import { holdHtml, holdRows, hundredHtml, notesHtml, regionsHtml, sizeHtml, standoutsHtml, tableHtml, withinHtml } from '../../lib/comparehtml';
 import { countryText } from '../../lib/match';
-import { fmtDate } from '../../lib/format';
 import { LIMITS } from '../../lib/limits';
 import { u } from '../../lib/paths';
 
@@ -57,7 +56,7 @@ const groups = families.map((f) => ({ name: f.id, list: WORDS.filter((w) => indi
 const cfg = {
   places: places.map((p) => [p.iso, p.name, p.region, p.slug, countryText(byIso.get(p.iso)!)]),
   pop, income, data: u('/data/'), base: u('/watch/countries/'),
-  credit: { source: `WHO, ${indicators[START.x].source.replace(/^WHO /, '')}`, sourceUrl: 'https://www.who.int/data/gho', people: 'World Bank, World Development Indicators (CC BY 4.0)', peopleUrl: demographics.sourceUrl, retrieved: fmtDate(indicatorsFetchedAt) },
+  credit: { source: `WHO, ${indicators[START.x].source.replace(/^WHO /, '')}`, sourceUrl: 'https://www.who.int/data/gho', people: 'World Bank, World Development Indicators (CC BY 4.0)', peopleUrl: demographics.sourceUrl },
 };
 ---
 <Base wide title="Compare two measures" description="Put any two health measures for 54 African countries on one chart and play the years since 2000. See how strong the link is, and how sure we can be of it.">
@@ -128,7 +127,7 @@ const cfg = {
           <p class="stamp">
             <span><b>Source</b> <a href="https://www.who.int/data/gho" rel="noopener">{indicators[START.x].source}</a>: <span data-c="sources">{y.d.label} ({y.d.code}); {x.d.label} ({x.d.code})</span></span>
             <span><b>Population and income</b> <a href={demographics.sourceUrl} rel="noopener">World Bank</a></span>
-            <span><b>Retrieved</b> {fmtDate(indicatorsFetchedAt)}</span>
+            <span><b>Retrieved</b> <span data-c="retrieved">{fetchedText(v)}</span></span>
             <span data-needs-script><button type="button" class="linkish" data-c="csv">Download these numbers (CSV)</button></span>
             <span data-needs-script><button type="button" class="linkish" data-c="share">Copy link to this view</button></span>
           </p>

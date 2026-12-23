@@ -22,7 +22,7 @@ const region = new Map(countries.map((c) => [c.iso, c.region]));
 // ---- Made-up figures, for one rule at a time
 const isos = countries.map((c) => c.iso);
 /** One measure for the first `n` countries: `f` gives the figure for a country and a year. */
-const made = (key, years, f, n = 30, more = {}) => ({ key, label: key, code: key.toUpperCase(), unit: '', decimals: 1, source: 'WHO', sourceUrl: '', series: Object.fromEntries(isos.slice(0, n).map((iso, i) => [iso, years.flatMap((y) => { const v = f(i, y); return v == null ? [] : [[y, v]]; })])), ...more });
+const made = (key, years, f, n = 30, more = {}) => ({ key, label: key, code: key.toUpperCase(), fetchedAt: '2026-12-23T09:00:00.000Z', unit: '', decimals: 1, source: 'WHO', sourceUrl: '', series: Object.fromEntries(isos.slice(0, n).map((iso, i) => [iso, years.flatMap((y) => { const v = f(i, y); return v == null ? [] : [[y, v]]; })])), ...more });
 const people = { from: 2000, v: Object.fromEntries(isos.map((iso, i) => [iso, Array.from({ length: 30 }, (_, k) => (i + 1) * 1e6 + k * 1e4)])) };
 const view = (x, y, year = null, raw = false) => C.viewOf(C.sideOf(x, people, raw), C.sideOf(y, people, raw), year, people);
 const years = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
@@ -157,7 +157,7 @@ test('A figure that is only a limit is said as a limit wherever it is written', 
   assert.deepEqual(card.rows.map((r) => r.value), ['0.1% or less', 'under 4.6']);
   assert.match(C.spoken(v, places.get(two)), /under 4\.6 per 100,000 people/);
   assert.match(tableHtml(v, places, 'name', false), /under 4\.6/);
-  const csv = C.csvOf(v, v.points, places, { source: 'WHO', sourceUrl: '', people: 'World Bank', peopleUrl: '', retrieved: '1 Jan 2026', page: '' });
+  const csv = C.csvOf(v, v.points, places, { source: 'WHO', sourceUrl: '', people: 'World Bank', peopleUrl: '', page: '' });
   assert.match(csv, new RegExp(`,${two},.*under 100 deaths; low end under 100 deaths; high end under 200 deaths`));
   // "Over 98%" lies the other way.
   const art = C.sideOf(made('art_coverage', [2020], () => 98, 30, { decimals: 0, range: { [one]: [[2020, 91, 98]] } }), people);
@@ -373,12 +373,16 @@ test('The warnings name what applies to a pair and stay silent otherwise', () =>
 // ---- Taking it away
 test('The table can be taken away as a file that opens in Excel, with its source and the address of the view', () => {
   const v = view(made('water_basic', [2020], (i) => 40 + i, 54), made('under5_mortality', [2020], (i) => 120 - i, 54));
-  const csv = C.csvOf(v, C.sortPoints(v.points, places, 'name', false), places, { source: 'WHO', sourceUrl: 'https://www.who.int/data/gho', people: 'World Bank', peopleUrl: 'https://data.worldbank.org/', retrieved: '23 Dec 2026', page: 'https://example.org/watch/compare/?y=a&x=b' });
+  const csv = C.csvOf(v, C.sortPoints(v.points, places, 'name', false), places, { source: 'WHO', sourceUrl: 'https://www.who.int/data/gho', people: 'World Bank', peopleUrl: 'https://data.worldbank.org/', page: 'https://example.org/watch/compare/?y=a&x=b' });
   assert.equal(csv.charCodeAt(0), 0xfeff);
   const lines = csv.slice(1).split('\r\n');
   assert.ok(lines[0].startsWith('Country,ISO3,Region,"Deaths under five (per 1,000 live births)",')); // the comma in the unit is kept inside quotes
   assert.equal(lines.findIndex((l) => l === ''), v.points.length + 1);
-  assert.match(csv, /Source: WHO\./);
+  assert.match(csv, /Source: WHO\. .*\. Retrieved 23 Dec 2026\. https/);
+  // The day belongs to the figures, not to the page: one download can fail, and a phone can use the copy it kept.
+  const late = view(made('water_basic', [2020], (i) => 40 + i, 54, { fetchedAt: '2026-12-09T09:00:00.000Z' }), made('under5_mortality', [2020], (i) => 120 - i, 54));
+  assert.equal(C.fetchedText(late), '23 Dec 2026 (Deaths under five) and 9 Dec 2026 (Basic drinking water)');
+  assert.equal(C.fetchedText(view(made('obesity', [2020], (i) => i, 30, { fetchedAt: undefined }), made('diabetes', [2020], (i) => i))), '23 Dec 2026 (Diabetes)');
   assert.match(csv, /https:\/\/example\.org\/watch\/compare\/\?y=a&x=b/);
   const cote = lines.find((l) => l.includes(',CIV,'));
   assert.ok(cote.startsWith('Côte d’Ivoire') || cote.startsWith("Côte d'Ivoire"));

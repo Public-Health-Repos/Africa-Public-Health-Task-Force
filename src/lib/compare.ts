@@ -8,7 +8,7 @@
 import { spearman, seedOf, quantileSorted, sorted, rng } from './stats.ts';
 import { wordsOf, inText, tieOf, WITH_INCOME, type Words, type Question } from './comparewords.ts';
 import { limitOf, sayLimit, type Limit } from './atmost.ts';
-import { fmtNum, capital, theName, inWords } from './format.ts';
+import { fmtDate, fmtNum, capital, theName, inWords } from './format.ts';
 
 /** A year is offered when at least this many countries have both figures for it. */
 export const MIN_COUNTRIES = 25;
@@ -28,6 +28,8 @@ export interface Data {
   series: Record<string, [number, number][]>;
   range?: Record<string, [number, number, number][]>;
   newMethod?: { from: number; note: string };
+  /** When this file came from WHO. A measure whose download failed keeps its older day, and so does a copy kept on the reader’s device. */
+  fetchedAt?: string;
 }
 /** Something known year by year: population, income. */
 export interface Yearly { from: number; v: Record<string, (number | null)[]> }
@@ -638,7 +640,13 @@ export function sortPoints(points: Point[], places: Map<string, Place>, key: Sor
   return points.slice().sort((a, b) => (down ? -1 : 1) * cmp(a, b) || places.get(a.iso)!.name.localeCompare(places.get(b.iso)!.name, 'en'));
 }
 
-export interface Credit { source: string; sourceUrl: string; people: string; peopleUrl: string; retrieved: string; page: string }
+/** The day the figures on screen came from WHO, or both days with their measures when they differ. */
+export function fetchedText({ y, x }: Pick<View, 'x' | 'y'>): string {
+  const days = [y, x].flatMap((s) => (s.d.fetchedAt ? [{ day: fmtDate(s.d.fetchedAt), name: s.w.name }] : []));
+  return new Set(days.map((d) => d.day)).size < 2 && days.length !== 1 ? (days[0]?.day ?? '') : days.map((d) => `${d.day} (${d.name})`).join(' and ');
+}
+
+export interface Credit { source: string; sourceUrl: string; people: string; peopleUrl: string; page: string }
 /** The table as a CSV file: the same countries in the same order, with the source under them. */
 export function csvOf(v: View, rows: Point[], places: Map<string, Place>, c: Credit): string {
   const q = (t: string | number) => (typeof t === 'number' ? String(t) : /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t);
@@ -650,9 +658,10 @@ export function csvOf(v: View, rows: Point[], places: Map<string, Place>, c: Cre
   const limited = (s: Side, f: (p: Point) => Figure) => rows.some((p) => limits(s, f(p)));
   const head = ['Country', 'ISO3', 'Region', ...sides.flatMap(([s, f]) => [`${s.w.name} (${unitOf(s)})`, ...(ranged(s) ? [`${s.w.name}: low end of range`, `${s.w.name}: high end of range`] : []), ...(limited(s, f) ? [`${s.w.name}: only a limit`] : []), `${s.w.name}: year`]), 'Population', 'Population: year'];
   const lines = rows.map((p) => [places.get(p.iso)!.name, p.iso, regionName(places.get(p.iso)!.region), ...sides.flatMap(([s, f]) => { const g = f(p); return [tidy(s, g.value), ...(ranged(s) ? [g.lo == null ? '' : tidy(s, g.lo), g.hi == null ? '' : tidy(s, g.hi)] : []), ...(limited(s, f) ? [limits(s, g)] : []), g.year]; }), p.pop, v.year]);
+  const day = fetchedText(v);
   const foot = [
     '',
-    `Source: ${c.source}. ${sides.map(([s]) => `${s.d.label} (${s.d.code})`).join('; ')}. Retrieved ${c.retrieved}. ${c.sourceUrl}`,
+    `Source: ${c.source}. ${sides.map(([s]) => `${s.d.label} (${s.d.code})`).join('; ')}. ${day && `Retrieved ${day}. `}${c.sourceUrl}`,
     `Population: ${c.people}. ${c.peopleUrl}`,
     ...(sides.some(([s, f]) => limited(s, f)) ? ['Only a limit: WHO publishes a sign such as “under 100” in place of a figure. The number in the table is then the limit, not the figure.'] : []),
     ...(sides.some(([s]) => s.per) ? ['Rates per 100,000 people: the number divided by the population of the same year. Our calculation.'] : []),
