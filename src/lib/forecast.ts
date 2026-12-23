@@ -80,7 +80,6 @@ export const origins = (years: number, h: number): number[] => {
   return out;
 };
 
-export interface TestRow { from: number; iso: string; low: number; high: number; lowWide: number; highWide: number; actual: number; predicted: number; noChange: number }
 export interface Track {
   /** Years ahead that were tested: the same distance as from the latest figure to 2030. */
   horizon: number;
@@ -260,29 +259,59 @@ export interface Outlook {
   futures: Future[];
 }
 
-/** The outlook for one country, or null when it has no usable latest figure. */
-export function outlook(m: Model, iso: string): Outlook | null {
-  const i = m.isos.indexOf(iso);
-  if (i < 0) return null;
+/** What is left of a model once it is fitted: small enough to send to a phone. Numbers are rounded here, once, so every page and file agrees. */
+export interface Slim {
+  scale: Scale;
+  last: number;
+  horizon: number;
+  widen: number;
+  /** Latest figure and yearly pace on the working scale, for each country that has both. */
+  start: Record<string, [value: number, pace: number]>;
+  /** [country, year, error 1 to `horizon` years on]. */
+  paths: [string, number, number[]][];
+}
+export function slim(m: Model, exact = false): Slim {
   const T = m.years.length - 1;
-  const z0 = m.matrix.z[i][T];
-  if (!Number.isFinite(z0) || !Number.isFinite(m.pace[i])) return null;
+  const r = (v: number) => (exact ? v : Math.round(v * 1e4) / 1e4);
+  const start: Slim['start'] = {};
+  m.isos.forEach((iso, i) => {
+    if (Number.isFinite(m.matrix.z[i][T]) && Number.isFinite(m.pace[i])) start[iso] = [m.matrix.raw[i][T], exact ? m.pace[i] : Math.round(m.pace[i] * 1e6) / 1e6];
+  });
+  return { scale: m.scale, last: m.last, horizon: m.horizon, widen: m.widen, start, paths: m.paths.map((p) => [p.iso, p.from, p.err.map(r)]) };
+}
+
+/** The outlook for one country, or null when it has no usable latest figure. */
+export function outlook(model: Model | Slim, iso: string): Outlook | null {
+  const m = 'start' in model ? model : slim(model, true);
+  if (!m.start[iso]) return null;
+  const [value, pace] = m.start[iso];
+  const z0 = forward(m.scale)(value);
   const g = back(m.scale);
   const hs = Array.from({ length: m.horizon }, (_, h) => h + 1);
-  const pool = m.paths.filter((p) => p.iso !== iso);
-  const futures = pool.map((p) => ({ iso: p.iso, from: p.from, values: hs.map((h) => g(z0 + h * m.pace[i] + p.err[h - 1] * m.widen)) }));
+  const futures = m.paths.filter(([from]) => from !== iso).map(([from, year, err]) => ({ iso: from, from: year, values: hs.map((h) => g(z0 + h * pace + err[h - 1] * m.widen)) }));
   const cols = hs.map((h) => sorted(futures.map((f) => f.values[h - 1])));
   return {
     iso,
-    base: { year: m.last, value: m.matrix.raw[i][T] },
+    base: { year: m.last, value },
     years: hs.map((h) => m.last + h),
-    middle: hs.map((h) => g(z0 + h * m.pace[i])),
+    middle: hs.map((h) => g(z0 + h * pace)),
     low80: cols.map((c) => quantileSorted(c, 0.1)),
     high80: cols.map((c) => quantileSorted(c, 0.9)),
     low50: cols.map((c) => quantileSorted(c, 0.25)),
     high50: cols.map((c) => quantileSorted(c, 0.75)),
     futures,
   };
+}
+
+/**
+ * A smaller set of futures that tells the same story: `n` of them, spread evenly
+ * over where they end, in a mixed order. Used to draw 100 futures instead of 700.
+ */
+export function sampleFutures(o: Outlook, n = 100): Future[] {
+  const s = o.futures.slice().sort((a, b) => a.values.at(-1)! - b.values.at(-1)!);
+  const picked = Array.from({ length: Math.min(n, s.length) }, (_, i) => s[Math.floor(((i + 0.5) / n) * s.length)]);
+  // A fixed shuffle: 37 shares no factor with 100, so every future is used once.
+  return picked.map((_, i) => picked[(i * 37 + 11) % picked.length]);
 }
 
 export type Aim = { type: 'max' | 'min'; value: number };
@@ -313,6 +342,12 @@ export interface Precedent { need: number; years: number; countries: { iso: stri
 /**
  * Has anyone done it? African countries whose gap shrank by at least `need`
  * (0.4 = 40%) within any `years` years on record, each with its best stretch.
+ *
+ * The fall is measured from the lowest level the country had already reached by
+ * the start of the stretch, so coming back from a war or an epidemic does not
+ * count as progress. A rise that happened before the record starts cannot be seen.
+ * The lower level must also have held in the following year, where there is one, so
+ * a single odd year does not count either.
  */
 export function precedent(series: Series, scale: Scale, need: number, years: number): Precedent {
   const found: Precedent['countries'] = [];
@@ -321,12 +356,15 @@ export function precedent(series: Series, scale: Scale, need: number, years: num
     const at = new Map(s);
     let best: Precedent['countries'][number] | null = null;
     let tried = false;
+    let lowest = Infinity;
     for (const [y, v] of s) {
+      lowest = Math.min(lowest, gapOf(scale, v));
       const w = at.get(y + years);
-      const a = gapOf(scale, v);
+      const a = lowest;
       if (w == null || !(a > 0)) continue;
       tried = true;
-      const cut = 1 - gapOf(scale, w) / a;
+      const end = Math.max(0, gapOf(scale, w), gapOf(scale, at.get(y + years + 1) ?? w));
+      const cut = 1 - end / a;
       if (!best || cut > best.cut) best = { iso, from: y, to: y + years, cut };
     }
     if (tried) of++;
@@ -348,6 +386,22 @@ export function recentCuts(series: Series, scale: Scale, k = 5): { iso: string; 
     })
     .filter((x) => Number.isFinite(x.cut))
     .sort((a, b) => b.cut - a.cut);
+}
+
+/**
+ * Did the latest figure jump? True when its change from the year before is larger than
+ * 95 in 100 of all one-year changes on record for this measure. The outlook starts from
+ * the latest figure, so the reader should know.
+ */
+export function jump(m: Model, iso: string): { year: number; before: number; now: number } | null {
+  const i = m.isos.indexOf(iso);
+  const T = m.years.length - 1;
+  if (i < 0) return null;
+  const d = (row: number[], t: number) => Math.abs(row[t] - row[t - 1]);
+  const last = d(m.matrix.z[i], T);
+  if (!Number.isFinite(last)) return null;
+  const all = sorted(m.matrix.z.flatMap((row) => finite(row.map((_, t) => (t ? d(row, t) : NaN)))));
+  return last > quantileSorted(all, 0.95) ? { year: m.last, before: m.matrix.raw[i][T - 1], now: m.matrix.raw[i][T] } : null;
 }
 
 /** Groups stated chances into bands and counts how often each came true. */

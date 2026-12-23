@@ -1,0 +1,42 @@
+/**
+ * Every projection on the site, worked out once when the site is built.
+ * The Road to 2030 page, its data files, the methods page and the country profiles
+ * all read from here, so they always show the same chance for the same country.
+ */
+import { indicators, countries, demo } from './data';
+import { fit, slim, outlook, chance, reached, jump, reliability, type Model, type Outlook, type Aim, type Slim } from './forecast';
+import { outlookMeasures, aimFor, type OutlookMeasure } from './aims';
+
+export interface Fitted { m: OutlookMeasure; label: string; unit: string; model: Model; light: Slim }
+export const fitted: Fitted[] = outlookMeasures.map((m) => {
+  const ind = indicators[m.key];
+  const model = fit(ind.series, m.scale);
+  return { m, label: ind.label, unit: ind.unit, model, light: slim(model) };
+});
+export const fittedBy = new Map(fitted.map((f) => [f.m.key, f]));
+
+export interface Cell { o: Outlook; aim: Aim; p: number; met: boolean }
+/** One country and one measure: the outlook, what it is aiming for and the chance, or null where a figure is missing. */
+export function cell(key: string, iso: string): Cell | null {
+  const f = fittedBy.get(key)!;
+  const o = outlook(f.light, iso);
+  const aim = aimFor(f.m, indicators[key].series[iso]);
+  return o && aim ? { o, aim, p: chance(o, aim), met: reached(aim, o.base.value) } : null;
+}
+/** Chances for every country and measure. */
+export const chances: Record<string, Record<string, Cell | null>> = Object.fromEntries(
+  countries.map((c) => [c.iso3, Object.fromEntries(fitted.map((f) => [f.m.key, cell(f.m.key, c.iso3)]))]),
+);
+/** Births a year: the birth rate per 1,000 people times the population. */
+export const birthsOf = (iso: string): number => ((demo('birth_rate', iso)?.value ?? NaN) / 1000) * (demo('population', iso)?.value ?? NaN);
+
+/** Stated chances against what happened, over every measure. */
+export const allTests = reliability(fitted.flatMap((f) => f.model.track.stated), fitted.flatMap((f) => f.model.track.happened));
+
+/** What the Road to 2030 page loads for one measure. */
+export function payload(f: Fitted) {
+  const ind = indicators[f.m.key];
+  const jumps = Object.fromEntries(countries.flatMap((c) => { const j = jump(f.model, c.iso3); return j ? [[c.iso3, [j.before, j.now]]] : []; }));
+  return { key: f.m.key, model: f.light, series: ind.series, range: ind.range ?? {}, jumps, track: { n: f.model.track.n, typicalMiss: f.model.track.typicalMiss, caught: f.model.track.caught, ratio: f.model.track.ratio } };
+}
+export type Payload = ReturnType<typeof payload>;

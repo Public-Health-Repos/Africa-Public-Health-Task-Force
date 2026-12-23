@@ -13,7 +13,21 @@ export interface Series {
   dashed?: boolean;
   /** Indices to ring as flagged points (for example weeks above threshold). */
   flags?: number[];
+  /** Words printed beside the last point, for example "38 in 2030". Keep it short. */
+  endLabel?: string;
 }
+
+/** A shaded range between two edges: a published range, or the spread of possible futures. */
+export interface Band {
+  name: string;
+  lo: (number | null)[];
+  hi: (number | null)[];
+  slot?: 1 | 2 | 3 | 4 | 'muted';
+  /** 'wide' is drawn lighter, for the outer of two ranges. */
+  tone?: 'wide' | 'narrow';
+}
+/** Many thin lines drawn behind the rest: simulated runs. `hit` marks the runs that reach the target. */
+export interface Ghost { x: number[]; values: number[]; hit?: boolean }
 
 export interface ChartSpec {
   x: number[];
@@ -23,11 +37,18 @@ export interface ChartSpec {
   /** How to print x values: calendar year, plain number, or "day n". */
   xFmt?: 'year' | 'num' | 'day' | 'week';
   decimals?: number;
-  height?: number;
+  /** One height, or [on phones, on wider screens]. */
+  height?: number | [number, number];
   yMax?: number;
   /** Vertical reference lines, for example the day an intervention starts. */
   marks?: { x: number; label: string }[];
   area?: boolean;
+  bands?: Band[];
+  ghosts?: Ghost[];
+  /** Horizontal target line. */
+  target?: { y: number; label: string };
+  /** From this x on the figure is a projection or a simulation: shaded, and labelled on the figure itself. */
+  ahead?: { x: number; label: string };
 }
 
 export function niceTicks(min: number, max: number, count = 5): number[] {
@@ -56,7 +77,7 @@ export function fmtX(v: number, f: ChartSpec['xFmt']): string {
   return String(v);
 }
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
 export interface Layout {
   w: number;
@@ -71,16 +92,34 @@ export interface Layout {
 }
 
 export function layout(spec: ChartSpec, width: number): Layout {
-  const h = spec.height ?? (width < 480 ? 240 : 300);
-  const all = spec.series.flatMap((s) => s.values).filter((v): v is number => v != null);
+  const h = Array.isArray(spec.height) ? spec.height[width < 560 ? 0 : 1] : spec.height ?? (width < 480 ? 240 : 300);
+  const all = [...spec.series.flatMap((s) => s.values), ...(spec.bands ?? []).flatMap((b) => b.hi), spec.target?.y].filter((v): v is number => v != null && Number.isFinite(v));
   const dataMax = all.length ? Math.max(...all) : 1;
   const ticks = niceTicks(0, spec.yMax ?? dataMax, 4);
   // Leave headroom: the axis ends on the first tick at or above the largest value.
   const step = ticks.length > 1 ? ticks[1] - ticks[0] : 1;
   const yTop = Math.ceil(((spec.yMax ?? dataMax) || 1) / step - 1e-9) * step || 1;
   const widest = Math.max(...ticks.map((t) => compact(t, spec.decimals).length));
-  return { w: width, h, l: 14 + widest * 7, r: 14, t: spec.marks?.length ? 26 : 12, b: spec.xLabel ? 46 : 28, x0: spec.x[0], x1: spec.x.at(-1) ?? spec.x[0] + 1, yTop };
+  const end = Math.max(0, ...spec.series.map((s) => s.endLabel?.length ?? 0));
+  return { w: width, h, l: 14 + widest * 7, r: end ? 16 + end * 7 : 14, t: spec.marks?.length || spec.ahead ? 26 : 12, b: spec.xLabel ? 46 : 28, x0: spec.x[0], x1: spec.x.at(-1) ?? spec.x[0] + 1, yTop };
 }
+
+/** Turns values into positions on the picture. Used by scripts that draw on top of a chart. */
+export function scales(spec: ChartSpec, width: number) {
+  const L = layout(spec, width);
+  const pw = L.w - L.l - L.r;
+  const ph = L.h - L.t - L.b;
+  return {
+    L,
+    sx: (v: number) => L.l + (L.x1 === L.x0 ? pw / 2 : ((v - L.x0) / (L.x1 - L.x0)) * pw),
+    sy: (v: number) => L.t + ph - (Math.min(v, L.yTop) / L.yTop) * ph,
+    /** Back from a position to a value. */
+    ix: (px: number) => L.x0 + ((px - L.l) / pw) * (L.x1 - L.x0),
+    iy: (py: number) => Math.max(0, Math.min(L.yTop, ((L.t + ph - py) / ph) * L.yTop)),
+  };
+}
+const line = (pts: [number, number][]) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
+export const ghostPath = (g: Ghost, sx: (v: number) => number, sy: (v: number) => number) => line(g.x.map((x, i) => [sx(x), sy(g.values[i])]));
 
 export function renderLineChart(spec: ChartSpec, width = 720): string {
   const L = layout(spec, width);
@@ -109,6 +148,37 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
   if (spec.xLabel) out.push(`<text class="lc-axis" x="${f(L.l + pw / 2)}" y="${L.h - 6}" text-anchor="middle">${esc(spec.xLabel)}</text>`);
   out.push(`<line class="lc-base" x1="${L.l}" x2="${L.w - L.r}" y1="${f(sy(0))}" y2="${f(sy(0))}"/>`);
 
+  if (spec.ahead && spec.ahead.x < L.x1) {
+    const x = sx(Math.max(spec.ahead.x, L.x0));
+    out.push(`<rect class="lc-ahead" x="${f(x)}" y="${L.t}" width="${f(L.w - L.r - x)}" height="${f(ph)}"/>`);
+    out.push(`<text class="lc-marklabel" x="${f(L.w - L.r)}" y="${L.t - 9}" text-anchor="end">${esc(spec.ahead.label)}</text>`);
+  }
+  for (const b of spec.bands ?? []) {
+    // A gap in the figures is a gap in the band.
+    let run: number[] = [];
+    const flush = () => {
+      if (run.length > 1) {
+        const top = run.map((k) => [sx(spec.x[k]), sy(Math.min(b.hi[k]!, L.yTop))] as [number, number]);
+        const low = run.map((k) => [sx(spec.x[k]), sy(Math.min(b.lo[k]!, L.yTop))] as [number, number]).reverse();
+        out.push(`<path class="lc-band ${b.tone ?? 'narrow'} lc-f${b.slot ?? 1}" d="${line(top)}${line(low).replace('M', 'L')}z"/>`);
+      }
+      run = [];
+    };
+    spec.x.forEach((_, k) => (b.lo[k] == null || b.hi[k] == null ? flush() : run.push(k)));
+    flush();
+  }
+  out.push('<g class="lc-ghosts">');
+  for (const hit of [false, true]) {
+    const d = (spec.ghosts ?? []).filter((g) => !!g.hit === hit).map((g) => ghostPath(g, sx, sy)).join('');
+    if (d) out.push(`<path class="lc-ghost${hit ? ' hit' : ''}" d="${d}"/>`);
+  }
+  out.push('</g>');
+  if (spec.target) {
+    const y = sy(spec.target.y);
+    out.push(`<line class="lc-target" x1="${L.l}" x2="${L.w - L.r}" y1="${f(y)}" y2="${f(y)}"/>`);
+    out.push(`<text class="lc-targetlabel" x="${L.l + 4}" y="${f(y < L.t + 18 ? y + 15 : y - 6)}">${esc(spec.target.label)}</text>`);
+  }
+
   for (const m of spec.marks ?? []) {
     if (m.x < L.x0 || m.x > L.x1) continue;
     const x = sx(m.x);
@@ -117,6 +187,7 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
     out.push(`<text class="lc-marklabel" x="${f(x + (anchor === 'end' ? -5 : 5))}" y="${L.t - 12}" text-anchor="${anchor}">${esc(m.label)}</text>`);
   }
 
+  const ends: { x: number; y: number; text: string }[] = [];
   spec.series.forEach((s, i) => {
     const slot = s.slot ?? ((i % 4) + 1);
     if (s.kind === 'bar') {
@@ -148,9 +219,10 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
       }
       out.push(`<path class="lc-line lc-s${slot}${s.dashed ? ' lc-dash' : ''}" d="${d}"/>`);
       // A lone point would otherwise be invisible.
-      if (s.values.filter((v) => v != null).length === 1 && last) {
+      if ((s.values.filter((v) => v != null).length === 1 || s.endLabel) && last) {
         out.push(`<circle class="lc-dot lc-f${slot}" cx="${f((last as [number, number])[0])}" cy="${f((last as [number, number])[1])}" r="4"/>`);
       }
+      if (s.endLabel && last) ends.push({ x: (last as [number, number])[0] + 9, y: (last as [number, number])[1] + 4, text: s.endLabel });
     }
     for (const k of s.flags ?? []) {
       const v = s.values[k];
@@ -159,17 +231,22 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
     }
   });
 
+  // Labels at the line ends keep a line of text apart, so two close results stay readable.
+  ends.sort((a, b) => a.y - b.y).forEach((e, i) => { if (i) e.y = Math.max(e.y, ends[i - 1].y + 15); });
+  for (const e of ends) out.push(`<text class="lc-endlabel" x="${f(e.x)}" y="${f(e.y)}">${esc(e.text)}</text>`);
+
   out.push(`<line class="lc-cross" x1="0" x2="0" y1="${L.t}" y2="${f(sy(0))}" visibility="hidden"/>`);
   out.push('</svg>');
   return out.join('');
 }
 
 export function legendHTML(spec: ChartSpec): string {
-  if (spec.series.length < 2 && !spec.series.some((s) => s.flags?.length)) return '';
+  if (spec.series.length < 2 && !spec.bands?.length && !spec.ghosts?.length && !spec.series.some((s) => s.flags?.length)) return '';
   const items = spec.series.map((s, i) => {
     const slot = s.slot ?? ((i % 4) + 1);
     return `<span class="lc-key"><i class="lc-sw lc-b${slot}${s.kind === 'bar' ? ' lc-sw-bar' : ''}${s.dashed ? ' lc-sw-dash' : ''}"></i>${esc(s.name)}</span>`;
   });
+  for (const b of spec.bands ?? []) items.push(`<span class="lc-key"><i class="lc-sw lc-sw-band ${b.tone ?? 'narrow'} lc-b${b.slot ?? 1}"></i>${esc(b.name)}</span>`);
   if (spec.series.some((s) => s.flags?.length)) items.push('<span class="lc-key"><i class="lc-sw lc-sw-flag"></i>Flagged</span>');
   return items.join('');
 }

@@ -53,6 +53,17 @@ export const LIMITS: Record<string, FeatureLimits> = {
       'Thirteen targets are a sample of what a health system does, not the whole of it.',
     ],
   },
+  outlook: {
+    id: 'outlook', name: 'Road to 2030', href: '/watch/outlook/',
+    limits: [
+      'It carries the past forward. It does not know about new vaccines, budgets, laws, wars or epidemics that have not happened yet.',
+      'It is our own projection. It is not an official forecast by WHO, the United Nations or any government.',
+      'The starting figures are WHO estimates. Where a country has little data of its own, WHO’s model fills the gap, and the projection inherits that.',
+      'The ranges were tested on past years. For early death from chronic disease and for tuberculosis treatment they caught only about 6 in 10 outcomes, not the 8 in 10 they aim for.',
+      'A small chance is not a reason to stop. The slider shows what would change it, and other countries show that fast change is possible.',
+      'It covers whole countries. A country can reach a goal while some of its provinces stay far behind.',
+    ],
+  },
   diseases: {
     id: 'diseases', name: 'Disease atlas', href: '/watch/diseases/',
     limits: [

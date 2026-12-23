@@ -1,0 +1,49 @@
+---
+/**
+ * The assumptions behind a result, one tap away.
+ *
+ * Closed, it is a single quiet line: the assumption most likely to change how
+ * someone reads the number, and a small button. Open, it lists every assumption in
+ * plain words, in place, with a link to the method, formula and tests on /methods/.
+ * Put it at the foot of a figure, just above its source line.
+ */
+import { methodOf } from '../lib/methods';
+import { u } from '../lib/paths';
+interface Props {
+  /** One method from src/lib/methods.ts, or several when a result rests on more than one. */
+  id?: string | string[];
+  /** For a model that keeps its own list: its assumptions and where its method is written up. */
+  list?: string[];
+  href?: string;
+  /** Replaces the method's own one-line note when a more specific one fits better. */
+  line?: string;
+  /** Assumptions that apply only to this result. Listed first. */
+  extra?: string[];
+  /** Set when a script rewrites the line as the reader changes something. */
+  lineId?: string;
+}
+const { id, list, href, line, extra = [], lineId } = Astro.props;
+const ms = id ? [id].flat().map(methodOf) : [];
+const own = list ?? [];
+const total = own.length + extra.length + ms.reduce((n, m) => n + m.assumes.length, 0);
+const shown = line ?? ms[0]?.line ?? own[0];
+---
+<details class="assume">
+  <summary>
+    <span class="assume-line" id={lineId}>{shown}</span>
+    <span class="assume-btn">Assumptions <b>{total}</b></span>
+  </summary>
+  <div class="assume-body">
+    {(own.length > 0 || extra.length > 0) && <ul>{[...extra, ...own].map((a) => <li>{a}</li>)}</ul>}
+    {ms.map((m) => (
+      <>
+        {ms.length > 1 && <p class="assume-name">{m.name}</p>}
+        <ul>{m.assumes.map((a) => <li>{a}</li>)}</ul>
+      </>
+    ))}
+    <p class="assume-more">
+      {href && <a href={u(href)}>How it works, with the equations</a>}
+      {ms.map((m) => <a href={u(`/methods/#${m.id}`)}>{ms.length > 1 ? `${m.name}: method and tests` : 'How it works, the formula and our tests'}</a>)}
+    </p>
+  </div>
+</details>

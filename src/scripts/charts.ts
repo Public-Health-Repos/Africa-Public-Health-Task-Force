@@ -1,10 +1,11 @@
-import { renderLineChart, legendHTML, layout, compact, fmtX, type ChartSpec } from '../lib/linechart';
+import { renderLineChart, legendHTML, layout, compact, fmtX, esc, type ChartSpec } from '../lib/linechart';
 
 /**
  * Mount a chart into `el` (a .lc container). Re-renders at the container's real
  * width so text stays readable on phones, and adds a crosshair read-out.
+ * `after` runs each time the picture is drawn, for scripts that add their own marks (see `scales` in lib/linechart).
  */
-export function mountChart(el: HTMLElement, initial: ChartSpec) {
+export function mountChart(el: HTMLElement, initial: ChartSpec, after?: (svg: SVGSVGElement, width: number) => void) {
   let spec = initial;
   const plot = el.querySelector<HTMLElement>('.lc-plot')!;
   const legend = el.querySelector<HTMLElement>('.lc-legend');
@@ -21,6 +22,7 @@ export function mountChart(el: HTMLElement, initial: ChartSpec) {
     width = Math.max(280, Math.round(plot.clientWidth));
     plot.innerHTML = renderLineChart(spec, width);
     if (legend) legend.innerHTML = legendHTML(spec);
+    after?.(plot.querySelector('svg')!, width);
   };
 
   const move = (ev: PointerEvent) => {
@@ -42,15 +44,22 @@ export function mountChart(el: HTMLElement, initial: ChartSpec) {
     cross?.setAttribute('x1', String(cx));
     cross?.setAttribute('x2', String(cx));
     cross?.setAttribute('visibility', 'visible');
+    // A line that does not exist at this point (the past of a projection, say) is left out unless every line is missing.
+    const some = spec.series.some((s) => s.values[k] != null);
     const rows = spec.series
       .map((s, i) => {
         const v = s.values[k];
+        if (v == null && some && spec.ahead) return '';
         const slot = s.slot ?? ((i % 4) + 1);
         const flagged = s.flags?.includes(k) ? ' ⚑' : '';
-        return `<div class="lc-tip-row"><i class="lc-sw lc-b${slot}"></i><span>${s.name}</span><b>${v == null ? 'no data' : compact(v, spec.decimals ?? 0)}${flagged}</b></div>`;
+        return `<div class="lc-tip-row"><i class="lc-sw lc-b${slot}"></i><span>${esc(s.name)}</span><b>${v == null ? 'no data' : compact(v, spec.decimals ?? 0)}${flagged}</b></div>`;
       })
       .join('');
-    tip!.innerHTML = `<div class="lc-tip-x">${fmtX(spec.x[k], spec.xFmt)}</div>${rows}`;
+    const ranges = (spec.bands ?? [])
+      .filter((b) => b.lo[k] != null && b.hi[k] != null)
+      .map((b) => `<div class="lc-tip-row"><i class="lc-sw lc-sw-band ${b.tone ?? 'narrow'} lc-b${b.slot ?? 1}"></i><span>${esc(b.name)}</span><b>${compact(b.lo[k]!, spec.decimals ?? 0)} to ${compact(b.hi[k]!, spec.decimals ?? 0)}</b></div>`)
+      .join('');
+    tip!.innerHTML = `<div class="lc-tip-x">${fmtX(spec.x[k], spec.xFmt)}</div>${rows}${ranges}`;
     tip!.hidden = false;
     const left = (cx / L.w) * rect.width + (rect.left - el.getBoundingClientRect().left);
     const flip = left > el.clientWidth * 0.6;

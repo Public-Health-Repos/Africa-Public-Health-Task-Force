@@ -21,6 +21,11 @@ export function fmtCompact(v: number | null | undefined): string {
   return String(Math.round(v * 10) / 10);
 }
 
+/** Country names as they read in a sentence: "in the Gambia", "in Zambia". */
+export const theName = (name: string): string => (/^(Gambia|Comoros|Central African Republic|Democratic Republic of the Congo)$/.test(name) ? `the ${name}` : name);
+export const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+export const possessive = (name: string): string => `${name}${/s$/.test(name) ? '’' : '’s'}`;
+
 export function daysBetween(a: string | Date, b: string | Date): number {
   return Math.round((new Date(b).getTime() - new Date(a).getTime()) / 86_400_000);
 }

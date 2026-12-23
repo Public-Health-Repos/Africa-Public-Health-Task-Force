@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fit, outlook, chance, back, forward, gapOf, yearlyCut, whatIf, precedent, reliability, recentCuts } from '../src/lib/forecast.ts';
+import { fit, slim, sampleFutures, outlook, chance, back, forward, gapOf, yearlyCut, whatIf, precedent, reliability, recentCuts, jump } from '../src/lib/forecast.ts';
 import { aimFor, outlookMeasures, chanceText, chanceShort, peopleOf } from '../src/lib/aims.ts';
 
 const load = (f) => JSON.parse(readFileSync(new URL(`./fixtures/${f}.json`, import.meta.url)));
@@ -69,6 +69,40 @@ test('pace, what-if and precedent agree with each other', () => {
   assert.deepEqual(p.countries, [{ iso: 'AAA', from: 2000, to: 2005, cut: 0.6 }]);
   assert.equal(p.of, 2);
   assert.equal(recentCuts(s, 'log', 5)[0].iso, 'AAA');
+  // A country coming back from a crisis (50, up to 200, back to 45) has only improved from 50 to 45.
+  const crisis = { DDD: [[2000, 50], [2003, 200], [2008, 45]] };
+  const q = precedent(crisis, 'log', 0, 5);
+  near(q.countries[0].cut, 0.1, 1e-9, 'recovery is not progress');
+  // One odd low year that does not last is not progress either; coverage above 100% is counted as 100%.
+  near(precedent({ EEE: [[2000, 50], [2005, 20], [2006, 48]] }, 'log', 0, 5).countries[0].cut, 0.04, 1e-9, 'one odd year');
+  assert.equal(precedent({ FFF: [[2000, 60], [2005, 110]] }, 'logit', 0, 5).countries[0].cut, 1);
+});
+
+test('the light version sent to browsers gives the same answer', () => {
+  const m = fit(sample.under5_mortality.series, 'log');
+  const light = JSON.parse(JSON.stringify(slim(m)));
+  for (const iso of m.isos.slice(0, 5)) {
+    const a = outlook(m, iso);
+    const b = outlook(light, iso);
+    near(b.middle.at(-1), a.middle.at(-1), 1e-4, `${iso} middle`);
+    near(b.high80.at(-1), a.high80.at(-1), 1e-3, `${iso} high`);
+    const aim = { type: 'max', value: a.middle.at(-1) };
+    near(chance(b, aim), chance(a, aim), 0.003, `${iso} chance`);
+    const few = sampleFutures(b);
+    assert.equal(new Set(few).size, 100, 'every future is used once');
+    near(few.filter((f) => f.values.at(-1) <= aim.value).length / 100, chance(b, aim), 0.011, 'the 100 shown match the chance stated');
+  }
+});
+
+test('a jump in the latest figure is noticed, a steady fall is not', () => {
+  const years = Array.from({ length: 21 }, (_, i) => 2005 + i);
+  const steady = (from) => years.map((y, i) => [y, from * 0.97 ** i]);
+  const s = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`A${i}`, steady(50 + i)]));
+  s.JMP = steady(80).map(([y, v], i) => [y, i === 20 ? v * 2 : v]);
+  const m = fit(s, 'log');
+  assert.equal(jump(m, 'A3'), null);
+  assert.equal(jump(m, 'JMP').year, 2025);
+  assert.ok(jump(m, 'JMP').now > 1.8 * jump(m, 'JMP').before);
 });
 
 test('stated chances are close to what happened', () => {

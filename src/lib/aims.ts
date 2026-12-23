@@ -100,6 +100,15 @@ export const chanceShort = (p: number): string => (!Number.isFinite(p) ? '·' : 
 /** Everyday word for a chance. */
 export const chanceWord = (p: number): string => (p < 0.1 ? 'Very unlikely' : p < 0.35 ? 'Unlikely' : p < 0.65 ? 'Could go either way' : p < 0.9 ? 'Likely' : 'Very likely');
 
+/** "about 45 of 100 possible futures", with open ends. */
+export const futuresText = (p: number): string => (p < CHANCE_FLOOR ? 'fewer than 5' : p > 1 - CHANCE_FLOOR ? 'more than 95' : `about ${Math.round(p * 20) * 5}`) + ' of 100 possible futures';
+/** The answer in a few words, and as a sentence. `who` is the country as it reads in a sentence. */
+export function verdict(who: string, met: boolean, p: number): { head: string; text: string } {
+  const Who = who.charAt(0).toUpperCase() + who.slice(1);
+  if (met) return { head: p >= 0.65 ? 'Already there' : 'Already there, but not safely', text: `${Who} meets this goal today, and still does in ${futuresText(p)}.` };
+  return { head: chanceWord(p), text: `${Who} reaches the goal in ${futuresText(p)}.` };
+}
+
 /** People a year behind a figure, holding births or population at the latest level. */
 export function peopleOf(m: OutlookMeasure, value: number, births: number, population: number): number {
   if (!m.people) return NaN;
