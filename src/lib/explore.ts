@@ -279,7 +279,7 @@ export function placesQuestion(v: View, from: End): Question | null {
   const items = [...v.at.keys()].flatMap((iso) => { const r = v.of.get(iso); return r ? [{ id: iso, value: at(r), lo: end(r, r.lo), hi: end(r, r.hi) }] : []; });
   return { id: [v.m.key, v.year, v.region, from].join(' '), items, from, level: levelOf(v.m.key), seed: seedOf(v.m.key) };
 }
-/** Lowest and highest place of each country in 95 of 100 simulated lists. */
+/** For each country, the middle 90% of the places it takes in 1,000 simulated lists: the lowest and the highest of them. */
 export type Places = Map<string, [number, number]>;
 export const simulate = (q: Question): RankRange[] => rankRanges(q.items, q.from, q.level, 1000, q.seed);
 /**
@@ -322,14 +322,22 @@ export function withUnit(v: View, c: Said): string {
 }
 /** The same for a table, a map or a list: "186", "<0.01", "under 500". */
 export const shown = (v: View, c: Said): string => bound(cell(c.v, digits(v, c.v), v.rate ? undefined : v.decimals), c.edge);
+/** Measured in percent, so that a figure on its own can carry the sign. */
+const inPercent = (v: View) => w(v)?.unit === '%';
+/** The same with the sign, for a place where no unit stands beside it: "45.0%", "0.1% or less". */
+export const brief = (v: View, c: Said): string => (inPercent(v) ? shown(v, c).replace(/[\d.,]*\d/, '$&%') : shown(v, c));
+/** The line above a list of figures: what they count. */
+export const unitLine = (v: View): string => capital(v.rate ? 'per 100,000 people' : v.counts ? v.m.unit : unitInText(v.m.unit));
+/** WHO's range on its own, for a table: "119 to 268", "2.1% to 5.4%". '' when there is none. */
+export const rangeOf = (v: View, x: Cell): string => spanText(v, x, false, '');
 /** WHO's range around a figure: "119 to 268 per 1,000", "up to 780 deaths". '' when it says no more than the figure itself. */
-function spanText(v: View, x: Cell, whole = false): string {
+function spanText(v: View, x: Cell, whole = false, after = w(v)?.unit ?? ''): string {
   if (x.lo == null || x.hi == null) return '';
   // The limits are limits of the number, so for a rate we look at the number it came from.
   const [lo, hi] = [{ v: x.lo, edge: limitOf(v.m.key, x.nlo ?? x.lo) }, { v: x.hi, edge: limitOf(v.m.key, x.nhi ?? x.hi) }];
-  const percent = w(v)?.unit === '%';
+  const percent = inPercent(v);
   const f = (c: Said, n?: number) => (whole && v.counts ? people(v, n ?? c.v, c.edge) : bound(`${num(v, c.v)}${percent ? '%' : ''}`, c.edge));
-  const unit = whole || percent ? '' : w(v)?.unit ?? '';
+  const unit = whole || percent ? '' : after;
   // Between two upper limits only the larger one says anything, and the figure itself may already have said it.
   if (low(x.edge) || (low(lo.edge) && low(hi.edge))) return x.hi > x.v ? `${low(hi.edge) ? '' : 'up to '}${f(hi, x.nhi)}${unit}` : '';
   return `${low(lo.edge) && whole ? 'from ' : ''}${f(lo, x.nlo)} to ${f(hi, x.nhi)}${unit}`;
