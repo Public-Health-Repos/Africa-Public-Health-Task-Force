@@ -55,7 +55,7 @@ export function cardHtml(v: View, place: Place & { slug?: string }, base: string
   if (!c) return `<div class="tw-who"><b>${esc(place.name)}</b><span>${esc(regionName(place.region))}</span><span>${profile(base, place)}${clear}</span></div><p>${esc(missingText(v, place))}</p>`;
   const past = since(v, place.iso);
   const p = v.points.find((q) => q.iso === place.iso)!;
-  const row = (s: Side, k: 'x' | 'y', r: (typeof c.rows)[number]) => `<tr><th scope="row">${esc(r.name)}<small>${esc(unitOf(s))}</small></th>${past ? `<td>${say(s, past[k])}</td>` : ''}<td><b>${r.value}</b>${r.late ? `<small>${p[k].year}</small>` : ''}</td><td>${r.range || '<span class="tw-none">none given</span>'}</td></tr>`;
+  const row = (s: Side, k: 'x' | 'y', r: (typeof c.rows)[number]) => `<tr><th scope="row">${esc(r.name)}<small>${esc(unitOf(s))}</small></th>${past ? `<td>${say(s, past[k])}</td>` : ''}<td><b>${r.value}</b>${r.late ? `<small>${p[k].year}</small>` : ''}</td><td>${r.range || '<span class="tw-none">none to show</span>'}</td></tr>`;
   const open = pathOf(v, place.iso).length < 2 && [v.y, v.x].some((s) => [...(s.at.get(place.iso)?.values() ?? [])].some((f) => isOpen(s, f)));
   const words = [c.near, open ? 'It has no path over the years, because WHO gives only limits for it.' : ''].filter(Boolean).join(' ');
   return `<div class="tw-who"><b>${esc(c.name)}</b><span>${esc(c.region)}, ${esc(c.people)}</span><span>${profile(base, place)}${clear}</span></div>

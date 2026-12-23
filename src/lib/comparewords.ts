@@ -10,6 +10,8 @@ export interface Words {
   key: string;
   /** In the pickers, beside the axis and in the table. */
   name: string;
+  /** The same inside a sentence, where the name would not read well there. */
+  inside?: string;
   /** Reads on from a number: "48 per 1,000 live births", "84% of people". */
   unit: string;
   /** "Countries with {more} tend to have {less}." */
@@ -31,32 +33,32 @@ export const WORDS: Words[] = [
   { key: 'malaria_incidence', name: 'Malaria cases', unit: 'per 1,000 people at risk', more: 'more malaria', less: 'less malaria', good: 'low' },
   { key: 'malaria_deaths', name: 'Malaria deaths', unit: PER, count: 'estimated deaths', more: 'more malaria deaths', less: 'fewer malaria deaths', good: 'low' },
   { key: 'tb_incidence', name: 'New TB cases', unit: PER, more: 'more TB', less: 'less TB', good: 'low' },
-  { key: 'tb_deaths', name: 'TB deaths, people without HIV', unit: PER, more: 'more TB deaths', less: 'fewer TB deaths', good: 'low' },
-  { key: 'tb_treatment', name: 'TB cases treated', unit: '% of estimated cases', more: 'a higher share of TB cases treated', less: 'a lower share of TB cases treated', good: 'high' },
+  { key: 'tb_deaths', name: 'TB deaths, people without HIV', inside: 'TB deaths among people without HIV', unit: PER, more: 'more TB deaths', less: 'fewer TB deaths', good: 'low' },
+  { key: 'tb_treatment', name: 'TB cases treated', inside: 'the share of TB cases treated', unit: '% of estimated cases', more: 'a higher share of TB cases treated', less: 'a lower share of TB cases treated', good: 'high' },
   { key: 'hiv_incidence', name: 'New HIV infections', unit: 'per 1,000 people without HIV', more: 'more new HIV infections', less: 'fewer new HIV infections', good: 'low' },
   { key: 'hiv_prevalence', name: 'Adults living with HIV', unit: '% of people aged 15 to 49', more: 'more adults living with HIV', less: 'fewer adults living with HIV' },
   { key: 'hiv_deaths', name: 'HIV-related deaths', unit: PER, count: 'estimated deaths', more: 'more HIV-related deaths', less: 'fewer HIV-related deaths', good: 'low' },
   { key: 'art_coverage', name: 'HIV treatment', unit: '% of people with HIV', more: 'a higher share of people with HIV on treatment', less: 'a lower share of people with HIV on treatment', good: 'high' },
   { key: 'hepb_under5', name: 'Hepatitis B in young children', unit: '% of children under 5', more: 'more hepatitis B in young children', less: 'less hepatitis B in young children', good: 'low' },
-  { key: 'ntd_interventions', name: 'Need for treatment of neglected tropical diseases', unit: PER, count: 'people', more: 'more people who need treatment for neglected tropical diseases', less: 'fewer people who need treatment for neglected tropical diseases', good: 'low' },
-  { key: 'leprosy_cases', name: 'Leprosy, reported cases', unit: PER, count: 'reported cases', more: 'more reported leprosy', less: 'less reported leprosy' },
+  { key: 'ntd_interventions', name: 'Need for treatment of neglected tropical diseases', inside: 'the need for treatment of neglected tropical diseases', unit: PER, count: 'people', more: 'more people who need treatment for neglected tropical diseases', less: 'fewer people who need treatment for neglected tropical diseases', good: 'low' },
+  { key: 'leprosy_cases', name: 'Leprosy, reported cases', inside: 'reported leprosy', unit: PER, count: 'reported cases', more: 'more reported leprosy', less: 'less reported leprosy' },
   { key: 'wash_mortality', name: 'Deaths from unsafe water and hygiene', unit: PER, more: 'more deaths from unsafe water and hygiene', less: 'fewer deaths from unsafe water and hygiene', good: 'low' },
   // Vaccine-preventable diseases
-  { key: 'measles_cases', name: 'Measles, reported cases', unit: PER, count: 'reported cases', more: 'more reported measles', less: 'less reported measles' },
-  { key: 'mcv1', name: 'Measles vaccine, first dose', unit: '% of one-year-olds', more: 'higher measles vaccine coverage (first dose)', less: 'lower measles vaccine coverage (first dose)', good: 'high' },
-  { key: 'mcv2', name: 'Measles vaccine, second dose', unit: '% of children', more: 'higher measles vaccine coverage (second dose)', less: 'lower measles vaccine coverage (second dose)', good: 'high' },
-  { key: 'dtp3', name: 'DTP3 vaccine', unit: '% of one-year-olds', more: 'higher DTP3 vaccine coverage', less: 'lower DTP3 vaccine coverage', good: 'high' },
-  { key: 'hepb3', name: 'Hepatitis B vaccine, third dose', unit: '% of one-year-olds', more: 'higher hepatitis B vaccine coverage', less: 'lower hepatitis B vaccine coverage', good: 'high' },
-  { key: 'diphtheria_cases', name: 'Diphtheria, reported cases', unit: PER, count: 'reported cases', more: 'more reported diphtheria', less: 'less reported diphtheria' },
-  { key: 'yellow_fever_cases', name: 'Yellow fever, reported cases', unit: PER, count: 'reported cases', more: 'more reported yellow fever', less: 'less reported yellow fever' },
-  { key: 'rubella_cases', name: 'Rubella, reported cases', unit: PER, count: 'reported cases', more: 'more reported rubella', less: 'less reported rubella' },
-  { key: 'neonatal_tetanus_cases', name: 'Tetanus in newborns, reported cases', unit: PER, count: 'reported cases', more: 'more reported tetanus in newborns', less: 'less reported tetanus in newborns' },
+  { key: 'measles_cases', name: 'Measles, reported cases', inside: 'reported measles', unit: PER, count: 'reported cases', more: 'more reported measles', less: 'less reported measles' },
+  { key: 'mcv1', name: 'Measles vaccine, first dose', inside: 'measles vaccine coverage (first dose)', unit: '% of one-year-olds', more: 'higher measles vaccine coverage (first dose)', less: 'lower measles vaccine coverage (first dose)', good: 'high' },
+  { key: 'mcv2', name: 'Measles vaccine, second dose', inside: 'measles vaccine coverage (second dose)', unit: '% of children', more: 'higher measles vaccine coverage (second dose)', less: 'lower measles vaccine coverage (second dose)', good: 'high' },
+  { key: 'dtp3', name: 'DTP3 vaccine', inside: 'DTP3 vaccine coverage', unit: '% of one-year-olds', more: 'higher DTP3 vaccine coverage', less: 'lower DTP3 vaccine coverage', good: 'high' },
+  { key: 'hepb3', name: 'Hepatitis B vaccine, third dose', inside: 'hepatitis B vaccine coverage', unit: '% of one-year-olds', more: 'higher hepatitis B vaccine coverage', less: 'lower hepatitis B vaccine coverage', good: 'high' },
+  { key: 'diphtheria_cases', name: 'Diphtheria, reported cases', inside: 'reported diphtheria', unit: PER, count: 'reported cases', more: 'more reported diphtheria', less: 'less reported diphtheria' },
+  { key: 'yellow_fever_cases', name: 'Yellow fever, reported cases', inside: 'reported yellow fever', unit: PER, count: 'reported cases', more: 'more reported yellow fever', less: 'less reported yellow fever' },
+  { key: 'rubella_cases', name: 'Rubella, reported cases', inside: 'reported rubella', unit: PER, count: 'reported cases', more: 'more reported rubella', less: 'less reported rubella' },
+  { key: 'neonatal_tetanus_cases', name: 'Tetanus in newborns, reported cases', inside: 'reported tetanus in newborns', unit: PER, count: 'reported cases', more: 'more reported tetanus in newborns', less: 'less reported tetanus in newborns' },
   // Chronic diseases
   { key: 'ncd_premature', name: 'Early death from chronic disease', unit: '% chance between ages 30 and 70', more: 'a higher risk of early death from chronic disease', less: 'a lower risk of early death from chronic disease', good: 'low' },
   { key: 'diabetes', name: 'Diabetes', unit: '% of adults, adjusted for age', more: 'more diabetes', less: 'less diabetes', good: 'low' },
   { key: 'hypertension', name: 'Hypertension', unit: '% of adults aged 30 to 79, adjusted for age', more: 'more hypertension', less: 'less hypertension', good: 'low' },
-  { key: 'hypertension_diagnosed', name: 'Hypertension diagnosed', unit: '% of adults with hypertension', more: 'a higher share of hypertension diagnosed', less: 'a lower share of hypertension diagnosed', good: 'high' },
-  { key: 'hypertension_controlled', name: 'Hypertension under control', unit: '% of adults with hypertension', more: 'a higher share of hypertension under control', less: 'a lower share of hypertension under control', good: 'high' },
+  { key: 'hypertension_diagnosed', name: 'Hypertension diagnosed', inside: 'the share of hypertension diagnosed', unit: '% of adults with hypertension', more: 'a higher share of hypertension diagnosed', less: 'a lower share of hypertension diagnosed', good: 'high' },
+  { key: 'hypertension_controlled', name: 'Hypertension under control', inside: 'the share of hypertension under control', unit: '% of adults with hypertension', more: 'a higher share of hypertension under control', less: 'a lower share of hypertension under control', good: 'high' },
   { key: 'suicide', name: 'Suicide', unit: PER, more: 'a higher suicide rate', less: 'a lower suicide rate', good: 'low' },
   // Risk factors and environment
   { key: 'obesity', name: 'Obesity', unit: '% of adults, adjusted for age', more: 'more obesity', less: 'less obesity', good: 'low' },
@@ -75,9 +77,9 @@ export const WORDS: Words[] = [
   // Life expectancy and health systems
   { key: 'life_expectancy', name: 'Life expectancy', unit: 'years', more: 'higher life expectancy', less: 'lower life expectancy', good: 'high' },
   { key: 'healthy_life_expectancy', name: 'Healthy life expectancy', unit: 'years', more: 'higher healthy life expectancy', less: 'lower healthy life expectancy', good: 'high' },
-  { key: 'uhc_index', name: 'Universal health coverage index', unit: 'out of 100', more: 'a higher universal health coverage index', less: 'a lower universal health coverage index', good: 'high' },
-  { key: 'doctors', name: 'Doctors', unit: 'per 10,000 people', more: 'more doctors', less: 'fewer doctors', good: 'high' },
-  { key: 'nurses', name: 'Nurses and midwives', unit: 'per 10,000 people', more: 'more nurses and midwives', less: 'fewer nurses and midwives', good: 'high' },
+  { key: 'uhc_index', name: 'Universal health coverage index', inside: 'the universal health coverage index', unit: 'out of 100', more: 'a higher universal health coverage index', less: 'a lower universal health coverage index', good: 'high' },
+  { key: 'doctors', name: 'Doctors', inside: 'the number of doctors', unit: 'per 10,000 people', more: 'more doctors', less: 'fewer doctors', good: 'high' },
+  { key: 'nurses', name: 'Nurses and midwives', inside: 'the number of nurses and midwives', unit: 'per 10,000 people', more: 'more nurses and midwives', less: 'fewer nurses and midwives', good: 'high' },
   { key: 'health_spending', name: 'Health spending', unit: '% of the economy (GDP)', more: 'more of the economy spent on health', less: 'less of the economy spent on health', good: 'high' },
   { key: 'out_of_pocket', name: 'Health costs paid by patients', unit: '% of health spending', more: 'a higher share of health costs paid by patients', less: 'a lower share of health costs paid by patients', good: 'low' },
 ];
@@ -89,8 +91,8 @@ export const LEFT_OUT: Record<string, string> = {
 
 export const wordsOf = new Map(WORDS.map((w) => [w.key, w]));
 
-/** A measure’s name inside a sentence: "basic drinking water", but "HIV treatment" and "TB deaths". */
-export const inText = (name: string): string => (/^[A-Z]{2}/.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1));
+/** A measure’s name inside a sentence: "basic drinking water", "reported measles", but "HIV treatment" with its capitals. */
+export const inText = (w: Words): string => w.inside ?? (/^[A-Z]{2}/.test(w.name) ? w.name : w.name.charAt(0).toLowerCase() + w.name.slice(1));
 
 // ------------------------------------------------------------------ Pairs that are tied together
 

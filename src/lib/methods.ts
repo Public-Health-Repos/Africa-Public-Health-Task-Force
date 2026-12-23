@@ -304,7 +304,7 @@ export const methods: Method[] = [
     checked: [
       'The correlation has to match worked examples from R, including tied places.',
       'Four pairs were worked out a second time in Python, straight from WHO’s own rows. The website has to give the same answers.',
-      'No name for a link and no sentence may claim a cause. Every sentence for every pair of measures is read by a test.',
+      'No sentence may claim a cause. A test reads every sentence for every pair of measures.',
     ],
     refs: [REF.between],
     used: [COMPARE],

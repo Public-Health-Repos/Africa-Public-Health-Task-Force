@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as C from '../src/lib/compare.ts';
-import { WORDS, LEFT_OUT, TIES, QUESTIONS, wordsOf, tieOf } from '../src/lib/comparewords.ts';
+import { WORDS, LEFT_OUT, TIES, QUESTIONS, inText, wordsOf, tieOf } from '../src/lib/comparewords.ts';
 import { arrowSvg, axisFor, axisText, crossSvg, figuresOf, isLog, labelsFor, layout, middle, mostPeople, nameOrder, pathOf, pathSvg, picture, scale, unusual } from '../src/lib/comparechart.ts';
 import { holdRows, notesHtml, tableHtml } from '../src/lib/comparehtml.ts';
 import { seedOf, spearman, spearmanRange, rng } from '../src/lib/stats.ts';
@@ -126,6 +126,20 @@ test('Estimates made with different methods are never mixed, joined by a line or
   assert.ok(C.warnings(v).some((n) => n.id === 'method'));
 });
 
+test('When nearly all countries share one figure there is no link to speak of, and the page says so', () => {
+  const x = made('art_coverage', [2000, 2020], (i, y) => (y === 2000 && i > 3 ? 0 : i + 1), 30, { decimals: 0 });
+  const y = made('hiv_deaths', [2000, 2020], (i) => 5000 - i * 7);
+  const v = view(x, y, 2000);
+  assert.ok(Number.isNaN(v.link.rho) && v.link.word === 'none');
+  assert.deepEqual(C.answer(v), { says: 'In 2000, 26 of 30 countries had the same figure for HIV treatment: 0%.', strength: 'The countries differ too little to look for a link.' });
+  assert.equal(C.pairsText(v), '');
+  assert.equal(C.partsText(v.link, C.withoutParts(v.points, region, 'test')), null);
+  assert.ok(Number.isFinite(view(x, y, 2020).link.rho));
+  // With zero in just over half of them there is an answer, and a note about it.
+  const half = view(made('yellow_fever_cases', [2020], (i) => (i < 16 ? 0 : i)), made('obesity', [2020], (i) => i));
+  assert.match(C.warnings(half).find((w) => w.id === 'same').says, /^In 16 of 30 countries the figure for reported yellow fever is 0, so the answer leans on the other 14\.$/);
+});
+
 // ---- Figures that are only a limit
 const deaths = (n = 30) => made('hiv_deaths', years(2010, 2020), (i) => (i < 3 ? 100 : 1000 * i), n, { decimals: 0, range: Object.fromEntries(isos.slice(0, n).map((iso, i) => [iso, years(2010, 2020).map((y) => [y, i < 3 ? 100 : 900 * i, i === 0 ? 100 : i < 3 ? 200 : 1100 * i])])) });
 const share = (n = 30) => made('hiv_prevalence', years(2010, 2020), (i) => (i < 5 ? 0.1 : i), n, { decimals: 1 });
@@ -183,7 +197,7 @@ test('A note appears when the word for a link depends on what the limits stand f
   const v = view(deaths(), share());
   const with_ = (rho, lo, hi) => ({ rho, lo, hi, n: 30, word: C.wordFor(rho, lo, hi) });
   const at = { ...v, link: with_(0.4, 0.1, 0.6) };
-  assert.match(C.warnings(at, [], with_(0.2, -0.1, 0.4)).find((w) => w.id === 'limit').says, /For three countries WHO gives only a limit\. With zero in its place the link disappears: 0\.20\./);
+  assert.match(C.warnings(at, [], with_(0.2, -0.1, 0.4)).find((w) => w.id === 'limit').says, /For three countries WHO gives only a limit\. With zero in its place there is no clear link: 0\.20\./);
   assert.ok(!C.warnings(at, [], with_(0.38, 0.1, 0.6)).some((w) => w.id === 'limit'));
 });
 
@@ -233,6 +247,7 @@ test('Every measure of the site has its words here or a reason why it is left ou
   for (const key of Object.keys(live)) assert.ok(wordsOf.has(key) || LEFT_OUT[key], `${key} has no words`);
   for (const w of WORDS) { assert.ok(live[w.key], `${w.key} is not on the site`); assert.ok(w.name && w.unit && w.more && w.less && w.more !== w.less, w.key); }
   assert.equal(new Set(WORDS.map((w) => w.name)).size, WORDS.length);
+  for (const w of WORDS) assert.ok(!inText(w).includes(','), `“${inText(w)}” would break a sentence in two`);
   assert.ok(!wordsOf.get('hiv_prevalence').good);
   for (const w of WORDS) if (w.count === 'reported cases') assert.ok(!w.good, `${w.key} is a reported count and has no better end`);
 });
@@ -292,6 +307,9 @@ test('The warnings name what applies to a pair and stay silent otherwise', () =>
   const all = { rho: 0.45, lo: 0.2, hi: 0.6, n: 50, word: 'weak' };
   const part = { id: 'North', name: 'North Africa', rho: 0.1, lo: -0.2, hi: 0.4, n: 44, word: 'none' };
   assert.equal(C.partsText(all, [part]), 'Without North Africa the link disappears: 0.10.');
+  assert.equal(C.partsText(all, [part, { ...part, name: 'the island states', rho: 0.2 }]), 'Without North Africa, or without the island states, there is no clear link.');
+  assert.equal(C.partsText(all, [{ ...part, rho: 0.41, lo: -0.01 }]), 'Without North Africa there is no clear link: 0.41.');
+  assert.match(C.partsText(all, [part, part, part]), /^This is shaky: leave out any one of three groups of countries and there is no clear link\.$/);
   assert.equal(C.partsText(all, [{ ...part, rho: 0.44, lo: 0.2, hi: 0.6, word: 'weak' }]), null);
   assert.equal(notesHtml([]), '');
 });

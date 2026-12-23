@@ -203,10 +203,25 @@ export function redraw(columns: number[][], of: (rho: (a: number, b: number) => 
   return [quantileSorted(s, 0.025), quantileSorted(s, 0.975)];
 }
 
+/**
+ * A link needs countries that differ. In 2000 the share of people with HIV on treatment was zero in all but two countries:
+ * those two would decide the answer alone. With fewer than this many away from the most common figure, none is worked out.
+ */
+export const APART = 12;
+/** The figure that most countries share, and how many share it. */
+export function mostCommon(values: number[]): { value: number; n: number } {
+  const count = new Map<number, number>();
+  let best = { value: NaN, n: 0 };
+  for (const value of values) { const n = (count.get(value) ?? 0) + 1; count.set(value, n); if (n > best.n) best = { value, n }; }
+  return best;
+}
+const differ = (values: number[]): boolean => values.length - mostCommon(values).n >= APART;
+
+/** `rho` is not a number when the countries differ too little to look for a link. */
 export function linkOf(points: Point[], seed: string, runs = RUNS): Link {
   const x = points.map((p) => p.x.value);
   const y = points.map((p) => p.y.value);
-  const rho = points.length > 2 ? spearman(x, y) : NaN;
+  const rho = differ(x) && differ(y) ? spearman(x, y) : NaN;
   const [lo, hi] = Number.isFinite(rho) ? redraw([x, y], (r) => r(0, 1), runs, seedOf(seed)) : [NaN, NaN];
   return { rho, lo, hi, n: points.length, word: wordFor(rho, lo, hi) };
 }
@@ -240,6 +255,7 @@ export function withoutParts(points: Point[], region: Map<string, string>, seed:
 export type Change = 'gone' | 'turned' | 'new' | 'weaker' | 'stronger';
 /** What leaving a part out does to the link. A shift of less than 0.1 across a border between two words is not worth a line. */
 export function changeOf(all: Link, part: Link): Change | null {
+  if (!Number.isFinite(all.rho) || !Number.isFinite(part.rho)) return null;
   if (all.word === 'none') return part.word === 'none' ? null : 'new';
   if (part.word === 'none') return 'gone';
   if (Math.sign(part.rho) !== Math.sign(all.rho)) return 'turned';
@@ -260,8 +276,8 @@ export function givenIncome(points: Point[], year: number, income: Yearly, seed:
     for (let y = year; y >= year - REACH && z == null; y--) z = yearly(income, p.iso, y);
     if (z != null) rows.push([p.x.value, p.y.value, z]);
   }
-  if (rows.length < MIN_COUNTRIES) return null;
   const [x, y, z] = [0, 1, 2].map((k) => rows.map((r) => r[k]));
+  if (rows.length < MIN_COUNTRIES || !differ(x) || !differ(y)) return null;
   const rho = partial(x, y, z);
   const [lo, hi] = redraw([x, y, z], (r) => without(r(0, 1), r(0, 2), r(1, 2)), runs, seedOf(`${seed}|income`));
   return { rho, lo, hi, n: rows.length, word: wordFor(rho, lo, hi), withX: spearman(x, z), withY: spearman(y, z) };
@@ -397,10 +413,15 @@ export function answer(v: View): { says: string; strength: string } {
   const { link: l, x, y } = v;
   const past = isPast(v);
   const figures = `${signed(l.rho)} (range ${rangeText(l)}), ${countries(l.n)}.`;
-  if (!Number.isFinite(l.rho)) return { says: `${x.w.name} and ${inText(y.w.name)} cannot be compared for ${v.year}: every country has the same figure on one of them.`, strength: '' };
+  if (!Number.isFinite(l.rho)) {
+    const [s, of] = differ(v.points.map((p) => p.x.value)) ? ([y, 'y'] as const) : ([x, 'x'] as const);
+    const { value, n } = mostCommon(v.points.map((p) => p[of].value));
+    const same = say(s, v.points.find((p) => p[of].value === value)![of]);
+    return { says: `${past ? `In ${v.year}, ` : ''}${n} of ${v.points.length} countries ${past ? 'had' : 'have'} the same figure for ${inText(s.w)}: ${same}.`, strength: 'The countries differ too little to look for a link.' };
+  }
   if (l.word === 'none') {
     return {
-      says: `${x.w.name} and ${inText(y.w.name)} ${past ? `showed no clear link in ${v.year}` : 'show no clear link'}.`,
+      says: `${capital(inText(x.w))} and ${inText(y.w)} ${past ? `showed no clear link in ${v.year}` : 'show no clear link'}.`,
       strength: Math.abs(two(l.rho)) >= 0.3 ? `There could be one, but it could also be chance: ${figures}` : `Knowing one tells you little about the other: ${figures}`,
     };
   }
@@ -439,7 +460,7 @@ export function limitsText(v: View): string {
   return `For ${inWords(who.size)} ${who.size === 1 ? 'country' : 'countries'} WHO gives only a limit, ${such.length === 1 ? such[0] : `such as ${listed(such.slice(0, 2), 'or')}`}. An arrow shows which way the true figure lies.`;
 }
 
-export interface Warning { id: 'tie' | 'count' | 'parts' | 'method' | 'reported' | 'few' | 'more' | 'limit'; says: string; link?: string }
+export interface Warning { id: 'tie' | 'count' | 'parts' | 'method' | 'reported' | 'few' | 'more' | 'limit' | 'same'; says: string; link?: string }
 
 /** One line about the region that matters most, or null when the link holds whichever is left out. */
 export function partsText(all: Link, parts: Part[]): string | null {
@@ -448,11 +469,14 @@ export function partsText(all: Link, parts: Part[]): string | null {
     const these = found.filter((f) => f.c === c).sort((a, b) => Math.abs(b.p.rho - all.rho) - Math.abs(a.p.rho - all.rho));
     if (!these.length) continue;
     const { p } = these[0];
-    const names = these.length === 1 ? `Without ${p.name}` : `Without ${listed(these.map((f) => f.p.name), 'or')}`;
-    if (c === 'gone') return `${names} the link disappears${these.length === 1 ? `: ${signed(p.rho)}` : ''}.`;
-    if (c === 'turned') return `${names} the link turns round${these.length === 1 ? `: ${signed(p.rho)}` : ''}.`;
-    if (c === 'new') return these.length === 1 ? `${names} there is ${STRENGTH[p.word]}: ${signed(p.rho)}.` : `${names} a link appears.`;
-    return `Without ${p.name} the link is ${c}: ${signed(p.rho)}, ${STRENGTH[p.word]}.`;
+    if (c === 'weaker' || c === 'stronger') return `Without ${p.name} the link is ${c}: ${signed(p.rho)}, ${STRENGTH[p.word]}.`;
+    // "Disappears" is kept for a link that really fades. One that only slips under the line, or whose range now takes in zero, is said plainly.
+    const fades = Math.abs(two(p.rho)) < 0.3 && Math.abs(two(all.rho)) - Math.abs(two(p.rho)) >= 0.095;
+    if (these.length === 1) return `Without ${p.name} ${c === 'turned' ? 'the link turns round' : c === 'gone' && fades ? 'the link disappears' : `there is ${STRENGTH[p.word]}`}: ${signed(p.rho)}.`;
+    const then = { gone: 'there is no clear link', turned: 'the link turns round', new: 'a link appears' }[c];
+    if (these.length === 2) return `Without ${p.name}, or without ${these[1].p.name}, ${then}.`;
+    // The rows under "Does the link hold up?" show which.
+    return `This is shaky: leave out any one of ${inWords(these.length)} groups of countries and ${then}.`;
   }
   return null;
 }
@@ -467,7 +491,7 @@ export function warnings(v: View, parts?: Part[], zero?: Link | null): Warning[]
     out.push({ id: 'tie', says: `${tie.says}${twins ? ` In all ${points.length} countries the two figures are the same.` : ''}`, link: tie.link });
   }
   const raw = [y, x].filter((s) => s.w.count && !s.per);
-  if (raw.length) out.push({ id: 'count', says: `${raw.length === 2 ? 'These are plain numbers' : `${raw[0].w.name} is a plain number`}, so countries with many people come out high whatever their health.` });
+  if (raw.length) out.push({ id: 'count', says: `${raw.length === 2 ? 'These are plain numbers' : `The figures for ${inText(raw[0].w)} are plain numbers`}, so countries with many people come out high whatever their health.` });
   const reported = [y, x].filter((s) => s.w.count === 'reported cases');
   if (reported.length) out.push({ id: 'reported', says: 'Reported cases also show how well a country finds and counts a disease. A high number can come from a careful search.' });
   if (parts) {
@@ -477,37 +501,42 @@ export function warnings(v: View, parts?: Part[], zero?: Link | null): Warning[]
   const shift = zero && changeOf(l, zero);
   if (shift) {
     const n = points.filter((p) => isOpen(x, p.x) || isOpen(y, p.y)).length;
-    const then = { gone: 'the link disappears', turned: 'the link turns round', new: `there is ${STRENGTH[zero.word]}`, weaker: `the link is only ${zero.word}`, stronger: `the link is ${zero.word}` }[shift];
+    const then = { gone: 'there is no clear link', turned: 'the link turns round', new: `there is ${STRENGTH[zero.word]}`, weaker: `the link is only ${zero.word}`, stronger: `the link is ${zero.word}` }[shift];
     out.push({ id: 'limit', says: `For ${inWords(n)} ${n === 1 ? 'country' : 'countries'} WHO gives only a limit. With zero in its place ${then}: ${signed(zero.rho)}.` });
   }
-  for (const s of [y, x]) if (s.d.newMethod && v.year >= s.d.newMethod.from && v.stops[0] < s.d.newMethod.from) out.push({ id: 'method', says: `WHO’s figures for ${inText(s.w.name)} from ${s.d.newMethod.from} on are not comparable with earlier ones. The jump you would see is most likely a new method.` });
+  for (const s of [y, x]) if (s.d.newMethod && v.year >= s.d.newMethod.from && v.stops[0] < s.d.newMethod.from) out.push({ id: 'method', says: `WHO’s figures for ${inText(s.w)} from ${s.d.newMethod.from} on are not comparable with earlier ones. The jump you would see is most likely a new method.` });
   const over = [y, x].flatMap((s, k) => (s.per ? points.filter((p) => (k ? p.x : p.y).value > 1e5).map((p) => p.iso) : []));
   if (over.length) out.push({ id: 'more', says: `In ${inWords(over.length)} ${over.length === 1 ? 'country' : 'countries'} more people are said to need treatment than the World Bank counts in the whole country. Read those rates with care.` });
+  if (Number.isFinite(l.rho)) for (const [s, of] of [[y, 'y'], [x, 'x']] as const) {
+    const { value, n } = mostCommon(points.map((p) => p[of].value));
+    if (n * 2 >= points.length) out.push({ id: 'same', says: `In ${n} of ${points.length} countries the figure for ${inText(s.w)} is ${say(s, points.find((p) => p[of].value === value)![of])}, so the answer leans on the other ${points.length - n}.` });
+  }
   if (l.n < FEW) out.push({ id: 'few', says: `Only ${countries(l.n)} have both figures, so the range is wide.` });
   return out;
 }
 
 /** How the link looks among countries with similar incomes. Empty when there is nothing to explain and nothing hidden. */
 export function incomeText(l: Link, g: Given | null): string {
-  if (!g || !Number.isFinite(g.rho)) return '';
+  if (!g || !Number.isFinite(g.rho) || !Number.isFinite(l.rho)) return '';
   const now = `${signed(g.rho)}, ${STRENGTH[g.word]}`;
   const drop = Math.abs(two(l.rho)) - Math.abs(two(g.rho));
   if (l.word === 'none') return g.word === 'none' ? `Among countries with similar incomes there is no clear link either: ${signed(g.rho)}.` : `Among countries with similar incomes there is ${STRENGTH[g.word]}: ${signed(g.rho)}.`;
   if (g.word !== 'none' && Math.sign(g.rho) !== Math.sign(l.rho)) return `Among countries with similar incomes the link turns round: ${now}.`;
-  if (drop >= 0.095) return `Income could account for part of it. Among countries with similar incomes the link is ${g.word === 'none' ? 'gone' : 'weaker'}: ${now}.`;
-  return `Income does not account for it. Among countries with similar incomes the link is ${drop <= -0.095 ? 'stronger' : 'about the same'}: ${now}.`;
+  if (drop >= 0.095) return `Income could account for part of it. Among countries with similar incomes the link is ${g.word === 'none' ? 'gone' : 'weaker'}: ${signed(g.rho)}, ${g.word === l.word ? 'still ' : ''}${STRENGTH[g.word]}.`;
+  if (g.word === 'none') return `Among countries with similar incomes the link is a little weaker: ${now}.`;
+  return `Income does not seem to account for it. Among countries with similar incomes the link is ${drop <= -0.095 ? 'stronger' : 'about the same'}: ${now}.`;
 }
 
 /** What happened inside countries over the years, which can point the other way. */
 export function withinText(v: View, w: Within | null): string {
-  if (!w || !Number.isFinite(v.link.rho)) return '';
+  if (!w) return '';
   const { x, y, link: l } = v;
   const down = w.down >= w.up;
   const n = Math.max(w.down, w.up);
-  const years = `${w.from} to ${w.to}`;
-  if (n * 2 < w.n) return `Inside countries, from ${years}, there is no common pattern.`;
-  const other = l.word !== 'none' && down !== l.rho < 0;
-  return `${other ? 'Inside countries the picture turns round.' : 'Inside countries, over time:'} ${other ? 'From' : 'from'} ${years}, years with ${x.w.more} also had ${down ? y.w.less : y.w.more} in ${n} of ${w.n} countries.`;
+  const span = `(${w.from} to ${w.to})`;
+  if (n * 2 <= w.n) return `Inside countries there is no common pattern over the years ${span}.`;
+  const had = `years with ${x.w.more} had ${down ? y.w.less : y.w.more} ${span}.`;
+  return l.word !== 'none' && down !== l.rho < 0 ? `Inside countries the picture turns round: in ${n} of ${w.n}, ${had}` : `Inside ${n} of ${w.n} countries, ${had}`;
 }
 
 /** The warning that comes with a question chosen to show how a link can mislead. Empty when the figures no longer bear it out. */
@@ -545,18 +574,18 @@ export function cardOf(v: View, place: Place): Card | null {
   let near = '';
   if (a) {
     const has = isPast(v) ? 'had' : 'has';
-    const closest = `${NEAR} countries closest to it on ${inText(v.x.w.name)}`;
+    const closest = `${NEAR} countries closest to it on ${inText(v.x.w)}`;
     const than = (n: number) => (n === NEAR ? `all ${closest}` : `${n} of the ${closest}`);
     if (a.below >= 9) near = `${name} ${has} ${v.y.w.more} than ${than(a.below)}.`;
     else if (a.above >= 9) near = `${name} ${has} ${v.y.w.less} than ${than(a.above)}.`;
-    else if (Math.max(a.below, a.above) + a.open < 9) near = `On ${inText(v.y.w.name)}, ${theName(place.name)} ${isPast(v) ? 'was' : 'is'} near the middle of the ${closest}.`;
+    else if (Math.max(a.below, a.above) + a.open < 9) near = `On ${inText(v.y.w)}, ${theName(place.name)} ${isPast(v) ? 'was' : 'is'} near the middle of the ${closest}.`;
   }
   return { iso: place.iso, name: place.name, region: regionName(place.region), people: people(p.pop), rows, near };
 }
 /** Why a chosen country is not on the chart. */
 export function missingText(v: View, place: Place): string {
   const none = [v.y, v.x].filter((s) => !figureFor(s, place.iso, v.year));
-  const what = none.length ? listed(none.map((s) => inText(s.w.name)), 'or') : 'its population';
+  const what = none.length ? listed(none.map((s) => inText(s.w)), 'or') : 'its population';
   return `${capital(theName(place.name))} is not on the chart: there is no figure on ${what} for ${v.year} or the three years before it.`;
 }
 /** A bubble read out loud. */

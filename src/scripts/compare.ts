@@ -110,7 +110,7 @@ function init(root: HTMLElement) {
     els.fail.hidden = true;
     const slow = setTimeout(() => {
       root.setAttribute('aria-busy', 'true');
-      els.wait.textContent = `Loading ${[next.y, next.x].filter((k) => !fileIn.has(k)).map((k) => inText(wordsOf.get(k)!.name)).join(' and ')}…`;
+      els.wait.textContent = `Loading the figures for ${[next.y, next.x].filter((k) => !fileIn.has(k)).map((k) => inText(wordsOf.get(k)!)).join(' and ')}…`;
       els.wait.hidden = false;
     }, 250);
     let a: Data;
@@ -147,10 +147,10 @@ function init(root: HTMLElement) {
   }
   const fileIn = new Set<string>();
   function failed(next: State, how: 'push' | 'replace' | 'none', empty = false) {
-    const lost = [next.y, next.x].filter((k) => !fileIn.has(k)).map((k) => inText(wordsOf.get(k)!.name));
+    const lost = [next.y, next.x].filter((k) => !fileIn.has(k)).map((k) => inText(wordsOf.get(k)!));
     els.failSays.textContent = empty
       ? 'No year has figures for both of these in 25 countries or more. The chart still shows the last pair.'
-      : `${lost.length ? `The figures for ${lost.join(' and ')}` : 'The figures'} did not arrive. ${v ? `The chart still shows ${inText(v.y.w.name)} against ${inText(v.x.w.name)}.` : 'The picture below is complete, but the controls need the figures.'}`;
+      : `${lost.length ? `The figures for ${lost.join(' and ')}` : 'The figures'} did not arrive. ${v ? `The chart still shows ${inText(v.y.w)} against ${inText(v.x.w)}.` : 'The picture below is complete, but the controls need the figures.'}`;
     $('retry').hidden = empty;
     els.fail.hidden = false;
     $('retry').onclick = () => void go(next, how);
@@ -219,7 +219,7 @@ function init(root: HTMLElement) {
     paintCard(view);
     const { rmax } = chart.drawn();
     if (els.size.dataset.r !== rmax.toFixed(1)) { els.size.dataset.r = rmax.toFixed(1); els.size.innerHTML = sizeHtml(most, rmax); }
-    document.title = `${view.y.w.name} against ${inText(view.x.w.name)}${tail}`;
+    document.title = `${view.y.w.name} against ${inText(view.x.w)}${tail}`;
 
     clearTimeout(later);
     void moving.then((there) => {
@@ -247,12 +247,14 @@ function init(root: HTMLElement) {
   function deeper(view: View, p: Pair, parts: ReturnType<typeof withoutParts>, zero: Link | null, seed: string) {
     const given = givenIncome(view.points, view.year, cfg.income, seed);
     const within = withinCountries(view.x, view.y, view.stops);
-    const others = [p.stops[0], p.stops.at(-1)!].filter((y, i, all) => y !== view.year && all.indexOf(y) === i).map((year) => ({ year, link: viewAt(p, year)!.link }));
+    // The first year in which the countries differ enough for a link, and the newest.
+    const first = p.stops.find((y) => Number.isFinite(viewAt(p, y)!.link.rho));
+    const others = [first, p.stops.at(-1)].filter((y, i, all): y is number => y != null && y !== view.year && all.indexOf(y) === i).map((year) => ({ year, link: viewAt(p, year)!.link }));
     els.hold.innerHTML = holdHtml(holdRows(view, parts, given, others, zero));
     const fine = Number.isFinite(view.link.rho);
     $('pairs').innerHTML = fine ? hundredHtml(pairsInHundred(view, view.link.rho < 0)) : '';
-    set($('pairs-says'), pairsText(view));
-    set($('income-says'), incomeText(view.link, given) || 'Too few countries have an income figure to check this.');
+    set($('pairs-says'), pairsText(view) || 'No number was worked out for this pair and year.');
+    set($('income-says'), incomeText(view.link, given) || (fine ? 'Too few countries have an income figure to check this.' : 'There is no link to check.'));
     $('within').innerHTML = withinHtml(within, view.link);
     set($('within-says'), withinText(view, within) || 'Too few countries have figures for enough years to check this.');
     set($('gaps'), view.stops.length > 1 ? `Years with both measures in 25 countries or more: ${yearList(view.stops)}.` : `Only ${view.stops[0]} has both measures in 25 countries or more, so there are no years to play.`);
