@@ -25,7 +25,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { readNotices, readIndicator, readReadiness, readRain } from './lib/parse.mjs';
+import { readNotices, readIndicator, readReadiness, readRain, readSurveys } from './lib/parse.mjs';
 import { compareSeries, compareNotices, compareReadiness, checkRain, decide, diffSeries, describe } from './lib/gate.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -342,81 +342,36 @@ export const SUBNATIONAL = [
   D('HC_ELEC_P_ELC', 'electricity', 'Homes with electricity', '% of population', 'Living conditions', 'better'),
   D('ED_LITR_W_LIT', 'literacy_women', 'Women who can read', '% of women 15 to 49', 'Living conditions', 'better'),
 ];
-const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, 'and')
-  .replace(/\b(province|region|state|county|district|governorate|city|urban|rural|wilaya|prefecture|federal capital territory|administration|zone)\b/g, '')
-  .replace(/[^a-z0-9]/g, '');
 // Countries whose map shows the borders from before a reform in the given year.
-const OLD_MAP = { SLE: 2017, TZA: 2016 };
+export const OLD_MAP = { COG: 2024, SLE: 2017, TZA: 2016 };
+const DHS = 'https://api.dhsprogram.com/rest/dhs';
 async function fetchSubnational(prev) {
   const areas = JSON.parse(await readFile(path.join(root, 'src/data/areas.json'), 'utf8'));
-  const list = (await getJson('https://api.dhsprogram.com/rest/dhs/countries?f=json&perpage=300')).Data.filter((c) => ISO.has(c.ISO3_CountryCode));
-  const byId = new Map(SUBNATIONAL.map((d) => [d.id, d]));
+  const list = (await getJson(`${DHS}/countries?f=json&perpage=300`)).Data.filter((c) => ISO.has(c.ISO3_CountryCode));
+  const ids = SUBNATIONAL.map((d) => d.id);
+  const ask = async (query, fields) => {
+    const rows = [];
+    for (let page = 1; page < 30; page++) {
+      const res = await getJson(`${DHS}/data?${query}&f=json&perpage=5000&page=${page}&returnFields=${fields}`);
+      rows.push(...res.Data);
+      if (page >= res.TotalPages) break;
+    }
+    return rows;
+  };
+  // How many people each survey asked in the whole country, for all countries at once: the regions must add up to it.
+  const whole = [];
+  for (let i = 0; i < ids.length; i += 9) whole.push(...await ask(`countryIds=${list.map((c) => c.DHS_CountryCode).join(',')}&indicatorIds=${ids.slice(i, i + 9).join(',')}&breakdown=national`, 'SurveyId,IndicatorId,DenominatorUnweighted,IsPreferred'));
   const out = {};
   const carried = {};
   for (const c of list) {
     const iso = c.ISO3_CountryCode;
+    const code = c.DHS_CountryCode;
     try {
-      const rows = [];
-      for (let page = 1; page < 30; page++) {
-        const res = await getJson(`https://api.dhsprogram.com/rest/dhs/data?countryIds=${c.DHS_CountryCode}&indicatorIds=${SUBNATIONAL.map((d) => d.id).join(',')}&breakdown=subnational&f=json&perpage=5000&page=${page}&returnFields=IndicatorId,Value,SurveyId,SurveyYear,SurveyYearLabel,SurveyType,CharacteristicLabel,CILow,CIHigh,LevelRank,IsPreferred,ByVariableLabel`);
-        rows.push(...res.Data);
-        if (page >= res.TotalPages) break;
-      }
-      // Match survey region names to the boundaries on our map.
-      const lookup = new Map();
-      // An area's own name always wins over another area's alternative spelling.
-      for (const a of areas[iso]?.areas ?? []) lookup.set(norm(a.name), a.id);
-      for (const a of areas[iso]?.areas ?? []) for (const n of a.alt) if (norm(n) && !lookup.has(norm(n))) lookup.set(norm(n), a.id);
-      // The survey programme marks a region whose borders changed, e.g.
-      // "Volta (post 2022)" or "Equateur (>= 2015)". The marked one is today's
-      // region; an unmarked or "pre" label with the same name has other borders
-      // and must not be drawn on today's map.
-      // Where our map still shows the older borders (OLD_MAP), it is the other way
-      // round: the "before" label is the one that fits the map.
-      const current = OLD_MAP[iso]
-        ? new RegExp(`\\s*\\((?:before|pre)\\s*${OLD_MAP[iso]}\\)\\s*$`, 'i')
-        : /\s*\((?:post|>=|since)\s*\d{4}\)\s*$/i;
-      const label = (r) => String(r.CharacteristicLabel).replace(/^\.+/, '').trim();
-      const changed = new Set(rows.map(label).filter((n) => current.test(n)).map((n) => norm(n.replace(current, ''))));
-      const surveys = {};
-      const measures = {};
-      for (const r of rows) {
-        const d = byId.get(r.IndicatorId);
-        if (!d || r.Value == null || !r.IsPreferred) continue;
-        let name = label(r);
-        if (!name) continue;
-        surveys[r.SurveyId] = { year: r.SurveyYear, label: `${r.SurveyYearLabel} ${r.SurveyType}` };
-        const m = (measures[d.key] ??= {});
-        // Rows without a level are groupings of several regions; keep them apart.
-        const lvl = ((m[r.SurveyId] ??= {})[r.LevelRank || 9] ??= []);
-        let id = null;
-        if (current.test(name)) {
-          const plain = name.replace(current, '').trim();
-          id = lookup.get(norm(plain)) ?? null;
-          if (id) name = plain;
-        } else if (!changed.has(norm(name))) {
-          id = lookup.get(norm(name)) ?? null;
-        }
-        const row = [name, r.Value, id];
-        if (r.CILow && r.CIHigh) row.push(r.CILow, r.CIHigh);
-        lvl.push(row);
-      }
-      const keep = {};
-      for (const [key, bySurvey] of Object.entries(measures)) {
-        const ids = Object.keys(bySurvey).sort((a, b) => surveys[b].year - surveys[a].year).slice(0, 3);
-        keep[key] = ids.map((id) => {
-          // Prefer the level that lines up with the map; otherwise the broadest one.
-          const levels = Object.entries(bySurvey[id]).map(([rank, list]) => ({ rank: Number(rank), list, hit: list.filter((x) => x[2]).length }));
-          levels.sort((a, b) => b.hit - a.hit || a.rank - b.rank);
-          const best = levels[0];
-          const seen = new Set();
-          const list = best.list.filter((x) => !seen.has(x[0]) && seen.add(x[0])).map((x) => (best.hit ? x : [x[0], x[1], null, ...x.slice(3)]));
-          return { survey: id, rows: list };
-        }).filter((s) => s.rows.length > 1);
-        if (!keep[key].length) delete keep[key];
-      }
-      const used = new Set(Object.values(keep).flatMap((l) => l.map((s) => s.survey)));
-      if (Object.keys(keep).length) out[iso] = { surveys: Object.fromEntries(Object.entries(surveys).filter(([k]) => used.has(k))), measures: keep };
+      const rows = await ask(`countryIds=${code}&indicatorIds=${ids.join(',')}&breakdown=subnational`, 'IndicatorId,Value,SurveyId,SurveyYear,SurveyYearLabel,SurveyType,CharacteristicLabel,CharacteristicOrder,CILow,CIHigh,LevelRank,IsPreferred,DenominatorUnweighted');
+      const { left, added, ...record } = readSurveys(rows, { whole: whole.filter((r) => r.SurveyId.startsWith(code)), measures: SUBNATIONAL, areas: areas[iso]?.areas, oldMap: OLD_MAP[iso] });
+      for (const [survey, l] of Object.entries(left)) console.log(`  ${iso} ${survey}: left out ${l.join(', ')}, whose people are also in smaller regions of the list`);
+      for (const [survey, l] of Object.entries(added)) console.log(`  ${iso} ${survey}: added ${l.join(', ')}, listed elsewhere in the survey`);
+      if (Object.keys(record.measures).length) out[iso] = record;
       else if (prev?.countries?.[iso]) throw new Error('its surveys came back empty');
     } catch (err) {
       console.warn(`  ${iso}: ${err.message}`);

@@ -18,6 +18,7 @@ import { geoAzimuthalEqualArea, geoPath, geoArea, geoBounds, geoCentroid } from 
 import { feature, merge } from 'topojson-client';
 import { topology } from 'topojson-server';
 import { presimplify, simplify, quantile } from 'topojson-simplify';
+import { labelled } from './lib/labels.mjs';
 
 const SRC = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson';
 const W = 560, H = 600;
@@ -231,7 +232,7 @@ for (const c of countries) {
     box = [Math.min(box[0], x0), Math.min(box[1], y0), Math.max(box[2], x1), Math.max(box[3], y1)];
     const [cx, cy] = path.centroid(f);
     const alt = [p.name, p.name_alt, p.name_local, p.gn_name, p.woe_name, ...(SPELLINGS[c.iso3]?.[name] ?? [])].flatMap((s) => (s ? String(s).split('|') : [])).map((s) => s.trim()).filter((s) => s && s !== name);
-    areas.push({ id, name, type: p.type_en || 'Area', alt: [...new Set(alt)], d, c: [r2(cx), r2(cy)], box: [x0, y0, x1, y1].map(r2), km2: Math.round(geoArea(f) * 6371 * 6371), fill: path.area(f) / (Math.max(x1 - x0, 0.01) * Math.max(y1 - y0, 0.01)) });
+    areas.push(labelled(c.iso3, { id, name, type: p.type_en || 'Area', alt: [...new Set(alt)], d, c: [r2(cx), r2(cy)], box: [x0, y0, x1, y1].map(r2), km2: Math.round(geoArea(f) * 6371 * 6371), fill: path.area(f) / (Math.max(x1 - x0, 0.01) * Math.max(y1 - y0, 0.01)) }));
   }
   // Frame the country on its main landmass. A few small, far-off islands
   // (Rodrigues, Agaléga, Annobón) would otherwise shrink the mainland to a dot.
