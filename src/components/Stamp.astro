@@ -24,7 +24,8 @@ const yrs = ind ? span(ind.key) : undefined;
 const {
   source = ind?.source ?? '',
   sourceUrl = ind?.sourceUrl,
-  fetchedAt = indicatorsFetchedAt,
+  // A measure that could not be read today keeps its last figures, and the day they are from.
+  fetchedAt = ind?.fetchedAt ?? indicatorsFetchedAt,
   updated = ind?.sourceUpdated,
   period = yrs ? (yrs[0] === yrs[1] ? String(yrs[0]) : `${yrs[0]} to ${yrs[1]}`) : undefined,
   note = ind ? (ind.kind === 'estimate' ? 'Modelled estimate' : 'Reported by countries') : undefined,
