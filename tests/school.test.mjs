@@ -54,9 +54,19 @@ test('every sentence is whole, for every country, at its average and its latest 
 test('a country without a second dose is said to have none, and one with a few is not', () => {
   const of = (iso) => { const p = places.find((x) => x.iso === iso); return coverageText(p, p.d1, p.d2, years).main; };
   const none = { iso: 'X', name: 'X', d1: 42, d2: 0, l1: 68, l2: 52, runs: [] };
-  assert.equal(coverageText(none, 42, 0, years).main, 'In X, about 42 in 100 children had a first measles dose and none had a second.');
+  assert.equal(coverageText(none, 42, 0, years).main, 'In X, about 42 in 100 children had one routine measles dose and none had two.');
   assert.equal(coverageText({ ...none, few: true }, 42, 0, years).main, 'In X, about 42 in 100 children had a first measles dose and fewer than 1 had both.');
-  for (const p of places) if (p.d2 === 0) assert.match(of(p.iso), p.few ? /fewer than 1 had both/ : /none had a second/);
+  for (const p of places) if (p.d2 === 0) assert.match(of(p.iso), p.few ? /fewer than 1 had both/ : /had one routine measles dose and none had two\.$/);
+});
+
+test('campaign doses are said to be left out on the first screen, and their size and source are given', async () => {
+  for (const p of places) assert.match(coverageText(p, p.d1, p.d2, years).note, /\. Doses from campaigns are not counted\.$/, p.name);
+  const { methods } = await import('../src/lib/methods.ts');
+  const m = methods.find((x) => x.id === 'classroom');
+  const size = 'Campaigns reached about 341 million people in WHO’s African Region from 2017 to 2021';
+  assert.ok(m.assumes.some((x) => x.includes(size)), 'in the assumptions');
+  assert.ok(readFileSync(new URL('../src/lib/limits.ts', import.meta.url), 'utf8').includes(size), 'in the limits');
+  assert.ok(m.refs.some((r) => r.url === 'https://doi.org/10.15585/mmwr.mm7236a3'), 'with the report it comes from');
 });
 
 test('a latest second dose above the first is explained, because in one school it cannot be', () => {
