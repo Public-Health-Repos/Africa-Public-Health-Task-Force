@@ -1,4 +1,5 @@
 /** Rain in 54 capitals: the sums and shapes behind /watch/climate/. No data in here, so the script and the tests can use it. */
+
 import { fmtNum, listed } from './format.ts';
 
 export interface RainCity {
