@@ -36,7 +36,7 @@ export const OUTCOMES = {
   refused: 'Refused. It is never used',
   person: 'Kept back until a person has looked at it',
   held: 'Kept back, with a warning on this page the same day',
-  kept: 'The notices stay on the site, marked',
+  kept: 'Kept on the site, and marked',
   reported: 'Published with a warning on this page',
   missed: 'It got through',
 };
