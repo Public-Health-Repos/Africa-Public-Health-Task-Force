@@ -7,7 +7,7 @@ import PageHero from '../../components/PageHero.astro';
 import AfricaMap from '../../components/AfricaMap.astro';
 import SignalBoard from '../../components/SignalBoard.astro';
 import Stamp from '../../components/Stamp.astro';
-import WatchNav from '../../components/WatchNav.astro';
+import SectionTabs from '../../components/SectionTabs.astro';
 import { topics } from '../../lib/topics';
 import { catalogue, families, indicators, indicatorsFetchedAt, latestMap, ihr, ihrLatest, signals, recentEvents, recentCountries, recentRegional, rainfall, rainSummary, median, byIso } from '../../lib/data';
 import { fmtNum, fmtDate } from '../../lib/format';
@@ -22,7 +22,7 @@ const wet = rainSummary().sort((a, b) => b.next7 - a.next7).slice(0, 3);
 ---
 <Base wide title="Surveillance desk" description="Live outbreak signals, disease trends, preparedness scores and climate watch for every African country.">
   <PageHero compact eyebrow="Watch · Surveillance desk" title="What is moving on the continent, and how ready we are for it" lede="Every panel here refreshes itself from an open source, shows where the numbers came from and when, and lets you download the data behind it." crumbs={[{ href: '/watch/', label: 'Watch' }]} />
-  <WatchNav />
+  <SectionTabs />
   <Reading says={sayContinent()} how="Start with the map of recent outbreak notices, then open any panel for the full board behind it." limits={LIMITS.desk} />
 
   <section class="section tight">

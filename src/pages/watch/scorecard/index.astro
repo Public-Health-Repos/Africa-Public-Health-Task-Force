@@ -4,7 +4,7 @@ import { LIMITS } from '../../../lib/limits';
 import { sayScorecard } from '../../../lib/insights';
 import Base from '../../../layouts/Base.astro';
 import PageHero from '../../../components/PageHero.astro';
-import WatchNav from '../../../components/WatchNav.astro';
+import SectionTabs from '../../../components/SectionTabs.astro';
 import FilterScript from '../../../components/FilterScript.astro';
 import Stamp from '../../../components/Stamp.astro';
 import { countries, regions } from '../../../lib/data';
@@ -32,7 +32,7 @@ const hardest = [...perTarget].sort((a, b) => a.met - b.met || b.far - a.far)[0]
       <div><b>{hardest.met}</b><span>countries meet the least-achieved: {hardest.t.label}</span></div>
     </div>
   </PageHero>
-  <WatchNav />
+  <SectionTabs />
   <Reading says={sayScorecard()} how="Each row is a target and each bar counts countries: green have met it, sand are close, red are off track, grey have no usable figure." limits={LIMITS.scorecard} />
 
   <section class="section tight">

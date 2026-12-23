@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import WatchNav from '../../components/WatchNav.astro';
+import SectionTabs from '../../components/SectionTabs.astro';
 import LineChart from '../../components/LineChart.astro';
 import Assumptions from '../../components/Assumptions.astro';
 import Stamp from '../../components/Stamp.astro';
@@ -53,7 +53,7 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => f.m
 ---
 <Base wide title="Road to 2030: where each African country is heading" description="Pick a country and a health goal. See the futures its past allows, the chance of reaching the goal by 2030, how fast it would have to move, and how often this method has been right.">
   <PageHero compact eyebrow={`Watch · ${goals.length} goals · 54 countries`} title="Road to 2030" lede="Will your country reach its health goals? Pick one, press play and watch 100 possible futures unfold. Then change the pace and see what it would take." crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/outlook/', label: 'Road to 2030' }]} />
-  <WatchNav />
+  <SectionTabs />
 
   <section class="section tight">
     <div class="wrap" id="outlook">

@@ -3,7 +3,7 @@ import Reading from '../../../components/Reading.astro';
 import { LIMITS } from '../../../lib/limits';
 import Base from '../../../layouts/Base.astro';
 import PageHero from '../../../components/PageHero.astro';
-import WatchNav from '../../../components/WatchNav.astro';
+import SectionTabs from '../../../components/SectionTabs.astro';
 import AfricaMap from '../../../components/AfricaMap.astro';
 import Bars from '../../../components/Bars.astro';
 import LineChart from '../../../components/LineChart.astro';
@@ -85,7 +85,7 @@ const topicLimits = { ...LIMITS.diseases, limits: [...(t.caveats ?? []), ...LIMI
       <a href={u('/watch/diseases/')}>All topics →</a>
     </div>
   </PageHero>
-  <WatchNav />
+  <SectionTabs />
   <Reading says={says} how="The map shades each country, the ranking lists the ten highest, and the line shows how the continent has moved since 2000." limits={topicLimits} />
 
   <section class="section tight">

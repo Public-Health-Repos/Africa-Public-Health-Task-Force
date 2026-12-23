@@ -203,6 +203,7 @@ const built = new Date().toISOString();
       });
       // A finger cannot hover. The first tap shows the value, the second opens the link. Clicks that come
       // from a keyboard or a screen reader (detail 0) open it at once, because the label already says the value.
+      // So do bars, which print their value beside the name.
       let touch = false;
       let armed: Element | null = null;
       const hideTip = () => { tip.hidden = true; armed = null; };
@@ -212,7 +213,7 @@ const built = new Date().toISOString();
         const el = (e.target as Element).closest?.('[data-tip]');
         if (!el) return hideTip();
         const link = el.closest('a[href]');
-        if (link && armed !== el && !link.closest('#explorer-map, .atlas-map')) { e.preventDefault(); e.stopPropagation(); }
+        if (link && armed !== el && !link.matches('.bar-row') && !link.closest('#explorer-map, .atlas-map')) { e.preventDefault(); e.stopPropagation(); }
         armed = el;
         show(el, e.clientX, e.clientY);
       }, true);

@@ -4,7 +4,7 @@ import { LIMITS } from '../../../lib/limits';
 
 import Base from '../../../layouts/Base.astro';
 import PageHero from '../../../components/PageHero.astro';
-import WatchNav from '../../../components/WatchNav.astro';
+import SectionTabs from '../../../components/SectionTabs.astro';
 import AfricaMap from '../../../components/AfricaMap.astro';
 import LineChart from '../../../components/LineChart.astro';
 import { catalogue, families, countries, regions, indicators, indicatorsFetchedAt, continental, fullYear, atYear } from '../../../lib/data';
@@ -30,7 +30,7 @@ const spec = { x: cont.map(([y]) => y), xFmt: 'year' as const, decimals: initial
 ---
 <Base wide title="Data explorer: chronic and infectious disease in Africa" description={`Filter ${catalogue.length} WHO health indicators by topic, sex, region and year for all 54 African countries. Map, ranking and trends, with downloadable data.`}>
   <PageHero compact eyebrow={`Watch · ${catalogue.length} indicators · 54 countries`} title="Data explorer" lede="Chronic and infectious disease, risk factors, mothers and children, and health systems. Pick an indicator, then filter by sex, region and year. Select countries to compare them." crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/explorer/', label: 'Data explorer' }]} />
-  <WatchNav />
+  <SectionTabs />
   <Reading says={['Choose an indicator and this box will say what the figures show.']} saysId="ex-says" how="The map shades each country by the chosen measure and year. Select countries on the map or in the ranking to compare their trends below." limits={LIMITS.explorer} />
 
   <section class="section tight">

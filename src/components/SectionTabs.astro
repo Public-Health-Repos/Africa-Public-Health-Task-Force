@@ -1,0 +1,44 @@
+---
+/**
+ * The row of tabs under the header. It shows only the pages of the group the reader is in
+ * (src/site.ts), so it stays short, and marks the current one. Pages that sit below another,
+ * such as one country's profile, mark their parent.
+ */
+import { sections, trustPages, type PageLink } from '../site';
+import { u, isActive } from '../lib/paths';
+interface Props {
+  /** 'trust' shows the five pages behind "Can I trust these numbers?" instead of the whole group. */
+  group?: 'trust';
+}
+const path = Astro.url.pathname;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const on = (p: PageLink) => (p.exact ? path.replace(base, '') === p.href : isActive(p.href, path));
+// A page can sit below another page's address (/watch/explorer/ is below /watch/), so the longest match wins.
+const at = sections.flatMap((s) => s.pages.map((p) => ({ s, p }))).filter(({ p }) => isActive(p.href, path)).sort((a, b) => b.p.href.length - a.p.href.length)[0];
+const trust = Astro.props.group === 'trust';
+const pages = trust ? trustPages : at?.s.pages ?? [];
+const current = trust ? pages.find(on) : pages.find((p) => p === at?.p);
+---
+{pages.length > 1 && (
+  <nav class="subnav" aria-label={trust ? 'Can I trust these numbers?' : at!.s.label}>
+    <div class="wrap">
+      {pages.map((p) => <a href={u(p.href)} aria-current={p === current ? (on(p) && path.replace(base, '') === p.href ? 'page' : 'true') : undefined}>{p.label}</a>)}
+    </div>
+  </nav>
+)}
+<script>
+  // On a phone the row of tabs is wider than the screen: start at the current tab, and fade the side that has more.
+  document.querySelectorAll<HTMLElement>('.subnav .wrap').forEach((row) => {
+    const tab = row.querySelector<HTMLElement>('[aria-current]');
+    const paint = () => {
+      const left = row.scrollLeft > 4;
+      const right = row.scrollLeft < row.scrollWidth - row.clientWidth - 4;
+      if (left || right) row.dataset.more = left && right ? 'both' : left ? 'start' : 'end';
+      else delete row.dataset.more;
+    };
+    if (tab) row.scrollLeft = tab.offsetLeft - row.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+    paint();
+    row.addEventListener('scroll', paint, { passive: true });
+    addEventListener('resize', paint);
+  });
+</script>

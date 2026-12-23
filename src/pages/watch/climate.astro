@@ -4,7 +4,7 @@ import { LIMITS } from '../../lib/limits';
 import { sayClimate } from '../../lib/insights';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import WatchNav from '../../components/WatchNav.astro';
+import SectionTabs from '../../components/SectionTabs.astro';
 import Bars from '../../components/Bars.astro';
 import Stamp from '../../components/Stamp.astro';
 import { rainfall, rainSummary, regions } from '../../lib/data';
@@ -18,7 +18,7 @@ const scale = Math.max(...all.map((c) => c.wettest), 1);
 ---
 <Base wide title="Climate watch: rainfall across Africa" description="Estimated rainfall in the last 30 days and the forecast for the next seven for every African capital, refreshed daily.">
   <PageHero compact eyebrow="Watch · Updated daily" title="Climate watch" lede="Rain decides where cholera and malaria go next. This panel tracks recent and forecast rainfall for every capital city, as a first step towards climate-informed early warning." crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/climate/', label: 'Climate' }]} />
-  <WatchNav />
+  <SectionTabs />
   <Reading says={sayClimate()} how="Longer bars mean more rain. The left chart looks ahead seven days and the right one looks back thirty." limits={LIMITS.climate} />
 
   <section class="section tight">

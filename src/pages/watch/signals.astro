@@ -6,7 +6,7 @@ import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import AfricaMap from '../../components/AfricaMap.astro';
 import Stamp from '../../components/Stamp.astro';
-import WatchNav from '../../components/WatchNav.astro';
+import SectionTabs from '../../components/SectionTabs.astro';
 import FilterScript from '../../components/FilterScript.astro';
 import { signals, outbreakEvents, everNamed, widerEvents, recentEvents, recentCountries, recentRegional, byIso, regions, countries } from '../../lib/data';
 import { fmtDate } from '../../lib/format';
@@ -34,7 +34,7 @@ const topCountries = [...countryCount.entries()].sort((a, b) => b[1] - a[1]).sli
 ---
 <Base wide title="Outbreak signals in Africa" description="WHO Disease Outbreak News notices about African countries, grouped into events and refreshed daily.">
   <PageHero compact eyebrow="Watch · Updated daily" title="Outbreak signals" lede="Every WHO Disease Outbreak News notice about an African country, read automatically and grouped into events." crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/signals/', label: 'Signals' }]} />
-  <WatchNav />
+  <SectionTabs />
   <Reading says={saySignals()} how="Each card is one event, made of every notice WHO published about it. It shows the countries named in the latest notice, then any named only in earlier ones. On the map, red countries have a notice of their own from the last 120 days. Paler ones are named in a regional notice." limits={LIMITS.signals} />
 
   <section class="section tight">

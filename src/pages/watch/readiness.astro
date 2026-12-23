@@ -4,7 +4,7 @@ import { LIMITS } from '../../lib/limits';
 import { sayReadiness } from '../../lib/insights';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import WatchNav from '../../components/WatchNav.astro';
+import SectionTabs from '../../components/SectionTabs.astro';
 import AfricaMap from '../../components/AfricaMap.astro';
 import Bars from '../../components/Bars.astro';
 import Stamp from '../../components/Stamp.astro';
@@ -31,7 +31,7 @@ const weakest = capMedians.slice(0, 3);
 ---
 <Base wide title="Readiness: IHR capacity scores for Africa" description="International Health Regulations core capacity scores for every African country: where preparedness is strong, and where the gaps are.">
   <PageHero compact eyebrow="Watch · Readiness" title="How ready is each country for the next emergency?" lede="Under the International Health Regulations, every country scores itself each year on 15 capacities it needs to detect and respond to a health emergency. These are those scores." crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/readiness/', label: 'Readiness' }]} />
-  <WatchNav />
+  <SectionTabs />
   <Reading says={sayReadiness()} how="Darker green on the map means a higher self-assessed score. The bars show where the continent as a whole is weakest." limits={LIMITS.readiness} />
 
   <section class="section tight">

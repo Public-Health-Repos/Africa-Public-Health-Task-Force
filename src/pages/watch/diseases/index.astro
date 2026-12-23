@@ -4,7 +4,7 @@ import { LIMITS } from '../../../lib/limits';
 
 import Base from '../../../layouts/Base.astro';
 import PageHero from '../../../components/PageHero.astro';
-import WatchNav from '../../../components/WatchNav.astro';
+import SectionTabs from '../../../components/SectionTabs.astro';
 import FilterScript from '../../../components/FilterScript.astro';
 import { topics } from '../../../lib/topics';
 import { indicators, families, familyOf, fullYear, fullYears, atYear, continental, median, isCount, sparkPath, catalogue } from '../../../lib/data';
@@ -29,7 +29,7 @@ const cards = topics.map((t) => {
 ---
 <Base wide title="Disease atlas: chronic and infectious diseases in Africa" description={`${topics.length} disease and health topics for 54 African countries, from malaria, HIV and tuberculosis to diabetes, hypertension and road injuries.`}>
   <PageHero compact eyebrow={`Watch · ${topics.length} topics · ${catalogue.length} indicators`} title="Disease atlas" lede="Infectious and chronic disease side by side, for every African country. Each topic has maps, rankings, trends since 2000, and the caveats you need before quoting a number." crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/diseases/', label: 'Disease atlas' }]} />
-  <WatchNav />
+  <SectionTabs />
   <Reading says={[`This atlas covers ${topics.length} disease topics with ${catalogue.length} indicators for all 54 countries, infectious and chronic side by side.`, 'Each card shows the African median for its headline measure and how it has moved since 2000.']} how="Pick a family to narrow the cards, or search for a disease. Each card opens a page of maps, rankings and trends." limits={LIMITS.diseases} />
   <section class="section tight">
     <div class="wrap" data-filter>
