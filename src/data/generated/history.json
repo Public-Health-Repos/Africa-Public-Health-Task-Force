@@ -15,6 +15,18 @@
  ],
  "runs": [
   {
+   "at": "2026-12-23T19:13:05.135Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
    "at": "2026-12-23T19:06:17.850Z",
    "sources": {
     "indicators": "ok",
