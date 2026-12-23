@@ -162,12 +162,13 @@ export function gridHTML(def: ModelDef, at: number[][], axis: number): string {
   return `${rows.join('')}<div role="row" class="lg-xs"><span role="columnheader" class="lg-y"><span class="sr">${esc(g.ys[axis].label)}</span></span>${g.x.values.map((v) => `<span role="columnheader">${v}${unit}</span>`).join('')}</div>`;
 }
 
+/** A square that is still being worked out shows three dots. */
 export function gridTableHTML(def: ModelDef, at: number[][], axis: number): string {
   const g = def.grid!;
   const yp = paramOf(def, g.ys[axis].id);
   const xp = paramOf(def, g.x.id);
   return `<table class="lab-table"><caption>${esc(capital(g.counts))} in every 100, by ${esc(lower(g.ys[axis].label))} (down) and ${esc(lower(g.x.label))} (across)</caption><thead><tr><td></td>${g.x.values.map((v) => `<th scope="col">${esc(fmtParam(xp, v))}</th>`).join('')}</tr></thead><tbody>${at
-    .map((row, r) => `<tr><th scope="row">${esc(fmtParam(yp, g.ys[axis].values[r]))}</th>${row.map((v) => `<td class="num">${v > 0.9995 && v < 1 ? 'over 99.9' : inTable(v * 100, 1)}</td>`).join('')}</tr>`)
+    .map((row, r) => `<tr><th scope="row">${esc(fmtParam(yp, g.ys[axis].values[r]))}</th>${row.map((v) => `<td class="num">${!Number.isFinite(v) ? '…' : v > 0.9995 && v < 1 ? 'over 99.9' : inTable(v * 100, 1)}</td>`).join('')}</tr>`)
     .reverse()
     .join('')}</tbody></table>`;
 }

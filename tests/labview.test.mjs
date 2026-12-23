@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { models, defaults, infects, near, outOf100, seirPath } from '../src/models/registry.ts';
 import { LETTERS, dotAt, fromQuery, fullSpec, gridHTML, gridSize, gridTableHTML, inSquare, inTable, keptRun, letterSpots, numbersHTML, onSquare, paramOf, readoutsHTML, compareHTML, sameRun, snap, strong, toQuery } from '../src/lib/labview.ts';
-import { fullGrid } from '../src/lib/labruns.ts';
+import { emptyGrid, fullGrid } from '../src/lib/labruns.ts';
 import { scales, niceTicks } from '../src/lib/linechart.ts';
 import { rng } from '../src/lib/stats.ts';
 
@@ -187,6 +187,13 @@ test('every square is in the picture once, and a phone has every second one', ()
     assert.equal(new Set(squares).size, squares.length);
     assert.equal((html.match(/class="lg-odd"/g) ?? []).length, Math.floor(y.values.length / 2));
     assert.doesNotMatch(html, /NaN|undefined/);
+  });
+  // Before a picture has been worked out: empty squares, and dots in the table.
+  for (const def of all.filter((d) => d.grid)) def.grid.ys.forEach((y, axis) => {
+    const none = emptyGrid(def.grid, axis);
+    assert.doesNotMatch(gridHTML(def, none, axis), /NaN|undefined/);
+    assert.deepEqual([...new Set(cells(gridTableHTML(def, none, axis)))], ['…']);
+    assert.ok(cells(gridTableHTML(def, fullGrid(def.grid, defaults(def), axis), axis)).every((t) => /^(under 0\.01|0\.\d\d|\d+\.\d|over 99\.9)$/.test(t)));
   });
   // Half the nets torn, as on the page.
   assert.match(gridHTML(nets, fullGrid(nets.grid, defaults(nets), 0), 0), /data-r="5" data-c="8"[^>]*>19</);
