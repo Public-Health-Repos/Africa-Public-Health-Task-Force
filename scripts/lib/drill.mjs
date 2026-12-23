@@ -239,7 +239,16 @@ export const FAULTS = [
 /** Honest updates. All of these must get through on the same day, or the gate has become too strict. */
 export const HONEST = [
   { id: 'order', name: 'The same figures in another order', run: (k) => { const m = k.measure('malaria_deaths'); return k.judge(m, Object.fromEntries(Object.entries(m.series).reverse())); } },
-  { id: 'next-year', name: 'A new year in which every country moves on as before', run: (k) => { for (const key of ['under5_mortality', 'life_expectancy', 'tb_incidence', 'obesity']) { const m = k.measure(key); const y = newest(m.series) + 1; const on = (series) => each(series, (s) => [...s, [y, two(last(s)[1] * (s.length > 1 && s.at(-2)[1] > 0 ? Math.min(1.1, Math.max(0.9, last(s)[1] / s.at(-2)[1])) : 1))]]); const r = k.judge(m, on(m.series), m.bySex && { bySex: { F: on(m.bySex.F), M: on(m.bySex.M) } }); if (r.how !== 'missed') return r; } return missed; } },
+  { id: 'next-year', name: 'A new year in which every country moves on as before', run: (k) => {
+    // Each country takes its own middle step of the last six years once more. Its last step alone can be a leap, and a leap is not repeated.
+    const step = (s) => { const l = s.slice(-7).filter(([, v]) => v > 0), r = l.slice(1).map(([, v], i) => v / l[i][1]); return r.length ? Math.min(1.1, Math.max(0.9, mid(r))) : 1; };
+    for (const key of ['under5_mortality', 'life_expectancy', 'tb_incidence', 'obesity']) {
+      const m = k.measure(key), y = newest(m.series) + 1, on = (series) => each(series, (s) => [...s, [y, two(last(s)[1] * step(s))]]);
+      const r = k.judge(m, on(m.series), m.bySex && { bySex: { F: on(m.bySex.F), M: on(m.bySex.M) } });
+      if (r.how !== 'missed') return r;
+    }
+    return missed;
+  } },
   { id: 'small-changes', name: 'Small corrections to the whole past', run: (k) => { const m = k.measure('maternal_mortality'); return k.judge(m, each(m.series, (s, _, i) => s.map(([y, v], j) => [y, two(v * (1 + (((i + j) % 7) - 3) / 60))]))); } },
   { id: 'new-notice', name: 'A new outbreak notice, even in a list we have doubts about', run: (k) => {
     const fresh = { id: 'drill', url: 'drill', title: 'A new notice', disease: 'Cholera', date: plus(k.c.today, -3), countries: ['ZMB'], regional: false, summary: '' };

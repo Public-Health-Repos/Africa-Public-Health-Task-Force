@@ -287,12 +287,12 @@ export function compareSeries(prev, next, { unit = '', key = '', kind = 'estimat
     if (pairs.length >= 10 && share > lim.repeats) v.ask(`the figures for ${y} are the same as the year before in ${pct(share)} of countries`);
   }
 
-  // 6. A count of people that has grown larger than the country.
+  // 6. A count of people that has become larger than the country. Where the newest figure was larger already, the next one is no news.
   if (people && isCount(unit)) {
-    const over = (s) => new Set(values(s).filter(([k, x]) => x > peopleIn(people, ...k.split('|'))).map(([k]) => k.split('|')[0]));
-    const [was, is] = [over(prev), over(next)];
-    const fresh = [...is].filter((i) => !was.has(i));
-    if (fresh.length) v.wait(`the count for ${list(fresh.map(name))} is larger than the population`);
+    const over = (k, x) => x > peopleIn(people, ...k.split('|'));
+    const was = new Set(had.filter((i) => over(`${i}|${prev[i].at(-1)[0]}`, prev[i].at(-1)[1])));
+    const fresh = new Set(now.filter(([k, x]) => over(k, x) && !(before.has(k) ? over(k, before.get(k)) : was.has(k.split('|')[0]))).map(([k]) => k.split('|')[0]));
+    if (fresh.size) v.wait(`the count for ${list([...fresh].map(name))} is larger than the population`);
   }
   return v.result();
 }
@@ -316,6 +316,36 @@ export function abovePopulation(series, people) {
 const between = (b, f, m) => { const room = max(0.3, abs(b) * 0.02); return b >= min(f, m) - room && b <= max(f, m) + room; };
 
 /**
+ * What is odd about one copy by itself, without a second one beside it. `at` gives the figures it is about, so that a
+ * case we have already is not news again: it is on the site because a person looked at it and accepted it.
+ */
+function oddities({ series, bySex, range, outside = [] }) {
+  const get = (x) => new Map(values(x));
+  const out = [];
+  const say = (id, why, at = {}) => out.push({ id, why, at });
+  const b = get(series);
+  if (outside.length) say('outside', (l, name) => `${n(l.length)} ${l.length === 1 ? 'figure lies' : 'figures lie'} outside WHO's own range (${list(l.map((k) => k.replace(/^\S+/, name)), 3)})`, Object.fromEntries(outside.map((k) => [k, b.get(k.replace(' ', '|')) ?? null])));
+  // One end of WHO's range sent in place of the figure. In honest data at most one figure in eight stands on an end.
+  const ends = Object.entries(range ?? {}).flatMap(([i, r]) => { const m = new Map(series[i]); return r.filter(([y, lo, hi]) => m.has(y) && hi > lo).map(([y, lo, hi]) => ({ lower: m.get(y) === lo, upper: m.get(y) === hi })); });
+  for (const which of ['lower', 'upper']) {
+    const share = ends.filter((e) => e[which]).length / (ends.length || 1);
+    if (ends.length >= 20 && share > 0.5) say(which, () => `${pct(share)} of the figures are the ${which} end of WHO's own range`);
+  }
+  if (!bySex) return out;
+  const [f, m] = [get(bySex.F), get(bySex.M)];
+  const all = [...b].filter(([k]) => f.has(k) && m.has(k));
+  const apart = all.filter(([k, x]) => !between(x, f.get(k), m.get(k)));
+  if (apart.length) say('apart', (l, name) => `${n(l.length)} ${l.length === 1 ? 'figure' : 'figures'} for everybody ${l.length === 1 ? 'does' : 'do'} not lie between women and men (${list(l.map((k) => `${name(k.split('|')[0])} ${k.split('|')[1]}: ${b.get(k)}`), 3)})`, Object.fromEntries(apart.map(([k, x]) => [k, [x, f.get(k), m.get(k)].join()])));
+  // Rows for one sex sent as if they were for everybody.
+  const differ = all.filter(([k]) => f.get(k) !== m.get(k));
+  for (const [who, s] of [['women', f], ['men', m]]) if (differ.length >= 20 && differ.filter(([k, x]) => x === s.get(k)).length / differ.length > 0.9) say(`only-${who}`, () => `the figures for everybody are the figures for ${who}`);
+  const pairs = [...f].filter(([k]) => m.has(k));
+  const equal = pairs.filter(([k, x]) => x === m.get(k)).length / (pairs.length || 1);
+  if (pairs.length >= 20 && equal > 0.6) say('alike', () => `women and men have the same figure in ${pct(equal)} of cases`);
+  return out;
+}
+
+/**
  * One WHO measure: the figures for everybody, for women and for men, and WHO's own
  * range around each of them. `next.outside` lists figures that lie outside that range
  * (scripts/lib/parse.mjs); in 48,000 real figures there was not one.
@@ -326,13 +356,6 @@ export function compareIndicator(prev, next, { people = null, name = same } = {}
   const old = prev && prev.code === next.code ? prev : null;
   const v = verdict();
   v.add(compareSeries(old?.series, next.series, { unit, key, kind, people, name }));
-  if (next.outside?.length) v.ask(`${n(next.outside.length)} ${next.outside.length === 1 ? 'figure lies' : 'figures lie'} outside WHO's own range (${list(next.outside.map((k) => k.replace(/^\S+/, name)), 3)})`);
-  // One end of WHO's range sent in place of the figure. In honest data at most one figure in eight stands on an end.
-  const ends = Object.entries(next.range ?? {}).flatMap(([i, r]) => { const m = new Map(next.series[i]); return r.filter(([y, lo, hi]) => m.has(y) && hi > lo).map(([y, lo, hi]) => ({ lower: m.get(y) === lo, upper: m.get(y) === hi })); });
-  for (const which of ['lower', 'upper']) {
-    const share = ends.filter((e) => e[which]).length / (ends.length || 1);
-    if (ends.length >= 20 && share > 0.5) v.ask(`${pct(share)} of the figures are the ${which} end of WHO's own range`);
-  }
   if (next.bySex) {
     const { F = {}, M = {} } = next.bySex;
     // What is already said about everybody is not said again about women and about men.
@@ -343,22 +366,17 @@ export function compareIndicator(prev, next, { people = null, name = same } = {}
       const fresh = (l = []) => l.filter((w) => !said.has(plain(w)));
       v.add({ refuse: fresh(s.refuse), hold: fresh(s.hold), person: fresh(s.person) }, `${who}: `);
     }
-    const get = (s) => new Map(values(s));
-    const [b, f, m] = [get(next.series), get(F), get(M)];
-    const all = [...b].filter(([k]) => f.has(k) && m.has(k));
-    const out = all.filter(([k, x]) => !between(x, f.get(k), m.get(k)));
-    if (out.length) v.ask(`${n(out.length)} ${out.length === 1 ? 'figure' : 'figures'} for everybody ${out.length === 1 ? 'does' : 'do'} not lie between women and men (${list(out.map(([k, x]) => `${name(k.split('|')[0])} ${k.split('|')[1]}: ${x}`), 3)})`);
-    // Rows for one sex sent as if they were for everybody.
-    const differ = all.filter(([k]) => f.get(k) !== m.get(k));
-    for (const [who, s] of [['women', f], ['men', m]]) if (differ.length >= 20 && differ.filter(([k, x]) => x === s.get(k)).length / differ.length > 0.9) v.ask(`the figures for everybody are the figures for ${who}`);
-    const pairs = [...f].filter(([k]) => m.has(k));
-    const equal = pairs.filter(([k, x]) => x === m.get(k)).length / (pairs.length || 1);
-    if (pairs.length >= 20 && equal > 0.6) v.ask(`women and men have the same figure in ${pct(equal)} of cases`);
     if (old?.bySex) {
-      const [f0, m0] = [get(old.bySex.F), get(old.bySex.M)];
+      const get = (s) => new Map(values(s));
+      const [f, m, f0, m0] = [get(F), get(M), get(old.bySex.F), get(old.bySex.M)];
       const both = [...f].filter(([k]) => m.has(k) && f0.has(k) && m0.has(k) && f0.get(k) !== m0.get(k));
       if (both.length >= 20 && both.filter(([k, x]) => x === m0.get(k) && m.get(k) === f0.get(k)).length / both.length > 0.9) v.ask('the figures for women and men changed places');
     }
+  }
+  const had = new Map((old ? oddities(old) : []).map((o) => [o.id, o.at]));
+  for (const { id, why, at } of oddities(next)) {
+    const l = Object.keys(at), fresh = l.filter((k) => had.get(id)?.[k] !== at[k]);
+    if (l.length ? fresh.length : !had.has(id)) v.ask(why(fresh, name));
   }
   return v.result();
 }

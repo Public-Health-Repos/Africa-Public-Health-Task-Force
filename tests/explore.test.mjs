@@ -89,6 +89,14 @@ test('a tie is never one winner by alphabet', () => {
   assert.match(X.tipOf(v, places.find((p) => p.iso === 'GHA'), 'high'), /Joint 4th of 7/);
 });
 
+test('the highest and the lowest are two sentences where one would have more than 25 words', () => {
+  // Found on a made-up revision of WHO's figures (npm run test:revised). The sentence had 26 words and would have stopped all publishing.
+  const at = (v) => [[2025, v]];
+  const m = { ...indicators.hiv_incidence, range: undefined, bySex: undefined, series: { GMB: at(0.44), GAB: at(0.44), DZA: at(0.1), EGY: at(0.1), MAR: at(0.1), ZMB: at(0.3) } };
+  const v = X.look(m, null, places, { sex: 'B', region: '', year: 0, unit: 'rate' });
+  assert.match(X.answer(v).more.join(' '), /The figure is highest in Gabon and the Gambia \([^)]*each\)\. It is lowest in Algeria, Egypt and Morocco \([^)]*each\)\./);
+});
+
 test('a rate is the number over the population of the same year', () => {
   const v = look('measles_cases', { year: 2019 });
   const r = v.of.get('COD');

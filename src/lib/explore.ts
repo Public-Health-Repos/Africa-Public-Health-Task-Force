@@ -412,7 +412,10 @@ function endsText(v: View): string {
   // A rate of which only an upper limit is known could be the lowest of all.
   if (v.ranked < v.rows.length) return `${thing} is highest in ${at(hi)}.`;
   if (none) return `${thing} is highest in ${at(hi)}. ${capital(fill(count(v).zero, { places: someOf(lo) }))}.`;
-  return `${thing} is highest in ${at(hi)}${end.v === 0 ? `, and zero in ${someOf(lo)}` : ` and lowest in ${at(lo)}`}.`;
+  const high = `${thing} is highest in ${at(hi)}`, low = end.v === 0 ? `zero in ${someOf(lo)}` : `lowest in ${at(lo)}`;
+  const both = `${high}${end.v === 0 ? ',' : ''} and ${low}.`;
+  // Several countries on both sides, each side with its unit, can be more than 25 words. Then it is two sentences.
+  return both.split(' ').length > 25 ? `${high}. It is ${low}.` : both;
 }
 
 /** More people counted than the country has. The sentence is true whatever the reason turns out to be. */

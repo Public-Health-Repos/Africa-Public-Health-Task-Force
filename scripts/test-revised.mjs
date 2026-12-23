@@ -10,6 +10,7 @@
  * the project in a folder of the system for passing files, changes the data in each the way the sources change them,
  * and runs every test there:
  *   - half of the measures get a figure for one more year, and all older figures move by a few percent;
+ *   - the figures for women and for men move with the figure for everybody, which always lies between them;
  *   - a figure that WHO gives only as a limit, such as "<500", mostly stays one, and nothing exact lies below it;
  *   - a few countries lose their newest figure;
  *   - WHO publishes one to five new outbreak notices, some about a whole region, and the oldest ones drop out;
@@ -51,13 +52,13 @@ function revised(number) {
     /** A limit stays the same limit in 19 of 20 cases. An exact figure moves with the others. */
     const moved = (v, by) => (limitOf(key, v) && r() < 0.95 ? v : print(v * by));
     for (const [iso, s] of Object.entries(m.series)) {
-      const range = m.range?.[iso], [year, was] = s.at(-1), shift = 1 + 0.04 * z();
-      if (r() < 0.02 && s.length > 3) { s.pop(); if (range?.at(-1)?.[0] === year) range.pop(); continue; }
-      for (const p of s) p[1] = moved(p[1], shift);
+      const range = m.range?.[iso], sexes = ['F', 'M'].map((x) => m.bySex?.[x]?.[iso]).filter(Boolean), [year, was] = s.at(-1), shift = 1 + 0.04 * z();
+      if (r() < 0.02 && s.length > 3) { for (const l of [s, range, ...sexes]) if (l?.at(-1)?.[0] === year) l.pop(); continue; }
+      for (const l of [s, ...sexes]) for (const p of l) p[1] = moved(p[1], shift);
       for (const p of range ?? []) { p[1] = moved(p[1], shift); p[2] = moved(p[2], shift); }
       if (!moreYears) continue;
-      const now = print(s.at(-1)[1] * (jumpy ? Math.exp(z()) : 1 + 0.05 * z())), times = now / (was || 1) || 1;
-      s.push([year + 1, now]);
+      const step = jumpy ? Math.exp(z()) : 1 + 0.05 * z(), now = print(s.at(-1)[1] * step), times = now / (was || 1) || 1;
+      for (const l of [s, ...sexes]) if (l.at(-1)?.[0] === year) l.push([year + 1, print(l.at(-1)[1] * step)]);
       if (range?.length) { const [, lo, hi] = range.at(-1); range.push([year + 1, print(Math.min(now, lo * times)), print(Math.max(now, hi * times))]); }
     }
   }

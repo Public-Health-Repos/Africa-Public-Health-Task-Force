@@ -123,6 +123,26 @@ test('women, men and everybody', () => {
   says(judgeIndicator(old, at(both, { F, M }, ['C01 2020']), c), 'hold', /outside WHO's own range/, true);
 });
 
+test('an odd figure that a person has accepted is not asked about again, but another one is', () => {
+  const both = world(), at = (series, F, M, outside) => ({ ...rate, series, bySex: { F, M }, ...(outside && { outside }) }), c = { today: '2026-12-23' };
+  const F = each(both, (l) => l.map(([y, v]) => [y, +(v * 0.8).toFixed(2)])), M = each(both, (l) => l.map(([y, v]) => [y, +(v * 1.2).toFixed(2)]));
+  // On the site since a person looked at it: one country above both women and men in 2020, and outside WHO's range in 2021.
+  const odd = each(both, (l, i) => (i === 'C07' ? l.map(([y, v]) => [y, y === 2020 ? +(v * 1.3).toFixed(2) : v]) : l));
+  const have = at(odd, F, M, ['C07 2021']);
+  const later = (more) => at(newYear(odd), newYear(F), newYear(M), more ?? ['C07 2021']);
+  // Without this the next honest version would wait for a person again, and again after that.
+  assert.equal(judgeIndicator(have, later(), c).action, 'accept');
+  says(judgeIndicator(have, later(['C07 2021', 'C08 2021']), c), 'hold', /^1 figure lies outside WHO's own range \(C08 2021\)/, true);
+  // The same figure with another value, and a second country.
+  const moved = later();
+  moved.series.C07 = moved.series.C07.map(([y, v]) => [y, y === 2020 ? +(v * 1.02).toFixed(2) : v]);
+  says(judgeIndicator(have, moved, c), 'hold', /^1 figure for everybody does not lie between women and men \(C07 2020/, true);
+  // A measure in which women and men are alike in most cases, accepted as such.
+  const alike = at(both, both, both);
+  says(judgeIndicator(have, at(both, both, both), c), 'hold', /women and men have the same figure in 100% of cases/, true);
+  assert.equal(judgeIndicator(alike, at(newYear(both), newYear(both), newYear(both)), c).action, 'accept');
+});
+
 test('a count of people that has grown larger than the country', () => {
   const people = Object.fromEntries(isos.map((i) => [i, [[2024, 1_000_000], [2025, 1_020_000]]]));
   const unit = { unit: 'people', kind: 'reported', key: 'need' };
@@ -133,6 +153,16 @@ test('a count of people that has grown larger than the country', () => {
   assert.deepEqual(abovePopulation(b, people), [{ iso: 'C09', year: 2025, value: 1_300_000, people: 1_020_000 }]);
   // Once it is published it is on the list for the readers, and it does not stop the next update.
   assert.equal(judge(b, newYear(b, (v) => v * 1.01), unit, { people }).action, 'accept');
+  // A country that was larger years ago, and whose newest figure was not, is news again.
+  const past = clone(a);
+  past.C09[0][1] = 1_200_000;
+  const again = clone(past);
+  again.C09.at(-1)[1] = 1_300_000;
+  says(judge(past, again, unit, { people }), 'hold', /the count for C09 is larger than the population/, false);
+  // Where the newest figure was larger already, one more year of the same is not.
+  const known = clone(a);
+  known.C09.at(-1)[1] = 1_300_000;
+  assert.equal(judge(known, newYear(known, (v) => v * 1.01), unit, { people }).action, 'accept');
 });
 
 test('a World Bank measure in another unit', () => {
