@@ -1,15 +1,23 @@
 ---
 import { renderLineChart, legendHTML, type ChartSpec } from '../lib/linechart';
+import { chartSentence } from '../lib/chartwords';
 interface Props {
   spec: ChartSpec;
-  /** Skip the spec payload and hover layer (for charts a page script drives itself). */
   id?: string;
+  /**
+   * The sentence under the chart. By default it is worked out from the numbers, for charts of past years.
+   * `false` leaves it out, for a page that already says in words what happened.
+   */
+  say?: boolean;
 }
-const { spec, id } = Astro.props;
+const { spec, id, say = true } = Astro.props;
+const words = say ? chartSentence(spec) : '';
 ---
 <div class="lc" id={id} data-spec={JSON.stringify(spec)}>
   <div class="lc-legend" set:html={legendHTML(spec)} />
   <div class="lc-plot" set:html={renderLineChart(spec, 720)} />
+  {words && <p class="lc-say">{words}</p>}
+  <details class="data lc-data"><summary>Show the numbers</summary><div>The table is made in your browser when you open it, and needs JavaScript.</div></details>
 </div>
 <script>
   import { hydrateCharts } from '../scripts/charts';

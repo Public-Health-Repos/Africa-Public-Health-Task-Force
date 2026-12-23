@@ -4,9 +4,14 @@
  * browser (for hover read-outs and the interactive Model Lab).
  * Colours come from CSS variables, so light and dark themes share one renderer.
  */
+import { chartLabel } from './chartwords.ts';
+export { fmtX } from './chartwords.ts';
+
 export interface Series {
   name: string;
   values: (number | null)[];
+  /** The start of this line's sentence under the chart, for example "The African median". '' leaves the line out of it. */
+  says?: string;
   /** Colour slot 1 to 4 (fixed order, never cycled), or 'alert' / 'muted'. */
   slot?: 1 | 2 | 3 | 4 | 'alert' | 'muted';
   kind?: 'line' | 'bar';
@@ -33,6 +38,7 @@ export interface ChartSpec {
   x: number[];
   series: Series[];
   xLabel?: string;
+  /** What the values are, with their unit. It is heard and not drawn, so write it in full: "Under-five mortality, deaths per 1,000 live births". A "%" in it makes every value a percentage. */
   yLabel?: string;
   /** How to print x values: calendar year, plain number, or "day n". */
   xFmt?: 'year' | 'num' | 'day' | 'week';
@@ -73,11 +79,11 @@ export function compact(v: number, decimals = 0): string {
   return (+v.toFixed(decimals)).toLocaleString('en-GB');
 }
 
-export function fmtX(v: number, f: ChartSpec['xFmt']): string {
-  if (f === 'day') return `Day ${v}`;
-  if (f === 'week') return `Week ${v}`;
-  return String(v);
-}
+/** Decimals the axis needs so that every tick reads differently. */
+const tickDecimals = (ticks: number[], decimals = 0) => {
+  const step = ticks.length > 1 ? ticks[1] - ticks[0] : 1;
+  return Math.max(decimals, step < 1 ? Math.ceil(-Math.log10(step) - 1e-9) : 0);
+};
 
 export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
@@ -101,7 +107,7 @@ export function layout(spec: ChartSpec, width: number): Layout {
   // Leave headroom: the axis ends on the first tick at or above the largest value.
   const step = ticks.length > 1 ? ticks[1] - ticks[0] : 1;
   const yTop = Math.ceil(((spec.yMax ?? dataMax) || 1) / step - 1e-9) * step || 1;
-  const widest = Math.max(...ticks.map((t) => compact(t, spec.decimals).length));
+  const widest = Math.max(...ticks.map((t) => compact(t, tickDecimals(ticks, spec.decimals)).length));
   const end = Math.max(0, ...spec.series.map((s) => s.endLabel?.length ?? 0));
   return { w: width, h, l: 14 + widest * 7, r: end ? 16 + end * 7 : 14, t: spec.marks?.length || spec.ahead ? 26 : 12, b: spec.xLabel ? 46 : 28, x0: spec.x[0], x1: spec.x.at(-1) ?? spec.x[0] + 1, yTop };
 }
@@ -131,14 +137,15 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
   const sy = (v: number) => L.t + ph - (v / L.yTop) * ph;
   const f = (n: number) => n.toFixed(1);
   const out: string[] = [];
-  const label = `${spec.yLabel ?? 'Value'} by ${spec.xLabel ?? 'time'}: ${spec.series.map((s) => s.name).join(', ')}`;
-  out.push(`<svg viewBox="0 0 ${L.w} ${L.h}" width="${L.w}" height="${L.h}" role="img" aria-label="${esc(label)}">`);
+  out.push(`<svg viewBox="0 0 ${L.w} ${L.h}" width="${L.w}" height="${L.h}" role="img" aria-label="${esc(chartLabel(spec))}">`);
 
-  // Grid and y ticks.
-  for (const t of niceTicks(0, L.yTop, 4)) {
+  // Grid and y ticks. Small values need more decimals than the figures themselves, or two ticks would read the same.
+  const ticks = niceTicks(0, L.yTop, 4);
+  const fine = tickDecimals(ticks, spec.decimals);
+  for (const t of ticks) {
     const y = sy(t);
     out.push(`<line class="lc-grid" x1="${L.l}" x2="${L.w - L.r}" y1="${f(y)}" y2="${f(y)}"/>`);
-    out.push(`<text class="lc-tick" x="${L.l - 8}" y="${f(y + 4)}" text-anchor="end">${compact(t, spec.decimals)}</text>`);
+    out.push(`<text class="lc-tick" x="${L.l - 8}" y="${f(y + 4)}" text-anchor="end">${compact(t, fine)}</text>`);
   }
   // X ticks: aim for one label per ~80px.
   const want = Math.max(2, Math.min(8, Math.floor(pw / 80)));
