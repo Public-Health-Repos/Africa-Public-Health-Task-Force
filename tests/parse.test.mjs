@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { countryFinder, diseaseReader, diseaseKey, indicatorRecord, readCity, readNotices, readIndicator, readReadiness, readRain, readWorldBank, sentences, signOf, stripHtml } from '../scripts/lib/parse.mjs';
+import { countryFinder, diseaseReader, diseaseKey, indicatorRecord, readCity, readNotices, readIndicator, readReadiness, readRain, readWorldBank, sentences, signOf, stripHtml, surveyYear } from '../scripts/lib/parse.mjs';
+import { INDICATORS } from '../scripts/lib/catalogue.mjs';
 import { compareSigns } from '../scripts/lib/signs.mjs';
 import { limitOf } from '../src/lib/atmost.ts';
 
@@ -177,6 +178,22 @@ test('figures that are not what we asked for are never read', () => {
   assert.throws(() => indicatorRecord([row('ZMB', 2020, 5)], ind, isos), /only 1 country/);
   // A figure outside WHO's own range is kept in a list for the gate.
   assert.deepEqual(readIndicator([row('ZMB', 2020, 50, { Low: 4, High: 7 })], ind, isos).outside, ['ZMB 2020']);
+});
+
+test('tobacco: the year of a country’s last survey comes from WHO’s own comment, and no projected year is read', () => {
+  // Real rows of M_Est_tob_curr_std, as WHO sent them on 23 December 2026.
+  const real = (SpatialDim, TimeDim, NumericValue, Low, High, Comments = null) => ({ SpatialDim, TimeDim, Dim1: 'SEX_BTSX', Dim2: null, Dim3: null, NumericValue, Value: `${NumericValue} [${Low}-${High}]`, Low, High, Date: '2026-01-15T18:43:44.287+01:00', Comments });
+  const got = readIndicator([
+    real('ZMB', 2024, 14.3, 10.4, 18.1, 'The most recent national survey was conducted in 2018. This is a projection.'),
+    real('BEN', 2024, 7.4, 5.7, 9.1),
+    real('BEN', 2025, 7.2, 5.7, 8.8, 'The most recent national survey was conducted in 2023–24. This is a projection.'),
+  ], INDICATORS.find((i) => i.key === 'tobacco'), isos);
+  assert.deepEqual(got.series, { ZMB: [[2024, 14.3]], BEN: [[2024, 7.4]] });
+  // Zambia's figure for 2024 is a projection, six years after its survey. Benin's is not.
+  assert.deepEqual(got.lastSurvey, { ZMB: 2018, BEN: 2024 });
+  assert.deepEqual(['Tobacco use estimates are not available. Tobacco smoking estimates are substituted for missing tobacco use estimates.', null, 'The most recent national survey was conducted in 1999–00. This is a projection.', 'The most recent national survey was conducted in 2014-2015.'].map(surveyYear), [null, null, 2000, 2015]);
+  // Other measures have comments too. They are not asked for this.
+  assert.deepEqual(readIndicator([real('ZMB', 2024, 14.3, 10.4, 18.1, 'The most recent national survey was conducted in 2018.')], { code: 'X' }, isos).lastSurvey, {});
 });
 
 test('a sign in WHO’s text is kept, and a new one is noticed', () => {

@@ -15,6 +15,7 @@
  *   scripts/lib/catalogue.mjs  what we ask for
  *   scripts/lib/parse.mjs      how each source is read
  *   scripts/lib/judge.mjs      how a new version is judged
+ *   scripts/lib/record.mjs     what our record says about notices and surveys
  *   scripts/lib/drill.mjs      made-up faults that all of this must catch
  *
  * Sources (all open, no API key):
@@ -34,6 +35,7 @@ import { INDICATORS, IHR_CAPACITIES, OLD_MAP, SUBNATIONAL, WB } from './lib/cata
 import { indicatorRecord, readCity, readNotices, readReadiness, readSurveys, readWorldBank } from './lib/parse.mjs';
 import { describe, diffSeries, missingNotices } from './lib/gate.mjs';
 import { judgeIndicator, judgeMeasure, judgeNotices, judgeRain, judgeReadiness, judgeSurveys } from './lib/judge.mjs';
+import { noticeLines, surveyLines } from './lib/record.mjs';
 import { parseText, readCopy, writeCopy } from './lib/files.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -148,7 +150,7 @@ async function fetchIndicators(prev, { held, approved }) {
         let filter = `SpatialDimType eq 'COUNTRY' and TimeDim ge 2000`;
         for (const [dim, value] of Object.entries(ind.pin ?? {})) filter += ` and ${dim} eq '${value}'`;
         const record = indicatorRecord(await gho(ind.code, filter), ind, ISO);
-        const { pin, maxYear, ...meta } = ind;
+        const { pin, maxYear, lastSurvey, ...meta } = ind;
         console.log(`  ${ind.key}: ${Object.keys(record.series).length} countries`);
         return { ...meta, sex: Boolean(ind.sex), fetchedAt: new Date().toISOString(), source: 'WHO Global Health Observatory', sourceUrl: 'https://www.who.int/data/gho/data/indicators', api: `${GHO}/${ind.code}`, ...record };
       },
@@ -213,7 +215,7 @@ async function fetchSubnational(prev, { held, approved }) {
         return Object.keys(record.measures).length || prev?.countries?.[iso] ? { fetchedAt: new Date().toISOString(), ...record } : null;
       },
       judge: (a, b, c) => judgeSurveys(a, b, { ...c, units, rules: prev?.rules === SURVEY_RULES }),
-      line: (a, b) => (a ? Object.entries(b.surveys).filter(([id]) => !a.surveys[id]).map(([, v]) => `New survey for ${name(iso)}: ${v.label}`) : []),
+      line: (a, b) => surveyLines(a, b, name(iso)),
     })),
     { old: prev?.countries ?? {}, readOn: prev?.fetchedAt, held, approved, giveUp: 3 },
   );
@@ -290,12 +292,7 @@ const fetchSignals = whole(
     if (missing.length) console.warn(`  signals: ${missing.length} no longer on WHO's list and still shown: ${missing.map((s) => `${s.title} (since ${s.missing})`).join('; ')}`);
     return { ...v, next: merged };
   },
-  (a, b) => {
-    if (!a) return null;
-    const seen = new Set((a.items ?? []).map((s) => s.url));
-    const fresh = b.items.filter((s) => !seen.has(s.url));
-    return fresh.length ? `${fresh.length} new outbreak ${fresh.length === 1 ? 'notice' : 'notices'}: ${fresh.slice(0, 5).map((s) => `${s.disease} (${s.countries.map(name).join(', ') || 'African Region'}, ${s.date})`).join('; ')}${fresh.length > 5 ? '; and more' : ''}` : null;
-  },
+  (a, b) => noticeLines(a, b, name),
 );
 
 const fetchRainfall = whole(

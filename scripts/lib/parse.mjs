@@ -286,6 +286,15 @@ export const signOf = (text) => ({ '<': '<', '&lt;': '<', '≤': '<', '>': '>', 
 
 const NAMED_SEX = { SEX_FMLE: 'women', SEX_MLE: 'men' };
 
+/** "The most recent national survey was conducted in 2018. This is a projection." One that ran from 2023 to 2024 is written "2023–24": its last year counts. */
+const SURVEYED = /most recent national survey was conducted in (\d{4})(?:\s?[–-]\s?(\d{4}|\d{2})\b)?/i;
+export function surveyYear(comment) {
+  const m = SURVEYED.exec(comment ?? '');
+  if (!m) return null;
+  const from = Number(m[1]), to = m[2]?.length === 2 ? Number(m[1].slice(0, 2) + m[2]) : Number(m[2] ?? from);
+  return to < from ? to + 100 : to;
+}
+
 /**
  * Turns WHO's rows for one indicator into one value per country, year and sex.
  *
@@ -294,7 +303,8 @@ const NAMED_SEX = { SEX_FMLE: 'women', SEX_MLE: 'men' };
  * the same country, year and sex. The last one means that the figures are split by something
  * else (an age group, a place of residence) and we have not asked for the total.
  *
- * `outside` lists the figures that lie outside WHO's own lower and upper bound.
+ * `outside` lists the figures that lie outside WHO's own lower and upper bound. `lastSurvey` gives
+ * the year of each country's last survey, where WHO's comments tell it.
  */
 export function readIndicator(rows, ind, isos) {
   const out = { B: {}, F: {}, M: {} };
@@ -302,12 +312,16 @@ export function readIndicator(rows, ind, isos) {
   const clash = [];
   const outside = [];
   const signed = new Map();
+  const lastSurvey = {};
   let sourceUpdated = '';
   for (const r of rows) {
     if (!isos.has(r.SpatialDim) || r.NumericValue == null) continue;
     if (typeof r.NumericValue !== 'number' || !Number.isFinite(r.NumericValue) || !Number.isInteger(r.TimeDim)) throw new Error(`${ind.code}: a figure or a year is not a number (${r.SpatialDim} ${r.TimeDim}: ${String(r.NumericValue).slice(0, 20)})`);
     for (const [dim, value] of Object.entries(ind.pin ?? {})) if (r[dim] !== value) throw new Error(`${ind.code}: we asked for ${value} and got ${r[dim]}`);
     if (!ind.sex && !ind.pin?.Dim1 && NAMED_SEX[r.Dim1]) throw new Error(`${ind.code}: the figures are for ${NAMED_SEX[r.Dim1]} only`);
+    // The comment stands beside projections, so it is read before those are left out.
+    const survey = ind.lastSurvey ? surveyYear(r.Comments) : null;
+    if (survey) lastSurvey[r.SpatialDim] = Math.max(survey, lastSurvey[r.SpatialDim] ?? 0);
     if (ind.maxYear && r.TimeDim > ind.maxYear) continue;
     const s = ind.sex ? SEXES[r.Dim1] : 'B';
     if (!s) continue;
@@ -332,12 +346,12 @@ export function readIndicator(rows, ind, isos) {
   const tidy = (m) => Object.fromEntries(Object.entries(m).map(([iso, ys]) => [iso, [...ys.entries()].sort((a, b) => a[0] - b[0])]));
   const ranges = Object.fromEntries(Object.entries(range).map(([iso, ys]) => [iso, [...ys.entries()].sort((a, b) => a[0] - b[0]).map(([y, [lo, hi]]) => [y, lo, hi])]));
   const signs = [...signed].flatMap(([v, of]) => ['<', '>'].filter((k) => of[k]).map((k) => [v, k, of[k], of.all])).sort((a, b) => a[0] - b[0]);
-  return { series: tidy(out.B), F: tidy(out.F), M: tidy(out.M), range: ranges, outside: [...new Set(outside)], signs, sourceUpdated };
+  return { series: tidy(out.B), F: tidy(out.F), M: tidy(out.M), range: ranges, outside: [...new Set(outside)], signs, lastSurvey, sourceUpdated };
 }
 
 /** The same, as it is kept in indicators.json. It also stops when hardly any country came back. */
 export function indicatorRecord(rows, ind, isos) {
-  const { series, F, M, range, outside, signs, sourceUpdated } = readIndicator(rows, ind, isos);
+  const { series, F, M, range, outside, signs, lastSurvey, sourceUpdated } = readIndicator(rows, ind, isos);
   const n = Object.keys(series).length;
   if (n < 10) throw new Error(`${ind.code}: only ${n} ${n === 1 ? 'country' : 'countries'} returned`);
   return {
@@ -347,6 +361,8 @@ export function indicatorRecord(rows, ind, isos) {
     // WHO's own lower and upper bounds, for the measures that have them.
     ...(Object.keys(range).length && { range }),
     ...(outside.length && { outside }),
+    // Figures for years after a country's last survey are projections (catalogue.mjs).
+    ...(Object.keys(lastSurvey).length && { lastSurvey }),
     // The figures that WHO gives only as a limit: [figure, sign, how many times with the sign, how many times in all].
     signs,
   };
