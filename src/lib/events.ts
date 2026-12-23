@@ -15,6 +15,18 @@ export interface Signal {
   named?: string[];
   /** Countries where, by WHO's summary, the outbreak has been declared over. */
   over?: string[];
+  /** The running total in WHO's summary, when it is written in the one form we read (scripts/lib/parse.mjs). */
+  count?: Count;
+}
+/** Confirmed cases up to one day, and how many of those people had died. */
+export interface Count {
+  at: string;
+  cases: number;
+  deaths: number;
+  /** The country it is about, when the sentence or the headline leaves no doubt. */
+  of?: string;
+  /** WHO's sentence. */
+  says: string;
 }
 /** A notice about several parts of the world that names African countries in its text. Shown with WHO's own sentence, never counted. */
 export interface WiderNotice {

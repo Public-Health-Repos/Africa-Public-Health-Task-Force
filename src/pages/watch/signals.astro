@@ -6,6 +6,8 @@ import { saySignals, earlierText } from '../../lib/insights';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import Replay from '../../components/Replay.astro';
+import Counts from '../../components/Counts.astro';
+import { running } from '../../lib/counts';
 import Stamp from '../../components/Stamp.astro';
 import YourCountry from '../../components/YourCountry.astro';
 import FilterScript from '../../components/FilterScript.astro';
@@ -17,6 +19,9 @@ const events = outbreakEvents();
 const recent = recentEvents(120);
 const recentKeys = new Set(recent.map((e) => e.key));
 const where = (cs: string[], regional: boolean) => (cs.length ? cs.map((c) => byIso.get(c)?.name).join(', ') : regional ? 'WHO African Region' : '');
+
+/** Outbreaks for which WHO's notices give enough totals to show how they grew. */
+const grown = events.map((e) => ({ e, r: running(e) })).filter((x) => x.r);
 
 const wider = widerEvents();
 const nameList = (isos: string[]) => isos.map((c) => byIso.get(c)?.name).filter(Boolean).sort().join(', ');
@@ -34,6 +39,10 @@ const yearsList = [...new Set(events.map((e) => e.latest.date.slice(0, 4)))];
   <Reading says={saySignals()} how="On the map, red countries had a notice of their own in the 120 days up to the day shown. Paler ones were named in a regional notice. On the timeline, each line is one outbreak and each dot is a day on which WHO wrote about it." limits={LIMITS.signals} />
 
   <section class="section tight"><div class="wrap"><Replay /></div></section>
+
+  <!-- The address #counts stays, also in a year without an outbreak that has enough totals to draw. -->
+  {grown.length === 0 && <span id="counts" hidden></span>}
+  {grown.map(({ e, r }, i) => <section class="section tight"><div class="wrap"><Counts e={e} r={r!} id={i ? `counts-${i + 1}` : 'counts'} /></div></section>)}
 
   <section class="section tight">
     <div class="wrap">

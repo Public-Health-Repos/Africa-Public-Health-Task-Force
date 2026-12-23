@@ -94,6 +94,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
       'A notice describes a moment. It is not a live case count, and an event can continue long after its last notice.',
       'Notices are read by software. Diseases and countries are picked out of the text by rules and can occasionally be grouped wrongly.',
       'Dates are publication dates, which can be weeks after the first case.',
+      'WHO’s totals of confirmed cases leave out everyone who was never tested. Software reads them from one sentence in each summary. Each number links to its notice.',
       'A country stays marked for 120 days after a notice, even when its outbreak has been declared over since. Where WHO’s summary says so, we say it beside the country.',
       'A country named only in a regional notice is paler on the map and is not added to that country’s total. Notices about several parts of the world are listed, but not drawn on the map.',
     ],

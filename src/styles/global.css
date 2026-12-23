@@ -748,6 +748,7 @@ table.matrix tbody tr:hover .stick { background: var(--surface-2); }
 .b-meta .btn { margin-left: auto; }
 .b-glance { margin-top: 1.8rem; }
 .bulletin section { margin-top: 2.6rem; }
+.bulletin td a { text-decoration: underline; text-underline-offset: 3px; }
 .bulletin section > h2 { display: flex; align-items: baseline; gap: 0.7rem; font-size: clamp(1.4rem, 2.6vw, 1.8rem); border-bottom: 1px solid var(--line-2); padding-bottom: 0.5rem; margin-bottom: 0.8rem; }
 .bulletin h2 .n { font: 500 0.8rem var(--font-mono); color: var(--bg); background: var(--ink); width: 1.6rem; height: 1.6rem; border-radius: 50%; display: inline-grid; place-items: center; flex: none; transform: translateY(-0.2em); }
 .b-quote { margin: 1.1rem 0; padding: 0.2rem 0 0.2rem 1.1rem; border-left: 3px solid var(--alert); }

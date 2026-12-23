@@ -165,6 +165,34 @@ export const methods: Method[] = [
     used: [NOTICES, BULLETIN, PROFILES],
   },
   {
+    id: 'counts', group: 'reading', name: 'How an outbreak grows, by WHO’s totals',
+    asks: 'How many cases has WHO counted, and how fast does the number grow?',
+    line: 'Only people with a positive test are in it, and it grows when results arrive, not when people fall ill.',
+    steps: [
+      'Read WHO’s summary of every notice about the outbreak and look for one exact form: “As of” a day, a number of confirmed cases, and the deaths among them.',
+      'If anything leaves a doubt, take no number. Examples are another number in between, two countries in one sentence, more deaths than cases, or a day that does not fit the notice.',
+      'Keep the totals about one country. A total can never fall. If one does not fit, keep the longest row that never goes down.',
+      'For the pace, divide the cases added between two totals by the days between them, and multiply by seven. We show it to the nearest ten.',
+      'Draw the chart as soon as there are four totals.',
+    ],
+    assumes: [
+      'A case enters the total when its result is reported. A laboratory that catches up looks like a faster outbreak.',
+      'Between two totals we show one even pace. Single days can differ a lot.',
+      'WHO can revise its totals later. Each number links to its notice, so you can check it.',
+    ],
+    limits: [
+      'People who fell ill and were never tested are not in the total.',
+      'Deaths divided by cases is not the chance of dying for someone who falls ill today. Some people in the total are still ill, and mild cases are often never tested.',
+    ],
+    formula: 'cases a week = (total now − total before) ÷ days between them × 7',
+    checked: [
+      'WHO also writes how many cases were added since its last notice. For the Ebola outbreak of 2026 we compared 15 notices. In 14 the number is the same as ours. In one, of 8 October, WHO counts from two days later.',
+      'Each number has to stand in the sentence that is kept with it. A test checks this before the site is published.',
+      'We tried nine kinds of doubtful sentence, and totals made too high or too low on purpose. All were refused or left out.',
+    ],
+    used: [NOTICES],
+  },
+  {
     id: 'rain', group: 'reading', name: 'Rain in one city of each country',
     asks: 'How wet has it been, and what is coming?',
     line: 'From a weather model at one point in one city, not from a rain gauge.',

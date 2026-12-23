@@ -5,6 +5,7 @@ import { countries, byIso, signals, isOver, endedIn, recentEvents, recentCountri
 import { targets, scorecard } from '../../../lib/targets';
 import { fmtDate, fmtNum, isoWeek, daysBetween, inSentence, listed } from '../../../lib/format';
 import { RAIN_PLACES } from '../../../lib/facts';
+import { running, sayCount, sayPace } from '../../../lib/counts';
 import { site } from '../../../site';
 import { u } from '../../../lib/paths';
 
@@ -16,6 +17,7 @@ const events = recent.length ? recent : recentEvents(120);
 // Only countries named in a notice inside the window, not every country the outbreak ever named.
 const named = recentNamed(window);
 const ownNotice = recentCountries(window).length;
+const totals = events.flatMap((e) => { const r = running(e); return r ? [{ e, r }] : []; });
 const names = (isos: string[]) => isos.map((i) => byIso.get(i)?.name ?? i);
 
 const rain = rainSummary();
@@ -83,7 +85,8 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
             <footer>WHO Disease Outbreak News, {fmtDate(events[0].latest.date)}: <a href={events[0].latest.url} rel="noopener">{events[0].latest.title}</a></footer>
           </blockquote>
         )}
-        <p class="small muted">A notice is WHO's public statement about an event, not a count of cases, and many outbreaks never receive one. <a href={u('/watch/signals/')}>All outbreak notices</a></p>
+        {totals.map(({ e, r }) => <p>{sayCount(r.counts.at(-1)!, byIso.get(r.of)!.name, e.disease)} {sayPace(r)} <a href={u('/watch/signals/#counts')}>See how it grew</a></p>)}
+        <p class="small muted">Many outbreaks never receive a notice, and totals leave out everyone who was never tested. <a href={u('/watch/signals/')}>All outbreak notices</a></p>
       </section>
 
       <section>

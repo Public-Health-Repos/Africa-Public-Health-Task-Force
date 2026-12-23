@@ -150,6 +150,33 @@ const cameOut = (r) => [r.PublicationDateAndTime, r.PublicationDate].filter((d) 
 
 const clip = (s, n) => (s.length > n ? `${s.slice(0, s.lastIndexOf(' ', n)).replace(/[\s,;:]+$/, '')}…` : s);
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const FIGURE = '(\\d{1,3}(?:[ ,]\\d{3})+|\\d+)';
+const COUNT = new RegExp(`\\b(?:As of|As at|By) (\\d{1,2}) (${MONTHS.join('|')})(?: (20\\d\\d))?,? [^.;]*?\\b${FIGURE} confirmed cases,? (?:and|including|with) ${FIGURE} (?:confirmed )?deaths\\b(?! among (?:the )?(?:suspected|probable))`, 'i');
+/**
+ * A running total in WHO's own words: "As of 15 December 2026, a total of 13 392 confirmed cases, including 6710 deaths".
+ * Only this one form is read. A second number or a country between the two figures, two countries in the same clause,
+ * more deaths than cases, or a day that does not fit the notice: then there is no count. A number that is not certain
+ * is worse than none.
+ */
+export function readCount(says, out, find, title) {
+  for (const s of says) for (const clause of s.split(/;\s/)) {
+    const m = COUNT.exec(clause);
+    if (!m) continue;
+    const [cases, deaths] = [m[4], m[5]].map((x) => Number(x.replace(/[ ,]/g, '')));
+    const day = (y) => `${y}-${String(MONTHS.findIndex((x) => x.toLowerCase() === m[2].toLowerCase()) + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    let at = day(m[3] ?? out.slice(0, 4));
+    if (!m[3] && at > out) at = day(Number(out.slice(0, 4)) - 1);
+    const age = (Date.parse(out) - Date.parse(at)) / 86_400_000;
+    const named = find(clause);
+    if (!(age >= 0 && age <= 45) || deaths > cases || named.length > 1) continue;
+    const of = named[0] ?? (title.length === 1 ? title[0] : undefined);
+    const whole = clip(s, 360);
+    return { at, cases, deaths, ...(of && { of }), says: whole.includes(m[4]) && whole.includes(m[5]) ? whole : m[0] };
+  }
+  return undefined;
+}
+
 /**
  * Reads WHO's Disease Outbreak News into two lists.
  *   items  notices whose headline names an African country or the African Region
@@ -215,6 +242,8 @@ export function readNotices(rows, countries, now = Date.now()) {
       // Outbreaks that WHO's summary says have been declared over: the country in that sentence, or the one in the headline.
       const over = [...new Set(short.filter((s) => ENDED.test(s)).flatMap((s) => (find(s).length ? find(s) : iso)))];
       if (over.length) item.over = over;
+      const count = readCount(short, base.date, find, iso);
+      if (count) item.count = count;
       items.push(item);
       continue;
     }

@@ -5,6 +5,7 @@
 import { slugify } from '../data/glossary.ts';
 import { countryWords, measureWords, pageWords, topicWords } from '../data/otherwords.ts';
 import type { CountryNotices, OutbreakEvent, WiderNotice } from './events.ts';
+import { running } from './counts.ts';
 
 /** One thing that can be found: title, what it is, address, other words for it, and its text. */
 export type IndexRow = [title: string, kind: string, href: string, also?: string, text?: string];
@@ -19,7 +20,8 @@ export interface FindIndex {
   topics: [slug: string, name: string, words: string, measures: string[]][];
   measures: FindMeasure[];
   /** Outbreaks in WHO notices: disease, latest notice, countries it names, number of notices, about whom, id on the page. */
-  events: [disease: string, latest: string, isos: string[], n: number, scope: Scope, id: string][];
+  /** The last part is WHO's running total, for an outbreak whose growth is drawn: cases, deaths, up to which day, in which country. */
+  events: [disease: string, latest: string, isos: string[], n: number, scope: Scope, id: string, total?: [number, number, string, string]][];
   /** The same from a country's side: only notices that name it, with the last day one did. */
   notices: [country: number, disease: string, last: string, scope: Scope, id: string, over?: 1][];
   /** The first day the notices on this site go back to. */
@@ -112,7 +114,10 @@ export function buildIndex(raw: Raw): FindIndex {
       ...['population', 'gdp_per_head', 'fertility', 'under15', 'urban', 'birth_rate'].flatMap((k) => (raw.people[k] ? [{ ...measure(k, raw.people[k].label, raw.people[k].unit, raw.people[k].decimals, true, raw.people[k].series), page: 'atlas' as const }] : [])),
     ],
     events: [
-      ...raw.events.map((e): FindIndex['events'][number] => [e.disease, e.latest.date, e.countries.length ? e.countries : e.latest.named ?? [], e.notices.length, e.regional ? 'region' : '', eventId(e.key)]),
+      ...raw.events.map((e): FindIndex['events'][number] => {
+        const r = running(e), total = r?.counts.at(-1);
+        return [e.disease, e.latest.date, e.countries.length ? e.countries : e.latest.named ?? [], e.notices.length, e.regional ? 'region' : '', eventId(e.key), ...(total ? [[total.cases, total.deaths, total.at, r!.of]] : [])] as FindIndex['events'][number];
+      }),
       ...raw.wider.map((w): FindIndex['events'][number] => [w.disease, w.latest.date, w.named, w.notices.length, 'world', 'wider']),
     ],
     notices: raw.countries.flatMap((c, i) => {

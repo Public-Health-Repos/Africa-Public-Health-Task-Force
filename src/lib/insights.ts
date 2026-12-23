@@ -6,6 +6,7 @@
 import { countries, byIso, ihr, ihrLatest, median, outbreakEvents, everNamed, endedIn, recentEvents, recentNamed, rainSummary, signals, africaPopulation, latestMap, type OutbreakEvent } from './data';
 import { targets, scorecard } from './targets';
 import { fmtNum, fmtDate, theName, inSentence, soften as lower } from './format';
+import { running, sayCount } from './counts';
 import { oneIn } from './story';
 
 const list = (names: string[]) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
@@ -79,6 +80,10 @@ export function saySignals(): string[] {
     const last = newest(recent);
     out.push(`WHO has published notices on ${recent.length} outbreak ${recent.length === 1 ? 'event' : 'events'} in Africa in the last 120 days${named.length ? `, naming ${named.length} ${named.length === 1 ? 'country' : 'countries'}` : ''}.`);
     out.push(`The latest ${last.length === 1 ? 'notice' : 'notices'}, of ${fmtDate(last[0].latest.date)}, ${last.length === 1 ? 'is' : 'are'} about ${list(last.map((e) => `${inSentence(e.disease)} in ${whereOf(e)}`))}.`);
+    for (const e of last) {
+      const r = running(e);
+      if (r) out.push(sayCount(r.counts.at(-1)!, nameOf(r.of), e.disease));
+    }
     for (const e of last) if (e.earlier.length) {
       const over = endedIn(e).map((x) => nameOf(x.iso)).sort();
       out.push(`Earlier notices about ${inSentence(e.disease)} also had ${list(e.earlier.map((x) => nameOf(x.iso)).sort())} in the title.${over.length ? ` WHO has since said that it was declared over in ${list(over)}.` : ''}`);
