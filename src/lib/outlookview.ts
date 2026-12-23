@@ -167,7 +167,9 @@ export const careText = (v: View, t: Data['track']): string =>
   ].filter(Boolean).join(' ');
 /** What the fan is, before anyone has pressed play. */
 export const fanText = (v: View): string =>
-  `The shaded fan starts from ${possessive(v.who)} latest figure and adds the surprises of African countries that once stood at a similar level. It holds 8 in 10 of the possible futures. Press play to see them one by one.`;
+  `The shaded fan starts from ${possessive(v.who)} latest figure and adds the surprises of African countries that once stood at a similar level. It holds 8 in 10 of the possible futures.`;
+/** Stands behind it, and only where a script can answer the button. */
+export const PLAY_HINT = 'Press play to see them one by one.';
 /** "46 of 100 simulated futures reach the goal", with open ends: the method is not that sure of anything. The number is that of the green dots. */
 export function playedText(p: number): string {
   const yes = inHundred(p);

@@ -9,7 +9,7 @@ import { countries, indicators, indicatorsFetchedAt, demo, byIso } from '../../l
 import Calibration from '../../components/Calibration.astro';
 import { fitted, fittedBy, chances, gapOfCell, birthsOf, payload, pastForecasts, separateChecks, tooSureText, tally, sayLikely, tone as toneOf } from '../../lib/outlooks';
 import { cellColour, cellText, chanceShort, chanceText, futuresText, gapShort, inHundred } from '../../lib/aims';
-import { viewOf, chartOf, goalText, needText, paceNote, jumpText, precedentText, chanceLine, careText, fanText, trackText, betterText, pc, paceFacts, type Goal } from '../../lib/outlookview';
+import { viewOf, chartOf, goalText, needText, paceNote, jumpText, precedentText, chanceLine, careText, fanText, PLAY_HINT, trackText, betterText, pc, paceFacts, type Goal } from '../../lib/outlookview';
 import { LIMITS } from '../../lib/limits';
 import { u } from '../../lib/paths';
 
@@ -101,7 +101,7 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => f.m
             <p class="ol-key"><span><i class="yes"></i>Reaches the goal</span><span><i></i>Does not</span></p>
           </div>
           <div class="ol-below">
-            <p class="ol-tally" data-o="tally">{fanText(v)}</p>
+            <p class="ol-tally" data-o="tally">{fanText(v)}<span data-needs-script> {PLAY_HINT}</span></p>
             <p class="sr" data-o="spoken" aria-live="polite"></p>
             <div class="ol-steps" data-o="steps" hidden>
               <button type="button" data-step="-1" aria-label="Previous future">‹</button>

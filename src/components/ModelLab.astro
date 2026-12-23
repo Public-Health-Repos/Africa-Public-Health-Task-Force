@@ -8,6 +8,7 @@ if (!def) throw new Error(`Unknown model engine "${engine}". Register it in src/
 const result = def.run(defaults(def));
 ---
 <div class="lab" data-engine={engine}>
+  <noscript><p class="callout info mb0">These are the results for the example settings. Changing the settings needs JavaScript.</p></noscript>
   <form class="controls" aria-label="Model parameters">
     <div>
       <h2>Scenarios</h2>

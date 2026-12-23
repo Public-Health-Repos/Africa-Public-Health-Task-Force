@@ -2,7 +2,7 @@ import { mountChart } from './charts';
 import { scales, esc } from '../lib/linechart';
 import { sampleFutures, reached, type Future } from '../lib/forecast';
 import { chanceText, cellColour, cellText, futuresText, gapShort, gapText, type Gap } from '../lib/aims';
-import { viewOf, chartOf, goalText, needText, paceNote, paceFacts, jumpText, precedentText, chanceLine, careText, fanText, playedText, trackText, betterText, pc, fmtV, type Goal, type Data, type Place, type View } from '../lib/outlookview';
+import { viewOf, chartOf, goalText, needText, paceNote, paceFacts, jumpText, precedentText, chanceLine, careText, fanText, PLAY_HINT, playedText, trackText, betterText, pc, fmtV, type Goal, type Data, type Place, type View } from '../lib/outlookview';
 import { methodOf } from '../lib/methods';
 import { theName, soften } from '../lib/format';
 import { keepMine, mine } from './mine';
@@ -93,7 +93,7 @@ function init(root: HTMLElement) {
     els.play.querySelector('span')!.textContent = 'Play 100 futures';
     els.steps.hidden = true;
     els.steps.querySelector('span')!.textContent = 'Follow one future';
-    els.tally.textContent = fanText(v);
+    els.tally.textContent = `${fanText(v)} ${PLAY_HINT}`;
   }
   const done = () => {
     stop();

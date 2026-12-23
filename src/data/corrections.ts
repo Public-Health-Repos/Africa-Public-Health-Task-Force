@@ -83,6 +83,14 @@ export const corrections: Correction[] = [
     where: [{ label: 'Briefing: Coverage is not protection', href: '/briefings/coverage-is-not-protection/' }, { label: 'Malaria net model', href: '/models/malaria-effective-coverage/' }],
   },
   {
+    id: 'forms', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-03', wrongTo: '2026-12-23',
+    title: 'Our forms gave no other way to reach us, and one began with “active outbreak”',
+    wrong: 'Our forms open your email app with your answers filled in. On a device without an email app nothing happened, and the page gave no address to write to. The form “Ask for help” also began with “This week (active outbreak)” already chosen. Someone who did not change it told us about an outbreak they may not have had.',
+    found: 'In a check of every tool in December 2026, by filling in each form in a browser without an email app.',
+    fix: 'Our address now stands under every form, and a second button copies your message. Lists that need an answer begin with “Choose one”, which cannot be sent. Before each update of the site, a browser now opens and fills in every form.',
+    where: [{ label: 'Ask for help', href: '/advisory/' }, { label: 'Contact', href: '/contact/' }],
+  },
+  {
     id: 'regional-notices', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-03', wrongTo: '2026-12-23',
     title: 'We said no WHO notice had named 28 countries. Notices had named all of them',
     wrong: 'The profiles and printed briefs of 28 countries said “No WHO Disease Outbreak News notice has named” the country since 27 December 2024. That was false. Fourteen of them are named in notices about the African Region: Algeria, Burkina Faso, Cameroon, the Central African Republic, Chad, Côte d’Ivoire, Ghana, Guinea, Liberia, Mali, Niger, South Africa, South Sudan and Togo. The other 14 are named in notices about several parts of the world. We had looked only at notices about one or a few named countries. For the same reason the bulletin said that the latest notices named 4 African countries. They named 11.',
