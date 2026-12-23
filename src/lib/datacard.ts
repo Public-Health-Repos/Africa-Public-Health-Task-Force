@@ -1,0 +1,217 @@
+/**
+ * What the page at /data/ shows about one table: facts, files, first rows, newest figures, examples and credit.
+ *
+ * The same functions make the first card when the site is built and every later card in the reader's browser,
+ * so both always look and read alike. No data in here: everything comes in through `Card`, one small file for
+ * each table (/data/preview/<table>.json). Tested in tests/datacard.test.mjs.
+ */
+import { norm } from './match.ts';
+import { fmtNum, fmtDate, theName, possessive } from './format.ts';
+
+export interface FileLink { href: string; full: string; size: string }
+/** [country, year, figure, low, high]; low and high only where there is a range. */
+export type Newest = [string, number, number, (number | null)?, (number | null)?];
+export interface Card {
+  id: string;
+  title: string;
+  text: string;
+  note?: string;
+  topic: string;
+  /** 1 to 6: the colour of the six health families. 0 for the other shelves. */
+  slot: number;
+  /** "WHO" or "World Bank", and the name to print as the source. */
+  short: string;
+  source: string;
+  official?: string;
+  code?: string;
+  /** Where a person can read about it at the publisher. */
+  about?: string;
+  /** One measure: unit, years, countries and so on. Missing for the other tables. */
+  m?: {
+    unit: string; decimals: number; kind: string; years: [number, number]; countries: number; perYear: [number, number][];
+    bySex: boolean; range: boolean; level: number | null; methodFrom?: number; methodNote?: string;
+    newest: Newest[];
+    map: { ramp: 'burden' | 'cover' | 'plain'; /** The figures on the map: the count for every 100,000 people, or the figure itself. */ per?: number; values: [string, number][]; from: number };
+  };
+  rows: number;
+  updated?: string;
+  retrieved: string;
+  files: { csv: FileLink; xlsx: FileLink; json: FileLink };
+  page?: { href: string; label: string };
+  head: string[];
+  /** How many columns are left out of `head` and `first`. */
+  more?: number;
+  first: (string | number | null)[][];
+  /** For a table that is not a measure: what each column holds. */
+  columns?: { name: string; text: string }[];
+  /** Without the day the reader took it, which is added on the reader's own device. */
+  credit: string;
+  terms: { label: string; href: string };
+  /** Which block of assumptions belongs to it. */
+  assume: string;
+}
+export const COUNTRIES = 54;
+
+export const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const attr = (href: string) => esc(href);
+
+// ---------------------------------------------------------------- Words
+/** A figure with its unit, as it is read aloud: "8.0% of adults", "268 cases per 1,000 population at risk". */
+export function withUnit(v: number, unit: string, decimals: number): string {
+  const n = fmtNum(v, decimals);
+  if (unit.startsWith('%')) return `${n}${unit}`;
+  if (unit.startsWith('US$')) return `US$ ${n} a year`;
+  if (unit === 'total fertility rate') return `${n} children per woman`;
+  if (/0 to 100$/.test(unit)) return `${n} on a scale of 0 to 100`;
+  if (v === 1) return `${n} ${unit.replace(/^(reported case|estimated death|case|death|year)s\b/, '$1').replace(/^people\b/, 'person')}`;
+  return `${n} ${unit}`;
+}
+const rangeText = (c: Card, low: number, high: number) => `WHO’s ${c.m!.level ? `${c.m!.level}% ` : ''}range: ${fmtNum(low, c.m!.decimals)} to ${fmtNum(high, c.m!.decimals)}.`;
+/** One country's newest figure in one or two sentences, or why there is none. */
+export function answer(c: Card, iso: string, name: string): string {
+  const m = c.m!;
+  const p = m.newest.find((x) => x[0] === iso);
+  if (!p) return `There is no figure for ${theName(name)}.`;
+  const [, year, value, low, high] = p;
+  return [
+    `${name}, ${year}: ${withUnit(value, m.unit, m.decimals)}.`,
+    low != null && high != null ? rangeText(c, low, high) : '',
+    m.years[1] - year > 3 ? 'Nothing newer has been published.' : '',
+  ].filter(Boolean).join(' ');
+}
+/** The countries without any figure, when they are few enough to name. */
+export function missing(c: Card, names: Map<string, string>): string {
+  const has = new Set(c.m!.newest.map((x) => x[0]));
+  const out = [...names].filter(([iso]) => !has.has(iso)).map(([, n]) => theName(n));
+  if (!out.length) return '';
+  return out.length > 8 ? `none for ${out.length} countries` : `none for ${out.length < 2 ? out[0] : `${out.slice(0, -1).join(', ')} and ${out.at(-1)}`}`;
+}
+/** What to print under the figures. `day` is when the reader took them. */
+export const citation = (c: Card, day: string): string => `${c.credit}, downloaded ${fmtDate(day)}.`;
+
+// ---------------------------------------------------------------- Pieces of the card
+export function filesHtml(c: Card): string {
+  const one = (kind: 'xlsx' | 'csv' | 'json', name: string, use: string) =>
+    `<a class="dl-file" href="${attr(c.files[kind].href)}" download data-kind="${kind}"><b><span class="visually-hidden">${esc(c.title)}, </span>${name}</b> <span class="dl-size">${c.files[kind].size}</span> <small>${use}</small></a>`;
+  return one('xlsx', 'Excel file', 'Opens in Excel in any language') + one('csv', 'CSV', 'For R, Python and Google Sheets') + one('json', 'JSON', 'For programmers');
+}
+export function factsHtml(c: Card, names: Map<string, string>): string {
+  const rows: [string, string][] = [];
+  const m = c.m;
+  if (m) {
+    const none = missing(c, names);
+    rows.push(['Unit', esc(m.unit)], ['Years', m.years[0] === m.years[1] ? String(m.years[0]) : `${m.years[0]} to ${m.years[1]}`], ['Countries', `${m.countries} of ${COUNTRIES}${none ? `, ${esc(none)}` : ''}`], ['What kind', esc(m.kind)]);
+    if (m.bySex) rows.push(['Women and men', 'Rows for each, and for both together']);
+    if (m.range) rows.push(['Range', `WHO’s ${m.level ? `${m.level}% ` : ''}range is in the columns low and high`]);
+    if (m.methodFrom) rows.push(['New method', `From ${m.methodFrom} on. Do not compare with earlier years`]);
+  } else rows.push(['Rows', fmtNum(c.rows)]);
+  rows.push(['Source', c.about ? `<a href="${attr(c.about)}" rel="noopener">${esc(c.official ? `${c.short}: ${c.official}` : c.source)}</a>` : esc(c.source)]);
+  if (c.updated) rows.push([`Changed by ${c.short === 'WHO' ? 'WHO' : 'the source'}`, `<time datetime="${c.updated.slice(0, 10)}">${fmtDate(c.updated)}</time>`]);
+  rows.push(['Read by us', `<time datetime="${c.retrieved}">${fmtDate(c.retrieved)}</time>`]);
+  return rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+}
+/** How many countries have a figure in each year, one bar a year. A year without any keeps its place. */
+export function stripHtml(c: Card): string {
+  const m = c.m!;
+  const per = new Map(m.perYear);
+  const years = Array.from({ length: m.years[1] - m.years[0] + 1 }, (_, i) => m.years[0] + i);
+  return years.map((y, i) => {
+    const n = per.get(y) ?? 0;
+    const said = `${n} of ${COUNTRIES} countries`;
+    return `<i role="img" tabindex="${i === years.length - 1 ? 0 : -1}" aria-label="${y}: ${said}" data-tip="${y}|${said}"><b style="height:${((n / COUNTRIES) * 100).toFixed(1)}%"></b></i>`;
+  }).join('');
+}
+export const stripText = (c: Card): string => {
+  const per = c.m!.perYear;
+  const n = per.map((x) => x[1]);
+  const [low, high] = [Math.min(...n), Math.max(...n)];
+  return per.length === 1 ? `${n[0]} countries have a figure for ${per[0][0]}.` : low === high ? `${low} countries have a figure in every year shown.` : `Between ${low} and ${high} countries have a figure, depending on the year.`;
+};
+const shown = (v: string | number | null) => (v == null || v === '' ? '' : typeof v === 'number' ? String(v) : v);
+/** The first rows as they are in the file. Long addresses are cut short on screen only. */
+export const rowsHtml = (c: Card): string =>
+  `<thead><tr>${c.head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${c.first.map((r) => `<tr>${r.map((v) => { const s = shown(v); return `<td${typeof v === 'number' ? ' class="num"' : ''}>${s === '' ? '<span class="dl-none">empty</span>' : s.length > 46 ? `<span title="${esc(s)}">${esc(s.slice(0, 44))}…</span>` : esc(s)}</td>`; }).join('')}</tr>`).join('')}</tbody>`;
+export function newestHtml(c: Card, names: Map<string, string>): string {
+  const m = c.m!;
+  const per = new Map(m.map.per ? m.map.values : []);
+  const cols = ['Country', 'Year', m.map.per ? 'Number' : 'Figure', ...(m.map.per ? ['Per 100,000 people'] : []), ...(m.range ? ['Low', 'High'] : [])];
+  const cell = (v: number | null | undefined, d = m.decimals) => `<td class="num">${v == null ? '' : fmtNum(v, d)}</td>`;
+  const rows = [...names].map(([iso, name]) => {
+    const p = m.newest.find((x) => x[0] === iso);
+    return `<tr data-iso="${iso}"><th scope="row">${esc(name)}</th>${p ? `<td class="num">${p[1]}</td>${cell(p[2])}${m.map.per ? cell(per.get(iso), 1) : ''}${m.range ? cell(p[3]) + cell(p[4]) : ''}` : `<td colspan="${cols.length - 1}">No figure</td>`}</tr>`;
+  });
+  return `<thead><tr>${cols.map((h, i) => `<th scope="col"${i ? ' class="num"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody>`;
+}
+/** The same table as text with tabs, which any spreadsheet accepts when it is pasted. Figures are given in full. */
+export function newestText(c: Card, names: Map<string, string>, day: string): string {
+  const m = c.m!;
+  const lines = [...names].map(([iso, name]) => {
+    const p = m.newest.find((x) => x[0] === iso);
+    return [name, iso, p?.[1] ?? '', p?.[2] ?? '', ...(m.range ? [p?.[3] ?? '', p?.[4] ?? ''] : [])].join('\t');
+  });
+  return [['Country', 'Code', 'Year', `${c.title} (${m.unit})`, ...(m.range ? ['Low', 'High'] : [])].join('\t'), ...lines, '', citation(c, day)].join('\n');
+}
+export const columnsHtml = (c: Card): string =>
+  (c.columns ?? []).map((x) => `<div><dt>${esc(x.name)}</dt><dd>${esc(x.text)}</dd></div>`).join('') + (c.more ? `<div><dt>and so on</dt><dd>${c.more} more columns: a figure and its year for each of the other measures.</dd></div>` : '');
+/** What the small map shows, said above it. */
+export function mapTitle(c: Card): string {
+  const { map, years } = c.m!;
+  return `${map.per ? 'Newest number for every 100,000 people' : 'Newest figure'}, ${map.from === years[1] ? map.from : `${map.from} to ${years[1]}`}`;
+}
+
+// ---------------------------------------------------------------- Examples to copy
+export type Tool = 'excel' | 'sheets' | 'r' | 'python' | 'js';
+/** Working examples for the chosen table. `iso` and `name` are the country used in them. */
+export function examples(c: Card, iso: string, name: string): Record<Tool, string> {
+  const url = c.files.csv.full;
+  const has = (col: string) => c.head.indexOf(col) + 1;
+  const country = has('iso3') > 0;
+  const sex = has('sex') > 0;
+  const label = possessive(theName(name));
+  const p = c.m?.newest.find((x) => x[0] === iso);
+  const r = [`${c.id} <- read.csv("${url}", fileEncoding = "UTF-8-BOM")`];
+  const py = ['import pandas as pd', '', `${c.id} = pd.read_csv("${url}")`];
+  if (country) {
+    r.push(`one <- subset(${c.id}, iso3 == "${iso}"${sex ? ' & sex == "both"' : ''})  # ${label} rows`);
+    py.push(`one = ${c.id}.query("iso3 == '${iso}'${sex ? " and sex == 'both'" : ''}")  # ${label} rows`);
+  } else {
+    r.push(`head(${c.id})`);
+    py.push(`print(${c.id}.head())`);
+  }
+  if (c.m) {
+    const value = has('value') ? 'value' : c.head[3];
+    r.push(`plot(one$year, one$${value}, type = "b", xlab = "", ylab = "${c.m.unit.replace(/"/g, '')}")`);
+    py.push(`one.plot(x="year", y="${value}")`);
+  } else if (country) {
+    r.push('head(one)');
+    py.push('print(one.head())');
+  }
+  const sheets = [`=IMPORTDATA("${url}")`];
+  if (country && c.m) sheets.push(`=QUERY(IMPORTDATA("${url}"), "select Col${has('year')}, Col${has('value') || 4} where Col1 = '${iso}'${sex ? ` and Col${has('sex')} = 'both'` : ''}", 1)`);
+  const js = [`const answer = await fetch("${c.files.json.full}");`, 'const data = await answer.json();'];
+  if (c.m && c.id !== 'ihr_spar') js.push(`data.series.${iso}.at(-1); // ${p ? `[${p[1]}, ${p[2]}]: ${label} newest year and figure` : 'the newest year and figure'}`);
+  else if (c.id === 'outbreak_signals') js.push('data.notices[0].title; // the newest notice');
+  else if (c.id === 'review') js.push('data.checks.length; // how many checks were made');
+  else js.push('data.rows[0]; // the first row');
+  return { excel: url, sheets: sheets.join('\n'), r: r.join('\n'), python: py.join('\n'), js: js.join('\n') };
+}
+
+// ---------------------------------------------------------------- Search
+export interface Place { iso: string; name: string; /** Everything the country is called, from countryText(). */ text: string }
+const SMALL = new Set(['in', 'of', 'for', 'the', 'and', 'by', 'en', 'au', 'aux', 'du', 'de', 'des', 'la', 'le', 'les', 'et', 'em', 'no', 'na', 'do', 'da', 'dos', 'e']);
+/**
+ * "malaria zambia" is a question about a measure and a country. This takes the country out, so that the rest
+ * finds the measure. Only a whole name counts, or "mali" would be found in the middle of typing "malaria".
+ */
+export function readQuery(typed: string, places: Place[]): { iso: string; rest: string } {
+  const words = norm(typed).replace(/[?!.,;:]/g, ' ').split(' ').filter(Boolean);
+  for (let n = words.length; n > 0; n--) {
+    for (let i = 0; i + n <= words.length; i++) {
+      const name = words.slice(i, i + n).join(' ');
+      if (name.length < 3) continue;
+      const hit = places.find((p) => p.text.split(' | ').includes(name));
+      if (hit) return { iso: hit.iso, rest: [...words.slice(0, i), ...words.slice(i + n)].filter((w) => !SMALL.has(w)).join(' ') };
+    }
+  }
+  return { iso: '', rest: words.filter((w) => !SMALL.has(w) || words.length === 1).join(' ') };
+}

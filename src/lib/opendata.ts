@@ -7,6 +7,7 @@
  * pages show: they are read here from src/lib/data.ts and never changed on the way.
  */
 import names from '../data/country-names.json';
+import namesLicence from '../data/unicode-licence.txt?raw';
 import reviewRaw from '../data/generated/review.json';
 import { site } from '../site';
 import {
@@ -25,8 +26,9 @@ import { GET as whoJson } from '../pages/data/[key].json';
 import { GET as populationJson } from '../pages/data/population.json';
 import { GET as reviewJson } from '../pages/data/review.json';
 import { u } from './paths';
+import type { Card, Newest } from './datacard.ts';
 import {
-  MEANINGS, MEASURE_COLUMNS, READINESS, SHELVES, SOURCES, TABLES, bankPage, latestColumns, whoPage, type Column, type SourceId, type TableText,
+  MEANINGS, MEASURE_COLUMNS, READINESS, SHELVES, SOURCES, TABLES, TABLE_WORDS, bankPage, latestColumns, whoPage, type Column, type SourceId, type TableText,
 } from './dictionary.ts';
 
 type Series = Record<string, [number, number][]>;
@@ -220,19 +222,23 @@ export const kindText = (t: Table): string => {
   if (t.id === 'ihr_spar') return 'Scores that governments gave themselves.';
   return m.kind === 'estimate' ? 'Estimates, worked out from surveys, records and models. They are not counts.' : 'Numbers that countries reported themselves.';
 };
-/** The credit line to print beside the figures. WHO asks for its name, the title, the year, the day of access and thanks to the countries. */
+/**
+ * The credit line to print beside the figures, without the last part: the day the reader took them.
+ * WHO asks for its name, the title, the year, the day of access and thanks to the countries.
+ */
 export function credit(t: Table): string {
-  const read = fmtDate(t.retrieved);
-  const ours = `Table: ${site.name}, ${full('/data/')}`;
+  const read = `accessed ${fmtDate(t.retrieved)}`;
+  const page = full(`/data/?m=${t.id}`);
+  const ours = `Table: ${site.name}, ${page}`;
   const year = (t.measure?.updated ?? t.retrieved).slice(0, 4);
   switch (t.source) {
-    case 'who': return `WHO, ${t.measure!.official}, ${year}, read on ${read}. Underlying data provided by the countries shown. ${ours}`;
-    case 'espar': return `WHO, State Party Self-Assessment Annual Report, ${ihr.latestYear}, read on ${read}. Scores provided by the countries shown. ${ours}`;
-    case 'news': return `WHO, Disease Outbreak News, ${signals.sourceUrl}, read on ${read}. ${ours}`;
-    case 'bank': return `The World Bank, ${t.measure!.official}, World Development Indicators, CC BY 4.0, read on ${read}. ${ours}`;
-    case 'rain': return `Weather data by Open-Meteo.com, CC BY 4.0, read on ${read}. ${ours}`;
-    case 'mixed': return `WHO, Global Health Observatory, and World Bank, World Development Indicators, read on ${read}. Underlying data provided by the countries shown. ${ours}`;
-    default: return `${site.name}, ${t.title}, ${year}, ${full('/data/')}, read on ${read}. CC BY 4.0. WHO figures inside it stay under WHO’s terms.`;
+    case 'who': return `WHO, ${t.measure!.official}, ${year}, ${read}. Underlying data provided by the countries shown. ${ours}`;
+    case 'espar': return `WHO, State Party Self-Assessment Annual Report, ${ihr.latestYear}, ${read}. Scores provided by the countries shown. ${ours}`;
+    case 'news': return `WHO, Disease Outbreak News, ${signals.sourceUrl}, ${read}. ${ours}`;
+    case 'bank': return `World Bank, World Development Indicators, ${t.measure!.official}, CC BY 4.0, ${read}. ${ours}`;
+    case 'rain': return `Weather data by Open-Meteo.com, CC BY 4.0, ${read}. ${ours}`;
+    case 'mixed': return `WHO, Global Health Observatory, and World Bank, World Development Indicators, ${read}. Underlying data provided by the countries shown. ${ours}`;
+    default: return `${site.name}, ${t.title}, ${year}, CC BY 4.0${t.basis ? `, ${t.basis}` : ''}. ${page}`;
   }
 }
 
@@ -273,7 +279,7 @@ function aboutLines(t: Table): [string, XCell][] {
   if (m?.methodFrom) out.push(['Compare with care', `The figures from ${m.methodFrom} on were worked out with a new method. Do not compare them with earlier years. ${m.methodNote ?? ''}`.trim()]);
   if (t.note) out.push(['Good to know', t.note]);
   if (!m) for (const c of t.columns.slice(0, 30)) out.push([c.name, c.text]);
-  if (t.source !== 'own') out.push(['Source', { text: m ? `${src.name}: ${m.official}${m.code ? ` (${m.code})` : ''}` : src.name, href: t.about ?? src.home }]);
+  if (t.source === 'own') { if (t.from) out.push(['Rests on', t.from.map((x) => x.title).join(' and ')]); } else out.push(['Source', { text: m ? `${src.name}: ${m.official}${m.code ? ` (${m.code})` : ''}` : src.name, href: t.about ?? src.home }]);
   if (m?.updated) out.push(['Changed by the source', fmtDate(m.updated)]);
   out.push(['Read on', fmtDate(t.retrieved)], ['Terms of use', { text: src.terms, href: src.termsUrl }], ['Credit to give', credit(t)], ['Newest version', { text: full(`/data/?m=${t.id}`), href: full(`/data/?m=${t.id}`) }], ['Corrections', { text: full('/corrections/'), href: full('/corrections/') }]);
   return out;
@@ -401,7 +407,7 @@ export async function factsOf(t: Table): Promise<TableFacts> {
   return {
     id: t.id, title: t.title, text: t.text, note: [t.note, m?.methodNote].filter(Boolean).join(' ') || undefined, topic: t.topic, source: t.source, official: m?.official, unit: m?.unit, kind: m?.kind,
     years: s?.years, countries: s?.countries, api: t.api, about: t.about, columns: t.columns, key: t.key, rows: t.rows().length, updated: m?.updated, retrieved: t.retrieved,
-    csv: at('csv', csvOf(t)), xlsx: at('xlsx', xlsxOf(t)), json: at('json', await jsonOf(t)),
+    from: t.from, csv: at('csv', csvOf(t)), xlsx: at('xlsx', xlsxOf(t)), json: at('json', await jsonOf(t)),
   };
 }
 const everything = (): TableFacts => ({
@@ -419,6 +425,54 @@ export const packageJson = async (): Promise<string> => `${JSON.stringify(datapa
 /** The description for the files inside all.zip. */
 export const packedJson = async (): Promise<string> => `${JSON.stringify(datapackage([everything(), ...(await Promise.all(PACKED.map((id) => factsOf(tableOf.get(id)!))))], packageFacts()), null, 1)}\n`;
 
+// ---------------------------------------------------------------- What the page shows about one table
+/** How many years older than the newest figure of a measure a country's own newest may be to be on the small map. */
+export const MAP_YEARS = 3;
+export async function cardOf(t: Table): Promise<Card> {
+  const m = t.measure;
+  // A table with a column for every measure is shown by its first few.
+  const cols = t.columns.length > 40 ? t.columns.slice(0, 13) : t.columns;
+  const link = async (kind: Kind) => ({ href: u(fileOf(t, kind)!), full: full(fileOf(t, kind)!), size: size(bytesOf(kind === 'csv' ? csvOf(t) : kind === 'xlsx' ? xlsxOf(t) : await jsonOf(t))) });
+  const base = {
+    id: t.id, title: t.title, text: t.text, note: [t.note, m?.methodNote].filter(Boolean).join(' ') || undefined, topic: t.topic, slot: topics.find((x) => x.id === t.topic)!.slot,
+    short: SOURCES[t.source].short, source: t.from ? `Put together by us from: ${t.from.map((x) => x.title).join(' and ')}` : SOURCES[t.source].name, official: m?.official, code: m?.code || undefined, about: t.about,
+    rows: t.rows().length, updated: m?.updated, retrieved: t.retrieved, files: { csv: await link('csv'), xlsx: await link('xlsx'), json: await link('json') },
+    page: t.page && { href: u(t.page.href), label: t.page.label }, head: cols.map((c) => c.name), more: t.columns.length - cols.length || undefined, first: t.rows().slice(0, 5).map((r) => cols.map((_, i) => r[i] ?? null)),
+    credit: credit(t), terms: { label: SOURCES[t.source].terms, href: SOURCES[t.source].termsUrl },
+  };
+  if (!m) return { ...base, columns: cols.map(({ name, text }) => ({ name, text })), assume: t.method ?? '' };
+  const s = summary(t);
+  const per = m.count && t.id !== 'population' ? 100_000 : undefined;
+  const from = s.years[1] - MAP_YEARS;
+  const people = demographics.measures.population.series;
+  const newest: Newest[] = countries.flatMap(({ iso3 }): Newest[] => {
+    const p = m.series[iso3]?.at(-1);
+    if (!p) return [];
+    const b = m.range?.[iso3]?.find(([y]) => y === p[0]);
+    return [b ? [iso3, p[0], p[1], b[1], b[2]] : [iso3, p[0], p[1]]];
+  });
+  const values = newest.filter(([, y]) => y >= from).flatMap(([iso, y, v]): [string, number][] => {
+    if (!per) return [[iso, v]];
+    const n = people[iso]?.find(([x]) => x === y)?.[1];
+    return n ? [[iso, +((v / n) * per).toPrecision(4)]] : [];
+  });
+  return {
+    ...base,
+    m: {
+      unit: m.unit, decimals: m.decimals, kind: kindText(t), years: s.years, countries: s.countries, perYear: s.perYear, bySex: Boolean(m.women), range: Boolean(m.range), level: m.level, methodFrom: m.methodFrom, methodNote: m.methodNote,
+      newest, map: { ramp: m.dir === 'worse' ? 'burden' : m.dir === 'better' ? 'cover' : 'plain', per, values, from: Math.max(from, Math.min(...newest.filter(([, y]) => y >= from).map(([, y]) => y))) },
+    },
+    assume: t.method ?? 'measure',
+  };
+}
+/** Everything a table can be found by in the search box. */
+export const searchText = (t: Table): string => [t.title, MEANINGS[t.id]?.words ?? TABLE_WORDS[t.id] ?? '', t.measure?.official ?? '', t.measure?.code ?? '', t.id.replaceAll('_', ' '), t.topic].join(' | ');
+/** Each country's newest figures in the order of `tables`, for answering "malaria zambia" in the search box. */
+export const newestMatrix = (): string => {
+  const all = [...measures, readiness];
+  return JSON.stringify({ measures: all.map((t) => t.id), figures: Object.fromEntries(countries.map((c) => [c.iso3, all.map((t) => t.measure!.series[c.iso3]?.at(-1) ?? 0)])) });
+};
+
 /** What is in all.zip, in the order it is listed there. */
 export const PACKED = ['latest', 'countries', 'measures', 'dictionary', 'readiness_capacities', 'health_targets', 'outlook_2030', 'outbreak_signals', 'rain_capitals'];
 export function readMe(): string {
@@ -429,7 +483,7 @@ export function readMe(): string {
     'OPENING THE FILES', '', 'Excel may put a CSV file into one column when it is set to French or Portuguese. Then use Data, From Text/CSV and choose the comma,', `or take the Excel files from ${full('/data/')}.`, '',
     'READING THE FIGURES', '', 'A year without a figure has no row. It never means zero.', 'Keep only the rows where sex is "both", unless you want to compare women and men.', 'Most figures are estimates. The columns low and high give WHO’s range where there is one.', '',
     'TERMS OF USE', '', ...termsText().map((x) => `${x.who}: ${x.text}`), '',
-    'NAMES OF COUNTRIES', '', `French and Portuguese names: ${names.names.source}. ${names.names.copyright} ${names.names.licence}, ${names.names.licenceUrl}`, '',
+    'NAMES OF COUNTRIES', '', 'The French and Portuguese names come from Unicode CLDR 48. Its licence asks us to give you this notice with them:', '', ...namesLicence.trim().split('\n'), '',
   ].join('\r\n');
 }
 /** Who owns what, and what that allows. The page and the files use the same sentences. */
@@ -438,6 +492,7 @@ export function termsText(): { who: string; text: string; url: string }[] {
     { who: 'WHO figures', url: SOURCES.who.termsUrl, text: 'They belong to WHO. Its terms let you copy, share and use them in your own work for public health, free of charge, if you credit WHO and the countries that provided the data. You may not sell them, use them to promote a business or a product, or suggest that WHO supports you. Ask WHO in writing before you change figures beyond fitting them to your layout.' },
     { who: 'World Bank figures', url: SOURCES.bank.termsUrl, text: 'CC BY 4.0: use them for any purpose, with credit to the World Bank.' },
     { who: 'Rain', url: SOURCES.rain.termsUrl, text: 'Weather data by Open-Meteo.com, CC BY 4.0: use them for any purpose, with credit and a link.' },
+    { who: 'Names in French and Portuguese', url: full('/data/names-licence.txt'), text: `Unicode CLDR 48. ${names.names.copyright} Free to use, if this notice goes with them.` },
     { who: 'Our own work', url: SOURCES.own.termsUrl, text: 'Projections, target readings, column descriptions and text are ours, under CC BY 4.0: use them for any purpose, with credit. WHO figures inside them stay under WHO’s terms.' },
   ];
 }

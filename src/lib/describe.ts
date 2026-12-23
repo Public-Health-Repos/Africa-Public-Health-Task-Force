@@ -16,6 +16,8 @@ export interface TableFacts {
   note?: string;
   topic: string;
   source: SourceId;
+  /** For our own tables: whose figures they rest on. */
+  from?: { title: string; path: string }[];
   /** The publisher's name for it, where it is one measure. */
   official?: string;
   unit?: string;
@@ -78,7 +80,7 @@ export function datapackage(tables: TableFacts[], p: PackageFacts) {
       encoding: 'utf-8',
       bytes: t.csv.bytes,
       licenses: [licence(t.source)],
-      ...(t.source === 'own' ? {} : { sources: [{ title: t.official ? `${SOURCES[t.source].name}: ${t.official}` : SOURCES[t.source].name, path: t.api }] }),
+      ...(t.source === 'own' ? (t.from ? { sources: t.from } : {}) : { sources: [{ title: t.official ? `${SOURCES[t.source].name}: ${t.official}` : SOURCES[t.source].name, path: t.api }] }),
       schema: {
         $schema: 'https://datapackage.org/profiles/2.0/tableschema.json',
         fields: t.columns.map((c) => field(c, t.key)),
@@ -120,6 +122,7 @@ export function catalogue(tables: TableFacts[], p: PackageFacts) {
         url: `${p.home}?m=${t.id}`,
         ...(t.about ? { sameAs: t.about } : {}),
         license: SOURCES[t.source].termsUrl,
+        ...(t.from ? { isBasedOn: t.from.map((x) => x.path) } : {}),
         creator: maker ? { '@type': 'Organization', ...maker } : us,
         publisher: us,
         isAccessibleForFree: true,

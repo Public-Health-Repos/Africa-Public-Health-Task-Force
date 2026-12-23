@@ -32,6 +32,16 @@ export const LIMITS: Record<string, FeatureLimits> = {
       'Outbreak events are only those WHO chose to publish a notice about.',
     ],
   },
+  data: {
+    id: 'data', name: 'Download data', href: '/data/',
+    limits: [
+      'The files hold what WHO, the World Bank and Open-Meteo had published when we last read them. A figure they correct today reaches our files at the next refresh.',
+      'They cover 54 countries from the year 2000, for each country as a whole. Provinces, age groups and earlier years are at the source.',
+      'Most figures are estimates. Two countries with the same figure can have very different records behind it.',
+      'Where the columns low and high are empty, we have no published range. That does not make the figure exact.',
+      'We do not keep old versions of a file online. Save the copy you used if others have to be able to repeat your work.',
+    ],
+  },
   explorer: {
     id: 'explorer', name: 'Data explorer', href: '/watch/explorer/',
     limits: [

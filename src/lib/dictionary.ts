@@ -51,70 +51,86 @@ export interface Meaning {
   page?: string;
   /** Something a reader should know before using the figures. */
   note?: string;
+  /** What people type when they look for it, in English, French and Portuguese. Only for the search box. */
+  words?: string;
 }
 const REPORTED = 'A count shows how well a country finds and reports the disease as much as how common it is.';
 const JOINT = 'Estimated by WHO and UNICEF together.';
 export const MEANINGS: Record<string, Meaning> = {
-  malaria_incidence: { text: 'New malaria cases in a year for every 1,000 people who live where malaria spreads.', official: 'Estimated malaria incidence (per 1000 population at risk)', page: 'malaria-incidence-(per-1-000-population-at-risk)' },
-  malaria_deaths: { text: 'The number of people who died of malaria in a year.', official: 'Estimated number of malaria deaths', page: 'estimated-number-of-malaria-deaths' },
-  tb_incidence: { text: 'New cases of tuberculosis in a year, including people who fall ill with it again, for every 100,000 people.', official: 'Incidence of tuberculosis (per 100 000 population per year)', page: 'incidence-of-tuberculosis-(per-100-000-population-per-year)' },
-  tb_deaths: { text: 'Deaths from tuberculosis in a year for every 100,000 people, leaving out people who also had HIV.', official: 'Deaths due to tuberculosis among HIV-negative people (per 100 000 population)', page: 'deaths-due-to-tuberculosis-among-hiv-negative-people-(per-100-000-population)' },
-  tb_treatment: { text: 'Of all the people thought to have fallen ill with tuberculosis in a year, the share who were reported and treated.', official: 'Tuberculosis treatment coverage (%)', page: 'tuberculosis-treatment-coverage' },
-  hiv_incidence: { text: 'New HIV infections in a year for every 1,000 people who did not have the virus.', official: 'New HIV infections (per 1000 uninfected population)', page: 'new-hiv-infections-(per-1000-uninfected-population)' },
-  hiv_prevalence: { text: 'The share of adults aged 15 to 49 who live with HIV.', official: 'Prevalence of HIV among adults aged 15 to 49 (%)', page: 'prevalence-of-hiv-among-adults-aged-15-to-49-(-)', note: 'It stays high where treatment keeps people alive, so a high figure is not simply bad news. New infections show the trend better.' },
-  hiv_deaths: { text: 'The number of people of all ages who died of causes related to HIV in a year.', official: 'Number of people dying from HIV-related causes', page: 'number-of-deaths-due-to-hiv-aids' },
-  art_coverage: { text: 'The share of all people living with HIV who are taking antiretroviral treatment.', official: 'Estimated antiretroviral therapy coverage among people living with HIV (%)', page: 'estimated-antiretroviral-therapy-coverage-among-people-living-with-hiv-(-)' },
-  hepb_under5: { text: 'The share of children under five with a lasting hepatitis B infection, shown by a blood marker called the surface antigen.', official: 'Hepatitis B surface antigen (HBsAg) prevalence (%)', page: 'hepatitis-b-surface-antigen-(hbsag)-prevalence-among-children-under-5-years' },
-  ntd_interventions: { text: 'The number of people reported to need treatment and care for any one of the neglected tropical diseases.', official: 'Reported number of people requiring interventions against NTDs', page: 'reported-number-of-people-requiring-interventions-against-ntds' },
-  leprosy_cases: { text: 'The number of new cases of leprosy that the country reported to WHO in a year.', official: 'Number of new leprosy cases', page: 'number-of-new-leprosy-cases', note: REPORTED },
-  sleeping_sickness: { text: 'The number of new cases of the gambiense form of sleeping sickness (human African trypanosomiasis) that the country reported to WHO in a year.', official: 'Number of new reported cases of human African trypanosomiasis (T.b. gambiense)', page: 'number-of-new-reported-cases-of-human-african-trypanosomiasis-(t-b-gambiense)', note: REPORTED },
-  wash_mortality: { text: 'Deaths in a year from diseases linked to unsafe water, poor sanitation and lack of hygiene, for every 100,000 people.', official: 'Mortality rate attributed to exposure to unsafe WASH services (per 100 000 population) (SDG 3.9.2)', page: 'mortality-rate-attributed-to-exposure-to-unsafe-wash-services-(per-100-000-population)-(sdg-3-9-2)' },
-  measles_cases: { text: 'The number of confirmed measles cases that the country reported to WHO in a year.', official: 'Measles - number of reported cases', page: 'measles---number-of-reported-cases', note: REPORTED },
-  mcv1: { text: 'The share of one-year-olds who have had at least one dose of measles vaccine.', official: 'Measles-containing-vaccine first-dose (MCV1) immunization coverage among 1-year-olds (%) (WUENIC)', page: 'measles-containing-vaccine-first-dose-(mcv1)-immunization-coverage-among-1-year-olds-(-)', note: JOINT },
-  mcv2: { text: 'The share of children who have had two doses of measles vaccine by the age their country recommends.', official: 'Measles-containing-vaccine second-dose (MCV2) immunization coverage by the locally recommended age (%) (WUENIC)', page: 'measles-containing-vaccine-second-dose-(mcv2)-immunization-coverage-by-the-nationally-recommended-age-(-)', note: JOINT },
-  dtp3: { text: 'The share of one-year-olds who have had three doses of the vaccine against diphtheria, tetanus and whooping cough.', official: 'Diphtheria tetanus toxoid and pertussis third-dose (DTP3) immunization coverage among 1-year-olds (%) (WUENIC)', page: 'diphtheria-tetanus-toxoid-and-pertussis-(dtp3)-immunization-coverage-among-1-year-olds-(-)', note: JOINT },
-  hepb3: { text: 'The share of one-year-olds who have had three doses of hepatitis B vaccine.', official: 'Hepatitis B (HepB3) immunization coverage among 1-year-olds (%) (WUENIC)', page: 'hepatitis-b-(hepb3)-immunization-coverage-among-1-year-olds-(-)', note: JOINT },
-  diphtheria_cases: { text: 'The number of confirmed diphtheria cases that the country reported to WHO in a year.', official: 'Diphtheria - number of reported cases', page: 'diphtheria---number-of-reported-cases', note: REPORTED },
-  yellow_fever_cases: { text: 'The number of confirmed yellow fever cases that the country reported to WHO in a year.', official: 'Yellow fever - number of reported cases', page: 'yellow-fever-number-of-reported-cases', note: REPORTED },
-  rubella_cases: { text: 'The number of confirmed rubella cases that the country reported to WHO in a year.', official: 'Rubella - number of reported cases', page: 'rubella---number-of-reported-cases', note: REPORTED },
-  neonatal_tetanus_cases: { text: 'The number of confirmed cases of tetanus in newborn babies that the country reported to WHO in a year.', official: 'Neonatal tetanus - number of reported cases', page: 'neonatal-tetanus---number-of-reported-cases', note: REPORTED },
-  ncd_premature: { text: 'The chance that a 30-year-old dies before 70 of heart or blood vessel disease, cancer, diabetes or chronic lung disease, at the death rates of that year.', official: 'Probability (%) of dying between age 30 and exact age 70 from any of cardiovascular disease, cancer, diabetes, or chronic respiratory disease', page: 'probability-of-dying-between-exact-ages-30-and-70-from-any-of-cardiovascular-disease-cancer-diabetes-or-chronic-respiratory-(-)' },
-  diabetes: { text: 'The share of adults aged 18 and over whose blood sugar is in the diabetes range or who take medicine for diabetes, adjusted for age.', official: 'Prevalence of diabetes, age-standardized', page: 'prevalence-of-diabetes-age-standardized' },
-  hypertension: { text: 'The share of adults aged 30 to 79 with blood pressure of 140/90 or more, or who take medicine for it, adjusted for age.', official: 'Hypertension among adults aged 30-79 years, prevalence, age-standardized', page: 'prevalence-of-hypertension-among-adults-aged-30-79-years' },
-  hypertension_diagnosed: { text: 'Of adults aged 30 to 79 with high blood pressure, the share who had already been diagnosed, adjusted for age.', official: 'Hypertension: diagnosis coverage among adults aged 30-79 with hypertension, age-standardized (%)', page: 'prevalence-of-previous-diagnosis-of-hypertension-among-adults-aged-30-79-with-hypertension' },
-  hypertension_controlled: { text: 'Of adults aged 30 to 79 with high blood pressure, the share whose blood pressure is under control, adjusted for age.', official: 'Hypertension effective treatment coverage (controlled hypertension) among adults aged 30-79, age-standardized (%)', page: 'prevalence-of-controlled-hypertension-among-adults-aged-30-79-years-with-hypertension' },
-  suicide: { text: 'Deaths by suicide in a year for every 100,000 people.', official: 'Crude suicide rates (per 100 000 population)', page: 'crude-suicide-rates-(per-100-000-population)' },
-  obesity: { text: 'The share of adults aged 18 and over with a body mass index of 30 or more, adjusted for age.', official: 'Obesity among adults, BMI ≥ 30 kg/m2 (age-standardized estimate) (%)', page: 'prevalence-of-obesity-among-adults-bmi--30-(age-standardized-estimate)-(-)' },
-  tobacco: { text: 'The share of people aged 15 and over who use any tobacco, smoked or not, adjusted for age.', official: 'Estimate of current tobacco use prevalence (%) (age-standardized)', page: 'gho-tobacco-control-monitor-current-tobaccouse-tobaccosmoking-cigarrettesmoking-agestd-tobagestdcurr' },
-  alcohol: { text: 'Litres of pure alcohol drunk in a year for each person aged 15 and over, including alcohol that official records miss, as a three-year average.', official: 'Alcohol, total per capita (15+) consumption (in litres of pure alcohol) (SDG Indicator 3.5.2), three-year average', page: 'alcohol-total-per-capita-(15-years)-consumption-(in-litres-of-pure-alcohol)' },
-  air_pollution_deaths: { text: 'Deaths in a year linked to air pollution, indoors and outdoors, for every 100,000 people, adjusted for age.', official: 'Ambient and household air pollution attributable death rate (per 100 000 population, age-standardized)', page: 'ambient-and-household-air-pollution-attributable-death-rate-(per-100-000-population-age-standardized)' },
-  road_deaths: { text: 'Deaths in road traffic in a year for every 100,000 people.', official: 'Estimated road traffic death rate (per 100 000 population)', page: 'estimated-road-traffic-death-rate-(per-100-000-population)' },
-  water_basic: { text: 'The share of people who drink water from an improved source with a round trip of 30 minutes or less.', official: 'Population using at least basic drinking-water services (%)', page: 'population-using-at-least-basic-drinking-water-services-(-)' },
-  sanitation_basic: { text: 'The share of people with an improved toilet that they do not share with other households.', official: 'Population using at least basic sanitation services (%)', page: 'population-using-at-least-basic-sanitation-services-(-)' },
-  maternal_mortality: { text: 'Women who die from causes linked to pregnancy or birth, during it or within 42 days after, for every 100,000 babies born alive.', official: 'Maternal mortality ratio (per 100 000 live births)', page: 'maternal-mortality-ratio-(per-100-000-live-births)' },
-  under5_mortality: { text: 'Of every 1,000 babies born alive, the number who would die before their fifth birthday at the death rates of that year.', official: 'Under-five mortality rate (probability of dying by age 5 per 1000 live births)', page: 'under-five-mortality-rate-(probability-of-dying-by-age-5-per-1000-live-births)' },
-  neonatal_mortality: { text: 'Of every 1,000 babies born alive, the number who die in their first 28 days.', official: 'Neonatal mortality rate (per 1000 live births)', page: 'neonatal-mortality-rate-(per-1000-live-births)' },
-  stunting: { text: 'The share of children under five who are too short for their age by WHO’s growth standard.', official: 'Stunting prevalence among children under 5 years of age (% height-for-age <-2 SD), model-based estimates', page: 'gho-jme-stunting-prevalence' },
-  anaemia_women: { text: 'The share of women aged 15 to 49 with too little haemoglobin in their blood, pregnant or not.', official: 'Prevalence of anaemia in women of reproductive age (aged 15-49) (%)', page: 'prevalence-of-anaemia-in-women-of-reproductive-age-(-)' },
-  life_expectancy: { text: 'The number of years a newborn baby would live on average if the death rates of that year stayed the same.', official: 'Life expectancy at birth (years)', page: 'life-expectancy' },
-  healthy_life_expectancy: { text: 'The number of years a newborn baby would live in full health on average if the death and illness rates of that year stayed the same.', official: 'Healthy life expectancy (HALE) at birth (years)', page: 'gho-ghe-hale-healthy-life-expectancy' },
-  uhc_index: { text: 'A score from 0 to 100 for how well essential health services reach people, worked out from 14 measures of care for mothers and children, infectious diseases, chronic diseases and health services.', official: 'UHC Service Coverage Index (SDG 3.8.1)', page: 'uhc-index-of-service-coverage' },
-  doctors: { text: 'Medical doctors, general and specialist, for every 10,000 people.', official: 'Medical doctors (per 10,000)', page: 'medical-doctors-(per-10-000-population)' },
-  nurses: { text: 'Nurses and midwives for every 10,000 people.', official: 'Nursing and midwifery personnel (per 10,000)', page: 'nursing-and-midwifery-personnel-(per-10-000-population)' },
-  health_spending: { text: 'Current spending on health, from every payer, as a share of the size of the economy (GDP).', official: 'Current health expenditure (CHE) as percentage of gross domestic product (GDP) (%)', page: 'current-health-expenditure-(che)-as-percentage-of-gross-domestic-product-(gdp)-(-)' },
-  out_of_pocket: { text: 'Of all current spending on health, the share that households pay directly from their own pockets.', official: 'Out-of-pocket expenditure as percentage of current health expenditure (CHE) (%)', page: 'out-of-pocket-expenditure-as-percentage-of-current-health-expenditure-(che)-(-)' },
+  malaria_incidence: { text: 'New malaria cases in a year for every 1,000 people who live where malaria spreads.', official: 'Estimated malaria incidence (per 1000 population at risk)', page: 'malaria-incidence-(per-1-000-population-at-risk)', words: 'paludisme malária mosquito fever' },
+  malaria_deaths: { text: 'The number of people who died of malaria in a year.', official: 'Estimated number of malaria deaths', page: 'estimated-number-of-malaria-deaths', words: 'paludisme malária mortality décès mortes óbitos' },
+  tb_incidence: { text: 'New cases of tuberculosis in a year, including people who fall ill with it again, for every 100,000 people.', official: 'Incidence of tuberculosis (per 100 000 population per year)', page: 'incidence-of-tuberculosis-(per-100-000-population-per-year)', words: 'tb tuberculose' },
+  tb_deaths: { text: 'Deaths from tuberculosis in a year for every 100,000 people, leaving out people who also had HIV.', official: 'Deaths due to tuberculosis among HIV-negative people (per 100 000 population)', page: 'deaths-due-to-tuberculosis-among-hiv-negative-people-(per-100-000-population)', words: 'tb tuberculose mortality décès mortes óbitos' },
+  tb_treatment: { text: 'Of all the people thought to have fallen ill with tuberculosis in a year, the share who were reported and treated.', official: 'Tuberculosis treatment coverage (%)', page: 'tuberculosis-treatment-coverage', words: 'tb tuberculose traitement tratamento' },
+  hiv_incidence: { text: 'New HIV infections in a year for every 1,000 people who did not have the virus.', official: 'New HIV infections (per 1000 uninfected population)', page: 'new-hiv-infections-(per-1000-uninfected-population)', words: 'aids vih sida nouvelles infections novas infecções' },
+  hiv_prevalence: { text: 'The share of adults aged 15 to 49 who live with HIV.', official: 'Prevalence of HIV among adults aged 15 to 49 (%)', page: 'prevalence-of-hiv-among-adults-aged-15-to-49-(-)', note: 'It stays high where treatment keeps people alive, so a high figure is not simply bad news. New infections show the trend better.', words: 'aids vih sida' },
+  hiv_deaths: { text: 'The number of people of all ages who died of causes related to HIV in a year.', official: 'Number of people dying from HIV-related causes', page: 'number-of-deaths-due-to-hiv-aids', words: 'aids vih sida mortality décès mortes óbitos' },
+  art_coverage: { text: 'The share of all people living with HIV who are taking antiretroviral treatment.', official: 'Estimated antiretroviral therapy coverage among people living with HIV (%)', page: 'estimated-antiretroviral-therapy-coverage-among-people-living-with-hiv-(-)', words: 'arv antiretrovirals hiv aids vih sida traitement tratamento' },
+  hepb_under5: { text: 'The share of children under five with a lasting hepatitis B infection, shown by a blood marker called the surface antigen.', official: 'Hepatitis B surface antigen (HBsAg) prevalence (%)', page: 'hepatitis-b-surface-antigen-(hbsag)-prevalence-among-children-under-5-years', words: 'hépatite hepatite children enfants crianças' },
+  ntd_interventions: { text: 'The number of people reported to need treatment and care for any one of the neglected tropical diseases.', official: 'Reported number of people requiring interventions against NTDs', page: 'reported-number-of-people-requiring-interventions-against-ntds', words: 'ntds mtn dtn maladies tropicales négligées doenças tropicais negligenciadas' },
+  leprosy_cases: { text: 'The number of new cases of leprosy that the country reported to WHO in a year.', official: 'Number of new leprosy cases', page: 'number-of-new-leprosy-cases', note: REPORTED, words: 'lèpre lepra hanseníase hansen' },
+  sleeping_sickness: { text: 'The number of new cases of the gambiense form of sleeping sickness (human African trypanosomiasis) that the country reported to WHO in a year.', official: 'Number of new reported cases of human African trypanosomiasis (T.b. gambiense)', page: 'number-of-new-reported-cases-of-human-african-trypanosomiasis-(t-b-gambiense)', note: REPORTED, words: 'trypanosomiasis hat tsetse maladie du sommeil doença do sono' },
+  wash_mortality: { text: 'Deaths in a year from diseases linked to unsafe water, poor sanitation and lack of hygiene, for every 100,000 people.', official: 'Mortality rate attributed to exposure to unsafe WASH services (per 100 000 population) (SDG 3.9.2)', page: 'mortality-rate-attributed-to-exposure-to-unsafe-wash-services-(per-100-000-population)-(sdg-3-9-2)', words: 'wash diarrhoea diarrhea hygiène higiene eau água assainissement saneamento décès mortes' },
+  measles_cases: { text: 'The number of confirmed measles cases that the country reported to WHO in a year.', official: 'Measles - number of reported cases', page: 'measles---number-of-reported-cases', note: REPORTED, words: 'rougeole sarampo' },
+  mcv1: { text: 'The share of one-year-olds who have had at least one dose of measles vaccine.', official: 'Measles-containing-vaccine first-dose (MCV1) immunization coverage among 1-year-olds (%) (WUENIC)', page: 'measles-containing-vaccine-first-dose-(mcv1)-immunization-coverage-among-1-year-olds-(-)', note: JOINT, words: 'mcv rougeole sarampo vaccin vaccination vacina immunisation immunization' },
+  mcv2: { text: 'The share of children who have had two doses of measles vaccine by the age their country recommends.', official: 'Measles-containing-vaccine second-dose (MCV2) immunization coverage by the locally recommended age (%) (WUENIC)', page: 'measles-containing-vaccine-second-dose-(mcv2)-immunization-coverage-by-the-nationally-recommended-age-(-)', note: JOINT, words: 'mcv rougeole sarampo vaccin vaccination vacina immunisation immunization' },
+  dtp3: { text: 'The share of one-year-olds who have had three doses of the vaccine against diphtheria, tetanus and whooping cough.', official: 'Diphtheria tetanus toxoid and pertussis third-dose (DTP3) immunization coverage among 1-year-olds (%) (WUENIC)', page: 'diphtheria-tetanus-toxoid-and-pertussis-(dtp3)-immunization-coverage-among-1-year-olds-(-)', note: JOINT, words: 'dpt penta whooping cough vaccin vaccination vacina immunisation immunization coqueluche diphtérie difteria tétanos' },
+  hepb3: { text: 'The share of one-year-olds who have had three doses of hepatitis B vaccine.', official: 'Hepatitis B (HepB3) immunization coverage among 1-year-olds (%) (WUENIC)', page: 'hepatitis-b-(hepb3)-immunization-coverage-among-1-year-olds-(-)', note: JOINT, words: 'hépatite hepatite vaccin vaccination vacina immunisation immunization' },
+  diphtheria_cases: { text: 'The number of confirmed diphtheria cases that the country reported to WHO in a year.', official: 'Diphtheria - number of reported cases', page: 'diphtheria---number-of-reported-cases', note: REPORTED, words: 'diphtérie difteria' },
+  yellow_fever_cases: { text: 'The number of confirmed yellow fever cases that the country reported to WHO in a year.', official: 'Yellow fever - number of reported cases', page: 'yellow-fever-number-of-reported-cases', note: REPORTED, words: 'fièvre jaune febre amarela' },
+  rubella_cases: { text: 'The number of confirmed rubella cases that the country reported to WHO in a year.', official: 'Rubella - number of reported cases', page: 'rubella---number-of-reported-cases', note: REPORTED, words: 'german measles rubéole rubéola' },
+  neonatal_tetanus_cases: { text: 'The number of confirmed cases of tetanus in newborn babies that the country reported to WHO in a year.', official: 'Neonatal tetanus - number of reported cases', page: 'neonatal-tetanus---number-of-reported-cases', note: REPORTED, words: 'tétanos newborn babies nouveau-nés recém-nascidos' },
+  ncd_premature: { text: 'The chance that a 30-year-old dies before 70 of heart or blood vessel disease, cancer, diabetes or chronic lung disease, at the death rates of that year.', official: 'Probability (%) of dying between age 30 and exact age 70 from any of cardiovascular disease, cancer, diabetes, or chronic respiratory disease', page: 'probability-of-dying-between-exact-ages-30-and-70-from-any-of-cardiovascular-disease-cancer-diabetes-or-chronic-respiratory-(-)', words: 'ncd ncds noncommunicable heart cancer lung maladies non transmissibles doenças não transmissíveis' },
+  diabetes: { text: 'The share of adults aged 18 and over whose blood sugar is in the diabetes range or who take medicine for diabetes, adjusted for age.', official: 'Prevalence of diabetes, age-standardized', page: 'prevalence-of-diabetes-age-standardized', words: 'diabète sugar' },
+  hypertension: { text: 'The share of adults aged 30 to 79 with blood pressure of 140/90 or more, or who take medicine for it, adjusted for age.', official: 'Hypertension among adults aged 30-79 years, prevalence, age-standardized', page: 'prevalence-of-hypertension-among-adults-aged-30-79-years', words: 'high blood pressure tension artérielle hipertensão pressão arterial' },
+  hypertension_diagnosed: { text: 'Of adults aged 30 to 79 with high blood pressure, the share who had already been diagnosed, adjusted for age.', official: 'Hypertension: diagnosis coverage among adults aged 30-79 with hypertension, age-standardized (%)', page: 'prevalence-of-previous-diagnosis-of-hypertension-among-adults-aged-30-79-with-hypertension', words: 'high blood pressure tension artérielle hipertensão pressão arterial' },
+  hypertension_controlled: { text: 'Of adults aged 30 to 79 with high blood pressure, the share whose blood pressure is under control, adjusted for age.', official: 'Hypertension effective treatment coverage (controlled hypertension) among adults aged 30-79, age-standardized (%)', page: 'prevalence-of-controlled-hypertension-among-adults-aged-30-79-years-with-hypertension', words: 'high blood pressure treatment tension artérielle hipertensão pressão arterial' },
+  suicide: { text: 'Deaths by suicide in a year for every 100,000 people.', official: 'Crude suicide rates (per 100 000 population)', page: 'crude-suicide-rates-(per-100-000-population)', words: 'suicídio mental health santé mentale saúde mental' },
+  obesity: { text: 'The share of adults aged 18 and over with a body mass index of 30 or more, adjusted for age.', official: 'Obesity among adults, BMI ≥ 30 kg/m2 (age-standardized estimate) (%)', page: 'prevalence-of-obesity-among-adults-bmi--30-(age-standardized-estimate)-(-)', words: 'overweight weight bmi obésité obesidade' },
+  tobacco: { text: 'The share of people aged 15 and over who use any tobacco, smoked or not, adjusted for age.', official: 'Estimate of current tobacco use prevalence (%) (age-standardized)', page: 'gho-tobacco-control-monitor-current-tobaccouse-tobaccosmoking-cigarrettesmoking-agestd-tobagestdcurr', words: 'smoking smokers cigarettes tabac tabaco' },
+  alcohol: { text: 'Litres of pure alcohol drunk in a year for each person aged 15 and over, including alcohol that official records miss, as a three-year average.', official: 'Alcohol, total per capita (15+) consumption (in litres of pure alcohol) (SDG Indicator 3.5.2), three-year average', page: 'alcohol-total-per-capita-(15-years)-consumption-(in-litres-of-pure-alcohol)', words: 'drinking alcool álcool' },
+  air_pollution_deaths: { text: 'Deaths in a year linked to air pollution, indoors and outdoors, for every 100,000 people, adjusted for age.', official: 'Ambient and household air pollution attributable death rate (per 100 000 population, age-standardized)', page: 'ambient-and-household-air-pollution-attributable-death-rate-(per-100-000-population-age-standardized)', words: 'smoke cooking fuel pollution de l’air poluição do ar décès mortes' },
+  road_deaths: { text: 'Deaths in road traffic in a year for every 100,000 people.', official: 'Estimated road traffic death rate (per 100 000 population)', page: 'estimated-road-traffic-death-rate-(per-100-000-population)', words: 'traffic accidents crashes routes accidents estradas acidentes décès mortes' },
+  water_basic: { text: 'The share of people who drink water from an improved source with a round trip of 30 minutes or less.', official: 'Population using at least basic drinking-water services (%)', page: 'population-using-at-least-basic-drinking-water-services-(-)', words: 'wash eau potable água potável' },
+  sanitation_basic: { text: 'The share of people with an improved toilet that they do not share with other households.', official: 'Population using at least basic sanitation services (%)', page: 'population-using-at-least-basic-sanitation-services-(-)', words: 'wash toilets latrines assainissement saneamento' },
+  maternal_mortality: { text: 'Women who die from causes linked to pregnancy or birth, during it or within 42 days after, for every 100,000 babies born alive.', official: 'Maternal mortality ratio (per 100 000 live births)', page: 'maternal-mortality-ratio-(per-100-000-live-births)', words: 'mothers pregnancy birth mmr mortalité maternelle mortalidade materna' },
+  under5_mortality: { text: 'Of every 1,000 babies born alive, the number who would die before their fifth birthday at the death rates of that year.', official: 'Under-five mortality rate (probability of dying by age 5 per 1000 live births)', page: 'under-five-mortality-rate-(probability-of-dying-by-age-5-per-1000-live-births)', words: 'child deaths children u5mr mortalité infantile enfants mortalidade infantil crianças' },
+  neonatal_mortality: { text: 'Of every 1,000 babies born alive, the number who die in their first 28 days.', official: 'Neonatal mortality rate (per 1000 live births)', page: 'neonatal-mortality-rate-(per-1000-live-births)', words: 'newborn babies nouveau-nés recém-nascidos néonatale' },
+  stunting: { text: 'The share of children under five who are too short for their age by WHO’s growth standard.', official: 'Stunting prevalence among children under 5 years of age (% height-for-age <-2 SD), model-based estimates', page: 'gho-jme-stunting-prevalence', words: 'malnutrition nutrition height retard de croissance desnutrição' },
+  anaemia_women: { text: 'The share of women aged 15 to 49 with too little haemoglobin in their blood, pregnant or not.', official: 'Prevalence of anaemia in women of reproductive age (aged 15-49) (%)', page: 'prevalence-of-anaemia-in-women-of-reproductive-age-(-)', words: 'anemia iron anémie femmes mulheres' },
+  life_expectancy: { text: 'The number of years a newborn baby would live on average if the death rates of that year stayed the same.', official: 'Life expectancy at birth (years)', page: 'life-expectancy', words: 'espérance de vie esperança de vida expectativa' },
+  healthy_life_expectancy: { text: 'The number of years a newborn baby would live in full health on average if the death and illness rates of that year stayed the same.', official: 'Healthy life expectancy (HALE) at birth (years)', page: 'gho-ghe-hale-healthy-life-expectancy', words: 'hale espérance de vie en bonne santé esperança de vida saudável' },
+  uhc_index: { text: 'A score from 0 to 100 for how well essential health services reach people, worked out from 14 measures of care for mothers and children, infectious diseases, chronic diseases and health services.', official: 'UHC Service Coverage Index (SDG 3.8.1)', page: 'uhc-index-of-service-coverage', words: 'uhc couverture sanitaire universelle csu cobertura universal de saúde' },
+  doctors: { text: 'Medical doctors, general and specialist, for every 10,000 people.', official: 'Medical doctors (per 10,000)', page: 'medical-doctors-(per-10-000-population)', words: 'physicians health workers médecins médicos' },
+  nurses: { text: 'Nurses and midwives for every 10,000 people.', official: 'Nursing and midwifery personnel (per 10,000)', page: 'nursing-and-midwifery-personnel-(per-10-000-population)', words: 'midwives health workers infirmières sages-femmes enfermeiros parteiras' },
+  health_spending: { text: 'Current spending on health, from every payer, as a share of the size of the economy (GDP).', official: 'Current health expenditure (CHE) as percentage of gross domestic product (GDP) (%)', page: 'current-health-expenditure-(che)-as-percentage-of-gross-domestic-product-(gdp)-(-)', words: 'money budget expenditure dépenses de santé gastos despesas com saúde pib' },
+  out_of_pocket: { text: 'Of all current spending on health, the share that households pay directly from their own pockets.', official: 'Out-of-pocket expenditure as percentage of current health expenditure (CHE) (%)', page: 'out-of-pocket-expenditure-as-percentage-of-current-health-expenditure-(che)-(-)', words: 'costs fees payments paiements directs pagamentos diretos' },
   // From the World Bank.
-  population: { text: 'Everyone living in the country in the middle of the year, whatever their citizenship.', official: 'Population, total', note: 'Projected from the last census, not a fresh count.' },
-  pop_growth: { text: 'How fast the population grew in a year.', official: 'Population growth (annual %)' },
-  urban: { text: 'The share of people who live in places their country counts as urban.', official: 'Urban population (% of total population)', note: 'Each country decides for itself what counts as urban.' },
-  under15: { text: 'The share of people aged 0 to 14.', official: 'Population ages 0-14 (% of total population)' },
-  working_age: { text: 'The share of people aged 15 to 64.', official: 'Population ages 15-64 (% of total population)' },
-  over65: { text: 'The share of people aged 65 and over.', official: 'Population ages 65 and above (% of total population)' },
-  fertility: { text: 'The number of children a woman would have in her life at the birth rates of that year.', official: 'Fertility rate, total (births per woman)' },
-  birth_rate: { text: 'Babies born alive in a year for every 1,000 people.', official: 'Birth rate, crude (per 1,000 people)' },
-  death_rate: { text: 'Deaths in a year for every 1,000 people.', official: 'Death rate, crude (per 1,000 people)', note: 'A young population has few deaths and an old one has many, so this rate does not show which country is healthier.' },
-  density: { text: 'People for every square kilometre of land, in the middle of the year.', official: 'Population density (people per sq. km of land area)' },
-  gdp_per_head: { text: 'The size of the economy (GDP) divided by the number of people, in US dollars of that year.', official: 'GDP per capita (current US$)', note: 'Not adjusted for prices, so a dollar buys more in some countries than in others.' },
+  population: { text: 'Everyone living in the country in the middle of the year, whatever their citizenship.', official: 'Population, total', note: 'Projected from the last census, not a fresh count.', words: 'people inhabitants habitants habitantes população' },
+  pop_growth: { text: 'How fast the population grew in a year.', official: 'Population growth (annual %)', words: 'croissance de la population crescimento da população' },
+  urban: { text: 'The share of people who live in places their country counts as urban.', official: 'Urban population (% of total population)', note: 'Each country decides for itself what counts as urban.', words: 'cities towns villes cidades urbaine urbana' },
+  under15: { text: 'The share of people aged 0 to 14.', official: 'Population ages 0-14 (% of total population)', words: 'children young people jeunes jovens enfants crianças age' },
+  working_age: { text: 'The share of people aged 15 to 64.', official: 'Population ages 15-64 (% of total population)', words: 'adults adultes adultos age' },
+  over65: { text: 'The share of people aged 65 and over.', official: 'Population ages 65 and above (% of total population)', words: 'old elderly older people personnes âgées idosos age' },
+  fertility: { text: 'The number of children a woman would have in her life at the birth rates of that year.', official: 'Fertility rate, total (births per woman)', words: 'children per woman births fécondité fecundidade naissances nascimentos' },
+  birth_rate: { text: 'Babies born alive in a year for every 1,000 people.', official: 'Birth rate, crude (per 1,000 people)', words: 'births naissances natalité natalidade nascimentos' },
+  death_rate: { text: 'Deaths in a year for every 1,000 people.', official: 'Death rate, crude (per 1,000 people)', note: 'A young population has few deaths and an old one has many, so this rate does not show which country is healthier.', words: 'deaths mortality mortalité mortalidade décès' },
+  density: { text: 'People for every square kilometre of land, in the middle of the year.', official: 'Population density (people per sq. km of land area)', words: 'densité densidade square kilometre' },
+  gdp_per_head: { text: 'The size of the economy (GDP) divided by the number of people, in US dollars of that year.', official: 'GDP per capita (current US$)', note: 'Not adjusted for prices, so a dollar buys more in some countries than in others.', words: 'gdp income money economy pib revenu rendimento per capita' },
+};
+/** The same for the tables that are not in the list above. */
+export const TABLE_WORDS: Record<string, string> = {
+  ihr_spar: 'preparedness readiness spar ihr rsi e-spar emergencies préparation urgences preparação emergências',
+  readiness_capacities: 'preparedness readiness spar ihr rsi e-spar laboratory surveillance préparation preparação',
+  outbreak_signals: 'outbreaks epidemics notices dons épidémies flambées surtos epidemias ebola cholera mpox',
+  rain_capitals: 'rainfall weather climate forecast pluie météo chuva clima',
+  health_targets: 'sdg sdgs goals scorecard objectifs odd metas ods',
+  outlook_2030: 'forecast projection chance prévisions previsões odd ods sdg',
+  latest: 'all measures newest ranking profile everything',
+  countries: 'iso codes names capitals regions pays capitales países capitais',
+  measures: 'indicators metadata list catalogue indicateurs indicadores',
+  review: 'quality checks problems flags',
+  dictionary: 'columns codebook variables metadata meaning',
 };
 export const whoPage = (key: string): string | undefined => {
   const slug = MEANINGS[key]?.page;
@@ -166,14 +182,18 @@ export interface TableText {
   source: SourceId;
   /** The page of this site that shows the same thing. */
   page?: { href: string; label: string };
-  /** The assumptions to show beside it: an entry of methods.ts. */
+  /** The assumptions to show beside it: an entry of methods.ts, or "latest", which the page has its own words for. */
   method?: string;
   note?: string;
+  /** For our own tables: whose figures they rest on, for the credit line and for programs. */
+  basis?: string;
+  from?: { title: string; path: string }[];
   columns: Column[];
   /** The columns that together name one row. */
   key: string[];
 }
 
+const GHO = { title: SOURCES.who.name, path: SOURCES.who.home };
 export const READINESS: TableText = {
   id: 'ihr_spar', title: 'Emergency readiness, average score', topic: 'Emergencies', source: 'espar', method: 'readiness',
   text: 'How ready each government says it is for a health emergency: the average of its scores in 15 areas, from 0 to 100.',
@@ -233,7 +253,7 @@ export const TABLES: Record<string, TableText> = {
     key: ['iso3', 'date'],
   },
   health_targets: {
-    id: 'health_targets', title: 'Health targets, country by country', topic: 'Targets and lists', source: 'own', method: 'targets',
+    id: 'health_targets', title: 'Health targets, country by country', topic: 'Targets and lists', source: 'own', method: 'targets', basis: 'worked out from WHO figures, which stay under WHO’s terms', from: [GHO],
     text: 'Thirteen published global health targets and how each country’s latest figure compares with them.',
     note: 'Our own reading by one stated rule. It is not an official assessment.',
     page: { href: '/watch/scorecard/', label: 'See it on the health targets page' },
@@ -255,7 +275,7 @@ export const TABLES: Record<string, TableText> = {
     key: ['iso3', 'target'],
   },
   outlook_2030: {
-    id: 'outlook_2030', title: 'Projections to 2030', topic: 'Targets and lists', source: 'own', method: 'projection',
+    id: 'outlook_2030', title: 'Projections to 2030', topic: 'Targets and lists', source: 'own', method: 'projection', basis: 'worked out from WHO figures, which stay under WHO’s terms', from: [GHO],
     text: 'Where each country’s figures would be in 2030 if the past pattern of change goes on, and the chance of meeting the target.',
     note: 'Our own projection. It is not a forecast by WHO or any government.',
     page: { href: '/watch/outlook/', label: 'See it on Road to 2030' },
@@ -280,14 +300,15 @@ export const TABLES: Record<string, TableText> = {
     key: ['iso3', 'measure'],
   },
   latest: {
-    id: 'latest', title: 'Newest figures, one row per country', topic: 'Targets and lists', source: 'mixed', method: 'typical',
+    id: 'latest', title: 'Newest figures, one row per country', topic: 'Targets and lists', source: 'mixed', method: 'latest',
     text: 'One row for each country, with the newest figure of every measure and the year it is for.',
     note: 'Two figures in one row can be from different years. The column beside each figure says which.',
     columns: [ISO3, COUNTRY, REGION],
     key: ['iso3'],
   },
   countries: {
-    id: 'countries', title: 'List of countries', topic: 'Targets and lists', source: 'mixed',
+    id: 'countries', title: 'List of countries', topic: 'Targets and lists', source: 'own', basis: 'with capitals and population from the World Bank and French and Portuguese names from Unicode CLDR 48',
+    from: [{ title: SOURCES.bank.name, path: SOURCES.bank.home }, { title: 'Unicode CLDR 48', path: 'https://cldr.unicode.org/' }],
     text: 'The 54 countries with their codes, names in English, French and Portuguese, region, capital and population.',
     note: 'French and Portuguese names come from Unicode CLDR 48. Capitals are as the World Bank lists them.',
     page: { href: '/watch/countries/', label: 'See the countries' },
