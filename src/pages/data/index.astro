@@ -250,8 +250,9 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
           </details>
         </div>
         <aside class="dl-traps">
-          <h3>Six easy mistakes</h3>
+          <h3>Seven easy mistakes</h3>
           <ol>
+            <li><b>Opening a CSV file in French or Portuguese Excel.</b> It expects 2,5 and takes 2.5 for text, which sums and averages leave out. Take the Excel file.</li>
             <li><b>Reading a gap as zero.</b> A year without a figure has no row. A zero in the file is a real zero.</li>
             <li><b>Counting people twice.</b> Some measures have rows for women, for men and for both. Keep only the rows where <code>sex</code> is <code>both</code>.</li>
             <li><b>Mixing two methods.</b> Where <code>year_method_changed</code> has a year, do not compare figures from before it with later ones.</li>
@@ -279,8 +280,8 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
             {t.id === 'python' && <p>With <code>pandas</code>, and <code>matplotlib</code> for the last line.</p>}
             {t.id === 'js' && <p>The JSON files hold a list of years and figures for each country.</p>}
             <div class="dl-code"><pre id={`dl-ex-${t.id}`} tabindex="0" aria-label={`Example for ${t.name}`} data-ex={t.id}>{code[t.id]}</pre><button type="button" class="btn ghost sm" data-copy={`#dl-ex-${t.id}`}>Copy</button></div>
-            {t.id === 'excel' && <p class="dl-small">If your Excel has no From Web button, download the Excel file instead. If a CSV file you opened has everything in one column, close it, open the <b>Data</b> tab, choose <b>From Text/CSV</b> and pick the comma.</p>}
-            {t.id === 'sheets' && <p class="dl-small">If your sheet is set to French or Portuguese, write a semicolon between the parts of a formula. Sheets reads the file again by itself while it is open.</p>}
+            {t.id === 'excel' && <p class="dl-small">Download the Excel file instead if your Excel has no From Web button, or if it is set to French, Portuguese or another language that writes 2,5 for two and a half. It would take the decimals in this file for text.</p>}
+            {t.id === 'sheets' && <p class="dl-small">Sheets reads the file again by itself while it is open. If your sheet is set to French or Portuguese, write <code>=IMPORTDATA("address"; ","; "en_US")</code>. The last part tells it that 2.5 is a decimal number.</p>}
           </div>
         ))}
       </div>

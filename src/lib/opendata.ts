@@ -516,7 +516,7 @@ export function readMe(): string {
   return [
     `Health figures for ${countries.length} African countries`, `From the ${site.name}, ${full('/data/')}`, `Read from the sources on ${fmtDate(newest())}`, '',
     'WHAT IS IN HERE', '', line('all.csv', `Every measure, country and year in one table: ${fmtNum(allRows().length)} rows`), ...PACKED.map((id) => line(`${id}.csv`, tableOf.get(id)!.title)), line('datapackage.json', 'The same list for programs (Frictionless Data Package)'), '',
-    'OPENING THE FILES', '', 'Excel may put a CSV file into one column when it is set to French or Portuguese. Then use Data, From Text/CSV and choose the comma,', `or take the Excel files from ${full('/data/')}.`, '',
+    'OPENING THE FILES', '', 'Excel set to French or Portuguese expects 2,5 for two and a half. It takes the 2.5 in a CSV file for text, and leaves it out of sums.', `Take the Excel files from ${full('/data/')} instead.`, 'For all.csv, use Data, From Text/CSV, the comma, and Transform Data. Then choose the columns value, low and high and Change Type,', 'Using Locale, Decimal Number, English.', '',
     'READING THE FIGURES', '', 'A year without a figure has no row. It never means zero.', 'Keep only the rows where sex is "both", unless you want to compare women and men.', 'Most figures are estimates. The columns low and high give WHO’s range where there is one.', 'Where value_is says "less than", "this or less" or "more than", the figure is only a limit. WHO gives no exact one.', '',
     'CREDIT TO GIVE', '', `${creditAll()}. Add the day you downloaded it.`, '',
     'TERMS OF USE', '', ...termsText().map((x) => `${x.who}: ${x.text}`), '',

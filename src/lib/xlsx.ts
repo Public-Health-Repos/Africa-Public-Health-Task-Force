@@ -2,8 +2,8 @@
  * A small writer for Excel files (.xlsx).
  *
  * Why not CSV alone: Excel set to French or Portuguese expects semicolons between columns and a comma
- * in decimals, so a CSV file opens there with everything in one column. An Excel file opens correctly
- * in every language, keeps numbers as numbers and can carry its own source and explanations.
+ * in decimals, so a CSV file opens there with everything in one column, and 2.5 is taken for text. An Excel
+ * file opens correctly in every language, keeps numbers as numbers and can carry its own source and explanations.
  *
  * Used at build time only. No data in here, so it is tested on its own (tests/opendata.test.mjs).
  */
