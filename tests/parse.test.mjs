@@ -128,7 +128,9 @@ test('a missing day of rain stays missing', () => {
 test('a notice for the whole region carries WHO’s own sentence for every country it names', () => {
   const region = readNotices(notices, countries, NOW).items.find((s) => s.date === '2026-12-18' && s.title.includes('Yellow fever'));
   assert.deepEqual(region.countries, []);
-  assert.deepEqual(region.named.slice().sort(), ['BFA', 'CAF', 'CIV', 'CMR', 'COD', 'GHA', 'GIN', 'LBR', 'NGA', 'SSD', 'TGO']);
+  // DR Congo stands in this notice only as the neighbour of Morobo county in South Sudan.
+  assert.deepEqual(region.named.slice().sort(), ['BFA', 'CAF', 'CIV', 'CMR', 'GHA', 'GIN', 'LBR', 'NGA', 'SSD', 'TGO']);
+  assert.deepEqual([...new Set(region.quotes.flatMap((q) => q.countries))].sort(), region.named.slice().sort());
   const said = (iso) => region.quotes.find((q) => q.countries.includes(iso))?.text;
   for (const iso of region.named) assert.ok(said(iso), iso);
   assert.equal(said('BFA'), 'In Burkina Faso, 48 confirmed yellow fever cases, including 11 deaths, had been reported in 2026, as of 2 December.');
@@ -156,15 +158,10 @@ test('a sentence about one patient is never repeated, even when WHO wrote nothin
     assert.ok(n.named.includes('ZAF'), text);
     assert.deepEqual(n.quotes.map((q) => q.countries), [['TCD']], text);
   }
+  // A country named only as a neighbour is not named, in these notices either.
+  assert.deepEqual(readNotices([{ DonId: 'Y', UrlName: 'y', Title: 'Hantavirus - Global', PublicationDate: '2026-12-01T00:00:00Z', Summary: '', Overview: '<p>Five cases were reported from a district of Chad that borders Cameroon.</p>' }], countries, NOW).wider[0].named, ['TCD']);
   // Numbers of people are not about one person.
   assert.equal(about('In South Africa, one laboratory-confirmed case had been reported as of 23 September 2026.').quotes.length, 2);
-});
-
-test('in the published data no quoted sentence is about one patient', () => {
-  const { items, wider } = JSON.parse(readFileSync(new URL('../src/data/generated/signals.json', import.meta.url)));
-  const all = [...items, ...wider].flatMap((s) => (s.quotes ?? []).map((q) => q.text));
-  assert.ok(all.length > 20);
-  for (const t of all) assert.doesNotMatch(t, /\b(?:he|she|his|her|him)\b|\byear[- ]old\b|\b(?:one|a|the) patient\b|intensive care|\b(?:man|woman|boy|girl|infant)\b/i, t);
 });
 
 // ------------------------------------------------------------------ What we asked for

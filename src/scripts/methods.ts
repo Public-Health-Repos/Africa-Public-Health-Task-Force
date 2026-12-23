@@ -78,7 +78,7 @@ if (places) {
     span.setAttribute('x', String((lo - 1) * w));
     span.setAttribute('width', String(enough ? (hi - lo + 1) * w : 0));
     if (!seen.length) say.textContent = `On WHO’s own figures ${who()} is ${ordinal(rank())} of ${n}. Draw once to see where it might really be.`;
-    else if (!enough) say.textContent = `This time ${who()} came ${ordinal(last!)}. ${seen.length === 1 ? 'Draw again: it will move.' : `Its places so far run from ${Math.min(...seen)} to ${Math.max(...seen)}, in ${seen.length} draws.`}`;
+    else if (!enough) say.textContent = last == null ? 'Drawing…' : `This time ${who()} came ${ordinal(last!)}. ${seen.length === 1 ? 'Draw again: it will move.' : `Its places so far run from ${Math.min(...seen)} to ${Math.max(...seen)}, in ${seen.length} draws.`}`;
     else say.textContent = `In ${seen.length.toLocaleString('en-GB')} draws ${who()} came between ${lo} and ${hi} nine times in ten. On WHO’s own figures it is ${ordinal(rank())}, and that single place says less than it seems to.`;
   }
   function reset() {

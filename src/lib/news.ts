@@ -4,6 +4,7 @@ import { launches } from '../data/launches';
 import { corrections } from '../data/corrections';
 import history from '../data/generated/history.json';
 import { fmtDate } from './format';
+import { changesOf, type Change, type Run } from './changes.ts';
 
 export type NewsKind = 'tool' | 'reading' | 'correction' | 'data';
 export const newsKinds: { id: NewsKind; label: string; one: string }[] = [
@@ -19,7 +20,7 @@ export interface News {
   title: string;
   text?: string;
   /** Single changes in the data, one line each. */
-  lines?: string[];
+  lines?: Change[];
   href: string;
   /** What kind of thing it is, more exactly: "Policy brief", "Template". */
   label?: string;
@@ -34,12 +35,8 @@ export async function news(): Promise<News[]> {
   const library = await getCollection('library');
 
   // One entry a day for the data, however many refreshes found something.
-  const byDay = new Map<string, Set<string>>();
-  for (const r of (history as { runs: { at: string; changes: string[] }[] }).runs) {
-    if (!r.changes.length) continue;
-    const d = r.at.slice(0, 10);
-    byDay.set(d, new Set([...(byDay.get(d) ?? []), ...r.changes.map((c) => c.replace(/\d{4}-\d{2}-\d{2}/g, fmtDate))]));
-  }
+  const byDay = new Map<string, Change[]>();
+  for (const c of changesOf((history as { runs: Run[] }).runs, fmtDate)) byDay.set(c.day, [...(byDay.get(c.day) ?? []), c]);
   const all: News[] = [
     ...launches.map((l): News => ({ ...l, kind: 'tool' })),
     ...briefings.map((p): News => ({ date: day(p.data.date), kind: 'reading', title: p.data.title, text: p.data.summary, href: `/briefings/${p.id}/`, label: p.data.type, authors: p.data.authors })),
@@ -47,7 +44,7 @@ export async function news(): Promise<News[]> {
     ...videos.map((v): News => ({ date: day(v.data.date), kind: 'reading', title: v.data.title, text: v.data.summary, href: `/videos/${v.id}/`, label: 'Video' })),
     ...library.map((f): News => ({ date: day(f.data.date), kind: 'reading', title: f.data.title, text: f.data.description, href: `/library/#${f.id}`, label: f.data.kind })),
     ...corrections.map((c): News => ({ date: c.fixed, kind: 'correction', title: c.title, href: `/corrections/#${c.id}` })),
-    ...[...byDay].map(([date, lines]): News => ({ date, kind: 'data', title: lines.size === 1 ? [...lines][0] : `${lines.size} changes in the data`, lines: lines.size === 1 ? undefined : [...lines], href: '/sources/#changes' })),
+    ...[...byDay].map(([date, lines]): News => ({ date, kind: 'data', title: lines.length === 1 ? lines[0].text : `${lines.length} changes in the data`, text: lines.length === 1 ? lines[0].note : undefined, lines: lines.length === 1 ? undefined : lines, href: (lines.length === 1 && lines[0].href) || '/sources/#changes' })),
   ];
   const order = newsKinds.map((k) => k.id);
   return all.sort((a, b) => b.date.localeCompare(a.date) || order.indexOf(a.kind) - order.indexOf(b.kind));

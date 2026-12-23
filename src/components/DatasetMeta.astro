@@ -1,0 +1,11 @@
+---
+/**
+ * Describes every downloadable table to search engines, as a schema.org DataCatalog with one Dataset each.
+ * Google Dataset Search needs a name and a description; the licence, dates, places, unit and files are extra.
+ * All of it comes from src/lib/opendata.ts, so it cannot differ from the page. Goes in the page's head.
+ */
+import { allFacts, packageFacts } from '../lib/opendata';
+import { catalogue } from '../lib/describe';
+const json = JSON.stringify(catalogue(await allFacts(), packageFacts())).replace(/</g, '\\u003c');
+---
+<script type="application/ld+json" is:inline set:html={json} />

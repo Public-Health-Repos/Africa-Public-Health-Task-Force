@@ -1,0 +1,16 @@
+/**
+ * One measure as the data explorer reads it: the figures as WHO publishes them, and what a reader has to know before
+ * comparing them. Served as /data/<key>.json, and used for the first view when the page is built.
+ */
+import { indicators, newMethod, notRated } from './data';
+import { limitFields } from './signs.ts';
+import type { Measure } from './explore.ts';
+
+export function measureFile(key: string): Measure {
+  const { source, sourceUrl, api, ...ind } = indicators[key];
+  // A year from which the figures cannot be compared with earlier ones, and why.
+  const method = newMethod(key);
+  // Figures that are only a limit: atMost [100] means that 100 stands for "fewer than 100".
+  const limits = limitFields(key, Object.values(ind.series).flatMap((s) => s.map(([, v]) => v)));
+  return { ...ind, ...(method && { newMethod: method }), ...(notRated.has(key) && { rated: false }), ...limits };
+}

@@ -82,16 +82,22 @@ test('the record: the best answer of a day counts, and a day without a refresh i
   assert.deepEqual(c.map((d) => dayWords(d, n)), [
     '19 December 2026: 0 of 2 sources were read. Partly read: rainfall. Not asked: surveys.',
     '20 December 2026: 0 of 2 sources were read. New version kept back: surveys. No answer: rainfall.',
-    '21 December 2026: no refresh ran.', '22 December 2026: no refresh ran.', '23 December 2026: all 2 sources were read.',
+    '21 December 2026: no refresh.', '22 December 2026: no refresh.', '23 December 2026: all 2 sources were read.',
   ]);
-  assert.deepEqual(recordWords(c), ['On 1 of the last 5 days, every source we asked answered.', 'On 2 days something was missing or kept back.', 'On 2 days no refresh ran.']);
+  assert.deepEqual(recordWords(c), ['On 1 of the last 5 days, every source we asked answered.', 'On 2 days something was missing or kept back.', 'On 2 days there was no refresh.']);
   const gaps = [{ from: '2026-12-21', to: '2026-12-22', kind: 'none', why: 'Our account was locked.' }, { from: '2026-12-19', to: '2026-12-19', kind: 'unsaved', why: 'No copy was kept.' }];
-  assert.equal(dayWords(c[2], n, gaps), '21 December 2026: no refresh ran. Our account was locked.');
+  assert.equal(dayWords(c[2], n, gaps), '21 December 2026: no refresh. Our account was locked.');
   assert.equal(dayWords(c[4], n, gaps), '23 December 2026: all 2 sources were read.');
   assert.deepEqual([...gaps, { from: '2026-11-28', to: '2026-12-02' }, { from: '2026-12-30', to: '2027-01-02' }].map(gapDays), ['21 to 22 December 2026', '19 December 2026', '28 November to 2 December 2026', '30 December 2026 to 2 January 2027']);
-  assert.equal(calendar(runs, ['a'], 2).length, 2);
+  assert.equal(calendar(runs, ['a'], undefined, 2).length, 2);
+  // A refresh that gets nothing at all leaves no record: the days after the last one are shown as days without one.
+  assert.deepEqual(calendar(runs, ['a'], '2026-12-26T09:00:00Z').slice(-3).map((d) => [d.day, d.cells.a]), [['2026-12-23', 'ok'], ['2026-12-24', 'none'], ['2026-12-25', 'none']]);
   assert.deepEqual(calendar([], ['a']), []);
-  assert.deepEqual(changesByDay(runs), [{ day: '2026-12-23', lines: ['2 new outbreak notices: Cholera (Zambia, 22 December 2026)', 'Malaria deaths: 3 revised, in 2 countries'] }, { day: '2026-12-19', lines: ['Malaria deaths: 1 revised, in 1 country'] }]);
+  assert.deepEqual(changesByDay(runs).map((d) => [d.day, d.lines.map((l) => l.text)]), [['2026-12-23', ['2 new outbreak notices: Cholera (Zambia, 22 December 2026)', 'Malaria deaths: 3 revised, in 2 countries']], ['2026-12-19', ['Malaria deaths: 1 revised, in 1 country']]]);
+  // A change of our own doing says so, with a link to the entry on /corrections/.
+  const ours = changesByDay([{ at: '2026-12-16T04:52:34Z', sources: {}, changes: ['Deaths from unsafe water, sanitation and hygiene: 1,204 revised, in 54 countries'] }])[0].lines[0];
+  assert.match(ours.note, /our mistake/);
+  assert.equal(ours.href, '/corrections/#unsafe-water');
 });
 test('an old page says that it is old', () => {
   assert.equal(lateSays('2026-12-20T10:00:00Z', 4), 'Nothing has been read since 20 December 2026, 4 days ago. Every figure on this site is from that day or earlier.');

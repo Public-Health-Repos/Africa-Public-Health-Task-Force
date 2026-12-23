@@ -10,9 +10,16 @@ import { u } from '../../lib/paths';
 const items = await news();
 const days = [...new Set(items.map((i) => i.date))];
 const of = (k: string) => items.filter((i) => i.kind === k).length;
+/** A day with many corrections shows them as one line that opens, so that it does not bury everything before it. */
+const MANY = 4;
+const onDay = (d: string) => {
+  const all = items.filter((i) => i.date === d);
+  const wrong = all.filter((i) => i.kind === 'correction');
+  return wrong.length > MANY ? { plain: all.filter((i) => i.kind !== 'correction'), wrong } : { plain: all, wrong: [] };
+};
 ---
-<Base title="What is new" description="New tools and writing, every correction, and every change the sources made to their figures, newest first.">
-  <PageHero compact title="What is new" lede="New tools and writing, every mistake we corrected, and every change the World Health Organization and our other sources made to their figures. Newest first.">
+<Base title="What is new" description="New tools and writing, every correction, and every change in the figures, newest first.">
+  <PageHero compact title="What is new" lede="New tools and writing, every mistake we corrected, and every change in the figures, whether their publisher made it or we did. Newest first.">
     <p class="small mt1 mb0">Follow it without signing up: <a href={u('/rss.xml')}>copy the RSS address into a feed reader</a>.</p>
   </PageHero>
   <section class="section tight">
@@ -22,19 +29,28 @@ const of = (k: string) => items.filter((i) => i.kind === k).length;
           <div class="seg" data-f-key="kind"><button type="button" data-value="" aria-pressed="true">Everything <small>{items.length}</small></button>{newsKinds.filter((k) => of(k.id)).map((k) => <button type="button" data-value={k.id}>{k.label} <small>{of(k.id)}</small></button>)}</div>
         </div>
       </div>
-      {days.map((d) => (
+      {days.map((d) => ({ d, ...onDay(d) })).map(({ d, plain, wrong }) => (
         <section class="day" data-f-section>
           <h2><time datetime={d}>{fmtDate(d)}</time></h2>
           <ul>
-            {items.filter((i) => i.date === d).map((i) => (
+            {plain.map((i) => (
               <li data-f-item data-kind={i.kind}>
                 <span class={`k k-${i.kind}`}>{i.label ?? newsKinds.find((k) => k.id === i.kind)!.one}</span>
                 <h3><a href={u(i.href)}>{i.title}</a></h3>
                 {i.text && <p>{i.text}</p>}
-                {i.lines && <ul class="lines">{i.lines.slice(0, 5).map((l) => <li>{l}</li>)}</ul>}
-                {i.lines && i.lines.length > 5 && <details class="data"><summary>{i.lines.length - 5} more</summary><ul class="lines">{i.lines.slice(5).map((l) => <li>{l}</li>)}</ul></details>}
+                {i.lines && <ul class="lines">{i.lines.slice(0, 5).map((l) => <li>{l.text}{l.note && <>. {l.href ? <a href={u(l.href)}>{l.note}</a> : l.note}</>}</li>)}</ul>}
+                {i.lines && i.lines.length > 5 && <details class="data"><summary>{i.lines.length - 5} more</summary><ul class="lines">{i.lines.slice(5).map((l) => <li>{l.text}{l.note && <>. {l.href ? <a href={u(l.href)}>{l.note}</a> : l.note}</>}</li>)}</ul></details>}
               </li>
             ))}
+            {wrong.length > 0 && (
+              <li data-f-section>
+                <span class="k k-correction">Corrections</span>
+                <details class="many" data-f-open>
+                  <summary><span>{wrong.length} mistakes corrected</span></summary>
+                  <ul>{wrong.map((i) => <li data-f-item data-kind="correction"><a href={u(i.href)}>{i.title}</a></li>)}</ul>
+                </details>
+              </li>
+            )}
           </ul>
         </section>
       ))}
@@ -57,6 +73,12 @@ const of = (k: string) => items.filter((i) => i.kind === k).length;
   h3 a { color: inherit; text-decoration: none; }
   h3 a:hover { text-decoration: underline; }
   li p { margin: 0; color: var(--ink-2); font-size: 0.95rem; }
+  .many summary { font: 560 1.18rem/1.3 var(--font-display); letter-spacing: -0.01em; margin: 0.15rem 0 0.2rem; padding: 0.35rem 0; cursor: pointer; }
+  .many summary:hover span { text-decoration: underline; }
+  .many ul { list-style: none; margin: 0.2rem 0 0; padding: 0; }
+  .many li { padding: 0.5rem 0; border-top: 1px solid var(--line); font-size: 0.98rem; line-height: 1.4; }
+  .many li a { color: var(--ink); text-decoration: none; }
+  .many li a:hover { text-decoration: underline; }
   .lines li { color: var(--ink-2); font-size: 0.92rem; padding: 0.12rem 0 0.12rem 1rem; position: relative; }
   .lines li::before { content: ''; position: absolute; left: 0; top: 0.72em; width: 0.5rem; height: 1px; background: var(--ink-3); }
   @media (min-width: 760px) {

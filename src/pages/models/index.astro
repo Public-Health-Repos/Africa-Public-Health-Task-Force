@@ -1,45 +1,116 @@
 ---
-import Reading from '../../components/Reading.astro';
-import TrialStamp from '../../components/TrialStamp.astro';
-import { LIMITS } from '../../lib/limits';
-
+/**
+ * The Model Lab. Six questions, each with a small picture of what its model really gives. The pictures are
+ * worked out while the site is built, with the settings the reader finds after opening the model.
+ */
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
+import Reading from '../../components/Reading.astro';
+import TrialStamp from '../../components/TrialStamp.astro';
+import '../../styles/models.css';
 import { getCollection } from 'astro:content';
-import { fmtDate } from '../../lib/format';
+import { models as engines, defaults, type P } from '../../models/registry';
+import { keyHTML, toQuery } from '../../lib/labview';
+import { renderLineChart, type ChartSpec } from '../../lib/linechart';
+import { byIso, countries, latest, seriesOf, demo } from '../../lib/data';
+import { atWho, classroom, middleRun, schoolYears, studyNow, yearsAverage } from '../../lib/measles';
+import { fieldSVG, overAt, pictureText, planOf, soFar } from '../../lib/school';
+import { fittedBy, payload, birthsOf } from '../../lib/outlooks';
+import { chartOf, chanceLine, viewOf } from '../../lib/outlookview';
+import { tools } from '../../data/tools';
+import { LIMITS } from '../../lib/limits';
 import { u } from '../../lib/paths';
+
+/** All pictures have one shape, so that the cards line up. */
+const SHAPE = { w: 380, h: 190 };
+const small = (spec: ChartSpec) => renderLineChart({ ...spec, height: SHAPE.h, xLabel: undefined }, SHAPE.w);
+interface Card { href: string; title: string; asks: string; tag: string; caption: string; picture: string; key?: string; shows: string }
+
+// Measles in one school: Ethiopia beside WHO's 95%, the two schools its page opens with.
+const place = byIso.get('ETH')!;
+const newest = Math.max(...countries.map((c) => latest('mcv1', c.iso3)?.year ?? 0));
+const born = schoolYears(newest);
+const mean = (key: string) => yearsAverage(seriesOf(key, place.iso3), born.from, born.to)! / 100;
+const here = { size: 100, dose1: mean('mcv1'), dose2: Math.min(mean('mcv1'), mean('mcv2')) };
+const there = atWho(here);
+const both = studyNow(here, { who: true });
+const run = middleRun(both.here, both.who!);
+const schools = [{ name: place.name, setup: here }, { name: 'WHO’s 95%', setup: there }].map((s) => {
+  const pic = classroom(s.setup, run);
+  const end = overAt(pic);
+  return { ...s, caught: soFar(pic, end), svg: fieldSVG(pic, end, planOf(100), pictureText(pic, end, s.name, s.setup)) };
+});
+const school: Card = {
+  href: '/models/measles-school/', title: tools.school.title, tag: 'Simulated',
+  asks: 'One child with measles walks into a school. How many others catch it?', caption: 'Two schools of 100 children',
+  picture: `<div class="mp-schools">${schools.map((s) => `<div><b>${s.name}</b>${s.svg}</div>`).join('')}</div>`,
+  key: '<span class="lc-key"><i class="mp-been"></i>Caught measles</span><span class="lc-key"><i class="mp-safe"></i>Did not</span>',
+  shows: `In this run ${schools[0].caught} of 100 children catch it with ${place.name}’s vaccine coverage. With WHO’s 95%, ${schools[1].caught} do.`,
+};
+
+/** The four disease models. A few open on a setting that shows more than the first one does. */
+const SETTINGS: Record<string, P> = { seir: { start: 60 }, cholera: { floodDay: 40 } };
 const list = (await getCollection('models')).sort((a, b) => a.data.order - b.data.order);
+const lab: Card[] = list.map((m) => {
+  const def = engines[m.data.engine];
+  const p = { ...defaults(def), ...SETTINGS[def.id] };
+  const r = def.run(p);
+  return { href: `/models/${m.id}/${toQuery(def, { p, kept: [], doubt: false, axis: 0 })}`, title: m.data.title, asks: m.data.question, tag: 'Simulated', caption: def.chartTitle, picture: small(r.spec), key: keyHTML(r), shows: r.say };
+});
+
+// Road to 2030: the country and the goal its page opens with.
+const fit = fittedBy.get('maternal_mortality')!;
+const data = payload(fit);
+const view = viewOf({ ...fit.m, label: fit.label, unit: fit.unit }, { iso: place.iso3, name: place.name, births: Math.round(birthsOf(place.iso3)), population: demo('population', place.iso3)?.value ?? NaN }, data)!;
+const road: Card = {
+  href: '/watch/outlook/', title: tools.outlook.title, tag: 'Projected',
+  asks: 'If the past carries on, will a country reach its health goals by 2030?',
+  caption: `${fit.label} in ${place.name}, ${fit.unit}`, picture: small(chartOf(view, data)),
+  shows: chanceLine(view).text,
+};
+
+const cards = [school, ...lab, road];
+const waiting = [tools.school, tools.outlook, ...list.map((m) => m.data)].filter((m) => m.status === 'On trial').length;
+const words = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const inWords = (n: number) => words[n] ?? String(n);
+const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 ---
-<Base wide title="Model Lab" description="Open, interactive mathematical models, on trial, for disease containment. Change the assumptions and watch the outbreak change.">
-  <PageHero compact eyebrow="Model Lab" title="Disease models you can open, question and run" lede="Each model answers one practical question about containing a disease. Move the sliders, break the assumptions, share the scenario. Every model states what it leaves out." crumbs={[{ href: '/models/', label: 'Model Lab' }]} />
-  <Reading says={[`The Model Lab holds ${list.length} models, all on trial. Each answers one practical question about containing a disease, and you can change every assumption.`, 'A model shows what follows from its assumptions. The useful part is seeing which assumption changes the answer most.']} how="Open a model, move the sliders and watch the curve respond. Every model page lists its assumptions and what it leaves out." limits={LIMITS.models} />
+<Base wide title="Model Lab" description={`${upper(inWords(cards.length))} disease models that run in your browser. Each answers one question. Change a setting and watch the answer change.`}>
+  <PageHero compact eyebrow={`${cards.length} models you can run`} title="Model Lab" lede="Each model answers one question. Pick a question, change a setting, and watch the answer change." />
   <section class="section tight" aria-labelledby="models-list">
     <div class="wrap">
-      <h2 id="models-list" class="visually-hidden">The models</h2>
-      <div class="grid g2">
-        {list.map((m) => (
-          <article class="card link">
-            <div class="tags"><TrialStamp status={m.data.status} confirmedBy={m.data.confirmedBy} compact /><span class="tag">{m.data.disease}</span></div>
-            <h3><a href={u(`/models/${m.id}/`)}>{m.data.title}</a></h3>
-            <p><strong>{m.data.question}</strong></p>
-            <p>{m.data.summary}</p>
-            <div class="foot"><span>v{m.data.version} · {fmtDate(m.data.updated)}</span><span>Open model →</span></div>
+      <h2 id="models-list" class="visually-hidden">The models, by the question they answer</h2>
+      <TrialStamp status="On trial" says={`${waiting === cards.length ? `All ${inWords(waiting)}` : `${upper(inWords(waiting))} of the ${inWords(cards.length)}`} are on trial. Nobody outside the task force has checked them yet. None of them can say what will happen.`} />
+      <div class="mp-grid">
+        {cards.map((c) => (
+          <article class="card link mp-card">
+            <div class="mp-top"><span>{c.caption}</span><span class="mp-tag">{c.tag}</span></div>
+            <div class="mp-pic" aria-hidden="true" set:html={c.picture} />
+            {c.key && <p class="mp-key" aria-hidden="true" set:html={c.key} />}
+            <h3><a href={u(c.href)}>{c.title}</a></h3>
+            <p class="mp-asks">{c.asks}</p>
+            <p class="mp-shows">{c.shows}</p>
           </article>
         ))}
       </div>
     </div>
   </section>
+  <Reading says={[
+    'A model shows what follows from its settings. The useful part is seeing which setting changes the answer most.',
+    'Each picture above is a real run. Open the model and you find the same settings, ready to change.',
+  ]} how="Read the question first. Then look at the picture: it is one answer, for one set of settings. Every model lists what it assumes and what it leaves out." limits={LIMITS.models} />
   <section class="section">
     <div class="wrap split">
       <div>
-        <p class="eyebrow">How the lab works</p>
-        <h2>A model is an argument. We show ours.</h2>
-        <p class="muted">Models earn trust by being inspected. Ours run in your browser, with the equations, the assumptions and what each one leaves out on the page.</p>
+        <p class="eyebrow">How far to trust a model</p>
+        <h2>What the stamp on a model means</h2>
+        <p class="muted">Every model here shows its equations, what it assumes and what it leaves out. Anyone can check it, and we hope that you will.</p>
+        <p><a href={u('/breakthroughs/#access')}>Ask to use a model, or help us test one</a></p>
       </div>
       <ol class="steps">
-        <li><div><strong>On trial</strong><span>A teaching model with example settings, its assumptions and limits stated. Nobody has checked it against a real outbreak yet. Good for teaching and for thinking. Not for decisions on its own.</span></div></li>
-        <li><div><strong>Confirmed</strong><span>A body outside the task force has tested the model and confirms it. The stamp names that body. Still a simplification, and now one that others have tried to break.</span></div></li>
-        <li><div><strong>Calibrated on request</strong><span>For a partner with data and a real question, we fit a model to their setting and report uncertainty. That work happens under an <a href={u('/advisory/')}>advisory engagement</a>.</span></div></li>
+        <li><div><strong>On trial</strong><span>A model with example settings. Nobody outside the task force has checked it yet. It is good for teaching and for thinking, and not enough for a decision.</span></div></li>
+        <li><div><strong>Confirmed</strong><span>A body outside the task force has tested the model and confirms it. The stamp names that body. The model is still simpler than life.</span></div></li>
+        <li><div><strong>Fitted on request</strong><span>For a partner with data and a real question, we fit a model to their setting and say how sure it is. This is part of our <a href={u('/advisory/')}>advisory work</a>.</span></div></li>
       </ol>
     </div>
   </section>

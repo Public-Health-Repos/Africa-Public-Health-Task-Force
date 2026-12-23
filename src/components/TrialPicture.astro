@@ -1,0 +1,27 @@
+---
+/** One trial as bars. It is a table first, so it can be read without the drawing. Every bar starts at zero. */
+import { points, type Gain, type Race } from '../lib/trials';
+interface Props { t: Race | Gain }
+const { t } = Astro.props;
+const rows = t.kind === 'gain' ? t.rows.map((r) => ({ name: r.name, value: r.points, says: points(r.points), ours: r.points > 0 })) : t.rows.map((r) => ({ name: r.name, value: r.found, says: r.found.toFixed(1), ours: !!r.ours }));
+// Gains and losses share one scale, with room for the longest bar on each side of zero. A share runs from 0 to 100.
+const most = t.kind === 'gain' ? Math.max(0, ...rows.map((r) => r.value)) : 100;
+const least = t.kind === 'gain' ? Math.max(0, ...rows.map((r) => -r.value)) : 0;
+const pc = (v: number) => `${((v / (most + least)) * 100).toFixed(2)}%`;
+---
+<div class="tp">
+  <table>
+    <caption><b>{t.when}</b><span>{t.trial}</span></caption>
+    <colgroup><col class="tp-name" /><col /></colgroup>
+    <thead class="sr"><tr><th scope="col">{t.kind === 'gain' ? 'Cases that arrive late' : 'Method'}</th><th scope="col">{t.kind === 'gain' ? 'Extra outbreaks found, of every 100' : 'Outbreaks found, of every 100'}</th></tr></thead>
+    <tbody>
+      {rows.map((r) => (
+        <tr class:list={[r.ours && 'ours', r.value < 0 && 'loss']}>
+          <th scope="row">{r.name}</th>
+          <td><span class="tp-bar" style={`--zero:${pc(least)}`}><i style={`left:${pc(least + Math.min(0, r.value))};width:${pc(Math.abs(r.value))}`}></i></span><b>{r.says}</b></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <p class="tp-result">{t.result}</p>
+</div>

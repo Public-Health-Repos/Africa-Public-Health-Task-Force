@@ -1,0 +1,35 @@
+---
+/**
+ * Projections on the record: what we said, saved on the day we said it, and marked when WHO publishes the answer.
+ * Until the first answer arrives it is two sentences and a file. After that, a table with one line for each saved copy.
+ */
+import { record, unsaved } from '../lib/onrecord';
+import { outlookMeasures } from '../lib/aims';
+import { fmtDate, fmtNum, listed } from '../lib/format';
+import { u } from '../lib/paths';
+const name = (goal: string) => outlookMeasures.find((m) => m.key === goal)?.short ?? goal;
+const days = [...new Set(record.map((r) => r.saved))].sort();
+const marked = record.filter((r) => r.marked > 0);
+const n = marked.reduce((t, r) => t + r.marked, 0), held = marked.reduce((t, r) => t + r.held, 0);
+const all = record.reduce((t, r) => t + r.projections, 0);
+---
+<div class="figure on-record" id="on-record">
+  <h3>On the record: what we said before anyone knew</h3>
+  <p>The table above tests us on years whose answer was already known. The harder test is to speak first. So we save every projection when it first appears here, at most once a day, and never change a saved one. When WHO publishes a figure for a later year, we mark it, right or wrong. A figure that is only a limit, such as “0.1 or less”, cannot be marked.</p>
+  {unsaved.length > 0 && <p class="callout">Not saved yet: the newest projections for {listed(unsaved.map((m) => name(m.key).replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase())))}. They were worked out today and go on the record at the next refresh.</p>}
+  <dl>
+    <div><dt>Projections saved</dt><dd>{fmtNum(all)}</dd><dd class="small muted">{days.length === 1 ? `for ${record.length} goals, on ${fmtDate(days[0])}` : `for ${new Set(record.map((r) => r.goal)).size} goals, from ${fmtDate(days[0])} to ${fmtDate(days.at(-1)!)}`}</dd></div>
+    <div><dt>Answers from WHO so far</dt><dd>{fmtNum(n)}</dd><dd class="small muted">{n ? 'figures for later years' : 'WHO brings most of these figures up to date about once a year'}</dd></div>
+    <div><dt>Inside our range</dt><dd>{n ? `${fmtNum(held)} of ${fmtNum(n)}` : 'Not yet'}</dd><dd class="small muted">{n ? `${Math.round((held / n) * 100)} in 100. It should be about 80` : 'Known when the first answers arrive. It should be about 80 in 100'}</dd></div>
+  </dl>
+  {marked.length > 0 && (
+    <div class="table-wrap">
+      <table class="proof">
+        <caption class="visually-hidden">Saved projections that WHO has since answered</caption>
+        <thead><tr><th scope="col">Goal</th><th scope="col">Saved on</th><th scope="col">Answers so far</th><th scope="col">Inside our range, in 100 (aim: 80)</th></tr></thead>
+        <tbody>{marked.map((r) => <tr><th scope="row">{name(r.goal)}</th><td data-label="Saved on">{fmtDate(r.saved)}</td><td data-label="Answers so far">{fmtNum(r.marked)}</td><td data-label="Inside our range, in 100 (aim: 80)">{Math.round((r.held / r.marked) * 100)}</td></tr>)}</tbody>
+      </table>
+    </div>
+  )}
+  <p class="small mb0"><a href={u('/data/forecasts.csv')}>Download every saved projection, with WHO’s answers as they come (CSV)</a></p>
+</div>

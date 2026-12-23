@@ -1,0 +1,370 @@
+// The data explorer: what it works out and what it says, on every measure and for every country.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { geoAzimuthalEqualArea } from 'd3-geo';
+import * as X from '../src/lib/explore.ts';
+import { limitOf, sayLimit } from '../src/lib/atmost.ts';
+
+const read = (f) => JSON.parse(fs.readFileSync(new URL(f, import.meta.url)));
+const { indicators } = read('../src/data/generated/indicators.json');
+// The same as src/lib/measurefile.ts, which the tests cannot load because it reads the data itself.
+for (const [k, v] of Object.entries(read('../src/data/method-changes.json'))) indicators[k].newMethod = v;
+const population = read('../src/data/generated/demographics.json').measures.population.series;
+const countries = read('../src/data/countries.json');
+const places = countries.map((c) => ({ iso: c.iso3, name: c.name, slug: c.slug, region: c.region })).sort((a, b) => a.name.localeCompare(b.name));
+const regions = ['', ...new Set(places.map((p) => p.region))];
+const all = Object.values(indicators);
+const look = (key, c = {}) => X.look(indicators[key], population, places, { sex: 'B', region: '', year: 0, unit: 'rate', ...c });
+// Tests that name a figure work on a copy of the figures of 23 December 2026, so a revision by WHO cannot break them.
+// The rules, which must hold for any figure, are tested on the newest ones.
+const kept = read('./fixtures/explore.json');
+const then = (key, c = {}) => X.look({ ...indicators[key], range: undefined, bySex: undefined, ...kept.measures[key] }, kept.population, places, { sex: 'B', region: '', year: 0, unit: 'rate', ...c });
+/** Every measure, for both units, every sex and region, in its newest, its first and a middle year. */
+function* views() {
+  for (const m of all)
+    for (const unit of X.isCount(m.unit) ? ['rate', 'number'] : ['rate'])
+      for (const sex of m.sex ? ['B', 'F', 'M'] : ['B']) {
+        const { years } = look(m.key, { unit, sex });
+        for (const region of regions) for (const year of new Set([0, years[0], years[years.length >> 1]])) yield look(m.key, { unit, sex, region, year });
+      }
+}
+const id = (v) => `${v.m.key} ${v.rate ? 'rate' : ''} ${v.sex} ${v.region} ${v.year}`;
+
+test('every sentence is complete, on every measure, region, sex and year', () => {
+  let n = 0;
+  for (const v of views()) {
+    const a = X.answer(v);
+    const texts = [a.lead, ...a.more, ...a.notes, X.titleOf(v), X.underTitle(v), ...X.keyOf(v).map((k) => k.label)];
+    for (const t of texts) {
+      assert.doesNotMatch(t, /undefined|NaN|null|Infinity|[{}|]| {2}|\.\.|(^|[^\d,])0 deaths|-\d|(^|[^\d.])1\** (points|cases|deaths|people|years|litres)\b/, `${id(v)}: ${t}`);
+      n++;
+    }
+    assert.match(a.lead, /^[\p{Lu}*\d].*\.$/u, id(v));
+    // Where a place needs "the", it has it.
+    assert.doesNotMatch(texts.join(' '), /\b(in|for|and|by) (Gambia|Comoros|Central African Republic|Democratic Republic)/, id(v));
+  }
+  assert.ok(n > 5000);
+});
+test('every country has true and complete sentences for every measure', () => {
+  for (const m of all)
+    for (const unit of X.isCount(m.unit) ? ['rate', 'number'] : ['rate']) {
+      const v = look(m.key, { unit });
+      for (const p of places) {
+        const text = X.aboutCountry(v, p, 'high', v.ranged && !v.counts ? [1, 9] : undefined).join(' ');
+        assert.doesNotMatch(`${text} ${X.tipOf(v, p, 'high')}`, /undefined|NaN|null|Infinity|[{}]| {2}/, `${m.key} ${p.iso}: ${text}`);
+        assert.doesNotMatch(text, /(^|[.] )the /, `${m.key} ${p.iso}: ${text}`);
+        assert.equal(/has no figure/.test(text), !v.of.has(p.iso), `${m.key} ${p.iso}`);
+      }
+    }
+});
+
+test('countries with the same figure share a place, counted from either end', () => {
+  for (const v of views()) {
+    const others = v.rows.slice(0, v.ranked);
+    // "Under 500" may be any number below 500, so it shares its place with every figure it could hide.
+    const least = Math.max(-Infinity, ...others.filter((o) => o.edge && o.edge !== 'over').map((o) => o.v)), most = Math.min(Infinity, ...others.filter((o) => o.edge === 'over').map((o) => o.v));
+    const at = (o) => Math.min(most, Math.max(least, o.v));
+    for (const r of v.rows) {
+      if (!r.high) { assert.ok(r.edge && v.rate, id(v)); continue; }
+      assert.equal(r.high, 1 + others.filter((o) => at(o) > at(r)).length, id(v));
+      assert.equal(r.low, 1 + others.filter((o) => at(o) < at(r)).length, id(v));
+      assert.equal(r.high + r.low + r.tied, v.ranked + 2, id(v));
+    }
+  }
+});
+test('places are within the chosen region, and the words say so', () => {
+  const v = look('malaria_incidence', { region: 'West' });
+  assert.ok(v.rows.every((r) => r.region === 'West') && v.rows.length < 20);
+  assert.equal(v.rows[0].high, 1);
+  assert.match(X.aboutCountry(v, places.find((p) => p.iso === 'GHA'), 'high').join(' '), /of West Africa|in West Africa/);
+  assert.match(X.aboutCountry(v, places.find((p) => p.iso === 'ZMB'), 'high').join(' '), /no place in the list for West Africa/);
+  assert.match(X.answer(v).lead, /^In the middle country of West Africa/);
+});
+test('a tie is never one winner by alphabet', () => {
+  const m = { ...indicators.mcv1, series: { KEN: [[2025, 90]], MLI: [[2025, 90]], TCD: [[2025, 60]], NER: [[2025, 60]], GHA: [[2025, 60]], ZMB: [[2025, 60]], EGY: [[2025, 70]] } };
+  const v = X.look(m, null, places, { sex: 'B', region: '', year: 0, unit: 'rate' });
+  assert.match(X.answer(v).more.join(' '), /highest in Kenya and Mali \(90% each\) and lowest in four countries \(60% each\)/);
+  assert.match(X.aboutCountry(v, places.find((p) => p.iso === 'KEN'), 'high').join(' '), /Kenya shares the highest figure of the 7 countries in the list with one other\./);
+  assert.match(X.tipOf(v, places.find((p) => p.iso === 'GHA'), 'high'), /Joint 4th of 7/);
+});
+
+test('a rate is the number over the population of the same year', () => {
+  const v = look('measles_cases', { year: 2019 });
+  const r = v.of.get('COD');
+  const cases = indicators.measles_cases.series.COD.find(([y]) => y === 2019)[1];
+  const people = population.COD.find(([y]) => y === 2019)[1];
+  assert.equal(r.n, cases);
+  assert.equal(r.pop, people);
+  assert.ok(Math.abs(r.v - (cases / people) * 1e5) < 1e-9);
+  // All countries together: cases over people, not the average of the rates.
+  const sum = (k) => v.rows.reduce((t, x) => t + x[k], 0);
+  assert.ok(Math.abs(v.middle - (sum('n') / sum('pop')) * 1e5) < 1e-9);
+});
+test('a small country is not hidden behind a big one: by number and by rate the lists differ', () => {
+  const n = then('hiv_deaths', { unit: 'number' }).of.get('NGA').high;
+  const r = then('hiv_deaths').of.get('NGA').high;
+  assert.ok(n <= 5 && r >= 25, `${n} ${r}`);
+});
+test('without the population file, counts stay numbers', () => {
+  const v = X.look(indicators.malaria_deaths, null, places, { sex: 'B', region: '', year: 0, unit: 'rate' });
+  assert.equal(v.rate, false);
+  assert.equal(X.titleOf(v), 'Malaria deaths');
+});
+test('a number larger than the population is marked and explained', () => {
+  const v = then('ntd_interventions', { year: 2024 });
+  assert.deepEqual(v.rows.filter((r) => r.over).map((r) => r.iso), ['CAF']);
+  assert.match(X.overText(v), /^The number given for the Central African Republic \(6\.7 million\) is larger than its whole population \(5\.3 million\), so it is marked with †\./);
+  assert.ok(X.answer(v).notes.includes(X.overText(v)));
+  assert.match(X.overText(then('ntd_interventions', { year: 2010 })), /^For \w+ countries the number given is larger/);
+  assert.equal(X.overText(then('ntd_interventions', { year: 2024, unit: 'number' })), '');
+});
+
+test('counts are never a league table: no range of places, nothing called better or worse', () => {
+  for (const m of all.filter((m) => X.isCount(m.unit)))
+    for (const unit of ['rate', 'number']) {
+      const v = look(m.key, { unit });
+      assert.equal(X.placesQuestion(v, 'high'), null, m.key);
+      assert.equal(X.colourNote(v), 'Darker means higher.');
+    }
+  assert.equal(X.colourNote(X.look({ ...indicators.hiv_prevalence, rated: false }, null, places, { sex: 'B', region: '', year: 0, unit: 'rate' })), 'Darker means higher.');
+});
+test('the range of places holds the published place, and is the same every time', () => {
+  for (const m of all) {
+    const v = look(m.key);
+    for (const from of ['high', 'low']) {
+      const q = X.placesQuestion(v, from);
+      if (!q) continue;
+      const a = X.placesFrom(q, X.simulate(q));
+      for (const [iso, [lo, hi]] of a) {
+        const r = v.of.get(iso);
+        assert.ok(lo >= 1 && hi <= v.rows.length && lo <= r[from] && r[from] <= hi, `${m.key} ${iso} ${lo} ${r[from]} ${hi}`);
+        assert.ok(r.lo != null, `${m.key} ${iso}: a range of places without a range from WHO`);
+      }
+      if (from === 'high') assert.deepEqual([...X.placesFrom(q, X.simulate(q))], [...a], m.key);
+    }
+  }
+});
+test('women or men alone have no range from WHO, so their places stand alone', () => {
+  assert.equal(X.placesQuestion(look('obesity', { sex: 'F' }), 'high'), null);
+  assert.ok(X.placesQuestion(look('obesity'), 'high'));
+});
+
+test('a change is given only between estimates made with one method', () => {
+  for (const v of views()) {
+    if (v.m.kind === 'reported') assert.equal(v.change, null, id(v));
+    if (v.change) assert.ok(!v.crosses && v.change.from < v.year, id(v));
+  }
+  const air = then('air_pollution_deaths');
+  assert.equal(air.year, 2023);
+  assert.equal(air.change, null);
+  assert.ok(X.answer(air).more.includes(indicators.air_pollution_deaths.newMethod.note));
+  assert.ok(then('air_pollution_deaths', { year: 2021 }).change);
+});
+test('a change in a percentage is given in points, and matches the two figures printed', () => {
+  const v = then('mcv1');
+  const said = X.answer(v).more.join(' ').match(/In (\d+) it was (\d+)%, so it has risen by \*\*(\d+) points\*\*/);
+  assert.ok(said);
+  assert.equal(Number(said[3]), Math.round(v.middle) - Number(said[2]));
+});
+test('reported counts are set beside the ten years before', () => {
+  const v = look('yellow_fever_cases', { unit: 'number' });
+  assert.match(X.answer(v).more.join(' '), /In the ten years before, the yearly total ran from [\d,]+ \(\d{4}\) to [\d,]+ \(\d{4}\)\./);
+  assert.ok(v.swing.lo[1] <= v.swing.hi[1] && v.swing.lo[0] >= v.year - 10 && v.swing.hi[0] < v.year);
+});
+
+test('above zero is never coloured as zero, and the key has one label for each colour', () => {
+  for (const v of views()) {
+    const key = X.keyOf(v);
+    assert.equal(new Set(key.map((k) => k.step)).size, key.length, id(v));
+    if (v.counts && v.colours.floor) for (const r of v.rows) assert.equal(X.stepOf(v, r) === key[0].step, r.v === 0, `${id(v)} ${r.iso}`);
+    for (const r of v.rows) assert.ok(key.some((k) => k.step === X.stepOf(v, r)) || (r.edge && !X.stepOf(v, r)), id(v));
+  }
+});
+test('the colours mean the same in every year', () => {
+  assert.deepEqual(X.keyOf(look('malaria_deaths', { year: 2005 })), X.keyOf(look('malaria_deaths')));
+});
+
+test('the trend: one country has WHO’s range, two have none, a region shows all its countries', () => {
+  const v = look('malaria_incidence');
+  const one = X.trend(v, ['ZMB'], places);
+  assert.equal(one.bands.length, 1);
+  assert.equal(one.bands[0].name, 'WHO’s 95% range');
+  // With several, the page hides the bands and the read-out gives the ranges, each under the name of its country.
+  const two = X.trend(v, ['ZMB', null, 'KEN'], places);
+  assert.deepEqual(two.bands.map((b) => [b.name, b.slot]), [['Zambia, 95% range', 1], ['Kenya, 95% range', 3]]);
+  assert.deepEqual(two.series.map((s) => [s.name, s.slot]), [['Zambia', 1], ['Kenya', 3], ['African median', 'muted']]);
+  // Their height is that of the lines alone.
+  assert.equal(two.yMax, Math.max(...two.series.flatMap((s) => s.values).filter((x) => x != null)));
+  const west = look('malaria_incidence', { region: 'West' });
+  // A country without a figure for the newest year is not in the list, and still has its line.
+  assert.equal(X.trend(west, ['GHA'], places).ghosts.length, west.scope.filter((p) => west.at.has(p.iso)).length - 1);
+  assert.equal(X.trend(west, ['GHA'], places).series.at(-1).name, 'West Africa median');
+  // A total would dwarf single countries.
+  assert.equal(X.trend(look('measles_cases', { unit: 'number' }), ['ZMB'], places).series.length, 1);
+  assert.equal(X.trend(look('measles_cases'), ['ZMB'], places).series.at(-1).name, 'Africa as a whole');
+});
+test('the trend knows which of its points are only a limit', () => {
+  const n = X.trend(then('hiv_deaths', { unit: 'number' }), ['STP'], places);
+  assert.equal(n.key, 'hiv_deaths');
+  assert.equal(n.limits[100], 'under 100');
+  const r = X.trend(then('hiv_deaths'), ['STP'], places);
+  assert.equal(r.key, undefined);
+  assert.equal(r.series[0].limits.at(-1), 'under');
+  assert.match(r.limits[r.series[0].values.at(-1)], /^under \d/);
+  assert.equal(X.trend(then('art_coverage'), ['BWA'], places).limits[98], 'over 98');
+  // One case a year does not make an axis with halves.
+  assert.ok(X.trend(look('yellow_fever_cases', { unit: 'number' }), ['GAB'], places).yMax >= 4);
+});
+test('around a limit the chart draws no range, and an end of a range that is only a limit is marked', () => {
+  // Cabo Verde: "fewer than 100" or "fewer than 200" deaths every year, some with a range between two more limits.
+  assert.deepEqual(X.trend(then('hiv_deaths'), ['CPV'], places).bands, []);
+  assert.deepEqual(X.trend(then('hiv_deaths', { unit: 'number' }), ['CPV'], places).bands, []);
+  // Eritrea in 2012: 770 deaths, and a range from "fewer than 500" to 1,200.
+  const t = X.trend(then('hiv_deaths'), ['ERI'], places);
+  const k = t.x.indexOf(2012);
+  assert.deepEqual([t.bands[0].limits.lo[k], t.bands[0].limits.hi[k]], ['under', null]);
+  assert.ok(t.bands[0].lo[k] > 0 && t.bands[0].hi[k] > t.bands[0].lo[k]);
+  let drawn = 0;
+  for (const [key, unit] of [['hiv_deaths', 'rate'], ['hiv_deaths', 'number'], ['hiv_incidence', 'rate'], ['hiv_prevalence', 'rate'], ['art_coverage', 'rate']]) {
+    const v = look(key, { unit });
+    for (const p of places) {
+      const { x, bands } = X.trend(v, [p.iso], places);
+      for (const b of bands) b.lo.forEach((lo, i) => { if (lo != null) { drawn++; assert.ok(!v.at.get(p.iso).get(x[i]).edge, `${key} ${p.iso} ${x[i]}`); } });
+    }
+  }
+  assert.ok(drawn > 1000, `${drawn} years with a range`);
+});
+
+test('single years of a measure stay in the trend', () => {
+  const t = X.trend(look('tobacco'), ['KEN'], places);
+  assert.equal(t.series[0].values.filter((x) => x != null).length, indicators.tobacco.series.KEN.length);
+});
+
+test('no sentence is longer than 25 words, with the name of a country counted as one', () => {
+  const names = places.map((p) => p.name).sort((a, b) => b.length - a.length);
+  const check = (text, where) => {
+    for (const q of names.reduce((t, n) => t.replaceAll(n, 'Name'), text.replaceAll('**', '')).split(/(?<=[.?!])\s+(?=[“\p{Lu}\d])/u)) assert.ok(q.split(/\s+/).length <= 25, `${where}: ${q}`);
+  };
+  for (const v of views()) { const a = X.answer(v); check([a.lead, ...a.more, ...a.notes].join(' '), id(v)); }
+  for (const m of all) { const v = look(m.key); for (const p of places) check(X.aboutCountry(v, p, 'high', v.ranged && !v.counts ? [2, 9] : undefined).join(' '), `${m.key} ${p.iso}`); }
+});
+test('a small figure is never shown as nothing', () => {
+  for (const v of views())
+    for (const r of v.rows) {
+      if (r.v > 0) for (const t of [X.shown(v, r), X.withUnit(v, r)]) assert.doesNotMatch(t, /(^|[^\d.,])0(\.0+)?(%| |$)/, `${id(v)} ${r.iso}: ${t}`);
+      else assert.equal(X.shown(v, r), '0');
+    }
+  // Two decimals below 1, one below 10: the rule of targets.ts. No zeros are added to what WHO publishes.
+  const say = (x) => X.shown({ counts: false, rate: false, decimals: 0 }, { v: x });
+  assert.deepEqual([0.03, 0.123, 0.5, 4.26, 5, 45.6].map(say), ['0.03', '0.12', '0.5', '4.3', '5', '46']);
+});
+test('a change under 5% either way is about the same', () => {
+  const m = (a, b) => ({ ...indicators.maternal_mortality, series: Object.fromEntries(places.slice(0, 10).map((p) => [p.iso, [[2000, a], [2020, b]]])), range: undefined });
+  const way = (a, b) => X.look(m(a, b), null, places, { sex: 'B', region: '', year: 2020, unit: 'rate' }).change.way;
+  assert.deepEqual([way(100, 104.9), way(100, 95.1), way(100, 105.1), way(100, 94.9)], ['same', 'same', 'up', 'down']);
+});
+
+test('a number that WHO gives only as "<500" is said as a limit, and shares the last place', () => {
+  const v = then('hiv_deaths', { year: 2025, unit: 'number' });
+  const dza = places.find((p) => p.iso === 'DZA');
+  assert.match(X.aboutCountry(v, dza, 'high')[0], /^\*\*Under 500\*\* people died of HIV-related causes in Algeria in 2025\.$/);
+  assert.match(X.tipOf(v, dza, 'high'), /\|under 500 deaths/);
+  assert.equal(X.shown(v, v.of.get('DZA')), 'under 500');
+  const tie = v.rows.filter((r) => r.edge);
+  assert.ok(tie.length > 5 && tie.every((r) => r.low === 1 && r.tied === tie.length), 'none of these can be put in order');
+  assert.match(X.answer(v).more.join(' '), new RegExp(`lowest in ${tie.length === 11 ? 'eleven' : tie.length} countries \\(under 500 deaths each\\)`));
+  assert.match(X.aboutCountry(v, dza, 'high').join(' '), /WHO gives only limits for the \w+ countries with the lowest numbers, so they share a place\./);
+  // Its class is certain, because no class begins below the limit.
+  assert.equal(X.stepOf(v, v.of.get('DZA')), X.keyOf(v)[0].step);
+});
+test('a rate of which only a limit is known has no place, and nobody is called lowest', () => {
+  const v = then('hiv_deaths', { year: 2025 });
+  const stp = places.find((p) => p.iso === 'STP');
+  assert.equal(v.of.get('STP').high, 0);
+  assert.equal(v.ranked, v.rows.filter((r) => !r.edge).length);
+  assert.ok(v.rows.slice(v.ranked).every((r) => r.edge), 'they come last');
+  assert.match(X.aboutCountry(v, stp, 'high').join(' '), /That is \*\*under [\d.]+\*\* for every 100,000 people\. WHO gives only an upper limit here, so São Tomé and Príncipe has no place in the list\./);
+  assert.doesNotMatch(X.tipOf(v, stp, 'high'), / of \d+/);
+  assert.doesNotMatch(X.answer(v).more.join(' '), /lowest/);
+  assert.match(X.answer(v).notes.join(' '), /WHO gives only a limit, such as “under 500 deaths”\. The total counts each of them at that limit/);
+  // It has a colour only where the limit lies in the lowest class.
+  for (const r of v.rows.filter((q) => q.edge)) assert.equal(X.stepOf(v, r), r.v <= v.colours.breaks[0] ? 1 : 0, r.iso);
+  assert.equal(X.noColour(v), 'No figure, or only a limit');
+  assert.equal(X.noColour(look('mcv1')), 'No figure');
+});
+test('limits in percentages, at both ends', () => {
+  const p = then('hiv_prevalence', { year: 2025, region: 'North' });
+  assert.match(X.answer(p).lead, /\*\*0\.1% or less\*\* of adults aged 15 to 49/);
+  const a = then('art_coverage', { year: 2025 });
+  assert.match(X.aboutCountry(a, places.find((q) => q.iso === 'BWA'), 'high')[0], /\*\*over 98%\*\* of people living with HIV/);
+});
+test('the words for a limit are those of atmost.ts', () => {
+  const said = (v, series) => [...new Set(Object.values(series).flat().map(([, x]) => x))].filter((x) => limitOf(v.m.key, x)).map((x) => assert.equal(X.shown(v, { v: x, edge: limitOf(v.m.key, x) }), sayLimit(v.m.key, x, X.shown(v, { v: x })))).length;
+  for (const m of all) said(look(m.key, { unit: 'number' }), m.series);
+  assert.deepEqual(Object.keys(kept.measures).filter((key) => said(then(key, { unit: 'number' }), kept.measures[key].series)), ['hiv_deaths', 'hiv_incidence', 'hiv_prevalence', 'art_coverage']);
+});
+test('no change is worked out from a limit', () => {
+  const m = (a, b) => ({ ...indicators.hiv_prevalence, series: Object.fromEntries(places.slice(0, 10).map((p) => [p.iso, [[2000, a], [2020, b]]])), range: undefined });
+  const v = (a, b) => X.look(m(a, b), null, places, { sex: 'B', region: '', year: 2020, unit: 'rate' });
+  const say = (a, b) => X.answer(v(a, b)).more.join(' ');
+  assert.equal(v(0.1, 0.1).change.way, 'unknown');
+  assert.match(say(0.1, 0.1), /Both figures are rough, so the change is not known\./);
+  // From 0.1 or less to 0.5 is a rise, whatever the first figure was. How large it is, nobody knows.
+  assert.equal(v(0.1, 0.5).change.way, 'up');
+  assert.match(say(0.1, 0.5), /so it has risen\. One of the two figures is rough, so how far is not known\./);
+  assert.equal(v(0.5, 0.1).change.way, 'down');
+  for (const t of [say(0.1, 0.1), say(0.1, 0.5), say(0.5, 0.1)]) assert.doesNotMatch(t, /\*\*/);
+  // A middle figure halfway between a limit and a figure is a limit too.
+  const half = { ...indicators.hiv_prevalence, series: Object.fromEntries(places.slice(0, 10).map((p, i) => [p.iso, [[2020, i < 5 ? 0.1 : 0.3]]])), range: undefined };
+  assert.match(X.answer(X.look(half, null, places, { sex: 'B', region: '', year: 2020, unit: 'rate' })).lead, /\*\*0\.2% or less\*\*/);
+});
+test('a small total that rests on limits is a limit itself', () => {
+  assert.match(X.answer(then('hiv_deaths', { region: 'North', unit: 'number' })).lead, /\*\*[\d,]+ or fewer\*\* people died/);
+  assert.doesNotMatch(X.answer(then('hiv_deaths', { unit: 'number' })).lead, /or fewer/);
+});
+test('a country with only a limit has no range of places', () => {
+  const v = look('hiv_prevalence');
+  const q = X.placesQuestion(v, 'high');
+  const sure = X.placesFrom(q, X.simulate(q));
+  for (const r of v.rows) if (r.edge) assert.ok(!sure.has(r.iso), r.iso);
+  assert.ok(sure.size > 20);
+});
+
+test('the arrow keys reach every country on the map', () => {
+  const project = geoAzimuthalEqualArea().rotate([-18, -3]).scale(700);
+  const points = countries.map((c) => { const [x, y] = project([c.lon, c.lat]); return { id: c.iso3, x, y }; });
+  const ways = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  for (const start of ['DZA', 'ZAF', 'MUS', 'CPV']) {
+    const seen = new Set([start]);
+    const next = [start];
+    while (next.length) for (const [dx, dy] of ways) { const n = X.neighbour(points, next[0], dx, dy); if (n && !seen.has(n)) { seen.add(n); next.push(n); } if (dy === -1) next.shift(); }
+    assert.equal(seen.size, 54, `from ${start}`);
+  }
+  assert.equal(X.neighbour(points, 'ZMB', 0, 1), 'ZWE');
+  assert.equal(X.neighbour(points, 'MUS', 1, 0), null);
+});
+
+test('the CSV of rates has a line for every figure', () => {
+  const v = look('malaria_deaths');
+  const lines = X.rateCsv(v).split('\r\n').filter(Boolean);
+  // A rate needs the population of the same year, which can come out later than the deaths.
+  const known = (iso, year) => population[iso]?.some(([y]) => y === year);
+  assert.equal(lines.length - 1, Object.entries(indicators.malaria_deaths.series).reduce((n, [iso, s]) => n + s.filter(([y]) => known(iso, y)).length, 0));
+  assert.ok(lines[0].startsWith('\ufeffiso3,country'));
+  assert.ok(lines.some((l) => l.includes("Côte d'Ivoire")));
+  // Limits have the same marks as in the site's other files, for the figure and for both ends of its range.
+  const hiv = X.rateCsv(then('hiv_deaths')).replace('\ufeff', '').split('\r\n');
+  const at = (iso, year) => { const row = hiv.find((l) => l.startsWith(`${iso},`) && l.split(',')[2] === String(year)).split(','); return ['value_is', 'low_is', 'high_is'].map((c) => row[hiv[0].split(',').indexOf(c)]); };
+  assert.deepEqual(at('ERI', 2012), ['', 'this or less', '']);
+  assert.deepEqual(at('CPV', 2010), ['less than', 'this or less', 'this or less']);
+  assert.deepEqual(at('ZMB', 2020), ['', '', '']);
+});
+
+test('the line under the title names the same people as the sentence', () => {
+  assert.match(X.underTitle(look('obesity', { sex: 'F' })), /, women$/);
+  assert.match(X.underTitle(look('ncd_premature', { sex: 'M' })), /, men$/);
+  assert.match(X.underTitle(look('stunting', { sex: 'F' })), /, girls$/);
+  assert.match(X.underTitle(look('life_expectancy', { sex: 'F' })), /, women and girls$/);
+  for (const m of all.filter((x) => x.sex)) assert.doesNotMatch(X.underTitle(look(m.key)), /women|girls/, m.key);
+});

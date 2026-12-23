@@ -5,11 +5,12 @@ import PageHero from '../../../components/PageHero.astro';
 import LineChart from '../../../components/LineChart.astro';
 import Bars from '../../../components/Bars.astro';
 import Stamp from '../../../components/Stamp.astro';
-import SectionTabs from '../../../components/SectionTabs.astro';
 import FilterScript from '../../../components/FilterScript.astro';
 import { countries, indicators, indicatorList, families, familyOf, sparkPath, indicatorsFetchedAt, latest, latestMap, seriesOf, continental, ihr, ihrLatest, noticesOf, isNamed, notRated, newMethod, rainSummary, rainfall, median, signals } from '../../../lib/data';
 import { topicFor } from '../../../lib/topics';
 import { fmtNum, fmtDate, theName } from '../../../lib/format';
+import { limitOf, sayLimit } from '../../../lib/atmost';
+import { titleLine } from '../../../lib/yours';
 import { u } from '../../../lib/paths';
 import { targets, read, statusLabel, statusMark } from '../../../lib/targets';
 import type { ChartSpec } from '../../../lib/linechart';
@@ -24,7 +25,10 @@ export function getStaticPaths() {
 const { c } = Astro.props;
 const story = countryStory(c.iso3);
 const myAreas = areas[c.iso3]?.areas ?? [];
-const hasSurvey = Boolean(subnational.countries[c.iso3]);
+// Older surveys are never shown on the map, so they are not promised here either.
+const hasSurvey = Object.values(subnational.countries[c.iso3]?.surveys ?? {}).some((s) => s.year >= 2010);
+/** A figure as the page prints it. For very small HIV figures WHO gives only a limit, and then the words say so. */
+const says = (ind: { key: string; decimals: number }, v?: number) => (v != null && limitOf(ind.key, v) ? sayLimit(ind.key, v, String(v)) : fmtNum(v, ind.decimals));
 const writing = (await getCollection('briefings', (b) => !b.data.draft)).filter((b) => coverageOf(b.data).countries.some((x) => x.iso3 === c.iso3)).sort((a, b) => +b.data.date - +a.data.date);
 const card = targets.map((t) => ({ t, r: read(t, c.iso3) }));
 const cardMet = card.filter((x) => x.r.status === 'met').length;
@@ -33,7 +37,7 @@ const notices = noticesOf(c.iso3);
 const events = notices.own;
 const since = fmtDate(signals.items.at(-1)!.date);
 const board = [
-  ...events.map((e) => ({ date: e.latest.date, url: e.latest.url, disease: e.disease, text: e.notices.length === e.total ? `${e.total} ${e.total === 1 ? 'notice' : `notices since ${fmtDate(e.first)}`}` : `Named in ${e.notices.length} of ${e.total} notices${e.since ? `. ${e.since === 1 ? 'The one' : `The ${e.since}`} published since ${e.since === 1 ? 'does' : 'do'} not name ${c.name}` : ''}` })),
+  ...events.map((e) => ({ date: e.latest.date, url: e.latest.url, disease: e.disease, text: titleLine(e) })),
   ...notices.regional.map((e) => ({ date: e.latest.date, url: e.latest.url, disease: e.disease, text: `${e.notices.length === 1 ? 'Named in a notice' : `Named in ${e.notices.length} notices`} about the African Region, with ${e.latest.named!.length - 1} other ${e.latest.named!.length === 2 ? 'country' : 'countries'}` })),
 ].sort((a, b) => b.date.localeCompare(a.date));
 // Notices about several regions that mention this country, with WHO's own sentence.
@@ -58,7 +62,8 @@ const chart = (key: string, how: 'median' | 'sum' = 'median'): ChartSpec | null 
     const cont = new Map(continental(key, 'median'));
     series.push({ name: 'African median', values: x.map((y) => cont.get(y) ?? null), slot: 'muted', dashed: true });
   }
-  return { x, xFmt: 'year', yLabel: ind.unit, decimals: ind.decimals, series, height: 230 };
+  const limits = Object.fromEntries(s.filter(([, v]) => limitOf(key, v)).map(([, v]) => [String(v), says(ind, v)]));
+  return { x, xFmt: 'year', yLabel: ind.unit, decimals: ind.decimals, series, height: 230, limits };
 };
 const panels = [
   { key: 'malaria_incidence', how: 'median' as const },
@@ -97,7 +102,7 @@ const next = countries[(idx + 1) % countries.length];
 <Base wide title={`${c.name}: public health profile`} description={`Outbreak notices, disease trends, health system capacity and emergency readiness for ${c.name}.`}>
   <PageHero compact eyebrow={`Country profile · ${c.region === 'Southern' ? 'Southern' : c.region} Africa`} title={c.name} crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/countries/', label: 'Countries' }, { href: `/watch/countries/${c.slug}/`, label: c.name }]}>
     <div class="stats mt2">
-      <div class="stat"><div class="label">IHR readiness score</div><div class="value">{myIhr ? fmtNum(myIhr.total.at(-1)![1]) : 'n/a'}</div><div class="note">{myIhr ? `${myIhr.total.at(-1)![0]} · African median ${fmtNum(ihrMed)}` : 'No recent self-assessment'}</div></div>
+      <div class="stat"><div class="label">Emergency readiness score</div><div class="value">{myIhr ? fmtNum(myIhr.total.at(-1)![1]) : 'n/a'}</div><div class="note">{myIhr ? `${myIhr.total.at(-1)![0]} · African median ${fmtNum(ihrMed)}` : 'No recent self-assessment'}</div></div>
       <div class="stat"><div class="label">Outbreak events on record</div><div class="value">{events.length}</div><div class="note">WHO notices since {since}{notices.regional.length > 0 && `, and ${notices.regional.length} more in regional notices`}</div></div>
       {system.slice(0, 1).map(({ ind, mine, med }) => (
         <div class="stat"><div class="label">{ind.label}</div><div class="value">{fmtNum(mine?.value, ind.decimals)}</div><div class="note">{mine ? `${mine.year} · African median ${fmtNum(med, ind.decimals)}` : 'No data'}</div></div>
@@ -106,7 +111,6 @@ const next = countries[(idx + 1) % countries.length];
     </div>
     <div class="btn-row mt2"><a class="btn sm" href={u(`/watch/countries/${c.slug}/brief/`)}>Two-page brief (PDF)</a><a class="btn ghost sm" href={u(atlasHref(c.slug))}>Open on the atlas map</a><a class="btn ghost sm" href={u(`/watch/explorer/?c=${c.iso3}`)}>Open in the data explorer</a></div>
   </PageHero>
-  <SectionTabs />
 
   <section class="section tight" id="plain">
     <div class="wrap split">
@@ -203,7 +207,7 @@ const next = countries[(idx + 1) % countries.length];
         {panels.map((p) => (
           <div class="figure">
             <h3>{p.ind.label}</h3>
-            <p class="sub">{p.ind.unit}{p.last && ` · ${fmtNum(p.last.value, p.ind.decimals)} in ${p.last.year}`}</p>
+            <p class="sub">{p.ind.unit}{p.last && ` · ${says(p.ind, p.last.value)} in ${p.last.year}`}</p>
             {p.spec ? <LineChart spec={p.spec} /> : <p class="callout">No WHO series for {c.name}. For malaria this usually means no ongoing transmission.</p>}
             <Stamp indicator={p.key} />
           </div>
@@ -232,7 +236,7 @@ const next = countries[(idx + 1) % countries.length];
             {all.map(({ ind, mine, med, count, verdict, s, topic }) => (
               <tr data-f-item data-family={ind.group} data-verdict={verdict ?? ''} data-text={`${ind.label} ${ind.unit} ${ind.group} ${topic?.name ?? ''}`}>
                 <td><a href={u(`/watch/explorer/?i=${ind.key}&c=${c.iso3}`)}><i class={`fam f${familyOf(ind.group).slot}`}></i> {ind.label}</a><br /><small class="muted">{ind.unit}</small></td>
-                <td class="num" data-v={mine?.value ?? ''}><strong>{fmtNum(mine?.value, ind.decimals)}</strong></td>
+                <td class="num" data-v={mine?.value ?? ''}><strong>{says(ind, mine?.value)}</strong></td>
                 <td class="num" data-v={count ? '' : med}>{count ? '' : fmtNum(med, ind.decimals)}</td>
                 <td>{verdict && <span class={`cmp ${verdict}`}>{verdict === 'good' ? 'Better' : verdict === 'bad' ? 'Worse' : 'About the same'}</span>}</td>
                 <td class="num">{mine?.year ?? ''}</td>

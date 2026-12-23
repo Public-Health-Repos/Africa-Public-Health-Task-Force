@@ -11,7 +11,7 @@ features:
   - "One-click situation report in the national format"
   - "Works offline and syncs when a connection returns"
 urgent: "The 7-1-7 target allows 1 day to notify the authorities and 7 days to complete the first response. A line list retyped from phone to phone uses up those days."
-important: "A contact who is not followed up is the next case nobody is watching. Tracing works only when the list is complete, current and shared by the whole team."
+important: "A contact who is not followed up may be the next case, and nobody is watching. Tracing works only when the list is complete, current and shared by the whole team."
 needSource: { label: "Resolve to Save Lives, 7-1-7 target", url: "https://resolvetosavelives.org/epidemic-prevention/7-1-7" }
 order: 2
 ---

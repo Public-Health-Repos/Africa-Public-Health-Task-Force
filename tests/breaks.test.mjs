@@ -27,9 +27,14 @@ test('on every measure the classes rise, every value has a class, and the key ma
     assert.ok(steps.every((s, i) => s >= 1 && s <= 5 && (i === 0 || s >= steps[i - 1])), key);
     assert.equal(keyLabels(c, fmt).length, keySteps(c).length, key);
     assert.deepEqual([...new Set(steps)].sort(), keySteps(c), `${key} has a class with no country in it`);
-    assert.ok(new Set(steps).size > 1, `${key} would be one colour`);
+    // One colour is right only when every country has the same figure, for example none with yellow fever.
+    assert.ok(new Set(steps).size > 1 || new Set(v).size === 1, `${key} would be one colour`);
     assert.ok(v.includes(c.max) && c.step(c.max) === 5 || c.breaks.length < 4, key);
   }
+});
+test('a figure too small for two decimals is not written as nothing', () => {
+  const labels = keyLabels(classes([0.001, 0.002, 0.004, 0.2, 0.4, 0.9, 1.4, 2.2, 3.1, 4]), fmt);
+  assert.ok(labels.every((l) => !/^0\.0+( to|$)/.test(l)), labels.join(' | '));
 });
 test('few or equal values do not break it', () => {
   assert.deepEqual(classes([]).breaks, []);

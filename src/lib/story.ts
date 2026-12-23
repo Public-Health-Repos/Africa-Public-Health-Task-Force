@@ -5,6 +5,8 @@
  */
 import { byIso, indicators, latest, latestMap, median, demo, noticesOf } from './data';
 import { fmtDate, theName, capital, inSentence } from './format';
+import { titleNamed } from './yours';
+import { limitOf } from './atmost.ts';
 
 const n0 = (v: number, d = 0) => new Intl.NumberFormat('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
 export const bigNumber = (v: number) => (v >= 1e9 ? `${n0(v / 1e9, 2)} billion` : v >= 1e6 ? `${n0(v / 1e6, 1)} million` : n0(v));
@@ -47,12 +49,12 @@ const soft = (label: string) => {
   const l = label.replace(/\s*\(.*?\)/g, '').replace(/,.*$/, '');
   return /^[A-Z][a-z]/.test(l) ? l[0].toLowerCase() + l.slice(1) : l;
 };
-/** Where a country stands in Africa on one measure. Rank 1 is the best-placed. */
+/** Where a country stands in Africa on one measure. Rank 1 is the best-placed. No place where WHO gives only a limit: several countries share it. */
 function standing(key: string, iso: string) {
   const ind = indicators[key];
   if (!ind || ind.dir === 'neutral') return null;
   const all = Object.entries(latestMap(key).values).map(([k, x]) => [k, x.value] as [string, number]).sort((a, b) => (ind.dir === 'better' ? b[1] - a[1] : a[1] - b[1]));
-  const rank = all.findIndex(([k]) => k === iso) + 1;
+  const rank = all.findIndex(([k, v]) => k === iso && !limitOf(key, v)) + 1;
   return rank ? { key, label: soft(ind.label), rank, of: all.length, share: rank / all.length } : null;
 }
 const RANKED = ['malaria_incidence', 'tb_incidence', 'hiv_incidence', 'art_coverage', 'mcv1', 'dtp3', 'ncd_premature', 'diabetes', 'hypertension', 'hypertension_controlled', 'obesity', 'tobacco', 'maternal_mortality', 'under5_mortality', 'neonatal_mortality', 'stunting', 'uhc_index', 'doctors', 'water_basic', 'sanitation_basic'];
@@ -91,7 +93,7 @@ export function countryStory(iso: string): string[] {
   // One entry for each disease, with the last day a notice named this country for it.
   const { own, regional } = noticesOf(iso);
   const ev = own.filter((e, i, all) => all.findIndex((x) => x.disease === e.disease) === i).slice(0, 3);
-  if (ev.length) out.push(`In the last two years, WHO outbreak notices have named ${theName(c.name)} for ${list(ev.map((e) => `${inSentence(e.disease)} (last on ${fmtDate(e.latest.date)})`))}.`);
+  if (ev.length) out.push(`In the last two years, WHO has published outbreak notices about ${theName(c.name)}: ${list(ev.map(titleNamed))}.`);
   // Regional notices name countries in the text, not the title. Say so, unless a newer notice of its own covers the same disease.
   const reg = regional.filter((r) => !ev.some((e) => e.disease === r.disease && e.latest.date >= r.latest.date)).slice(0, 2);
   if (reg.length) out.push(`${ev.length ? 'It is also' : `${capital(theName(c.name))} is`} named in WHO’s ${reg.length === 1 ? 'notice' : 'notices'} about the African Region on ${list(reg.map((r) => `${inSentence(r.disease)} (${fmtDate(r.latest.date)})`))}.`);

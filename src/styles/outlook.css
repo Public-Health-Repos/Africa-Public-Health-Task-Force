@@ -31,6 +31,7 @@
 .ol-tally b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .ol-odds { font: 560 clamp(1.9rem, 3.2vw, 2.35rem)/1.05 var(--font-display); letter-spacing: -0.02em; margin: 0.5rem 0 0.2rem; }
 .ol-word { font-weight: 600; margin: 0 0 0.3rem; }
+.ol-care { font-size: 0.78rem; line-height: 1.45; color: var(--ink-3); margin: 0.55rem 0 0; }
 .ol-dots { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; margin: 0.4rem 0; cursor: pointer; touch-action: manipulation; }
 @media (min-width: 900px) { .ol-dots { grid-template-columns: repeat(10, 1fr); gap: 5px; } }
 .ol-dots i { aspect-ratio: 1; border-radius: 50%; border: 1.5px solid var(--line-2); background: transparent; transition: background 0.18s, border-color 0.18s, transform 0.18s; }
@@ -55,8 +56,8 @@
 .ol-pace > p { font-size: 0.92rem; margin: 0.25rem 0 0.7rem; }
 .ol-range { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.9rem; align-items: center; margin-bottom: 0.7rem; }
 .ol-range output { font: 600 1.05rem var(--font-mono); font-variant-numeric: tabular-nums; min-width: 8.5ch; text-align: right; }
-.ol-pace .seg button { gap: 0.45rem; }
-@media (max-width: 20.5em) { .ol-pace .seg button, .ol-best small { white-space: normal; } }
+.ol-pace .seg button { gap: 0.45rem; white-space: normal; line-height: 1.15; text-align: left; }
+@media (max-width: 20.5em) { .ol-best small { white-space: normal; } }
 .ol-pace .seg button small { font: 500 0.74rem var(--font-mono); opacity: 1; }
 .ol-pace .readouts { margin: 0.9rem 0 0.6rem; }
 .ol-more .assume-more { font-size: 0.86rem; }
@@ -83,8 +84,9 @@
 .ol-all .bar { display: flex; gap: 2px; height: 26px; }
 .ol-all .bar span { display: grid; place-items: center; min-width: 0; font: 500 0.76rem var(--font-mono); font-variant-numeric: tabular-nums; }
 .ol-all .bar span:first-child { border-radius: 0; } .ol-all .bar span:last-child { border-radius: 0 4px 4px 0; }
-.c-likely { background: var(--cover-5); color: #fff; } .c-mid { background: var(--cover-3); color: #10231d; } .c-low { background: var(--cover-1); color: #10231d; } .c-none { background: var(--nodata); color: var(--ink-2); } .c-free { background: repeating-linear-gradient(135deg, var(--cover-5) 0 3px, var(--cover-4) 3px 7px); color: #fff; }
-:root[data-theme='dark'] .c-likely { color: #10231d; } :root[data-theme='dark'] .c-mid, :root[data-theme='dark'] .c-low { color: #fff; }
+.c-likely { background: var(--cover-5); color: #fff; } .c-new { background: var(--surface); box-shadow: inset 0 0 0 2px var(--cover-5); color: var(--ink); } .c-mid { background: var(--cover-3); color: #10231d; } .c-low { background: var(--cover-1); color: #10231d; } /* "Cannot say" is an empty box with a broken edge: in the dark theme a grey one looked like "unlikely". */
+.c-none { background: none; outline: 1px dashed var(--ink-3); outline-offset: -1px; color: var(--ink-2); } .c-free { background: repeating-linear-gradient(135deg, #0b5f4c 0 3px, #1f7c66 3px 7px); color: #fff; }
+:root[data-theme='dark'] .c-likely { color: #10231d; } :root[data-theme='dark'] .c-free { background: repeating-linear-gradient(135deg, var(--cover-5) 0 3px, var(--cover-4) 3px 7px); color: #10231d; } :root[data-theme='dark'] .c-mid, :root[data-theme='dark'] .c-low { color: #fff; }
 @media (max-width: 560px) { .ol-row { grid-template-columns: 1fr; } }
 .ol-legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; font-size: 0.82rem; color: var(--ink-2); margin: 0 0 0.9rem; }
 .ol-legend span { display: inline-flex; align-items: center; gap: 0.4rem; } .ol-legend i { width: 12px; height: 12px; border-radius: 2px; }

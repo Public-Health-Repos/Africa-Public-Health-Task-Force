@@ -15,30 +15,52 @@
  ],
  "runs": [
   {
-   "at": "2026-12-23T12:11:39.000Z",
+   "at": "2026-12-23T19:13:05.135Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-23T19:06:17.850Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-23T17:35:55.909Z",
+   "sources": {
+    "indicators": "ok",
+    "ihr": "ok",
+    "signals": "ok",
+    "rainfall": "ok",
+    "demographics": "ok",
+    "subnational": "ok"
+   },
+   "changes": []
+  },
+  {
+   "at": "2026-12-23T16:36:27.207Z",
    "sources": {
     "signals": "ok"
    },
    "changes": []
   },
   {
-   "at": "2026-12-23T12:10:26.748Z",
+   "at": "2026-12-23T16:03:08.542Z",
    "sources": {
     "signals": "ok"
-   },
-   "changes": []
-  },
-  {
-   "at": "2026-12-23T12:09:33.157Z",
-   "sources": {
-    "subnational": "ok"
-   },
-   "changes": []
-  },
-  {
-   "at": "2026-12-23T12:08:15.649Z",
-   "sources": {
-    "subnational": "ok"
    },
    "changes": []
   },

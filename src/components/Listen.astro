@@ -1,0 +1,15 @@
+---
+/**
+ * "Listen": the reader's own phone or computer reads a passage aloud. It uses the voice built into the device,
+ * so it costs no data and sends nothing anywhere. Shown only where such a voice exists (src/scripts/listen.ts).
+ */
+interface Props {
+  /** Where the words are: a CSS selector. */
+  to: string;
+  /** What is read, for people who hear the button's name: "the main points", "this article". */
+  what: string;
+}
+const { to, what } = Astro.props;
+---
+<button type="button" id="listen" class="listen no-print" data-listen={to} data-what={what} aria-label={`Listen to ${what}`} hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2h3.6L12.5 5v14l-4.9-4.2H4z" /><path class="on" d="M15.6 8.6a5 5 0 0 1 0 6.8M18.2 6a8.6 8.6 0 0 1 0 12" /></svg><span>Listen</span></button>
+<script>import '../scripts/listen';</script>

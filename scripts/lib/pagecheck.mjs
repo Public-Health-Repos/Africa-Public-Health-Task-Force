@@ -15,9 +15,9 @@ const INLINE = /<\/?(a|b|strong|em|span|abbr|small|sup|sub|i|code|time|cite|q|ma
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
 export const decode = (t) => t.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (all, e) => (e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : ENTITIES[e.toLowerCase()] ?? all));
 
-/** The words a reader sees, one block to a line. */
+/** The words a reader sees, one block to a line. Code examples are not words. */
 export function wordsOn(html) {
-  const text = html.replace(/<(script|style|template)\b[\s\S]*?<\/\1>/gi, '\n').replace(/<!--[\s\S]*?-->/g, '').replace(INLINE, '').replace(/<[^>]+>/g, '\n');
+  const text = html.replace(/<(script|style|template|pre)\b[\s\S]*?<\/\1>/gi, '\n').replace(/<!--[\s\S]*?-->/g, '').replace(INLINE, '').replace(/<[^>]+>/g, '\n');
   return decode(text).replace(/[ \t]+/g, ' ').replace(/ ?\n[ \n]*/g, '\n').trim();
 }
 /** The words that are heard or appear on touch: picture texts, labels, tips and descriptions. */

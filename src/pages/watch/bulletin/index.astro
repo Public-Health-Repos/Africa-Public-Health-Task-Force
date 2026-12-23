@@ -1,10 +1,12 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import SectionTabs from '../../../components/SectionTabs.astro';
+import Share from '../../../components/Share.astro';
 import { getCollection } from 'astro:content';
-import { countries, byIso, signals, recentEvents, recentCountries, recentNamed, rainSummary, rainfall, indicatorList, indicatorsFetchedAt, refreshedAt, familyOf, ihr } from '../../../lib/data';
+import { countries, byIso, signals, isOver, endedIn, recentEvents, recentCountries, recentNamed, rainSummary, rainfall, indicatorList, indicatorsFetchedAt, refreshedAt, familyOf, ihr } from '../../../lib/data';
 import { targets, scorecard } from '../../../lib/targets';
 import { fmtDate, fmtNum, isoWeek, daysBetween, inSentence, listed } from '../../../lib/format';
+import { RAIN_PLACES } from '../../../lib/facts';
+import { running, sayCount, sayPace } from '../../../lib/counts';
 import { site } from '../../../site';
 import { u } from '../../../lib/paths';
 
@@ -16,6 +18,7 @@ const events = recent.length ? recent : recentEvents(120);
 // Only countries named in a notice inside the window, not every country the outbreak ever named.
 const named = recentNamed(window);
 const ownNotice = recentCountries(window).length;
+const totals = events.flatMap((e) => { const r = running(e); return r ? [{ e, r }] : []; });
 const names = (isos: string[]) => isos.map((i) => byIso.get(i)?.name ?? i);
 
 const rain = rainSummary();
@@ -28,13 +31,17 @@ const both = recentEvents(window).filter((e) => RAIN_LINKED.test(e.disease))
   .flatMap((e) => [...new Set([...e.countries, ...(e.latest.named ?? [])])].map((iso) => ({ e, r: rain.find((x) => x.iso3 === iso) })))
   .filter((x) => x.r && x.r.next7 >= HEAVY);
 
-const fresh = indicatorList.filter((i) => i.sourceUpdated).sort((a, b) => b.sourceUpdated!.localeCompare(a.sourceUpdated!)).slice(0, 8);
+// Newest first. The count is of every measure. The table shows the first eight or so, and never cuts a day in two.
+const dated = indicatorList.filter((i) => i.sourceUpdated).sort((a, b) => b.sourceUpdated!.localeCompare(a.sourceUpdated!));
+const revised = dated.filter((i) => daysBetween(i.sourceUpdated!, issued) <= 90).length;
+const fresh = dated.filter((i) => i.sourceUpdated! >= (dated[7] ?? dated.at(-1))!.sourceUpdated!);
 const rows = scorecard(countries.map((c) => c.iso3));
+/** What goes along when a reader passes the bulletin on. */
+const passing = `Africa Health Bulletin, week ${wk.week} of ${wk.year}. In the last ${window} days WHO published notices on ${events.length} outbreak ${events.length === 1 ? 'event' : 'events'}, naming ${named.length} African ${named.length === 1 ? 'country' : 'countries'}. In the next 7 days, ${heavy} of ${rain.length} cities may get ${HEAVY} mm of rain or more.`;
 const perTarget = targets.map((t, i) => ({ t, met: rows.filter((r) => r.cells[i].r.status === 'met').length, rated: rows.filter((r) => r.cells[i].r.status !== 'none').length }));
 const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort((a, b) => +b.data.date - +a.data.date).slice(0, 3);
 ---
-<Base title={`Africa Health Bulletin, week ${wk.week} of ${wk.year}`} description="A dated, printable situation bulletin for Africa, compiled automatically from WHO outbreak notices, WHO indicators and rainfall data.">
-  <SectionTabs />
+<Base title={`Africa Health Bulletin, week ${wk.week} of ${wk.year}`} description="The week in Africa on a few dated pages, to print or share: WHO outbreak notices, rain, health targets and revised figures. Compiled automatically.">
   <article class="bulletin">
     <div class="wrap narrow">
       <header class="b-mast">
@@ -45,14 +52,15 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
           <span>Issued <time datetime={issued}>{fmtDate(issued)}</time></span>
           <span>{countries.length} countries</span>
           <button type="button" class="btn ghost sm" data-print>Print or save as PDF</button>
+          <Share pill says={passing} />
         </div>
       </header>
 
       <div class="numbers b-glance">
         <div><b>{events.length}</b><span>outbreak {events.length === 1 ? 'event' : 'events'} with a WHO notice in the last {window} days</span></div>
         <div><b>{named.length}</b><span>African {named.length === 1 ? 'country' : 'countries'} named in those notices{named.length > ownNotice && `, ${named.length - ownNotice} of them only in a regional one`}</span></div>
-        <div><b>{heavy}</b><span>capital {heavy === 1 ? 'city' : 'cities'} forecast {HEAVY} mm of rain or more in the next 7 days</span></div>
-        <div><b>{fresh.filter((f) => daysBetween(f.sourceUpdated!, issued) <= 90).length}</b><span>of our indicators revised by WHO in the last 90 days</span></div>
+        <div><b>{heavy}</b><span>{heavy === 1 ? 'city' : 'cities'} of {rain.length} with {HEAVY} mm of rain or more forecast for the next 7 days</span></div>
+        <div><b>{revised}</b><span>of our {indicatorList.length} measures revised by WHO in the last 90 days</span></div>
       </div>
 
       <section>
@@ -61,12 +69,12 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
         {events.length > 0 ? (
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Event</th><th>Named in the latest notice</th><th>Latest notice</th><th class="num">Notices</th></tr></thead>
+              <thead><tr><th>Event</th><th>In the title of the latest notice</th><th>Latest notice</th><th class="num">Notices</th></tr></thead>
               <tbody>
                 {events.map((e) => (
                   <tr>
                     <td><a href={e.latest.url} rel="noopener"><strong>{e.disease}</strong></a></td>
-                    <td>{e.countries.length ? e.countries.map((i, n) => <>{n > 0 && ', '}<a href={u(`/watch/countries/${byIso.get(i)?.slug}/`)}>{byIso.get(i)?.name}</a></>) : e.latest.named?.length ? `Regional notice, naming ${e.latest.named.map((i) => byIso.get(i)?.name).join(', ')}` : 'African Region'}</td>
+                    <td>{e.countries.length ? e.countries.map((i, n) => <>{n > 0 && ', '}<a href={u(`/watch/countries/${byIso.get(i)?.slug}/`)}>{byIso.get(i)?.name}</a></>) : e.latest.named?.length ? `African Region. The text names ${listed(names(e.latest.named).sort((a, b) => a.localeCompare(b)))}` : 'African Region'}{isOver(e) ? '. Declared over' : endedIn(e).length > 0 && `. Declared over in ${listed(names(endedIn(e).map((x) => x.iso)))}`}</td>
                     <td><time datetime={e.latest.date}>{fmtDate(e.latest.date)}</time></td>
                     <td class="num">{e.notices.length}</td>
                   </tr>
@@ -81,12 +89,13 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
             <footer>WHO Disease Outbreak News, {fmtDate(events[0].latest.date)}: <a href={events[0].latest.url} rel="noopener">{events[0].latest.title}</a></footer>
           </blockquote>
         )}
-        <p class="small muted">A notice is WHO's public statement about an event, not a count of cases, and many outbreaks never receive one. <a href={u('/watch/signals/')}>All outbreak notices</a></p>
+        {totals.map(({ e, r }) => <p>{sayCount(r.counts.at(-1)!, byIso.get(r.of)!.name, e.disease)} {sayPace(r)} <a href={u('/watch/signals/#counts')}>See how it grew</a></p>)}
+        <p class="small muted">Many outbreaks never receive a notice, and totals leave out everyone who was never tested. <a href={u('/watch/signals/')}>All outbreak notices</a></p>
       </section>
 
       <section>
         <h2><span class="n">2</span>Rain watch</h2>
-        <p class="muted">Heavy rain raises the risk of cholera and other water-borne disease, and of malaria some weeks later. Forecast for capital cities, 7 days from {fmtDate(rainfall.today)}.</p>
+        <p class="muted">Heavy rain can help cholera and malaria spread. The forecast is for {RAIN_PLACES}. It covers 7 days from {fmtDate(rainfall.today)}.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th>City</th><th>Country</th><th class="num">Next 7 days</th><th class="num">Last 7 days</th><th class="num">Last 30 days</th></tr></thead>
@@ -104,7 +113,7 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
           </table>
         </div>
         {both.length > 0 && <p class="callout mt1"><strong>Worth watching.</strong> {listed(both.map(({ e, r }) => `${r!.country.name} is named in a recent notice about ${inSentence(e.disease)}, and ${r!.city} may get ${fmtNum(r!.next7)} mm of rain`))}. These are two facts side by side, not a prediction.</p>}
-        <p class="small muted">One point per country, the capital, so this says little about rural districts. <a href={u('/watch/climate/')}>Rain watch, all 54 capitals</a></p>
+        <p class="small muted">One point in one city says little about the rest of a country. <a href={u('/watch/climate/')}>Rain watch, all {rain.length} cities</a></p>
       </section>
 
       <section>
@@ -115,15 +124,15 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
             <div><span>{p.t.short}</span><span class="b-bar"><i style={`width:${(p.met / Math.max(p.rated, 1)) * 100}%`}></i></span><b>{p.met}<small> / {p.rated}</small></b></div>
           ))}
         </div>
-        <p class="small muted">Our simplified reading, not an official assessment. <a href={u('/watch/scorecard/')}>All 13 targets, and how each is read</a></p>
+        <p class="small muted">Our simplified reading, not an official assessment. <a href={u('/watch/scorecard/')}>All {targets.length} targets, and how each is read</a></p>
       </section>
 
       <section>
         <h2><span class="n">4</span>Data revised at source</h2>
-        <p class="muted">The indicators WHO changed most recently. Every chart on this site that uses them has been rebuilt.</p>
+        <p class="muted">{fresh.length < revised ? `The newest ${fresh.length} of the ${revised} measures WHO changed in the last 90 days.` : 'The measures WHO changed most recently.'} Every chart on this site that uses them has been rebuilt.</p>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Indicator</th><th>Family</th><th>Revised by WHO</th></tr></thead>
+            <thead><tr><th>Measure</th><th>Family</th><th>Revised by WHO</th></tr></thead>
             <tbody>
               {fresh.map((i) => <tr><td><a href={u(`/watch/explorer/?i=${i.key}`)}><strong>{i.label}</strong></a></td><td>{familyOf(i.group).short}</td><td><time datetime={i.sourceUpdated}>{fmtDate(i.sourceUpdated!)}</time></td></tr>)}
             </tbody>
@@ -141,7 +150,7 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
       )}
 
       <footer class="b-foot">
-        <p><strong>About this bulletin.</strong> It is compiled by software each time the site's data refresh, from three public sources: <a href={signals.sourceUrl} rel="noopener">WHO Disease Outbreak News</a> (retrieved {fmtDate(signals.fetchedAt)}), the <a href="https://www.who.int/data/gho" rel="noopener">WHO Global Health Observatory</a> (retrieved {fmtDate(indicatorsFetchedAt)}) and <a href={rainfall.sourceUrl} rel="noopener">Open-Meteo</a> (retrieved {fmtDate(rainfall.fetchedAt)}). No one has edited this issue by hand, it contains no unpublished information, and it is not an official alert. For decisions, go to the source and to your national public health institute.</p>
+        <p><strong>About this bulletin.</strong> It is compiled by software each time the site’s data refresh. It draws on three public sources: <a href={signals.sourceUrl} rel="noopener">WHO Disease Outbreak News</a> (retrieved {fmtDate(signals.fetchedAt)}), the <a href="https://www.who.int/data/gho" rel="noopener">WHO Global Health Observatory</a> (retrieved {fmtDate(indicatorsFetchedAt)}) and <a href={rainfall.sourceUrl} rel="noopener">Open-Meteo</a> (retrieved {fmtDate(rainfall.fetchedAt)}). No one has edited this issue by hand. It contains no unpublished information, and it is not an official alert. For decisions, go to the source and to your national public health institute.</p>
         <p>Cite as: {site.name}. Africa Health Bulletin, week {wk.week} of {wk.year}. Issued {fmtDate(issued)}. {new URL(u('/watch/bulletin/'), Astro.site).href}</p>
       </footer>
     </div>

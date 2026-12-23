@@ -1,20 +1,25 @@
 ---
 /**
- * The country atlas: a map of Africa that zooms into a country, shows its
- * provinces, and opens a panel of demographics, disease figures, survey results
- * by province, outbreak notices and the task force's own writing.
+ * The country atlas: a map of Africa that zooms into a country, shows its provinces, colours them by what a survey
+ * found there or by what has clearly changed, and opens a panel with the country's people, its health figures, survey
+ * results for each province, outbreak notices and our own writing.
  *
- * The continental view is drawn here at build time. Country detail is loaded
- * when a visitor opens a country (see src/scripts/atlas.ts).
+ * The continental view is drawn here at build time, and every country on it is a plain link to its profile. The rest
+ * is loaded when a visitor opens a country (src/scripts/atlas.ts).
  */
+import '../styles/atlas.css';
 import base from '../data/atlas-base.json';
 import { getCollection } from 'astro:content';
-import { countries, regions, areas, indicators, latestMap, recentCountries, recentRegional, recentEvents, demo, africaPopulation, median, demographics, subnational } from '../lib/data';
-import { coverageOf } from '../lib/coverage';
-import { fmtNum, fmtDate } from '../lib/format';
+import { countries, regions, areas, indicators, atYear, fullYear, latestMap, recentCountries, recentRegional, recentEvents, demo, africaPopulation, median, demographics, subnational } from '../lib/data';
+import { classes, keyLabels, keySteps } from '../lib/breaks';
+import { coverageOf, hasSurvey } from '../lib/coverage';
+import { figure, sayEnds, sayMiddle } from '../lib/diseasewords';
+import { capital, fmtNum, fmtDate, inWords } from '../lib/format';
+import { sayLimit } from '../lib/atmost';
 import { u } from '../lib/paths';
 import { LIMITS } from '../lib/limits';
 import { sayContinent } from '../lib/insights';
+import Assumptions from './Assumptions.astro';
 
 const byIso = new Map(countries.map((c) => [c.iso3, c]));
 const recent = recentCountries(120);
@@ -22,39 +27,53 @@ const mentioned = recentRegional(120);
 const paint = (iso: string) => (recent.includes(iso) ? 'hl' : mentioned.includes(iso) ? 'hm' : 'ctx');
 const events = recentEvents(120).slice(0, 4);
 
-// Ways to colour the continental map.
-const layerKeys = ['life_expectancy', 'ncd_premature', 'malaria_incidence', 'hiv_prevalence', 'under5_mortality', 'uhc_index'];
-const nice = (v: number) => Number(v.toPrecision(2));
-const layers = layerKeys.filter((k) => indicators[k]).map((key) => {
+// Other ways to colour the continental map. All countries in one map have the same year.
+const LAYERS = ['life_expectancy', 'ncd_premature', 'malaria_incidence', 'hiv_prevalence', 'under5_mortality', 'uhc_index'];
+const layers = LAYERS.filter((k) => indicators[k]).map((key) => {
   const ind = indicators[key];
-  const { values } = latestMap(key);
-  const nums = Object.values(values).map((v) => v.value).sort((a, b) => a - b);
-  const q = (p: number) => nums[Math.min(nums.length - 1, Math.floor(p * nums.length))];
-  const breaks = [...new Set([q(0.2), q(0.4), q(0.6), q(0.8)].map(nice))].filter((b) => b > nums[0]);
-  const d = Math.max(ind.decimals, breaks.some((b) => b % 1) ? 1 : 0);
-  const ranges = [`< ${fmtNum(breaks[0], d)}`, ...breaks.slice(0, -1).map((b, i) => `${fmtNum(b, d)} to ${fmtNum(breaks[i + 1], d)}`), `${fmtNum(breaks.at(-1)!, d)} +`];
-  const v = Object.fromEntries(Object.entries(values).map(([iso, x]) => [iso, [1 + breaks.filter((b) => x.value >= b).length, `${fmtNum(x.value, ind.decimals)} ${ind.unit}`, x.year]]));
-  return { key, label: ind.label, ramp: ind.dir === 'better' ? 'cover' : 'burden', ranges, v };
+  const year = fullYear(key);
+  const values = Object.entries(atYear(key, year)).map(([iso, x]) => ({ iso, name: byIso.get(iso)!.name, value: x.value }));
+  const c = classes(values.map((x) => x.value));
+  const steps = keySteps(c);
+  const say = (v: number) => sayLimit(key, v, figure(v, ind));
+  const unit = ind.unit.startsWith('%') ? '' : ind.unit === 'index, 0 to 100' ? 'out of 100' : ind.unit;
+  return {
+    key, label: ind.label, year, ramp: ind.dir === 'better' ? 'cover' : 'burden',
+    legend: keyLabels(c, (v, d) => fmtNum(v, d)).map((label, i) => [steps[i], label]),
+    unit: ind.unit.startsWith('%') ? ind.unit : unit,
+    v: Object.fromEntries(values.map((x) => [x.iso, [c.step(x.value), say(x.value)]])),
+    say: [sayMiddle(key, ind.label, ind, year, median(values.map((x) => x.value)), null), sayEnds(values, say, unit)],
+  };
 });
-const popValues = countries.map((c) => demo('population', c.iso3)?.value).filter((x): x is number => x != null);
+const notices = [
+  `${recent.length ? capital(inWords(recent.length)) : 'No'} ${recent.length > 1 ? 'countries have' : 'country has'} a WHO outbreak notice of ${recent.length > 1 ? 'their' : 'its'} own from the last 120 days.${mentioned.length ? ` ${capital(inWords(mentioned.length))} more ${mentioned.length === 1 ? 'is' : 'are'} named in a notice about the African Region.` : ''}`,
+  'No notice does not mean no outbreak.',
+];
 const lifeMed = median(Object.values(latestMap('life_expectancy').values).map((v) => v.value));
 const posts = (await getCollection('briefings', (p) => !p.data.draft)).sort((a, b) => +b.data.date - +a.data.date);
 const africaPosts = posts.filter((p) => coverageOf(p.data).africa).slice(0, 3);
-const withSurvey = Object.keys(subnational.countries).length;
+const withSurvey = countries.filter((c) => hasSurvey(c.iso3)).length;
 const totalAreas = Object.values(areas).reduce((n, a) => n + a.areas.length, 0);
 
 const data = {
   root: u('/'),
-  countries: countries.map((c) => ({ iso3: c.iso3, slug: c.slug, name: c.name, region: c.region, box: areas[c.iso3]?.box ?? null, n: areas[c.iso3]?.areas.length ?? 0, pop: demo('population', c.iso3)?.value ?? null })),
+  countries: countries.map((c) => ({ iso3: c.iso3, slug: c.slug, name: c.name, region: c.region, box: areas[c.iso3]?.box ?? null })),
   recent,
   mentioned,
   layers,
+  notices,
 };
-const tip = (iso: string) => {
-  const c = byIso.get(iso)!;
+const people = (iso: string) => {
   const p = demo('population', iso);
-  return `${c.name}|${p ? `${fmtNum(p.value / 1e6, p.value < 1e6 ? 2 : 1)} million people` : c.region + ' Africa'}|${recent.includes(iso) ? 'Recent outbreak notice' : mentioned.includes(iso) ? 'Named in a recent regional notice' : 'Select to open'}`;
+  return p ? `${fmtNum(p.value / 1e6, p.value < 1e6 ? 2 : 1)} million people` : `${byIso.get(iso)!.region} Africa`;
 };
+const tip = (iso: string) => `${byIso.get(iso)!.name}|${people(iso)}|${recent.includes(iso) ? 'Recent outbreak notice' : mentioned.includes(iso) ? 'Named in a recent regional notice' : 'No recent notice'}`;
+// Some countries are a few pixels wide here: they get a mark, and a target that a finger can hit.
+const tiny = countries.flatMap((c) => {
+  const b = areas[c.iso3]?.box;
+  return b && b[2] - b[0] < 14 && b[3] - b[1] < 16 ? [[c.iso3, { x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2, mark: b[2] - b[0] < 12 && b[3] - b[1] < 15 && c.iso3 !== 'SWZ' }] as const] : [];
+});
+const small = new Map(tiny);
 ---
 <div class="atlas" data-atlas>
   <div class="atlas-bar">
@@ -64,56 +83,70 @@ const tip = (iso: string) => {
         {regions.map((r) => <optgroup label={`${r} Africa`}>{countries.filter((c) => c.region === r).map((c) => <option value={c.slug}>{c.name}</option>)}</optgroup>)}
       </select>
     </label>
-    <label class="fgroup" data-a="area-wrap" hidden><span class="flabel" data-a="area-label">Province or region</span>
+    <label class="fgroup" data-a="area-wrap" hidden><span class="flabel" data-a="area-label">Province</span>
       <select data-a="area"><option value="">Whole country</option></select>
     </label>
-    <label class="fgroup" data-a="layer-wrap"><span class="flabel">Colour the map by</span>
-      <select data-a="layer">
-        <option value="">Recent outbreak notices</option>
-        {layers.map((l) => <option value={l.key}>{l.label}</option>)}
-      </select>
-    </label>
-    <button type="button" class="btn ghost sm" data-a="out" hidden>← All of Africa</button>
   </div>
 
   <div class="atlas-grid">
     <div class="atlas-map map burden" data-a="mapbox">
-      <svg viewBox={`0 0 ${base.w} ${base.h}`} role="group" aria-label="Map of Africa. Select a country to zoom in." data-a="svg">
-        <g data-a="base">
-          {base.shapes.map((s) => s.iso3 ? (
-            <a href={u(`/watch/countries/${byIso.get(s.iso3)!.slug}/`)} data-iso={s.iso3} data-tip={tip(s.iso3)} aria-label={`${byIso.get(s.iso3)!.name}. Open in the atlas.`}>
-              <path d={s.d} class={paint(s.iso3)} />
-            </a>
-          ) : <path d={s.d} class="ctx none" />)}
-          {base.islands.map((s) => (
-            <a href={u(`/watch/countries/${byIso.get(s.iso3)!.slug}/`)} data-iso={s.iso3} data-tip={tip(s.iso3)} aria-label={`${byIso.get(s.iso3)!.name}. Open in the atlas.`}>
-              <circle cx={s.x} cy={s.y} r="4.5" class={paint(s.iso3)} />
-            </a>
-          ))}
-        </g>
-        <g data-a="areas"></g>
-        <g data-a="labels" aria-hidden="true"></g>
-      </svg>
+      <div class="atlas-head">
+        <label class="fgroup" data-a="layer-wrap"><span class="flabel">Map shows</span>
+          <select data-a="layer">
+            <option value="">Recent outbreak notices</option>
+            {layers.map((l) => <option value={l.key}>{l.label}</option>)}
+          </select>
+        </label>
+        <label class="fgroup" data-a="measure-wrap" hidden><span class="flabel">Map shows</span><select data-a="measure"></select></label>
+        <div class="seg" role="group" aria-label="What the colours show" data-a="when" hidden>
+          <button type="button" data-v="" aria-pressed="true"></button><button type="button" data-v="change" aria-pressed="false"></button>
+        </div>
+        <p class="atlas-why" data-a="why" hidden></p>
+      </div>
+      <div class="atlas-stage">
+        <svg viewBox="-56 0 660 600" role="group" aria-label="Map of Africa. Choose a country to zoom in." data-a="svg">
+          <defs><pattern id="nodata" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)" data-a="hatch"><rect width="7" height="7" /><path d="M0 0V7" /></pattern></defs>
+          <g data-a="base">
+            {base.shapes.map((s) => s.iso3 ? (
+              <a href={u(`/watch/countries/${byIso.get(s.iso3)!.slug}/`)} data-iso={s.iso3} data-tip={tip(s.iso3)} aria-label={tip(s.iso3).replaceAll('|', ', ')} class={paint(s.iso3)}>
+                <path d={s.d} />
+                {small.get(s.iso3)?.mark && <circle class="isle" cx={small.get(s.iso3)!.x.toFixed(1)} cy={small.get(s.iso3)!.y.toFixed(1)} r="6" />}
+                {small.has(s.iso3) && <circle class="hit" cx={small.get(s.iso3)!.x.toFixed(1)} cy={small.get(s.iso3)!.y.toFixed(1)} r={s.iso3 === 'MUS' || s.iso3 === 'SYC' || s.iso3 === 'COM' ? 22 : 14} />}
+              </a>
+            ) : <g class="none ctx" data-tip="Western Sahara"><path d={s.d} /></g>)}
+          </g>
+          <g data-a="areas"></g>
+          <g class="map-ring" data-a="ring"></g>
+          <g data-a="labels" aria-hidden="true"></g>
+        </svg>
+      </div>
       <div class="legend" data-a="legend">
         <span class="key"><i class="hl"></i>WHO outbreak notice in the last 120 days</span>
         {mentioned.length > 0 && <span class="key"><i class="hm"></i>Named in a regional notice</span>}
-        <span class="key"><i class="q0"></i>No recent notice</span>
+        <span class="key"><i class="ctx"></i>No recent notice</span>
       </div>
-      <p class="atlas-cap" data-a="cap">Boundaries are approximate and do not imply any position on borders or status.</p>
+      <div class="atlas-say">
+        <div role="status" data-a="say">{notices.map((t) => <p>{t}</p>)}</div>
+        <div class="atlas-acts" data-a="acts" hidden><button type="button" class="btn sm" data-act="more"></button><button type="button" class="btn ghost sm" data-act="out"></button></div>
+      </div>
+      <div data-a="as-events"><Assumptions id="events" /></div>
+      <div data-a="as-typical" hidden><Assumptions id="typical" extra={['All countries in one map have the same year: the newest one in which most countries have a figure.']} /></div>
+      <div data-a="as-surveys" hidden><Assumptions id="surveys" /></div>
+      <p class="atlas-cap">Boundaries are approximate and do not imply any position on borders or status.</p>
     </div>
 
-    <div class="atlas-panel" data-a="panel" aria-live="polite">
+    <div class="atlas-panel" data-a="panel">
       <div data-a="home">
-        <p class="eyebrow">The continent</p>
         <h2>Africa at a glance</h2>
+        <p class="atlas-yours" data-a="yours" hidden></p>
         <dl class="atlas-kpis">
           <div><dt>People</dt><dd>{fmtNum(africaPopulation() / 1e9, 2)} billion</dd></div>
           <div><dt>Countries</dt><dd>{countries.length}</dd></div>
-          <div><dt>Median life expectancy</dt><dd>{fmtNum(lifeMed, 1)} years</dd></div>
-          <div><dt>Named in a recent outbreak notice</dt><dd>{recent.length + mentioned.length}</dd></div>
+          <div><dt>Life expectancy, African median</dt><dd>{fmtNum(lifeMed, 1)} years</dd></div>
+          <div><dt>Countries named in a recent outbreak notice</dt><dd>{recent.length + mentioned.length}</dd></div>
         </dl>
         <div class="atlas-story"><p class="kicker">In plain words</p>{sayContinent().map((t) => <p>{t}</p>)}</div>
-        <p class="muted small">Select a country on the map or in the list. The map zooms in to its {fmtNum(totalAreas)} provinces, regions and counties across the continent, with survey results below national level for {withSurvey} countries.</p>
+        <p class="muted small">Choose a country on the map or in the list, and the map zooms in to its provinces, regions or counties: {fmtNum(totalAreas)} in all. For {withSurvey} countries a survey from 2010 or later shows what differs between them.</p>
 
         <h3 class="atlas-h">Outbreak notices now</h3>
         {events.length === 0 ? <p class="muted small">No WHO notice names an African country in the last 120 days.</p> : (
@@ -123,21 +156,23 @@ const tip = (iso: string) => {
             ))}
           </ul>
         )}
-        <h3 class="atlas-h">Africa-wide analysis</h3>
+        <h3 class="atlas-h">Our writing about the whole continent</h3>
         <ul class="atlas-list">
           {africaPosts.map((p) => <li><a href={u(`/briefings/${p.id}/`)}>{p.data.title}</a><span>{p.data.type} · {fmtDate(p.data.date)}</span></li>)}
         </ul>
         <details class="atlas-limits">
-          <summary>What this atlas cannot tell you<span>{LIMITS.atlas.limits.length} limits</span></summary>
+          <summary>What this map cannot tell you<span>{LIMITS.atlas.limits.length} limits</span></summary>
           <ul class="limits-list">{LIMITS.atlas.limits.map((l) => <li>{l}</li>)}</ul>
-          <p class="small" style="margin:0 0 0.8rem"><a href={u('/limitations/#atlas')}>All limitations, page by page</a></p>
+          <p class="small"><a href={u('/limitations/#atlas')}>All limitations, page by page</a></p>
         </details>
-        <p class="small muted" style="margin-bottom:0">Population: {demographics.source.split(',')[0]}. Life expectancy and notices: World Health Organization.</p>
+        <p class="small muted">Population: {demographics.source.split(',')[0]}. Life expectancy and notices: World Health Organization. Surveys: {subnational.source}.</p>
       </div>
       <div data-a="detail" hidden></div>
     </div>
   </div>
-  <script type="application/json" data-a="data" set:html={JSON.stringify(data)}></script>
+  <template data-a="as-figures"><Assumptions id={['verdict', 'typical']} /></template>
+  <script type="application/json" data-a="data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')}></script>
+  <noscript><style is:inline>.atlas-bar, .atlas-head { display: none; }</style></noscript>
 </div>
 <script>
   import '../scripts/atlas.ts';

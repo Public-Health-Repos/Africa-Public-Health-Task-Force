@@ -10,13 +10,14 @@ import AfricaMap from '../../components/AfricaMap.astro';
 import SignalBoard from '../../components/SignalBoard.astro';
 import YourCountry from '../../components/YourCountry.astro';
 import Stamp from '../../components/Stamp.astro';
-import SectionTabs from '../../components/SectionTabs.astro';
 import history from '../../data/generated/history.json';
 import { ihr, ihrLatest, signals, recentEvents, recentCountries, recentRegional, rainfall, rainSummary, median, sourceStatus, refreshedAt, catalogue } from '../../lib/data';
 import { topics } from '../../lib/topics';
 import { targets } from '../../lib/targets';
 import { fmtNum, fmtDate, listed } from '../../lib/format';
 import { areaName, areasAt } from '../../lib/readiness';
+import { READ_OFTEN } from '../../lib/facts';
+import { changesOf, type Run } from '../../lib/changes';
 import { u } from '../../lib/paths';
 
 const events = recentEvents(120);
@@ -33,8 +34,8 @@ const wet = rain.slice(0, 6);
 const status = Object.values(sourceStatus);
 const answered = status.filter((s) => s.ok).length;
 
-// The newest changes the sources made to their own figures, one line each.
-const changes = (history as { runs: { at: string; changes: string[] }[] }).runs.flatMap((r) => r.changes.map((c) => ({ at: r.at.slice(0, 10), text: c.replace(/\d{4}-\d{2}-\d{2}/g, fmtDate) })));
+// The newest changes in the figures, one line each, with a note where the change was ours.
+const changes = changesOf((history as { runs: Run[] }).runs, fmtDate);
 
 const scores = Object.values(ihrLatest()).map((v) => v.value);
 const bands = [['Below 40', 0, 40, 1], ['40 to 59', 40, 60, 2], ['60 to 79', 60, 80, 4], ['80 or more', 80, 101, 5]].map(([label, lo, hi, c]) => ({ label, c, n: scores.filter((v) => v >= (lo as number) && v < (hi as number)).length }));
@@ -44,7 +45,7 @@ const skills = Object.keys(ihr.capacities).map((id) => ({ id, value: median(Obje
 const ends = ([['Weakest', 'low'], ['Strongest', 'high']] as const).map(([word, end]) => { const a = areasAt(skills, end); return { word, value: a.value, names: listed(a.ids.map((id) => areaName[id])) }; });
 
 const more = [
-  { href: '/watch/bulletin/', name: 'Weekly bulletin', text: 'This week’s notices, rain and targets on one dated page to print or share' },
+  { href: '/watch/bulletin/', name: 'Weekly bulletin', text: 'The week’s notices, rain and targets on a few dated pages, to print or share' },
   { href: '/watch/countries/', name: 'Countries', text: 'Zoom into any country and its provinces, with a two-page brief' },
   { href: '/watch/outlook/', name: 'Road to 2030', text: 'Will a country reach its health goals? Play 100 possible futures' },
   { href: '/watch/scorecard/', name: 'Health targets', text: `Which of ${targets.length} targets each country has met` },
@@ -52,16 +53,15 @@ const more = [
   { href: '/watch/explorer/', name: 'Data explorer', text: `Map, rank and chart any of ${catalogue.length} measures` },
 ];
 ---
-<Base wide title="Today at a glance: outbreaks, rain and readiness in Africa" description="What WHO has reported about Africa, where heavy rain is forecast, which figures changed, and how ready countries say they are. Read from the sources twice a day.">
-  <PageHero compact title="Today at a glance" lede={`What WHO has reported, what the rain is doing and what changed in the figures. Read from the sources twice a day, last on ${fmtDate(refreshedAt)}.`}>
+<Base wide title="Today at a glance: outbreaks, rain and readiness in Africa" description={`What WHO has reported about Africa, where heavy rain is forecast, which figures changed, and how ready countries say they are. Read from the sources ${READ_OFTEN}.`}>
+  <PageHero compact title="Today at a glance" lede={`What WHO has reported, what the rain is doing and what changed in the figures. Read from the sources ${READ_OFTEN}, last on ${fmtDate(refreshedAt)}.`}>
     <div class="numbers">
       <div><b>{month}</b><span>outbreak {month === 1 ? 'event' : 'events'} with a WHO notice in the last 30 days</span></div>
       <div><b>{named}</b><span>{named === 1 ? 'country' : 'countries'} named in WHO notices in the last 120 days</span></div>
-      <div><b>{heavy}</b><span>{heavy === 1 ? 'capital' : 'capitals'} forecast {HEAVY} mm of rain or more in 7 days</span></div>
+      <div><b>{heavy}</b><span>{heavy === 1 ? 'city' : 'cities'} of {rain.length} with {HEAVY} mm of rain or more forecast for 7 days</span></div>
       <div><b>{answered} of {status.length}</b><span>sources answered when we last read them. <a href={u('/sources/')}>Today’s data check</a></span></div>
     </div>
   </PageHero>
-  <SectionTabs />
   <YourCountry page="today" />
   <Reading says={sayContinent()} how="Start with the map, then the rain. Each panel links to the full page behind it." limits={LIMITS.desk} />
 
@@ -71,6 +71,7 @@ const more = [
         <h2 class="h3">Countries named in WHO outbreak notices, last 120 days</h2>
         <p class="sub">{events.length} {events.length === 1 ? 'event' : 'events'}, in notices naming {named} {named === 1 ? 'country' : 'countries'}{regional.length > 0 && `. ${regional.length} of them ${regional.length === 1 ? 'is' : 'are'} named only in a notice about the region`}</p>
         <AfricaMap highlight={affected} mention={regional} pulse highlightLabel="Named in a recent notice" label="Map of African countries named in recent WHO Disease Outbreak News" />
+        <a class="more" href={u('/watch/signals/#replay')}>Play back two years of notices</a>
         <Stamp source={signals.source} sourceUrl={signals.sourceUrl} fetchedAt={signals.fetchedAt} updated={signals.items[0]?.date} note="Not a complete list of outbreaks" />
       </div>
       <div class="stack">
@@ -84,17 +85,17 @@ const more = [
     <div class="wrap t-three">
       <div class="figure">
         <h2 class="h3">Most rain in the next 7 days</h2>
-        <p class="sub">Forecast for each capital, in millimetres. Heavy rain raises the risk of cholera now and of malaria some weeks later.</p>
+        <p class="sub">Forecast for one city in each country, in millimetres. Heavy rain can help cholera and malaria spread.</p>
         <ul class="t-rain">
           {wet.map((r) => <li><a href={u(`/watch/countries/${r.country.slug}/`)}>{r.city}<small>{r.country.name}</small></a><span class="bar" aria-hidden="true"><i style={`width:${(r.next7 / Math.max(wet[0].next7, 1)) * 100}%`}></i></span><b>{fmtNum(r.next7)}<span class="sr"> mm</span></b></li>)}
         </ul>
-        <a class="more" href={u('/watch/climate/')}>All {rain.length} capitals</a>
+        <a class="more" href={u('/watch/climate/')}>All {rain.length} cities</a>
         <Stamp source={rainfall.source} sourceUrl={rainfall.sourceUrl} fetchedAt={rainfall.fetchedAt} note="Weather model, not rain gauges" />
       </div>
       <div class="figure">
         <h2 class="h3">What changed in the figures</h2>
-        <p class="sub">Publishers revise old figures as well as adding new ones. We keep a record of both.</p>
-        <ul class="t-changes">{changes.slice(0, 5).map((c) => <li><time datetime={c.at}>{fmtDate(c.at)}</time>{c.text}</li>)}</ul>
+        <p class="sub">Publishers add figures and revise old ones. Now and then a change is ours, and then it says so.</p>
+        <ul class="t-changes">{changes.slice(0, 5).map((c) => <li><time datetime={c.day}>{fmtDate(c.day)}</time>{c.text}{c.note && <>. {c.href ? <a href={u(c.href)}>{c.note}</a> : c.note}</>}</li>)}</ul>
         <a class="more" href={u('/sources/#changes')}>Every change on record</a>
       </div>
       <div class="figure">

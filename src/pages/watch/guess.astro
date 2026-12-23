@@ -2,7 +2,6 @@
 /** Draw your guess: eight questions about Africa's health since 2000. Draw first, then see the figures. */
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import SectionTabs from '../../components/SectionTabs.astro';
 import Guess from '../../components/Guess.astro';
 import Assumptions from '../../components/Assumptions.astro';
 import Stamp from '../../components/Stamp.astro';
@@ -12,9 +11,8 @@ import { u } from '../../lib/paths';
 
 const rounds = middleRounds();
 ---
-<Base title="Draw your guess: how has health in Africa changed?" description="Eight questions about health in Africa since 2000. Draw what you think happened, then see WHO’s figures over your line, for the whole continent or for one country.">
+<Base title="Draw your guess: how has health in Africa changed?" description="Eight questions about health in Africa since 2000. Draw what you think happened, then see WHO’s figures over your line, for the middle African country or for one you choose.">
   <PageHero compact title="Draw your guess" lede="Eight questions about health in Africa since 2000. Draw what you think happened. Then see WHO’s figures over your line." />
-  <SectionTabs />
   <section class="section tight">
     <div class="wrap narrow" data-guess-page>
       <div class="g-pick">
@@ -30,8 +28,9 @@ const rounds = middleRounds();
       <Assumptions id={['typical', 'ranges']} line="WHO’s figures are estimates, revised every year. Your line is marked against today’s version." />
       <Stamp source="WHO Global Health Observatory" sourceUrl="https://www.who.int/data/gho" note="“The middle African country” is the median of the countries with a figure, year by year" />
       <h2 class="h3 mt3">How your line is marked</h2>
-      <p>We measure how far your line is from the figures, year by year, and take the average. Then we do the same for a flat line, as if nothing had changed after the last year shown. Beating the flat line means you saw the change coming. It is the same test we set our own forecasts on <a href={u('/methods/#track-record')}>How we work it out</a>.</p>
-      <p class="small muted">Nothing you draw leaves your device.</p>
+      <p>We measure how far your line is from the figures, year by year, and take the average. Then we do the same for a flat line, as if nothing had changed after the last year shown. If your line is at least a fifth closer than the flat line, you saw the change coming. If it is within a fifth either way, the two are about the same and the question does not count. It is the same test we set our own forecasts on <a href={u('/methods/#track-record')}>How we work it out</a>.</p>
+      <p>The words over your score are about the last point of your line. “Inside WHO’s own range” means that the point lies within the range WHO gives for that year. “Very close” means that it is within 10% of WHO’s figure, or within 2% of the height of the chart.</p>
+      <p class="small muted">Nothing you draw leaves your device, unless you pass your result on yourself.</p>
     </div>
   </section>
 </Base>

@@ -12,8 +12,11 @@
     "data": "node scripts/fetch-data.mjs",
     "review": "node scripts/review-sources.mjs",
     "check:site": "node scripts/check-site.mjs",
+    "check:buttons": "node scripts/press-buttons.mjs",
     "check": "astro check",
     "test": "node --test tests/*.test.mjs",
+    "test:today": "node --test tests/today/*.test.mjs",
+    "test:revised": "node scripts/test-revised.mjs",
     "logo": "node scripts/build-logo.mjs"
   },
   "dependencies": {
@@ -29,6 +32,7 @@
   },
   "devDependencies": {
     "opentype.js": "^2.0.0",
+    "playwright-core": "1.63.0",
     "topojson-server": "^3.0.1",
     "topojson-simplify": "^3.0.3"
   }

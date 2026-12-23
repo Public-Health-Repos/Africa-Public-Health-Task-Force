@@ -8,7 +8,7 @@ import { closest, countryText, slips } from '../src/lib/match.ts';
 import { groupNotices, noticesNaming } from '../src/lib/events.ts';
 import { topics } from '../src/lib/topics.ts';
 import { glossary } from '../src/data/glossary.ts';
-import { sections, trustPages } from '../src/site.ts';
+import { sections, trustPages, downloads } from '../src/site.ts';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../src/data/${f}`, import.meta.url), 'utf8'));
 const countries = read('countries.json').sort((a, b) => a.name.localeCompare(b.name));
@@ -22,7 +22,7 @@ const menu = sections.flatMap((s) => s.pages);
 const index = buildIndex({
   countries, areas: read('areas.json'), topics, indicators, people: read('generated/demographics.json').measures,
   pages: [...menu, ...trustPages.filter((t) => !menu.some((p) => p.href === t.href))], glossary,
-  events, wider: wider.map((w) => ({ disease: w.disease, named: w.named, latest: w, notices: [w] })), noticesOf: (iso) => noticesNaming(iso, events, items, wider), since: '2024-12-27',
+  events, wider: wider.map((w) => ({ disease: w.disease, named: w.named, latest: w, notices: [w] })), noticesOf: (iso) => noticesNaming(iso, events, items, wider), since: '2024-12-27', now: '2026-12-23T12:00:00Z',
   more: [['Cholera, water and flood', 'Model', '/models/cholera-water-and-flood/', 'simulation simulator simulate', 'How a flood changes a cholera outbreak.'], ['EpiSphere', 'Software', '/software/', 'app tool program', 'Finds outbreaks in weekly counts.'], ['Biostatistician', 'Open seat', '/join/', 'volunteer seat job']],
 });
 const f = prepare(index);
@@ -47,7 +47,7 @@ const FIRST = {
   Zambie: '/watch/countries/zmb/', Misri: '/watch/countries/egy/', 'África do Sul': '/watch/countries/zaf/', 'الجزائر': '/watch/countries/dza/', ZMB: '/watch/countries/zmb/', 'south sudan': '/watch/countries/ssd/', kigali: '/watch/countries/rwa/', 'the gambia': '/watch/countries/gmb/',
   'zambia brief': '/watch/countries/zmb/brief/', 'pdf kenya': '/watch/countries/ken/brief/', 'map of nigeria': '/watch/countries/?c=nga', 'kenya 2030 goals': '/watch/outlook/?c=ken', 'zambia provinces': '/watch/countries/?c=zmb',
   // Pages
-  'compare countries': '/watch/explorer/', 'download data': '/data/', dataset: '/data/', csv: '/data/', excel: '/data/', 'IHR readiness': '/watch/readiness/', seir: '/models/', 'run a model': '/models/', contact: '/contact/', 'about us': '/task-force/', partner: '/partners/', donate: '/partners/', volunteer: '/join/', latest: /^\/(watch|new)\/$/,
+  'compare countries': '/watch/explorer/', 'download data': downloads, dataset: downloads, csv: downloads, excel: downloads, 'IHR readiness': '/watch/readiness/', seir: '/models/', 'run a model': '/models/', contact: '/contact/', 'about us': '/task-force/', partner: '/partners/', donate: '/partners/', volunteer: '/join/', latest: /^\/(watch|new)\/$/,
   quiz: '/watch/guess/', glossary: '/glossary/', 'who are you': '/task-force/', corrections: '/corrections/', 'report a mistake': /^\/(contact|corrections)\/$/, rain: '/watch/climate/', forecast: /^\/watch\/(outlook|climate)\/$/, methodology: '/methods/', 'climate change': '/climate/', 'can i trust these numbers': '/standards/', videos: '/videos/',
   // Words
   'what is incidence': '/glossary/#incidence', 'what does prevalence mean': '/glossary/#prevalence', median: '/glossary/#median', R0: '/glossary/#basic-reproduction-number', 'case fatality': '/glossary/#case-fatality-ratio',
@@ -79,6 +79,8 @@ test('a disease or measure with a country gives the figure itself, and it is the
   const wrong = [];
   for (const [q, want] of Object.entries(FIGURES)) {
     if (!want) continue;
+    // WHO can take a country out of a measure. That is no fault of the search.
+    if (!indicators[want[0]]?.series[want[1]]?.length) continue;
     const [key, iso] = want, h = top(q), v = latest(key, iso);
     if (h?.href !== `/watch/explorer/?i=${key}&c=${iso}`) { wrong.push(`${q} → ${h?.title} ${h?.href}`); continue; }
     const shown = Number(h.figure.replace(/[%,]/g, ''));
@@ -146,6 +148,20 @@ test('a figure that is only a limit says so, and words in brackets do not decide
   if ([100, 200, 500].includes(v)) assert.equal(first.figure, `under ${v}`);
   assert.match(ask('tb deaths zambia').hits[0].title, /^Tuberculosis deaths/);
 });
+test('everyday words for deaths, money, licences and jobs lead to the right place', () => {
+  const figures = {
+    'how many women die in kenya': ['maternal_mortality', 'ken'], 'women dying in childbirth nigeria': ['maternal_mortality', 'nga'], 'women die giving birth chad': ['maternal_mortality', 'tcd'],
+    'how many children die in kenya': ['under5_mortality', 'ken'], 'how many children die in chad': ['under5_mortality', 'tcd'], 'how many children died in mali': ['under5_mortality', 'mli'],
+    'under 5 deaths chad': ['under5_mortality', 'tcd'], 'kids dying mali': ['under5_mortality', 'mli'], 'how many babies die in ghana': ['neonatal_mortality', 'gha'], '95-95-95 zambia': ['art_coverage', 'zmb'],
+  };
+  for (const [q, [key, iso]] of Object.entries(figures)) assert.equal(top(q)?.href, `/watch/explorer/?i=${key}&c=${iso.toUpperCase()}`, q);
+  assert.equal(top('gdp per head kenya').title, 'Income per person, Kenya');
+  // Without a country: the pages that show income, births and population for each one.
+  for (const q of ['gdp', 'gdp per head', 'gdp per capita', 'income per person']) assert.equal(top(q)?.href, '/watch/countries/', q);
+  assert.equal(top('95-95-95').href, '/watch/explorer/?i=art_coverage');
+  for (const q of ['licence', 'license', 'credit', 'copyright']) assert.match(top(q)?.href ?? 'nothing', /^\/(standards|data|library)\//, q);
+  for (const q of ['job', 'jobs', 'vacancy', 'vacancies']) assert.equal(top(q)?.href, '/join/', q);
+});
 test('when there is nothing, it says so and shows a way on', () => {
   for (const q of ['covid', 'football', 'xyzxyz']) {
     const r = ask(q);
@@ -167,4 +183,24 @@ test('a country chooser finds a name with a slip in it, and nothing when it is n
   const texts = countries.map((c) => countryText(c)), near = (q) => closest(q, texts).map((i) => countries[i].name);
   for (const [q, want] of [['zambai', 'Zambia'], ['nigerai', 'Nigeria'], ['camerun', 'Cameroon'], ['ethopia', 'Ethiopia'], ['moçambique', 'Mozambique'], ['zimbabwee', 'Zimbabwe'], ['botswanna', 'Botswana'], ['tanzanai', 'Tanzania'], ['kenia', 'Kenya'], ['senagal', 'Senegal']]) assert.ok(near(q).includes(want), `${q} → ${near(q)}`);
   for (const q of ['france', 'xyzxyz', 'brazil', 'abc']) assert.deepEqual(near(q), [], q);
+});
+test('a question about deaths is answered with deaths from the cause that was asked, or with no number at all', () => {
+  const counted = {
+    'malaria deaths zambia': 'malaria_deaths', 'how many people die of malaria in ghana': 'malaria_deaths', 'TB deaths kenya': 'tb_deaths', 'HIV deaths malawi': 'hiv_deaths', 'road deaths tanzania': 'road_deaths', 'people killed on the road ghana': 'road_deaths',
+    'suicide deaths lesotho': 'suicide', 'air pollution deaths chad': 'air_pollution_deaths', 'diarrhoea deaths niger': 'wash_mortality', 'newborn deaths ghana': 'neonatal_mortality', 'child mortality sierra leone': 'under5_mortality', 'maternal deaths south sudan': 'maternal_mortality', 'premature deaths namibia': 'ncd_premature',
+  };
+  for (const [q, key] of Object.entries(counted)) {
+    const all = ask(q).hits.filter((h) => h.figure);
+    assert.equal(all.length, 1, `${q}: ${all.map((h) => h.title)}`);
+    assert.match(all[0].href, new RegExp(`\\?i=${key}&`), q);
+  }
+  for (const q of ['diabetes deaths egypt', 'measles deaths nigeria', 'tetanus deaths chad', 'smoking deaths tunisia', 'tobacco deaths kenya', 'alcohol deaths uganda', 'hypertension deaths ghana', 'obesity deaths south africa', 'hepatitis b deaths chad', 'yellow fever deaths nigeria', 'rubella deaths kenya',
+    'leprosy deaths angola', 'sleeping sickness deaths angola', 'cholera deaths angola', 'stunting deaths burundi', 'malnutrition deaths somalia', 'vaccine deaths kenya', 'ebola deaths uganda', 'covid deaths kenya', 'snake bite deaths kenya', 'deaths kenya', 'how many people die in kenya', 'mortality zambia', 'death rate nigeria'])
+    assert.deepEqual(ask(q).hits.filter((h) => h.figure).map((h) => h.title), [], q);
+});
+
+test('asked about outbreaks in one country, the answer also names those next door', () => {
+  const hit = ask('outbreaks in Zambia').hits.find((h) => h.kind === 'WHO notices');
+  assert.match(hit.note, /Next door, in the last 120 days: Ebola disease in the Democratic Republic of the Congo \(18 Dec 2026\)\. Cholera in Angola \(2 Nov 2026\)$/);
+  assert.doesNotMatch(ask('outbreaks in Madagascar').hits.find((h) => h.kind === 'WHO notices').note, /Next door/);
 });

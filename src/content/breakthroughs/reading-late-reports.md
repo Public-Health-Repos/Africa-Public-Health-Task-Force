@@ -1,7 +1,7 @@
 ---
 title: "Reading late reports correctly"
 summary: "A report that follows silent weeks is compared with what is usual for all of those weeks together. The method does not use such reports when it learns what a single week looks like."
-problem: "When a clinic misses a week and sends both weeks' cases together, most methods read the catch-up report as an outbreak, or learn it as normal."
+problem: "A clinic misses a week, then sends both weeks' cases together. Most methods read the catch-up report as an outbreak, or learn it as normal."
 status: On trial
 product: { name: "EpiSphere", url: "https://public-health-repos.github.io/EpiSphere/" }
 builtOn:
@@ -23,11 +23,11 @@ sources:
 updated: 2026-12-09
 order: 1
 ---
-Health units miss weeks. In many districts the clinic then sends the missed weeks' cases with its next report. To a detection method that report looks like a sudden rise, and an officer is sent to chase an outbreak that is only paperwork. Worse, once that report is in the history, the method learns that such weeks are normal, and the next real rise has to be larger before it is seen.
+Health units miss weeks. In many districts the clinic then sends the missed weeks' cases with its next report. To a detection method that report looks like a sudden rise, and an officer is sent to chase an outbreak that is only paperwork. Worse, once that report is in the history, the method learns that such weeks are normal. The next real rise then has to be larger before it is seen.
 
 **What we tested.** In trial T1 we compared EpiSphere with and without the catch-up rule on simulated reports. In them, 0%, 25%, 50%, 75% or 100% of missed weeks' cases arrive late. Each comparison was repeated 10 times on fresh simulated districts. Both versions were allowed the same number of false alarms, and both were scored on exactly the same outbreaks.
 
-**What we found.** Wherever late cases exist, the rule found more outbreaks. The gain was 3.0 points when a quarter of missed weeks' cases arrive late, 7.9 points at half, and 12.5 points when all of them do. Each of these was verdict *Better* under rules fixed before the trial. Where no case ever arrives late, the rule cost 1.8 points. That is why it can be switched off, and why EpiSphere checks a district's own reports to say which setting fits.
+**What we found.** Wherever late cases exist, the rule found more outbreaks. The gain was 3.0 points when a quarter of missed weeks' cases arrive late. It was 7.9 points at half, and 12.5 points when all of them do. Each of these was verdict *Better* under rules fixed before the trial. Where no case ever arrives late, the rule cost 1.8 points. That is why it can be switched off, and why EpiSphere checks a district's own reports to say which setting fits.
 
 Trial T2 tested the second change: leaving catch-up reports out of what the method learns. With it, an ordinary week crossed the line about 1.1% of the time, close to the promised 1%. Without it, only 0.6% did, so the line was stricter than intended and found fewer outbreaks.
 

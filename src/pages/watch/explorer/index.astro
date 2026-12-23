@@ -1,61 +1,69 @@
 ---
-import Reading from '../../../components/Reading.astro';
-import { LIMITS } from '../../../lib/limits';
-
 import Base from '../../../layouts/Base.astro';
 import PageHero from '../../../components/PageHero.astro';
-import SectionTabs from '../../../components/SectionTabs.astro';
 import AfricaMap from '../../../components/AfricaMap.astro';
 import LineChart from '../../../components/LineChart.astro';
-import { catalogue, families, countries, regions, indicators, indicatorsFetchedAt, continental, fullYear, atYear } from '../../../lib/data';
-import { topics } from '../../../lib/topics';
-import { u } from '../../../lib/paths';
+import Assumptions from '../../../components/Assumptions.astro';
+import Listen from '../../../components/Listen.astro';
+import Share from '../../../components/Share.astro';
+import '../../../styles/explorer.css';
+import { catalogue, countries, demographics, families, indicatorsFetchedAt, regions } from '../../../lib/data';
+import { answer, isCount, look, placesFrom, placesQuestion, simulate, titleOf, trend, underTitle } from '../../../lib/explore';
+import { legendHtml, listHtml, listNote, listTitle, missingText, notesHtml, numbersHtml, numbersTitle, saysHtml, SHORT, toneHtml, trendNote } from '../../../lib/explorehtml';
 import { fmtDate } from '../../../lib/format';
+import { LIMITS } from '../../../lib/limits';
+import { countryText } from '../../../lib/match';
+import { measureFile } from '../../../lib/measurefile';
+import { nameInText } from '../../../lib/measures';
+import { u } from '../../../lib/paths';
+import { topics } from '../../../lib/topics';
+import { downloads } from '../../../site';
 
+// The first view, worked out here with the code that the browser uses, so the page is complete before its script runs.
 const START = 'ncd_premature';
-const { source, sourceUrl, api, ...initial } = indicators[START];
-const year = fullYear(START);
-const cont = continental(START, 'median');
+const m = measureFile(START);
+const places = countries.map((c) => ({ iso: c.iso3, name: c.name, slug: c.slug, region: c.region as string }));
+const place = new Map(places.map((p) => [p.iso, p]));
+const v = look(m, null, places, { sex: 'B', region: '', year: 0, unit: 'rate' });
+const question = placesQuestion(v, 'high');
+const sure = question && placesFrom(question, simulate(question));
+const said = answer(v);
+const none = [null, null, null, null];
+const profiles = u('/watch/countries/');
+const missing = missingText(v);
+
 const cfg = {
-  catalogue,
-  groups: families.map((f) => ({ id: f.id, short: f.short })),
-  countries: countries.map((c) => ({ iso: c.iso3, name: c.name, slug: c.slug, region: c.region })),
-  topics: Object.fromEntries(topics.flatMap((t) => t.indicators.map((k) => [k, { slug: t.slug, name: t.name }]))),
-  dataBase: u('/data/'),
-  profileBase: u('/watch/countries/'),
-  topicBase: u('/watch/diseases/'),
-  initial,
+  measures: catalogue.map((c) => [c.key, c.label, c.group, isCount(c.unit) ? 1 : 0, c.sex ? 1 : 0]),
+  countries: countries.map((c) => [c.iso3, c.name, c.slug, c.region, countryText(c)]),
+  topics: Object.fromEntries(topics.flatMap((t) => t.indicators.map((k) => [k, [t.slug, t.name]]))),
+  data: u('/data/'), profiles, topicBase: u('/watch/diseases/'), fetchedAt: indicatorsFetchedAt, first: m,
 };
-const spec = { x: cont.map(([y]) => y), xFmt: 'year' as const, decimals: initial.decimals, height: 320, series: [{ name: 'Africa median', values: cont.map(([, v]) => v), slot: 'muted' as const }] };
+const { slug, name: topicName } = topics.find((t) => t.indicators.includes(START)) ?? { slug: '', name: '' };
+const limits = LIMITS.explorer.limits;
+/** LineChart may write a sentence of its own under a chart. This page already says in words what happened. */
+const quiet = { say: false } as object;
 ---
-<Base wide title="Data explorer: chronic and infectious disease in Africa" description={`Filter ${catalogue.length} WHO health indicators by topic, sex, region and year for all 54 African countries. Map, ranking and trends, with downloadable data.`}>
-  <PageHero compact eyebrow={`Watch · ${catalogue.length} indicators · 54 countries`} title="Data explorer" lede="Chronic and infectious disease, risk factors, mothers and children, and health systems. Pick an indicator, then filter by sex, region and year. Select countries to compare them." crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/explorer/', label: 'Data explorer' }]} />
-  <SectionTabs />
-  <Reading says={['Choose an indicator and this box will say what the figures show.']} saysId="ex-says" how="The map shades each country by the chosen measure and year. Select countries on the map or in the ranking to compare their trends below." limits={LIMITS.explorer} />
+<Base wide title="Data explorer" description={`${catalogue.length} WHO health measures for the 54 African countries, with a map, a ranking, trends and downloads. Each view is also written out in plain sentences.`}>
+  <PageHero compact eyebrow={`${catalogue.length} measures · ${countries.length} countries`} title="Data explorer" lede="Pick a measure. See what it says, where it is high or low, and how it has changed." />
 
   <section class="section tight">
     <div class="wrap" id="explorer">
-      <div class="filterbar">
-        <div class="fgroup grow">
-          <span class="flabel">Topic</span>
-          <div class="seg" data-x="group" role="group" aria-label="Topic">
-            <button type="button" data-value="" aria-pressed="true">All <small>{catalogue.length}</small></button>
-            {families.map((f) => <button type="button" data-value={f.id} aria-pressed="false"><i class={`fam f${f.slot}`}></i>{f.short} <small>{catalogue.filter((c) => c.group === f.id).length}</small></button>)}
-          </div>
-        </div>
-        <label class="fgroup wide keep"><span class="flabel">Indicator</span>
-          <select data-x="indicator">
+      <noscript><p class="callout info">Choosing other measures, years and countries needs JavaScript. This is the first measure in full. Every measure is also a <a href={u(downloads)}>file to download</a>.</p></noscript>
+
+      <div class="filterbar ex-bar" data-needs-script>
+        <label class="fgroup wide keep"><span class="flabel">Measure</span>
+          <select data-x="measure" autocomplete="off">
             {families.map((f) => (
               <optgroup label={f.id}>{catalogue.filter((c) => c.group === f.id).map((c) => <option value={c.key} selected={c.key === START}>{c.label}</option>)}</optgroup>
             ))}
           </select>
         </label>
-        <div class="fgroup">
-          <span class="flabel">Sex</span>
-          <div class="seg" data-x="sex" role="group" aria-label="Sex">
-            <button type="button" data-value="B" aria-pressed="true">Both</button><button type="button" data-value="F" aria-pressed="false">Female</button><button type="button" data-value="M" aria-pressed="false">Male</button>
-          </div>
-        </div>
+        <label class="fgroup"><span class="flabel">Topic</span>
+          <select data-x="topic" autocomplete="off">
+            <option value="">All topics</option>
+            {families.map((f) => <option value={f.id}>{f.id}</option>)}
+          </select>
+        </label>
         <div class="fgroup">
           <span class="flabel">Region</span>
           <div class="seg" data-x="region" role="group" aria-label="Region">
@@ -63,76 +71,122 @@ const spec = { x: cont.map(([y]) => y), xFmt: 'year' as const, decimals: initial
             {regions.map((r) => <button type="button" data-value={r} aria-pressed="false">{r}</button>)}
           </div>
         </div>
-      </div>
-
-      <div class="x-head">
-        <div>
-          <h2 data-x="title">{initial.label}</h2>
-          <p class="muted mb0" data-x="sub">{initial.unit} · Africa · {year}</p>
+        <div class="fgroup" data-x="sex-wrap" hidden={!m.sex}>
+          <span class="flabel">Who</span>
+          <div class="seg" data-x="sex" role="group" aria-label="Who">
+            <button type="button" data-value="B" aria-pressed="true">Everyone</button><button type="button" data-value="F" aria-pressed="false">Female</button><button type="button" data-value="M" aria-pressed="false">Male</button>
+          </div>
         </div>
-        <div class="tags" data-x="tags"></div>
       </div>
+      <div class="ex-fail" data-x="fail" role="alert" hidden><p data-x="fail-says"></p><button type="button" class="btn sm" data-x="retry">Try again</button></div>
+      <p class="ex-wait" data-x="wait" role="status" hidden></p>
+      {/* A link to another measure must not show this one as if it were the answer, not even for a moment. On a slow
+          connection these lines run long before the rest of the script, so they also say that something is on its way. */}
+      <script is:inline define:vars={{ START, NAME: nameInText(m) }}>
+        (() => {
+          const i = new URLSearchParams(location.search).get('i'), root = document.getElementById('explorer');
+          if (!i || i === START) return;
+          const part = (n) => root.querySelector(`[data-x="${n}"]`), wait = part('wait');
+          root.setAttribute('aria-busy', 'true');
+          wait.textContent = 'Loading the figures …';
+          wait.hidden = false;
+          setTimeout(() => {
+            if (root.dataset.ready) return;
+            root.removeAttribute('aria-busy');
+            if (root.dataset.begun) return;
+            wait.hidden = true;
+            part('fail-says').textContent = `This page has not loaded completely. What you see here is ${NAME}, not the measure of your link.`;
+            part('fail').hidden = false;
+            part('retry').onclick = () => location.reload();
+          }, 10000);
+        })();
+      </script>
+      <p class="sr" aria-live="polite" data-x="live"></p>
 
-      <div class="yearbar" data-x="year-wrap">
-        <button type="button" class="btn ghost sm" data-x="play" aria-pressed="false">▶ Play</button>
-        <label class="sr" for="x-year">Year</label>
-        <input id="x-year" type="range" min="0" max="1" step="1" value="1" data-x="year" />
-        <output data-x="year-out" for="x-year">{year}</output>
-      </div>
-      <p class="small muted" data-x="year-note" hidden></p>
-
-      <div class="stats mt1" data-x="stats" aria-live="polite"></div>
-
-      <div class="grid x-main mt1">
-        <div class="figure">
-          <h3 data-x="map-title">{initial.label}, {year}</h3>
-          <p class="sub">Select a country to add it to the comparison.</p>
-          <AfricaMap id="explorer-map" values={atYear(START, year)} ramp="burden" unit="%" decimals={initial.decimals} legend={false} label="Map of the selected indicator by African country" />
-          <div class="legend burden" data-x="legend"></div>
+      <div class="ex" data-x="stage">
+        <div class="figure ex-answer">
+          <h2 data-x="title">{titleOf(v)}</h2>
+          <p class="ex-sub" data-x="sub">{underTitle(v)}</p>
+          <div class="seg sm ex-unit" data-x="unit" role="group" aria-label="Show the figures as" data-needs-script hidden={!v.counts}>
+            <button type="button" data-value="rate" aria-pressed="true">Per 100,000 people</button><button type="button" data-value="number" aria-pressed="false">Number</button>
+          </div>
+          <div class="ex-says" data-x="says" data-spoken set:html={saysHtml(said)} />
+          <p class="ex-notes" data-x="notes" set:html={notesHtml(said)} />
+          <p class="ex-pills"><Listen to="[data-spoken]" what="the answer" /> <Share pill from="[data-spoken]" /> <a data-x="topic-link" href={u(`/watch/diseases/${slug}/`)} hidden={!slug}>{topicName}: background and limits</a></p>
         </div>
-        <div class="figure">
-          <div class="fig-head">
-            <h3 data-x="rank-title">Highest first, Africa</h3>
-            <div class="seg sm" data-x="sort" role="group" aria-label="Sort">
+
+        <div class="figure ex-map" data-x="map-card">
+          <h3 class="sr">Map</h3>
+          <div class="ex-year" data-x="year-wrap" data-needs-script hidden={v.years.length < 2}>
+            <button type="button" class="btn sm ex-play" data-x="play"><svg viewBox="0 0 10 10" aria-hidden="true"><path class="go" d="M1.5 0.8v8.4L9 5z" /><path class="stop" d="M1.5 1h2.4v8H1.5zM6.1 1h2.4v8H6.1z" /></svg><span>Play</span></button>
+            <input type="range" data-x="year" min="0" max={v.years.length - 1} step="1" value={v.years.indexOf(v.year)} aria-label="Year" aria-valuetext={String(v.year)} autocomplete="off" />
+            <output data-x="year-out" aria-live="off">{v.year}</output>
+          </div>
+          <p class="ex-only" data-x="year-note" hidden></p>
+          <AfricaMap id="explorer-map" values={Object.fromEntries(v.rows.map((r) => [r.iso, { year: v.year, value: r.v }]))} ramp={m.dir === 'better' ? 'cover' : 'burden'} breaks={v.colours.breaks} unit={m.unit} decimals={m.decimals} legend={false} label={`Map of Africa: ${titleOf(v)}, ${v.year}`} />
+          <p class="sr" id="ex-map-how" data-needs-script>The arrow keys move from country to country. Enter chooses one.</p>
+          <div class={`legend ${m.dir === 'better' ? 'cover' : 'burden'}`} data-x="legend" set:html={legendHtml(v)} />
+          <p class="ex-tone" data-x="tone" set:html={toneHtml(v)} />
+        </div>
+
+        <div class="figure ex-list">
+          <h3 class="sr">Countries</h3>
+          <ul class="ex-picked" data-x="picked"></ul>
+          <div class="ex-find" data-needs-script>
+            <label for="ex-country" data-x="find-label">Find or compare countries</label>
+            <div class="ex-box">
+              <input type="search" id="ex-country" data-x="country" placeholder="Type a country’s name" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="ex-found" aria-autocomplete="list" />
+              <ul id="ex-found" role="listbox" aria-label="Countries" data-x="found" hidden></ul>
+            </div>
+            <button type="button" class="linkish" data-x="home" hidden></button>
+          </div>
+          <div class="fig-head ex-order">
+            <h3 data-x="list-title">{listTitle(v, 'high')}</h3>
+            <div class="seg sm" data-x="sort" role="group" aria-label="Order of the list" data-needs-script>
               <button type="button" data-value="high" aria-pressed="true">Highest</button><button type="button" data-value="low" aria-pressed="false">Lowest</button><button type="button" data-value="az" aria-pressed="false">A to Z</button>
             </div>
           </div>
-          <input type="search" class="search" placeholder="Find a country" aria-label="Find a country in the ranking" data-x="search" />
-          <div class="rank short" data-x="rank"></div>
-          <button type="button" class="btn ghost sm rank-all" data-x="rank-all">Show all countries</button>
-          <p class="small muted mt1 mb0" data-x="rank-note"></p>
+          <p class="ex-notes" data-x="list-note">{listNote(v, sure)}</p>
+          <ul class:list={['ex-rank', m.dir === 'better' && 'cover', v.rows.length > SHORT + 3 && 'short']} data-x="list" set:html={listHtml(v, 'high', none, place, sure)} />
+          <button type="button" class="btn ghost sm ex-all" data-x="all" data-needs-script hidden={v.rows.length <= SHORT + 3}>Show all {v.rows.length} countries</button>
+          <p class="ex-notes" data-x="missing" hidden={!missing}>{missing}</p>
+          <div data-assume="ranks" hidden={v.counts || !sure}><Assumptions id={['typical', 'ranks']} /></div>
+          <div data-assume="typical" hidden={v.counts || !!sure}><Assumptions id="typical" /></div>
+          <div data-assume="totals" hidden={!v.counts}><Assumptions id="totals" /></div>
+        </div>
+
+        <div class="figure ex-trend" data-x="trend">
+          <h3>Over time</h3>
+          <p class="ex-notes" data-x="trend-note">{trendNote(v, 0)}</p>
+          <LineChart spec={trend(v, none, places) as any} {...quiet} />
+        </div>
+
+        <div class="figure ex-take">
+          <h3 class="sr">The numbers, their source and how to cite them</h3>
+          <details class="data" data-x="numbers">
+            <summary data-x="numbers-title">{numbersTitle(v)}</summary>
+            <div class="table-wrap" data-x="table" set:html={numbersHtml(v, { by: 'name', down: false }, 'high', sure, profiles)} />
+          </details>
+          <p class="stamp">
+            <span><b>Source</b> <a href="https://www.who.int/data/gho" rel="noopener">WHO Global Health Observatory</a>, code <span data-x="code">{m.code}</span></span>
+            <span data-x="people" hidden={!v.rate}><b>Population</b> <a href={demographics.sourceUrl} rel="noopener">World Bank</a></span>
+            <span><b>Years</b> <span data-x="cover">{v.years[0]} to {v.years.at(-1)}</span></span>
+            <span><b>Source updated</b> <span data-x="updated">{m.sourceUpdated ? fmtDate(m.sourceUpdated) : 'not stated'}</span></span>
+            <span><b>Retrieved</b> <span data-x="retrieved">{fmtDate(m.fetchedAt ?? indicatorsFetchedAt)}</span></span>
+          </p>
+          <p class="ex-links"><a data-x="csv" href={u(`/data/${START}.csv`)} download>Download every year (CSV)</a> <button type="button" class="linkish" data-x="share" data-needs-script>Copy link to this view</button></p>
+          <div class="cite" data-needs-script><b>Cite this view</b><span data-x="cite"></span><button type="button" class="btn ghost sm" data-x="cite-copy">Copy citation</button></div>
         </div>
       </div>
 
-      <div class="figure mt1">
-        <div class="fig-head">
-          <h3 data-x="trend-title">{initial.label} over time</h3>
-          <button type="button" class="btn ghost sm" data-x="share">Copy link to this view</button>
-        </div>
-        <div class="picks" data-x="picks"></div>
-        <LineChart spec={spec} />
-        <p class="stamp">
-          <span><b>Source</b> <a href={sourceUrl} rel="noopener">{source}</a>, indicator <span data-x="code">{initial.code}</span></span>
-          <span><b>Data cover</b> <span data-x="cover"></span></span>
-          <span><b>Source updated</b> <span data-x="updated"></span></span>
-          <span><b>Retrieved</b> {fmtDate(indicatorsFetchedAt)}</span>
-          <span><a data-x="csv" href={u(`/data/${START}.csv`)}>Download this indicator (CSV)</a></span>
-        </p>
-        <div class="cite"><b>Cite this view</b><span data-x="cite"></span><button type="button" class="btn ghost sm" data-x="cite-copy">Copy citation</button></div>
-      </div>
+      <aside class="ex-limits reading-limits">
+        <h2 class="kicker">What this cannot tell you</h2>
+        <ul>{limits.slice(0, 3).map((l) => <li>{l}</li>)}</ul>
+        {limits.length > 3 && <details><summary>{limits.length - 3} more limits</summary><ul>{limits.slice(3).map((l) => <li>{l}</li>)}</ul></details>}
+        <p class="reading-more"><a href={u('/limitations/#explorer')}>All limitations, page by page</a> · <a href={u('/standards/#data')}>How we handle data</a></p>
+      </aside>
 
-      <details class="data mt1">
-        <summary data-x="table-summary">Show the data table</summary>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Country</th><th class="col-region">Region</th><th class="num">Value</th><th class="num">Rank</th></tr></thead>
-            <tbody data-x="table"></tbody>
-          </table>
-        </div>
-      </details>
-
-      <noscript><p class="callout">The explorer needs JavaScript. Every indicator is also available as a plain <a href={u('/library/#open-data')}>CSV download</a>.</p></noscript>
-      <p class="callout info mt2"><strong>Before you quote a number.</strong> Most indicators here are modelled estimates that WHO revises every year; reported cases depend on how hard a country looks. The median is the middle country, not a population average. <a href={u('/standards/#data')}>How we handle data</a> · <a href={u('/glossary/')}>Glossary of terms</a>.</p>
+      <dialog class="ex-four" data-x="four" aria-labelledby="ex-four-title"><h3 id="ex-four-title">Four countries is the most</h3><p data-x="four-says"></p><div data-x="four-list"></div><button type="button" class="btn ghost sm" data-x="four-keep">Keep these four</button></dialog>
     </div>
   </section>
   <script id="explorer-data" type="application/json" set:html={JSON.stringify(cfg).replace(/</g, '\\u003c')} />

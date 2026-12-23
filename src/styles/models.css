@@ -1,0 +1,19 @@
+/* The Model Lab's front page (/models/): one card for each question, with a small picture of what its model gives. */
+.mp-grid { display: grid; gap: clamp(0.9rem, 1.6vw, 1.3rem); grid-template-columns: minmax(0, 1fr); margin-top: 1rem; }
+@media (min-width: 640px) { .mp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .mp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.mp-card { gap: 0.45rem; padding: 1rem 1.1rem 1.1rem; align-content: start; }
+.mp-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.8rem; min-height: 2.5em; font-size: 0.8rem; line-height: 1.35; font-weight: 500; color: var(--ink-2); }
+.mp-tag { flex: none; font: 500 0.66rem/1 var(--font-mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--accent-ink); border: 1px solid var(--accent); border-radius: 3px; padding: 0.22rem 0.35rem; }
+.mp-pic { min-width: 0; } .mp-pic svg { display: block; width: 100%; height: auto; }
+/* .card p would win otherwise */
+.mp-card .mp-key { display: flex; flex-wrap: wrap; gap: 0.15rem 0.9rem; margin: 0; font-size: 0.78rem; line-height: 1.4; color: var(--ink-2); }
+.mp-card h3 { margin: 0.35rem 0 0; }
+.mp-card .mp-asks { margin: 0; font-weight: 600; line-height: 1.4; }
+.mp-card .mp-shows { margin: 0; font-size: 0.86rem; line-height: 1.5; color: var(--ink-2); }
+/* Two schools of 100 children. Same colours as on their own page: warm for those who caught it. */
+.mp-schools { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+.mp-schools b { display: block; font: 600 0.8rem/1.3 var(--font-body); margin-bottom: 0.25rem; }
+.mp-schools .ms-room { fill: none; stroke: var(--line); stroke-width: 1.5; } @supports (color: color-mix(in srgb, red 50%, blue)) { .mp-schools .ms-room { fill: color-mix(in srgb, var(--ink) 3%, transparent); } } .mp-schools .ms-wall { fill: none; stroke: var(--line-2); stroke-width: 2; }
+.mp-schools :is(.k-two, .k-one, .k-open) { fill: var(--cover-4); } .mp-schools :is(.k-ill, .k-been) { fill: var(--s2); }
+.mp-key .mp-been { width: 0.7rem; height: 0.7rem; background: var(--s2); transform: rotate(45deg) scale(0.8); } .mp-key .mp-safe { width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 2.5px solid var(--cover-4); }

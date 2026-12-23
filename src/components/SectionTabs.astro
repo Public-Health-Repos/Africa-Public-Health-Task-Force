@@ -1,41 +1,51 @@
 ---
 /**
- * The row of tabs under the header. It shows only the pages of the group the reader is in
- * (src/site.ts), so it stays short, and marks the current one. Pages that sit below another,
- * such as one country's profile, mark their parent.
+ * The row of tabs under the header. src/layouts/Base.astro prints it on every page, always in the same
+ * place, so the tabs stay still while a reader clicks through them. It shows only the pages of the group
+ * the reader is in (src/site.ts) and marks the current one. Pages that sit below another, such as one
+ * country's profile, mark their parent. The five pages behind "Can I trust these numbers?" have their own row,
+ * which starts with the way back to the row it belongs to.
  */
-import { trustPages, pageAt, type PageLink } from '../site';
+import { sections, trustPages, pageAt, type PageLink } from '../site';
 import { u } from '../lib/paths';
-interface Props {
-  /** 'trust' shows the five pages behind "Can I trust these numbers?" instead of the whole group. */
-  group?: 'trust';
-}
 const here = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '');
 const at = pageAt(here);
-const trust = Astro.props.group === 'trust';
-const pages: PageLink[] = trust ? trustPages : at?.section.pages ?? [];
-const current = trust ? pages.find((p) => here.startsWith(p.href)) : at?.page;
+const trusted = trustPages.find((p) => here.startsWith(p.href));
+const trust = !!trusted;
+// A brief is a sheet of paper with its own bar.
+const pages: PageLink[] = here.endsWith('/brief/') ? [] : trust ? trustPages : at?.section.pages ?? [];
+const current = trusted ?? at?.page;
+// "‹ Learn" opens the first page that shows the row of that group.
+const above = trust ? sections.find((s) => s.pages.some((p) => p.href === trustPages[0].href)) : undefined;
+const back = above?.pages.find((p) => !trustPages.some((t) => t.href === p.href));
 ---
 {pages.length > 1 && (
   <nav class="subnav" aria-label={trust ? 'Can I trust these numbers?' : at!.section.label}>
     <div class="wrap">
+      {above && back && <a class="back" href={u(back.href)} aria-label={`Back to ${above.label}`}><span aria-hidden="true">‹ </span>{above.label}</a>}
       {pages.map((p) => <a href={u(p.href)} aria-current={p === current ? (here === p.href ? 'page' : 'true') : undefined}>{p.label}</a>)}
     </div>
   </nav>
 )}
 <script>
-  // On a phone the row of tabs is wider than the screen: start at the current tab, and fade the side that has more.
+  // On a phone the row of tabs is wider than the screen. It starts at its first tab when the current one is in clear
+  // view there, and otherwise with the current tab in the middle. The side that has more fades out. The way back
+  // ("‹ Learn") stays at the left edge while the others scroll past it.
   document.querySelectorAll<HTMLElement>('.subnav .wrap').forEach((row) => {
     const tab = row.querySelector<HTMLElement>('[aria-current]');
+    const back = row.querySelector<HTMLElement>('.back')?.offsetWidth ?? 0;
     const paint = () => {
-      const left = row.scrollLeft > 4;
+      const left = !back && row.scrollLeft > 4;
       const right = row.scrollLeft < row.scrollWidth - row.clientWidth - 4;
       if (left || right) row.dataset.more = left && right ? 'both' : left ? 'start' : 'end';
       else delete row.dataset.more;
     };
-    if (tab) row.scrollLeft = tab.offsetLeft - row.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+    const fade = 3.5 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    if (tab && tab.offsetLeft - row.offsetLeft + tab.offsetWidth > row.clientWidth - fade) row.scrollLeft = tab.offsetLeft - row.offsetLeft - (row.clientWidth + back - tab.offsetWidth) / 2;
     paint();
     row.addEventListener('scroll', paint, { passive: true });
+    // By keyboard: a tab that is half out of view comes in whole. Not on a press, or the tab would move from under the finger.
+    row.addEventListener('focusin', (e) => { const t = e.target as Element; if (t.matches(':focus-visible')) t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
     addEventListener('resize', paint);
   });
 </script>

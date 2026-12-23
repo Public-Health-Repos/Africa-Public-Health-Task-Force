@@ -9,10 +9,12 @@
  *     <button data-f-reset>
  *     <tr data-f-item data-region="West" data-disease="Cholera|Measles" data-text="…">
  *     <p data-f-empty hidden>
- *     <th data-sort="num">                       click to sort a table column
+ *     <details data-f-open>                      opens by itself while something is filtered
+ *     <th data-sort="num">                       gets a button that sorts the table by this column
  *   </div>
  *
- * The chosen filters are kept in the address bar, so a filtered view can be shared.
+ * The chosen filters are kept in the address bar, so a filtered view can be shared. A value in the
+ * address that is not among the choices is ignored, so that no address gives an empty page.
  */
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -51,6 +53,7 @@ function setup(root: HTMLElement) {
     if (empty) empty.hidden = shown > 0;
     const active = tokens.length > 0 || Object.values(state).some(Boolean);
     if (reset) reset.hidden = !active;
+    root.querySelectorAll<HTMLDetailsElement>('details[data-f-open]').forEach((d) => { d.open = active; });
     // Hide group headings (and whole sections) that have no visible item left.
     root.querySelectorAll<HTMLElement>('[data-f-section]').forEach((sec) => (sec.hidden = !sec.querySelector('[data-f-item]:not([hidden])')));
     if (!sync) return;
@@ -73,7 +76,9 @@ function setup(root: HTMLElement) {
 
   for (const g of groups) {
     const key = g.dataset.fKey!;
-    state[key] = params.get(prefix + key) ?? '';
+    const asked = norm(params.get(prefix + key) ?? '');
+    const choices = g instanceof HTMLSelectElement ? [...g.options].map((o) => o.value) : [...g.querySelectorAll<HTMLElement>('[data-value]')].map((b) => b.dataset.value!);
+    state[key] = choices.find((v) => norm(v) === asked) ?? '';
     paintGroup(g);
     if (!(g instanceof HTMLSelectElement)) watcher.observe(g);
     if (g instanceof HTMLSelectElement) g.addEventListener('change', () => ((state[key] = g.value), apply()));
@@ -97,10 +102,18 @@ function setup(root: HTMLElement) {
     apply();
   });
 
-  // Sortable table columns.
-  root.querySelectorAll<HTMLTableCellElement>('th[data-sort]').forEach((th) => {
-    th.tabIndex = 0;
-    th.setAttribute('role', 'button');
+  // Sortable table columns. The head stays a head, so that a screen reader names the column in every cell; the button is inside it.
+  const heads = root.querySelectorAll<HTMLTableCellElement>('th[data-sort]');
+  const spoken = document.createElement('p');
+  spoken.className = 'sr';
+  spoken.setAttribute('role', 'status');
+  if (heads.length) root.append(spoken);
+  heads.forEach((th) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'th-sort';
+    button.append(...th.childNodes);
+    th.append(button);
     const run = () => {
       const table = th.closest('table')!;
       const idx = [...th.parentElement!.children].indexOf(th);
@@ -124,9 +137,10 @@ function setup(root: HTMLElement) {
         });
         body.append(...rows);
       }
+      spoken.textContent = `Sorted by ${button.textContent!.trim()}, ${dir}.`;
     };
+    // The whole head can be pressed, not only its words.
     th.addEventListener('click', run);
-    th.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), run()));
   });
 
   apply(false);

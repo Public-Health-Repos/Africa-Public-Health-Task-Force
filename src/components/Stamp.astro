@@ -30,7 +30,8 @@ const yrs = ind ? span(ind.key) : undefined;
 const {
   source = ind?.source ?? '',
   sourceUrl = ind?.sourceUrl,
-  fetchedAt = (ind as { fetchedAt?: string } | undefined)?.fetchedAt ?? indicatorsFetchedAt,
+  // A measure that could not be read today keeps its last figures, and the day they are from.
+  fetchedAt = ind?.fetchedAt ?? indicatorsFetchedAt,
   updated = ind?.sourceUpdated,
   period = yrs ? (yrs[0] === yrs[1] ? String(yrs[0]) : `${yrs[0]} to ${yrs[1]}`) : undefined,
   note = ind ? (ind.kind === 'estimate' ? 'Modelled estimate' : 'Reported by countries') : undefined,
@@ -53,6 +54,7 @@ const some = !ind && !whole && fetchedAt === indicatorsFetchedAt ? Object.values
   <span><b>Retrieved</b> <time datetime={fetchedAt}>{fmtDate(fetchedAt)}</time></span>
   {note && <span>{note}</span>}
   {download && <span><a href={u(download)}>Download data (CSV)</a></span>}
+  {Astro.slots.has('default') && <span><slot /></span>}
   {older && <span class="older">{older}</span>}
   {some > 0 && <span class="older">{some} of our {Object.keys(indicators).length} WHO measures {some === 1 ? 'is' : 'are'} older than this date. <a href={u('/sources/#older')}>See which</a></span>}
 </p>

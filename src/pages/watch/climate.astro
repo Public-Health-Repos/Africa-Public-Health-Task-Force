@@ -4,14 +4,14 @@ import { LIMITS } from '../../lib/limits';
 import { sayClimate } from '../../lib/insights';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import SectionTabs from '../../components/SectionTabs.astro';
 import RainWatch from '../../components/RainWatch.astro';
 import YourCountry from '../../components/YourCountry.astro';
+import { countries } from '../../lib/data';
+import { READ_OFTEN, RAIN_PLACES } from '../../lib/facts';
 import { u } from '../../lib/paths';
 ---
-<Base wide title="Rain watch: rainfall across Africa" description="Estimated rainfall in the last 30 days and the forecast for the next seven for every African capital, refreshed daily.">
-  <PageHero compact eyebrow="54 capitals · Updated twice a day" title="Rain watch" lede="Heavy rain can help cholera and malaria spread. See the last 30 days and the next 7 for every capital city. This page does not predict outbreaks." />
-  <SectionTabs />
+<Base wide title="Rain watch: rainfall across Africa" description={`Rain in the last 30 days and the forecast for the next 7, in ${RAIN_PLACES}. Read ${READ_OFTEN}.`}>
+  <PageHero compact eyebrow={`${countries.length} cities · Read ${READ_OFTEN}`} title="Rain watch" lede={`Heavy rain can help cholera and malaria spread. See the last 30 days and the next 7 for ${RAIN_PLACES}. This page does not predict outbreaks.`} />
   <YourCountry page="rain" />
   <Reading says={sayClimate()} how="The larger the circle, the more rain. Press “Day by day” to watch the last 30 days and the next 7." limits={LIMITS.climate} />
 
@@ -22,7 +22,7 @@ import { u } from '../../lib/paths';
   <section class="section">
     <div class="wrap">
       <h2>What rain can and cannot tell you</h2>
-      <p class="lede">A large total is not always unusual, and one city is not a country. Rain becomes a warning only beside what is normal for the season, and beside water, sanitation and case reports. We do not have the seasonal comparison yet; it is on our <a href={u('/roadmap/')}>roadmap</a>.</p>
+      <p class="lede">A large total is not always unusual, and one city is not a country. Rain becomes a warning only beside what is normal for the season, and beside water, sanitation and case reports. We do not have the seasonal comparison yet. It is on our <a href={u('/roadmap/')}>roadmap</a>.</p>
       <ul class="ways three">
         <li><a href={u('/models/cholera-water-and-flood/')}><b>What a flood does to cholera</b><span>Change the flood, the water supply and the vaccine in a model</span></a></li>
         <li><a href={u('/watch/diseases/water-sanitation-and-diarrhoeal-disease/')}><b>Where safe water is missing</b><span>Water, toilets and deaths they could prevent, by country</span></a></li>

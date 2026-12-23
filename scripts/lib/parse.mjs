@@ -143,7 +143,42 @@ const NOT_AN_OUTBREAK = /public health intelligence activities|^trends of /i;
 /** Captions and table text that run into the first sentence after them. */
 const caption = /^(?:\*?\s*(?:table|figure|map|note)\b[^.]*?(?:\d{4}|region|country)[:.\s*]+)+/i;
 
+/** A neighbour named only to say where a place lies: "Morobo county, which borders the Democratic Republic of the Congo". */
+const PLACE = "(?:d[’'])?[A-Z][\\p{L}’'-]*";
+const NEXT_DOOR = new RegExp(`\\bborder(?:s|ing)?(?: with)?(?: both)? (?:the )?${PLACE}(?:(?:,? (?:and|or)|,)? (?:(?:of|the|du|de) )*${PLACE})*`, 'gu');
+/** How WHO writes that an outbreak has ended. "Until the outbreak is declared over" is not that. */
+const ENDED = /\bdeclared the end of (?:the|its|their)\b[^.]*\boutbreaks?\b/i;
+/** WHO keeps two dates. One moves when a notice is uploaded again. The earlier one is the day WHO's own page shows. */
+const cameOut = (r) => [r.PublicationDateAndTime, r.PublicationDate].filter((d) => d > '1996').sort()[0] ?? '';
+
 const clip = (s, n) => (s.length > n ? `${s.slice(0, s.lastIndexOf(' ', n)).replace(/[\s,;:]+$/, '')}…` : s);
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const FIGURE = '(\\d{1,3}(?:[ ,]\\d{3})+|\\d+)';
+const COUNT = new RegExp(`\\b(?:As of|As at|By) (\\d{1,2}) (${MONTHS.join('|')})(?: (20\\d\\d))?,? [^.;]*?\\b${FIGURE} confirmed cases,? (?:and|including|with) ${FIGURE} (?:confirmed )?deaths\\b(?! among (?:the )?(?:suspected|probable))`, 'i');
+/**
+ * A running total in WHO's own words: "As of 15 December 2026, a total of 13 392 confirmed cases, including 6710 deaths".
+ * Only this one form is read. A second number or a country between the two figures, two countries in the same clause,
+ * more deaths than cases, or a day that does not fit the notice: then there is no count. A number that is not certain
+ * is worse than none.
+ */
+export function readCount(says, out, find, title) {
+  for (const s of says) for (const clause of s.split(/;\s/)) {
+    const m = COUNT.exec(clause);
+    if (!m) continue;
+    const [cases, deaths] = [m[4], m[5]].map((x) => Number(x.replace(/[ ,]/g, '')));
+    const day = (y) => `${y}-${String(MONTHS.findIndex((x) => x.toLowerCase() === m[2].toLowerCase()) + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    let at = day(m[3] ?? out.slice(0, 4));
+    if (!m[3] && at > out) at = day(Number(out.slice(0, 4)) - 1);
+    const age = (Date.parse(out) - Date.parse(at)) / 86_400_000;
+    const named = find(clause);
+    if (!(age >= 0 && age <= 45) || deaths > cases || named.length > 1) continue;
+    const of = named[0] ?? (title.length === 1 ? title[0] : undefined);
+    const whole = clip(s, 360);
+    return { at, cases, deaths, ...(of && { of }), says: whole.includes(m[4]) && whole.includes(m[5]) ? whole : m[0] };
+  }
+  return undefined;
+}
 
 const GIVES_NUMBER = /([^(),;]{2,80})\((?:\d|one\b|two\b|three\b|four\b|five\b|six\b|seven\b|eight\b|nine\b|ten\b|eleven\b|twelve\b)/gi;
 /** A sentence about one patient is never repeated on this site, although WHO has published it. */
@@ -156,15 +191,17 @@ const WHEN = /^(?:from|between|as of|since|on|during|in \d{4})\b[^,]*,\s*/i;
  * by WHO that says most about it: first one that gives its number of cases, then one that is
  * about that country, then the first that names it. A country's page can quote it. The words
  * are WHO's, unchanged; a sentence of more than 420 letters is cut, and only used if there is
- * no shorter one.
+ * no shorter one. A country that is only the neighbour of a place in the text is not named.
+ * `only` limits the search to the countries given.
  */
-function quoteEach(find, htmls) {
+function quoteEach(find, htmls, only) {
+  const here = (text) => find(text.replace(NEXT_DOOR, ' '));
   const all = [...new Set(htmls.flatMap(statements))]
     // A sentence that carries the caption of a table or a figure comes last, without the caption.
     .map((s) => (/\b(table|figure)\s*\d/i.test(s) ? { text: s.replace(caption, ''), last: 1 } : { text: s, last: 0 }))
-    .map((q, i) => ({ ...q, i, names: find(q.text) }))
+    .map((q, i) => ({ ...q, i, names: here(q.text) }))
     .filter((q) => q.names.length && q.text.length >= 25);
-  const named = [...new Set(all.flatMap((q) => q.names))];
+  const named = only ?? [...new Set(all.flatMap((q) => q.names))];
   for (const q of all) {
     const about = find(q.text.replace(WHEN, '').slice(0, 45));
     const cases = /\b(case|death)s?\b/i.test(q.text);
@@ -198,7 +235,8 @@ export function readNotices(rows, countries, now = Date.now()) {
   const wider = [];
   let inWindow = 0;
   for (const r of rows) {
-    if (!r.PublicationDate || r.PublicationDate < cutoff) continue;
+    const out = cameOut(r);
+    if (!out || out < cutoff) continue;
     const title = stripHtml(r.Title);
     if (NOT_AN_OUTBREAK.test(title)) continue;
     inWindow++;
@@ -210,23 +248,34 @@ export function readNotices(rows, countries, now = Date.now()) {
       id: r.DonId || r.UrlName,
       title,
       disease: disease(title),
-      date: r.PublicationDate.slice(0, 10),
+      date: out.slice(0, 10),
       url: `https://www.who.int/emergencies/disease-outbreak-news/item/${r.UrlName}`,
     };
+    const short = sentences(stripHtml(r.Summary));
     if (iso.length || regional) {
       const item = { ...base, countries: iso, regional, summary: clip(summary, 360) };
-      // A notice for the whole region names its countries in the text, not the headline.
+      // A notice for the whole region names its countries in the text, not the headline. WHO's summary lists the
+      // countries with cases. The longer text is read only when the summary names none.
       if (!iso.length) {
-        const { quotes, named } = quoteEach(find, [r.Summary, r.Overview]);
-        if (named.length) Object.assign(item, { named, quotes });
+        const about = (list) => [...new Set(list.flatMap((s) => find(s.replace(NEXT_DOOR, ' '))))];
+        const inSummary = about(short);
+        const named = inSummary.length ? inSummary : about(sentences(overview));
+        if (named.length) Object.assign(item, { named, quotes: quoteEach(find, [r.Summary, r.Overview], named).quotes });
       }
+      // Outbreaks that WHO's summary says have been declared over: the country in that sentence, or the one in the headline.
+      const over = [...new Set(short.filter((s) => ENDED.test(s)).flatMap((s) => (find(s).length ? find(s) : iso)))];
+      if (over.length) item.over = over;
+      const count = readCount(short, base.date, find, iso);
+      if (count) item.count = count;
       items.push(item);
       continue;
     }
     const { quotes, named } = quoteEach(find, [r.Summary, r.Overview]);
     if (named.length) wider.push({ ...base, named, quotes });
   }
-  return { items, wider, inWindow };
+  // WHO's list is in order of the last upload. Ours is in order of the day each notice came out.
+  const newest = (a, b) => b.date.localeCompare(a.date);
+  return { items: items.sort(newest), wider: wider.sort(newest), inWindow };
 }
 
 // ------------------------------------------------------------------ WHO indicators

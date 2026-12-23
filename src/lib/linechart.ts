@@ -4,9 +4,15 @@
  * browser (for hover read-outs and the interactive Model Lab).
  * Colours come from CSS variables, so light and dark themes share one renderer.
  */
+import { chartLabel, limitAt } from './chartwords.ts';
+import type { Limit } from './atmost.ts';
+export { fmtX } from './chartwords.ts';
+
 export interface Series {
   name: string;
   values: (number | null)[];
+  /** The start of this line's sentence under the chart, for example "The African median". '' leaves the line out of it. */
+  says?: string;
   /** Colour slot 1 to 4 (fixed order, never cycled), or 'alert' / 'muted'. */
   slot?: 1 | 2 | 3 | 4 | 'alert' | 'muted';
   kind?: 'line' | 'bar';
@@ -15,6 +21,11 @@ export interface Series {
   flags?: number[];
   /** Words printed beside the last point, for example "38 in 2030". Keep it short. */
   endLabel?: string;
+  /**
+   * For values that were worked out from WHO's figures, such as a rate: which of them are only a limit ("under 19"),
+   * in the place of the value. WHO's own figures need no list, only the `key` of the chart.
+   */
+  limits?: (Limit | null)[];
 }
 
 /** A shaded range between two edges: a published range, or the spread of possible futures. */
@@ -25,6 +36,8 @@ export interface Band {
   slot?: 1 | 2 | 3 | 4 | 'muted';
   /** 'wide' is drawn lighter, for the outer of two ranges. */
   tone?: 'wide' | 'narrow';
+  /** Which ends are only a limit, for a range that was worked out from WHO's (see Series.limits). */
+  limits?: { lo: (Limit | null)[]; hi: (Limit | null)[] };
 }
 /** Many thin lines drawn behind the rest: simulated runs. `hit` marks the runs that reach the target. */
 export interface Ghost { x: number[]; values: number[]; hit?: boolean }
@@ -33,9 +46,12 @@ export interface ChartSpec {
   x: number[];
   series: Series[];
   xLabel?: string;
+  /** What the values are, with their unit. It is heard and not drawn, so write it in full: "Under-five mortality, deaths per 1,000 live births". A "%" in it makes every value a percentage. */
   yLabel?: string;
-  /** How to print x values: calendar year, plain number, or "day n". */
-  xFmt?: 'year' | 'num' | 'day' | 'week';
+  /** How to print x values: a calendar year, a plain number, or "Day 5", "Week 5", "Month 5". */
+  xFmt?: 'year' | 'num' | 'day' | 'week' | 'month';
+  /** What an empty point says in the read-out and the table. Default "no data"; a simulation can say "none yet". */
+  none?: string;
   decimals?: number;
   /** One height, or [on phones, on wider screens]. */
   height?: number | [number, number];
@@ -51,6 +67,14 @@ export interface ChartSpec {
   ahead?: { x: number; label: string };
   /** First year of a new method: no line is drawn from the years before it. */
   breakAt?: number;
+  /** Words for a figure that is only a limit, wherever the read-out would print it: { 98: "over 98" }. */
+  limits?: Record<string, string>;
+  /** The key of the measure, when the chart shows WHO's own figures. A figure that is only a limit then says so, in words and in the line (src/lib/atmost.ts). */
+  key?: string;
+  /** Estimated numbers of people: a sentence gives three figures of them. The table keeps them all. */
+  rounded?: boolean;
+  /** Reported numbers that jump from year to year: the sentence gives the lowest, the highest and the latest, and calls nothing a rise or a fall. */
+  jumps?: boolean;
 }
 
 export function niceTicks(min: number, max: number, count = 5): number[] {
@@ -65,19 +89,20 @@ export function niceTicks(min: number, max: number, count = 5): number[] {
   return ticks;
 }
 
+/** A short number for the axis and the read-out. Rounded as in the table and the sentences, so that no figure is 47.5 here and 47.6 there. */
 export function compact(v: number, decimals = 0): string {
   const a = Math.abs(v);
-  if (a >= 1e6) return `${+(v / 1e6).toFixed(1)}M`;
-  if (a >= 1e4) return `${+(v / 1e3).toFixed(a >= 1e5 ? 0 : 1)}K`;
-  if (a >= 100 || decimals === 0) return Math.round(v).toLocaleString('en-GB');
-  return (+v.toFixed(decimals)).toLocaleString('en-GB');
+  const say = (x: number, d: number) => x.toLocaleString('en-GB', { maximumFractionDigits: d });
+  if (a >= 1e6) return `${say(v / 1e6, 1)}M`;
+  if (a >= 1e4) return `${say(v / 1e3, a >= 1e5 ? 0 : 1)}K`;
+  return say(v, a >= 100 ? 0 : decimals);
 }
 
-export function fmtX(v: number, f: ChartSpec['xFmt']): string {
-  if (f === 'day') return `Day ${v}`;
-  if (f === 'week') return `Week ${v}`;
-  return String(v);
-}
+/** Decimals the axis needs so that every tick reads differently. */
+const tickDecimals = (ticks: number[], decimals = 0) => {
+  const step = ticks.length > 1 ? ticks[1] - ticks[0] : 1;
+  return Math.max(decimals, step < 1 ? Math.ceil(-Math.log10(step) - 1e-9) : 0);
+};
 
 export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
@@ -101,7 +126,7 @@ export function layout(spec: ChartSpec, width: number): Layout {
   // Leave headroom: the axis ends on the first tick at or above the largest value.
   const step = ticks.length > 1 ? ticks[1] - ticks[0] : 1;
   const yTop = Math.ceil(((spec.yMax ?? dataMax) || 1) / step - 1e-9) * step || 1;
-  const widest = Math.max(...ticks.map((t) => compact(t, spec.decimals).length));
+  const widest = Math.max(...ticks.map((t) => compact(t, tickDecimals(ticks, spec.decimals)).length));
   const end = Math.max(0, ...spec.series.map((s) => s.endLabel?.length ?? 0));
   return { w: width, h, l: 14 + widest * 7, r: end ? 16 + end * 7 : 14, t: spec.marks?.length || spec.ahead ? 26 : 12, b: spec.xLabel ? 46 : 28, x0: spec.x[0], x1: spec.x.at(-1) ?? spec.x[0] + 1, yTop };
 }
@@ -131,14 +156,15 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
   const sy = (v: number) => L.t + ph - (v / L.yTop) * ph;
   const f = (n: number) => n.toFixed(1);
   const out: string[] = [];
-  const label = `${spec.yLabel ?? 'Value'} by ${spec.xLabel ?? 'time'}: ${spec.series.map((s) => s.name).join(', ')}`;
-  out.push(`<svg viewBox="0 0 ${L.w} ${L.h}" width="${L.w}" height="${L.h}" role="img" aria-label="${esc(label)}">`);
+  out.push(`<svg viewBox="0 0 ${L.w} ${L.h}" width="${L.w}" height="${L.h}" role="img" aria-label="${esc(chartLabel(spec))}">`);
 
-  // Grid and y ticks.
-  for (const t of niceTicks(0, L.yTop, 4)) {
+  // Grid and y ticks. Small values need more decimals than the figures themselves, or two ticks would read the same.
+  const ticks = niceTicks(0, L.yTop, 4);
+  const fine = tickDecimals(ticks, spec.decimals);
+  for (const t of ticks) {
     const y = sy(t);
     out.push(`<line class="lc-grid" x1="${L.l}" x2="${L.w - L.r}" y1="${f(y)}" y2="${f(y)}"/>`);
-    out.push(`<text class="lc-tick" x="${L.l - 8}" y="${f(y + 4)}" text-anchor="end">${compact(t, spec.decimals)}</text>`);
+    out.push(`<text class="lc-tick" x="${L.l - 8}" y="${f(y + 4)}" text-anchor="end">${compact(t, fine)}</text>`);
   }
   // X ticks: aim for one label per ~80px.
   const want = Math.max(2, Math.min(8, Math.floor(pw / 80)));
@@ -178,7 +204,6 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
   if (spec.target) {
     const y = sy(spec.target.y);
     out.push(`<line class="lc-target" x1="${L.l}" x2="${L.w - L.r}" y1="${f(y)}" y2="${f(y)}"/>`);
-    out.push(`<text class="lc-targetlabel" x="${L.l + 4}" y="${f(y < L.t + 18 ? y + 15 : y - 6)}">${esc(spec.target.label)}</text>`);
   }
 
   for (const m of spec.marks ?? []) {
@@ -191,6 +216,8 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
 
   const ends: { x: number; y: number; text: string }[] = [];
   const crosses = (from: number, to: number) => spec.breakAt != null && from < spec.breakAt && to >= spec.breakAt;
+  // A chart that only brings the words for its limits (`limits`) keeps its own line styles.
+  const open = (s: Series, k: number) => !!limitAt({ key: spec.key }, s, k);
   spec.series.forEach((s, i) => {
     const slot = s.slot ?? ((i % 4) + 1);
     if (s.kind === 'bar') {
@@ -205,6 +232,9 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
       });
     } else {
       let d = '';
+      // Where only a limit is known the true line lies somewhere below (or above) it, so that part is dotted.
+      let dots = '';
+      let dotting = false;
       let pen = false;
       let first: [number, number] | null = null;
       let last: [number, number] | null = null;
@@ -212,7 +242,11 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
         if (v == null) return void (pen = false);
         if (k && crosses(spec.x[k - 1], spec.x[k])) pen = false;
         const p: [number, number] = [sx(spec.x[k]), sy(Math.min(v, L.yTop))];
-        d += `${pen ? 'L' : 'M'}${f(p[0])},${f(p[1])}`;
+        const loose = pen && (open(s, k) || open(s, k - 1));
+        // One path for neighbouring years, so that the dots stay evenly spaced.
+        if (loose) dots += `${dotting ? '' : `M${f(last![0])},${f(last![1])}`}L${f(p[0])},${f(p[1])}`;
+        dotting = loose;
+        d += `${pen && !loose ? 'L' : 'M'}${f(p[0])},${f(p[1])}`;
         pen = true;
         first ??= p;
         last = p;
@@ -222,6 +256,7 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
         out.push(`<path class="lc-area lc-f${slot}" d="${d}L${f((last as [number, number])[0])},${f(sy(0))}L${f((first as [number, number])[0])},${f(sy(0))}z"/>`);
       }
       out.push(`<path class="lc-line lc-s${slot}${s.dashed ? ' lc-dash' : ''}" d="${d}"/>`);
+      if (dots) out.push(`<path class="lc-line lc-limit lc-s${slot}" d="${dots}"/>`);
       if (s.endLabel && last) out.push(`<circle class="lc-dot lc-f${slot}" cx="${f((last as [number, number])[0])}" cy="${f((last as [number, number])[1])}" r="4"/>`);
       if (s.endLabel && last) ends.push({ x: (last as [number, number])[0] + 9, y: (last as [number, number])[1] + 4, text: s.endLabel });
       // Years without a figure: join the figures on either side with a faint line, except across a new method.
@@ -240,6 +275,20 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
     }
   });
 
+  // The goal's words stand above its line, or below it where a line of figures would run through them.
+  if (spec.target) {
+    const y = sy(spec.target.y), from = L.l + 4, to = from + spec.target.label.length * 6.3;
+    const crossed = (base: number) => spec.series.reduce((n, s) => n + s.values.reduce((m: number, v, k) => {
+      const next = s.values[k + 1];
+      if (v == null || next == null || s.kind === 'bar') return m;
+      return m + Array.from({ length: 13 }, (_, i) => i / 12).filter((t) => { const x = sx(spec.x[k] + (spec.x[k + 1] - spec.x[k]) * t), at = sy(Math.min(v + (next - v) * t, L.yTop)); return x >= from && x <= to && at > base - 12 && at < base + 4; }).length;
+    }, 0), 0);
+    const above = y - 6, below = y + 15;
+    const room = { above: above - 11 > L.t, below: below < sy(0) - 3 };
+    const base = !room.above ? below : room.below && crossed(below) < crossed(above) ? below : above;
+    out.push(`<text class="lc-targetlabel" x="${from}" y="${f(base)}">${esc(spec.target.label)}</text>`);
+  }
+
   // Labels at the line ends keep a line of text apart, so two close results stay readable.
   ends.sort((a, b) => a.y - b.y).forEach((e, i) => { if (i) e.y = Math.max(e.y, ends[i - 1].y + 15); });
   for (const e of ends) out.push(`<text class="lc-endlabel" x="${f(e.x)}" y="${f(e.y)}">${esc(e.text)}</text>`);
@@ -250,12 +299,14 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
 }
 
 export function legendHTML(spec: ChartSpec): string {
-  if (spec.series.length < 2 && !spec.bands?.length && !spec.ghosts?.length && !spec.series.some((s) => s.flags?.length)) return '';
+  const loose = spec.series.some((s) => s.values.some((_, k) => limitAt({ key: spec.key }, s, k)));
+  if (spec.series.length < 2 && !spec.bands?.length && !spec.ghosts?.length && !loose && !spec.series.some((s) => s.flags?.length)) return '';
   const items = spec.series.map((s, i) => {
     const slot = s.slot ?? ((i % 4) + 1);
     return `<span class="lc-key"><i class="lc-sw lc-b${slot}${s.kind === 'bar' ? ' lc-sw-bar' : ''}${s.dashed ? ' lc-sw-dash' : ''}"></i>${esc(s.name)}</span>`;
   });
   for (const b of spec.bands ?? []) items.push(`<span class="lc-key"><i class="lc-sw lc-sw-band ${b.tone ?? 'narrow'} lc-b${b.slot ?? 1}"></i>${esc(b.name)}</span>`);
+  if (loose) items.push('<span class="lc-key"><i class="lc-sw lc-sw-limit"></i>Only a limit is known</span>');
   if (spec.series.some((s) => s.flags?.length)) items.push('<span class="lc-key"><i class="lc-sw lc-sw-flag"></i>Flagged</span>');
   return items.join('');
 }

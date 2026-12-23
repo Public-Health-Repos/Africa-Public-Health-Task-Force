@@ -5,8 +5,9 @@
  * src/lib/drawcard.ts draws it, and src/pages/share/ writes the files.
  */
 import { atYear, countries, demographics, fullYear, indicators, indicatorsFetchedAt, isCount, latest, latestMap, median, type Country } from './data';
-import { capital, fmtDate, fmtNum, theName } from './format';
+import { capital, fmtDate, fmtNum, soften, theName } from './format';
 import { topics, type Topic } from './topics';
+import { exact } from './chartwords';
 import { pageAt, sections, site, trustPages } from '../site';
 
 export interface Card {
@@ -47,18 +48,20 @@ export function topicCard(t: Topic): Card {
   const shade = Object.fromEntries(at.flatMap(([iso, v]) => (!count ? [[iso, v.value]] : people(iso) ? [[iso, (v.value / people(iso)!) * 1e5]] : [])));
   const pct = ind.unit.startsWith('%'), unit = ind.unit.replace(/^% /, '');
   const total = vals.reduce((a, b) => a + b, 0);
-  const value = count ? (total >= 1e6 ? `${fmtNum(total / 1e6)} million` : fmtNum(total)) : `${fmtNum(median(vals), ind.decimals)}${pct ? '%' : ''}`;
+  const value = count ? (total >= 1e6 ? `${fmtNum(total / 1e6)} million` : fmtNum(total)) : `${exact(median(vals), ind.decimals)}${pct ? '%' : ''}`;
   const beside = count ? `${unit} in ${vals.length} African countries` : `${unit}${unit.includes(',') ? ',' : ''} in the middle African country`;
   return {
     file: `/share/diseases/${t.slug}.png`, look: 'paper', kicker: 'Disease data · Africa', title: t.name,
     figure: { value, what: `${ind.label}, ${year}`, beside },
     map: { values: shade, ramp: ind.dir === 'better' ? 'cover' : 'burden', key: ['Lowest', count ? 'Highest per 100,000 people' : 'Highest'] }, foot: read,
-    alt: `Map of Africa shaded by ${ind.label.charAt(0).toLowerCase()}${ind.label.slice(1)}${count ? ' for every 100,000 people' : ''}, ${year}: ${value} ${beside}.`,
+    alt: `Map of Africa shaded by ${soften(ind.label)}${count ? ' for every 100,000 people' : ''}, ${year}: ${value} ${beside}.`,
   };
 }
 
 const slug = (href: string) => href.replace(/^\/|\/$/g, '').replace(/\//g, '-');
-const pageCard = (href: string, title: string, line: string, group: string): Card => ({ file: `/share/pages/${slug(href)}.png`, look: 'deep', kicker: group, title, line, map: {}, alt: `${title}. ${line}.` });
+/** Ends a sentence that has no end yet: "Limits" → "Limits.", but "Can I trust these numbers?" stays as it is. */
+const ended = (s: string) => (/[.?!]$/.test(s) ? s : `${s}.`);
+const pageCard = (href: string, title: string, line: string, group: string): Card => ({ file: `/share/pages/${slug(href)}.png`, look: 'deep', kicker: group, title, line, map: {}, alt: `${ended(title)} ${ended(line)}` });
 const menuPages = [
   ...sections.flatMap((s) => s.pages.map((p) => pageCard(p.href, p.label, p.hint, s.label))),
   ...trustPages.filter((t) => !sections.some((s) => s.pages.some((p) => p.href === t.href))).map((p) => pageCard(p.href, p.label, p.hint, 'Can I trust these numbers?')),

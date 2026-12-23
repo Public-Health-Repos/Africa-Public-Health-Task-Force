@@ -5,6 +5,7 @@ import OnThisPage from '../../components/OnThisPage.astro';
 import FilterScript from '../../components/FilterScript.astro';
 import { getCollection, render } from 'astro:content';
 import { allOutputs } from '../../lib/outputs';
+import { simulationRows, dayWord } from '../../lib/facts';
 import { groups, site } from '../../site';
 import { fmtDate } from '../../lib/format';
 import { u } from '../../lib/paths';
@@ -12,9 +13,10 @@ import { u } from '../../lib/paths';
 const people = await getCollection('people');
 const person = (id?: string) => people.find((p) => p.id === id);
 const programmes = await Promise.all((await getCollection('programmes')).sort((a, b) => a.data.order - b.data.order).map(async (p) => ({ p, Content: (await render(p)).Content })));
-const outputs = await allOutputs();
+const outputs = [...(await allOutputs()), ...(await simulationRows())].sort((a, b) => +b.date - +a.date);
 const pubs = outputs.filter((o) => o.category === 'Publication');
 const cats = ['Publication', 'Briefing', 'Model', 'Software', 'Data and files'] as const;
+const catName: Partial<Record<(typeof cats)[number], string>> = { Publication: 'Publications', Briefing: 'Briefings', Model: 'Models and simulations' };
 const years = [...new Set(outputs.map((o) => o.date.getUTCFullYear()))].sort((a, b) => b - a);
 const authors = people.filter((p) => outputs.some((o) => o.members.includes(p.id)));
 const stageClass = (s: string) => (s === 'Active' ? 'active' : s === 'Recruiting collaborators' ? 'recruiting' : s === 'Reporting' ? 'reporting' : '');
@@ -33,10 +35,10 @@ const credit = (o: (typeof outputs)[number]) => {
 };
 const lastUpdated = outputs.map((o) => o.updated ?? o.date).sort((a, b) => +b - +a)[0];
 ---
-<Base title="Research" description="Research programmes, publications and other outputs from the Africa Public Health Task Force and its members.">
-  <PageHero eyebrow="Research" title="Research programmes and publications" lede="The questions we are organising work around, and a register of what the task force and its members have published or are working on: papers, briefings, models, software and data.">
+<Base title="Research" description="The questions the Africa Public Health Task Force is working on, and a register of its briefings, models, software and data files.">
+  <PageHero eyebrow="Research" title="Our questions, and what we have put out so far" lede={`The questions we are organising work around, and a register of our briefings, models, simulations, software and data files. ${pubs.length === 0 ? 'There are no scientific papers yet.' : 'Papers by our members are on it too.'}`}>
     <p class="hero-meta mt2">{programmes.length} programmes, {programmes.filter((p) => p.p.data.stage === 'Active').length} active · {outputs.length} outputs on the register{pubs.length > 0 && <> · {pubs.length} publications</>} · Updated {fmtDate(lastUpdated)}</p>
-    <OnThisPage items={[{ id: 'programmes', label: 'Programmes' }, { id: 'register', label: 'Publications and outputs' }, { id: 'together', label: 'Work with us' }]} />
+    <OnThisPage items={[{ id: 'programmes', label: 'Programmes' }, { id: 'register', label: 'Everything we have put out' }, { id: 'together', label: 'Work with us' }]} />
   </PageHero>
 
   <section class="section" id="programmes">
@@ -62,11 +64,11 @@ const lastUpdated = outputs.map((o) => o.updated ?? o.date).sort((a, b) => +b - 
 
   <section class="section" id="register">
     <div class="wrap" data-filter>
-      <div class="section-head"><div><p class="eyebrow">Register</p><h2>Publications and outputs</h2><p>Every entry shows who wrote it, where it appeared and when it was published or last updated.</p></div></div>
+      <div class="section-head"><div><p class="eyebrow">Register</p><h2>Everything we have put out</h2><p>Every entry shows who wrote it, where it stands and when it was published or last updated.</p></div></div>
       <div class="filterbar">
         <label class="fgroup wide"><span class="flabel">Search</span><input type="search" data-f-search placeholder="Title, author, topic or venue" /></label>
         <div class="fgroup grow"><span class="flabel">Kind</span>
-          <div class="seg" data-f-key="cat"><button type="button" data-value="">All <small>{outputs.length}</small></button>{cats.map((c) => <button type="button" data-value={c}>{c === 'Publication' ? 'Publications' : c === 'Briefing' ? 'Briefings' : c === 'Model' ? 'Models' : c} <small>{outputs.filter((o) => o.category === c).length}</small></button>)}</div>
+          <div class="seg" data-f-key="cat"><button type="button" data-value="">All <small>{outputs.length}</small></button>{cats.map((c) => <button type="button" data-value={c}>{catName[c] ?? c} <small>{outputs.filter((o) => o.category === c).length}</small></button>)}</div>
         </div>
         <label class="fgroup"><span class="flabel">Author</span><select data-f-key="author"><option value="">Any member</option>{authors.map((a) => <option value={a.id}>{a.data.name}</option>)}</select></label>
         <label class="fgroup"><span class="flabel">Year</span><select data-f-key="year"><option value="">Any year</option>{years.map((y) => <option value={String(y)}>{y}</option>)}</select></label>
@@ -84,7 +86,7 @@ const lastUpdated = outputs.map((o) => o.updated ?? o.date).sort((a, b) => +b - 
             {o.summary && <p class="small muted" style="margin:0;max-width:80ch">{o.summary.length > 260 ? `${o.summary.slice(0, 257)}…` : o.summary}</p>}
             <p class="where">
               {o.venue && <span>{o.venue}</span>}
-              {o.dated !== false && <span>Published <time datetime={o.date.toISOString()}>{fmtDate(o.date)}</time></span>}
+              {o.dated !== false && <span>{dayWord(o)} <time datetime={o.date.toISOString()}>{fmtDate(o.date)}</time></span>}
               {o.updated && <span>Updated <time datetime={o.updated.toISOString()}>{fmtDate(o.updated)}</time></span>}
               {o.doi && <span>DOI {o.doi}</span>}
             </p>

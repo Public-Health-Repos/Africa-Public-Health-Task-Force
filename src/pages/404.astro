@@ -6,15 +6,19 @@ import CountryPick from '../components/CountryPick.astro';
 import { shortcuts } from '../lib/shortcuts';
 import { countries } from '../lib/data';
 import { topics } from '../lib/topics';
-import { sections } from '../site';
+import { sections, trustPages } from '../site';
 import { countryText, norm } from '../lib/match.ts';
 import { u } from '../lib/paths';
 
+/** The last part of a page's own address, as words: "/task-force/" is also found by "task force" and "taskforce", not only by its name in the menu. */
+const own = (href: string) => { const last = href.split('/').filter(Boolean).at(-1)!.replace(/^#/, ''); return last.includes('-') ? [last, last.replace(/-/g, '')] : [last]; };
+/** The pages of the menu, and the pages behind "Can I trust these numbers?". */
+const pages = [...sections.flatMap((s) => s.pages), ...trustPages.filter((p) => p.href !== '/standards/')];
 /** Everything an address can be meant for: [name, address, the words it can be found by]. */
 const places: [string, string, string][] = [
   ...countries.map((c) => [c.name, u(`/watch/countries/${c.slug}/`), countryText(c)] as [string, string, string]),
   ...topics.map((t) => [t.name, u(`/watch/diseases/${t.slug}/`), [t.name, ...shortcuts.filter((s) => s.to === `/watch/diseases/${t.slug}/`).map((s) => s.short)].map(norm).join(' | ')] as [string, string, string]),
-  ...sections.flatMap((s) => s.pages).map((p) => [p.label, u(p.href), [p.label, ...shortcuts.filter((s) => s.to === p.href).map((s) => s.short)].map(norm).join(' | ')] as [string, string, string]),
+  ...pages.map((p) => [p.label, u(p.href), [p.label, ...own(p.href), ...shortcuts.filter((s) => s.to === p.href).map((s) => s.short)].map(norm).join(' | ')] as [string, string, string]),
 ];
 const start = ['/watch/signals/', '/watch/countries/', '/watch/explorer/', '/models/', '/new/'].map((h) => sections.flatMap((s) => s.pages).find((p) => p.href === h)!).filter(Boolean);
 ---

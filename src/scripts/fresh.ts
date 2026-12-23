@@ -4,9 +4,16 @@
  * the last refresh with today, and says so when the data are older than usual.
  */
 import { LATE_AFTER_DAYS, daysBetween, daysSince, forecastAge, forecastLine } from '../lib/ages';
+import { fmtDate } from '../lib/format';
 
 const bar = document.querySelector<HTMLElement>('[data-refreshed]');
-if (bar) {
+/** Set by public/sw.js when there is no connection and the reader gets the copy that their own device kept. */
+const saved = document.documentElement.dataset.saved;
+if (bar && saved) {
+  bar.classList.add('late', 'saved');
+  bar.removeAttribute('href');
+  bar.querySelector('[data-fresh-text]')!.textContent = `No answer from the network. This is the copy your device saved on ${fmtDate(saved)}, with data from ${fmtDate(bar.dataset.refreshed!)}.`;
+} else if (bar) {
   const read = bar.dataset.refreshed!;
   if (daysSince(read) >= LATE_AFTER_DAYS) {
     bar.classList.add('late');

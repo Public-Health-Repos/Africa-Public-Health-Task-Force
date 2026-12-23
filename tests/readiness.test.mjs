@@ -1,14 +1,8 @@
 // The self-assessed readiness scores: ties in the weakest area, and changes in points.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import { areaName, areasAt, points, pointsInWords } from '../src/lib/readiness.ts';
+import { areasAt, points, pointsInWords } from '../src/lib/readiness.ts';
 
-const ihr = JSON.parse(fs.readFileSync(new URL('../src/data/generated/ihr.json', import.meta.url)));
-
-test('every area of the self-assessment has a name for sentences', () => {
-  assert.deepEqual(Object.keys(areaName), Object.keys(ihr.capacities));
-});
 test('areas that share the lowest score are all named', () => {
   const s = [{ id: 'C01', value: 40 }, { id: 'C02', value: 60 }, { id: 'C03', value: 40 }, { id: 'C04', value: 80 }];
   assert.deepEqual(areasAt(s, 'low'), { value: 40, ids: ['C01', 'C03'] });

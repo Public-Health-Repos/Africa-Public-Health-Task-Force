@@ -3,5 +3,6 @@ import type { APIRoute } from 'astro';
 import { demographics } from '../../lib/data';
 export const GET: APIRoute = () => {
   const { source, sourceUrl, sourceUpdated, fetchedAt, measures } = demographics;
-  return new Response(JSON.stringify({ source, sourceUrl, sourceUpdated, fetchedAt, series: measures.population.series }), { headers: { 'content-type': 'application/json' } });
+  const { code, label, unit, decimals, series } = measures.population;
+  return new Response(JSON.stringify({ key: 'population', code, label, unit, group: 'People and economy', kind: 'estimate', decimals, sex: false, source, sourceUrl, sourceUpdated, fetchedAt, series }), { headers: { 'content-type': 'application/json; charset=utf-8' } });
 };

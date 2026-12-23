@@ -1,23 +1,30 @@
 ---
 import { u } from '../lib/paths';
-import { fmtNum } from '../lib/format';
+import { exact } from '../lib/chartwords';
 interface Props {
+  /** A note is in the read-out. Where the notes differ from row to row it is also printed under the name. */
   rows: { name: string; value: number; href?: string; note?: string }[];
   ramp?: 'burden' | 'cover';
   decimals?: number;
+  /** How a figure is written. By default with `decimals`, and never as 0 when it is above zero. */
+  say?: (v: number) => string;
+  /** A percent sign or another short unit, printed after every figure. */
+  unit?: string;
   max?: number;
 }
-const { rows, ramp = 'burden', decimals = 0 } = Astro.props;
-const max = Astro.props.max ?? Math.max(...rows.map((r) => r.value), 1);
+const { rows, ramp = 'burden', decimals = 0, unit = '' } = Astro.props;
+const say = (v: number) => `${Astro.props.say ? Astro.props.say(v) : exact(v, decimals, true)}${unit}`;
+const print = new Set(rows.map((r) => r.note)).size > 1;
+const max = Astro.props.max ?? (Math.max(...rows.map((r) => r.value)) || 1);
 ---
 <div class="bars">
   {rows.map((r) => {
     const Tag = r.href ? 'a' : 'div';
     return (
-      <Tag class="bar-row" href={r.href ? u(r.href) : undefined} data-tip={`${r.name}|${fmtNum(r.value, decimals)}${r.note ? `|${r.note}` : ''}`}>
-        <span class="name">{r.name}</span>
+      <Tag class="bar-row" href={r.href ? u(r.href) : undefined} data-tip={`${r.name}|${say(r.value)}${r.note ? `|${r.note}` : ''}`}>
+        <span class="name">{r.name}{print && r.note && <small>{r.note}</small>}</span>
         <span class="bar-track"><span class={`bar-fill ${ramp === 'cover' ? 'cover' : ''}`} style={`width:${Math.max(0.5, (r.value / max) * 100).toFixed(1)}%`}></span></span>
-        <span class="val">{fmtNum(r.value, decimals)}</span>
+        <span class="val">{say(r.value)}</span>
       </Tag>
     );
   })}

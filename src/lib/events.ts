@@ -13,6 +13,20 @@ export interface Signal {
   summary: string;
   /** Countries named in the text of a regional notice, for reading only. They are not counted. */
   named?: string[];
+  /** Countries where, by WHO's summary, the outbreak has been declared over. */
+  over?: string[];
+  /** The running total in WHO's summary, when it is written in the one form we read (scripts/lib/parse.mjs). */
+  count?: Count;
+}
+/** Confirmed cases up to one day, and how many of those people had died. */
+export interface Count {
+  at: string;
+  cases: number;
+  deaths: number;
+  /** The country it is about, when the sentence or the headline leaves no doubt. */
+  of?: string;
+  /** WHO's sentence. */
+  says: string;
 }
 /** A notice about several parts of the world that names African countries in its text. Shown with WHO's own sentence, never counted. */
 export interface WiderNotice {
@@ -71,11 +85,34 @@ export function groupNotices(items: Signal[]): OutbreakEvent[] {
 /** Every country an outbreak's notices have named, now or earlier. */
 export const everNamed = (e: OutbreakEvent): string[] => [...e.countries, ...e.earlier.map((x) => x.iso)];
 
+/** A country where WHO says the outbreak is over, and the notice that says so. */
+export interface Ended { iso: string; said: string; url: string }
+/**
+ * Where an outbreak has been declared over, by WHO's own summaries. A country that a later notice has in its title,
+ * or names in a regional text, is not on the list: there it may have begun again.
+ */
+export function endedIn(e: OutbreakEvent): Ended[] {
+  const later = new Set<string>();
+  const out: Ended[] = [];
+  for (const n of e.notices) {
+    for (const iso of n.over ?? []) if (!later.has(iso)) out.push({ iso, said: n.date, url: n.url });
+    for (const iso of [...n.countries, ...(n.named ?? []), ...(n.over ?? [])]) later.add(iso);
+  }
+  return out;
+}
+/** Declared over in every country it has been about. */
+export function isOver(e: OutbreakEvent): boolean {
+  const all = everNamed(e), done = new Set(endedIn(e).map((x) => x.iso));
+  return all.length > 0 && all.every((c) => done.has(c));
+}
+
 export interface CountryEvent extends OutbreakEvent {
   /** Notices about the outbreak in all, whoever they name. */
   total: number;
   /** Notices published after the last one that named this country. */
   since: number;
+  /** WHO has said that the outbreak is over in this country. */
+  over?: Ended;
 }
 /** The outbreaks that named one country, each cut down to the notices that named it: its own dates, count and link. */
 export function eventsNaming(iso: string, events: OutbreakEvent[]): CountryEvent[] {
@@ -83,7 +120,8 @@ export function eventsNaming(iso: string, events: OutbreakEvent[]): CountryEvent
     .flatMap((e) => {
       const mine = e.notices.filter((n) => n.countries.includes(iso));
       if (!mine.length) return [];
-      return [{ ...e, notices: mine, latest: mine[0], first: mine.at(-1)!.date, total: e.notices.length, since: e.notices.filter((n) => n.date > mine[0].date).length }];
+      const over = endedIn(e).find((x) => x.iso === iso);
+      return [{ ...e, notices: mine, latest: mine[0], first: mine.at(-1)!.date, total: e.notices.length, since: e.notices.filter((n) => n.date > mine[0].date).length, ...(over && { over }) }];
     })
     .sort((a, b) => b.latest.date.localeCompare(a.latest.date));
 }

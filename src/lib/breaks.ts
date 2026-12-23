@@ -62,7 +62,9 @@ export function keyLabels(c: Classes, fmt: (v: number, decimals: number) => stri
   if (!c.breaks.length) return [fmt(c.min, c.min % 1 ? 1 : 0)];
   const d = c.breaks.some((x) => Math.abs(x * 10 - Math.round(x * 10)) > 1e-9) ? 2 : c.breaks.some((x) => x % 1) ? 1 : 0;
   const span = (x: number, next: number) => (c.whole ? (next - 1 <= x ? fmt(x, 0) : `${fmt(x, 0)} to ${fmt(next - 1, 0)}`) : `${fmt(x, d)} to ${fmt(next, d)}`);
-  return [c.floor ? fmt(c.min, d) : `under ${fmt(c.breaks[0], d)}`, ...c.breaks.slice(0, -1).map((x, i) => span(x, c.breaks[i + 1])), `${fmt(c.breaks.at(-1)!, d)} or more`];
+  return [c.floor ? fmt(c.min, d) : `under ${fmt(c.breaks[0], d)}`, ...c.breaks.slice(0, -1).map((x, i) => span(x, c.breaks[i + 1])), `${fmt(c.breaks.at(-1)!, d)} or more`]
+    // A figure too small for two decimals is not written as if it were nothing.
+    .map((l) => l.replace(/^0\.0+$/, '0').replace(/^0\.0+ to /, 'up to '));
 }
 /** The ramp step of each class, in the order of `keyLabels`. */
 export const keySteps = (c: Classes): number[] => SPREAD[c.breaks.length + 1];

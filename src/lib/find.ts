@@ -54,10 +54,10 @@ export function prepare(index: FindIndex): Finder {
   const name = new Map(index.countries.map((c) => [c[0], c[2]]));
   // Outbreaks that WHO wrote about in the last four months stand above old ones.
   const newest = index.events.map((e) => e[1]).sort().at(-1) ?? '';
-  for (const [disease, latest, isos, n, scope, id] of index.events) {
+  for (const [disease, latest, isos, n, scope, id, total] of index.events) {
     const places = isos.map((i) => name.get(i)!).filter(Boolean);
     const who = scope === 'region' ? `The African Region${places.length ? `, naming ${places.length === 1 ? theName(places[0]) : `${places.length} countries`}` : ''}` : scope === 'world' ? 'Several parts of the world' : listed(places);
-    add({ title: disease, kind: 'WHO notice', href: `/watch/signals/#${id}`, note: `${who}. ${n === 1 ? 'One notice' : `${n} notices`}, latest ${fmtDate(latest)}`, more: Date.parse(newest) - Date.parse(latest) <= 120 * 86_400_000 ? 1 : -6 }, 'outbreak outbreaks');
+    add({ title: disease, kind: 'WHO notice', href: `/watch/signals/#${id}`, note: `${who}. ${total ? `${fmtNum(total[0])} confirmed cases and ${fmtNum(total[1])} deaths by ${fmtDate(total[2])}. ` : ''}${n === 1 ? 'One notice' : `${n} notices`}, latest ${fmtDate(latest)}`, more: Date.parse(newest) - Date.parse(latest) <= 120 * 86_400_000 ? 1 : -6 }, `outbreak outbreaks${total ? ' cases deaths count counted' : ''}`);
   }
   index.areas.forEach(([usual, list], i) => list.forEach(([title, alt = '', id, type]) => add({ title, kind: `${type || usual}, ${index.countries[i][2]}`, href: `/watch/countries/?c=${index.countries[i][1]}&a=${id || slug(title)}`, country: i }, alt)));
 
@@ -110,24 +110,35 @@ const fit = (k: Token, list: string[], whole: number, start: number): number => 
 };
 const score = (e: Entry, k: Token): number => Math.max(fit(k, e.t, 10, 6), fit(k, e.a, 8, 4.5), e.x.length && k.w.length > 2 ? fit(k, e.x, 2, k.w.length > 3 ? 1 : 0) : 0);
 
+/** Words that ask about deaths. Then only a measure that counts deaths may answer, and only for the cause that was asked. */
+const DEATH = set('death dying die died dead kill killed mortality fatality');
+const countsDeaths = (m: FindMeasure): boolean => /\b(deaths?|dying|mortality)\b/i.test(`${m.label} ${m.unit}`);
+
+/** Words in a measure's name that do not say what it is about: what stands in brackets, and "at birth". */
+const ASIDE = /\(.*?\)|\bat birth\b/g;
+
 /** The measures a few words can mean, best first. Only words for the measure itself or for its disease count. */
 function measuresFor(f: Finder, tokens: Token[]): FindMeasure[] {
-  const hard = tokens.some((k) => !k.soft);
+  const hard = tokens.some((k) => !k.soft), deaths = tokens.some((k) => DEATH.has(k.s) || DEATH.has(k.w));
+  // "How many people die in Kenya?" No measure here counts every death, so the answer is a page and not a number.
+  if (deaths && !hard) return [];
   const out: [number, FindMeasure][] = [];
   for (const m of f.index.measures) {
-    // What stands in brackets is an aside: "Tuberculosis deaths (HIV-negative)" is not about HIV.
-    const t = wordsOf(m.label.replace(/\(.*?\)/g, ' ')).map(stem), aside = wordsOf(m.label.match(/\((.*?)\)/)?.[1] ?? '').map(stem);
+    if (deaths && !countsDeaths(m)) continue;
+    // "Tuberculosis deaths (HIV-negative)" is not about HIV, and "births" does not ask for life expectancy at birth.
+    const t = wordsOf(m.label.replace(ASIDE, ' ')).map(stem), aside = wordsOf((m.label.match(ASIDE) ?? []).join(' ')).map(stem);
     const a = wordsOf(m.words).map(stem), topic = f.topicOf.get(m.key);
     let sum = 0, ok = true;
     for (const k of tokens) {
-      const s = Math.max(fit(k, t, 10, 6), fit(k, aside, 5, 3), fit(k, a, 8, 4.5), topic ? Math.max(fit(k, topic.name, 7, 4), fit(k, topic.strong, 6, 3)) : 0);
+      const s = Math.max(fit(k, t, 10, 6), deaths ? 0 : fit(k, aside, 5, 3), fit(k, a, 8, 4.5), topic && !deaths ? Math.max(fit(k, topic.name, 7, 4), fit(k, topic.strong, 6, 3)) : 0);
       if (!s && (!k.soft || !hard)) { ok = false; break; }
       sum += s;
     }
-    if (ok && sum) out.push([sum - (f.order.get(m.key) ?? 1.5) / 10, m]);
+    // A measure whose whole name was typed goes first: "births" is Births, not Births per woman.
+    if (ok && sum) out.push([sum + (t.every((w) => tokens.some((k) => k.s === w)) ? 1 : 0) - (f.order.get(m.key) ?? 1.5) / 10, m]);
   }
   out.sort((p, q) => q[0] - p[0]);
-  return out.filter(([s]) => s >= out[0][0] * 0.72).map((x) => x[1]);
+  return out.filter(([s]) => s >= out[0][0] * (deaths ? 0.85 : 0.72)).map((x) => x[1]);
 }
 
 /** Pages about one country, with the words that lead to each. */
@@ -135,14 +146,14 @@ function aboutCountry(f: Finder, i: number): (Hit & { words: string })[] {
   const [, slug, name] = f.index.countries[i];
   const mine = f.index.notices.filter((n) => n[0] === i).sort((a, b) => b[2].localeCompare(a[2])), own = mine.filter((n) => !n[3]);
   const first = own[0] ?? mine[0];
-  const says = !first ? `No WHO notice names it since ${fmtDate(f.index.since)}. Many outbreaks never get one`
-    : own.length ? `${first[1]}, last named ${fmtDate(first[2])}` : `Only in a notice about ${first[3] === 'region' ? 'the region' : 'several parts of the world'}: ${inSentence(first[1])}, ${fmtDate(first[2])}`;
+  const says = !first ? `No WHO notice has been about it since ${fmtDate(f.index.since)}. Many outbreaks never get one`
+    : own.length ? `${first[1]}, last in the title of a notice on ${fmtDate(first[2])}${first[5] ? ', declared over since' : ''}` : `Only in a notice about ${first[3] === 'region' ? 'the region' : 'several parts of the world'}: ${inSentence(first[1])}, ${fmtDate(first[2])}`;
   return [
     { title: name, kind: 'Country', href: `/watch/countries/${slug}/`, note: ITS_PAGE, words: 'profile country health overview capital' },
     { title: `Two-page brief on ${theName(name)}`, kind: 'To print', href: `/watch/countries/${slug}/brief/`, note: 'Ready to print or save as a PDF', words: 'brief print pdf report summary factsheet fact sheet' },
     { title: `${name} on the atlas`, kind: 'Map', href: `/watch/countries/?c=${slug}`, note: 'Survey results inside the country', words: 'map maps atlas province provinces region regions district districts county counties state states subnational' },
     { title: `${name} on the road to 2030`, kind: 'Projection', href: `/watch/outlook/?c=${slug}`, note: 'Will it reach its health goals?', words: 'forecast projection future goal goals target targets 2030 prediction sdg' },
-    { title: `Outbreak notices naming ${theName(name)}`, kind: 'WHO notices', href: own.length ? `/watch/signals/?country=${f.index.countries[i][0]}#all` : mine[0]?.[3] === 'world' ? '/watch/signals/#wider' : '/watch/signals/#all', note: says, words: 'outbreak outbreaks notice notices alert alerts epidemic epidemics emergency' },
+    { title: `Outbreak notices naming ${theName(name)}`, kind: 'WHO notices', href: own.length ? `/watch/signals/?country=${f.index.countries[i][0]}#all` : mine[0]?.[3] === 'world' ? '/watch/signals/#wider' : '/watch/signals/#all', note: f.index.near[i] ? `${says}. ${f.index.near[i].replace(/\.$/, '')}` : says, words: 'outbreak outbreaks notice notices alert alerts epidemic epidemics emergency' },
   ];
 }
 
@@ -244,8 +255,9 @@ function look(f: Finder, typed: string, { home, most = 10 }: Ask): Found & { who
   }
   wants.forEach(({ h }) => push(h));
   // Outbreaks of the disease asked about, in the country asked about.
-  if (isos.length && tokens.length) for (const [i, disease, last, scope, id] of f.index.notices) if (isos.includes(i) && tokens.filter((k) => !k.soft).length && tokens.every((k) => k.soft || fit(k, wordsOf(disease).map(stem), 1, k.w.length > 2 ? 1 : 0)))
-    push({ title: disease, kind: 'WHO notices', href: id === 'wider' ? '/watch/signals/#wider' : id ? `/watch/signals/#${id}` : '/watch/signals/#all', note: `${scope === 'region' ? 'A notice about the region names' : scope === 'world' ? 'A notice about several parts of the world names' : 'Last named'} ${scope ? theName(f.index.countries[i][2]) : `${theName(f.index.countries[i][2])} on`}${scope ? `, ${fmtDate(last)}` : ` ${fmtDate(last)}`}` });
+  const counted = (i: number, id: string) => { const t = f.index.events.find((e) => e[5] === id)?.[6]; return t && t[3] === f.index.countries[i][0] ? `${fmtNum(t[0])} confirmed cases and ${fmtNum(t[1])} deaths by ${fmtDate(t[2])}. ` : ''; };
+  if (isos.length && tokens.length) for (const [i, disease, last, scope, id, over] of f.index.notices) if (isos.includes(i) && tokens.filter((k) => !k.soft).length && tokens.every((k) => k.soft || fit(k, wordsOf(disease).map(stem), 1, k.w.length > 2 ? 1 : 0)))
+    push({ title: disease, kind: 'WHO notices', href: id === 'wider' ? '/watch/signals/#wider' : id ? `/watch/signals/#${id}` : '/watch/signals/#all', note: `${counted(i, id)}${scope === 'region' ? 'A notice about the region names' : scope === 'world' ? 'A notice about several parts of the world names' : 'Last notice with'} ${theName(f.index.countries[i][2])}${scope ? '' : ' in the title'}, ${fmtDate(last)}${over ? '. Declared over since' : ''}` });
   // The figures themselves.
   if (places.length && measures.length && !wants.length) {
     const m = measures[0];

@@ -44,7 +44,7 @@ export const topics: Topic[] = [
       'Deaths are absolute numbers, so large populations dominate the ranking.',
       'Watch for a flat line after years of decline. It means the fight against malaria has stopped gaining ground.',
     ],
-    caveats: [EST, 'Countries that WHO lists as free of malaria, such as Algeria, Cabo Verde and Egypt, are shown as 0 or close to 0, or have no figure.', NAT],
+    caveats: [EST, 'WHO lists some countries as free of malaria, such as Algeria, Cabo Verde and Egypt. They are shown as 0 or close to 0, or have no figure.', NAT],
     facts: ['malaria'],
     model: { slug: 'malaria-effective-coverage', label: 'Coverage is not protection' },
   },
@@ -99,7 +99,7 @@ export const topics: Topic[] = [
     reading: [
       'The headline number counts people who need mass or individual treatment for at least one neglected tropical disease.',
       'It is a count of people, so large countries have large numbers. It falls when a disease has been stopped in a district and treatment there is no longer needed.',
-      'Sleeping sickness has fallen from more than 26,000 reported cases in 2001 to a few hundred a year, one of the quiet successes of African public health.',
+      'Sleeping sickness has fallen from more than 26,000 reported cases in 2001 to a few hundred a year. It is one of the successes of African public health.',
     ],
     caveats: ['People needing treatment is compiled by WHO from country programme reports.', REP, 'The sleeping sickness figures cover the gambiense form, which is found in 24 countries of West and Central Africa.'],
     facts: ['lymphatic-filariasis', 'schistosomiasis', 'onchocerciasis', 'trachoma', 'leprosy', 'trypanosomiasis-human-african-(sleeping-sickness)'],
@@ -133,7 +133,7 @@ export const topics: Topic[] = [
     ],
     caveats: ['Coverage figures are WHO and UNICEF estimates, revised every year.', REP],
     facts: ['measles', 'rubella', 'immunization-coverage'],
-    model: { slug: 'seir-response-timing', label: 'When the response starts (try the measles-like scenario)' },
+    model: { slug: 'measles-school', label: 'Measles in one school: watch one case spread' },
   },
   {
     slug: 'diphtheria-and-tetanus',

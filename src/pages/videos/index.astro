@@ -7,7 +7,7 @@ import VideoCard from '../../components/VideoCard.astro';
 import { getCollection } from 'astro:content';
 import { site } from '../../site';
 import { series, pillars } from '../../lib/video';
-import { fmtDate } from '../../lib/format';
+import { capital, fmtDate, inWords } from '../../lib/format';
 import { u } from '../../lib/paths';
 
 const videos = (await getCollection('videos', (v) => !v.data.draft)).sort((a, b) => +b.data.date - +a.data.date);
@@ -19,8 +19,8 @@ const coming = series.filter((s) => !videos.some((v) => v.data.series === s.id))
 const suggest = `mailto:${site.contactEmail}?subject=${encodeURIComponent('Video topic suggestion')}`;
 const count = (f: (v: (typeof videos)[number]) => boolean) => videos.filter(f).length;
 ---
-<Base title="Videos" description="Short videos from the Africa Public Health Task Force: the ideas behind our work, how our methods work, plain-language explainers on infectious and chronic disease, and climate and health.">
-  <PageHero eyebrow="Videos · Watch and share" title="Public health you can watch" lede="Short videos from the task force: the ideas behind our work, how our methods work, plain-language explainers on infectious and chronic disease, and how climate shapes our health. Free to watch and to share.">
+<Base title="Videos" description={`${videos.length ? 'Short videos' : 'Videos we are preparing'}: the ideas behind our work, how our methods work, infectious and chronic disease in plain language, and climate and health.${videos.length ? '' : ' None is published yet.'}`}>
+  <PageHero eyebrow={videos.length ? 'Videos · Watch and share' : 'Videos · In preparation'} title={videos.length ? 'Public health you can watch' : 'Videos we are preparing'} lede={`Short videos in plain language: the ideas behind our work, how our methods work, infectious and chronic disease, and how climate shapes our health. ${videos.length ? 'Free to watch and to share.' : 'None is published yet. They will be free to watch and to share.'}`}>
     <div class="btn-row mt2">
       {videos.length > 0 && <a class="btn" href="#all">Browse {videos.length === 1 ? 'the video' : `all ${videos.length} videos`}</a>}
       <a class={videos.length ? 'btn ghost' : 'btn'} href={suggest}>Suggest a topic</a>
@@ -71,8 +71,8 @@ const count = (f: (v: (typeof videos)[number]) => boolean) => videos.filter(f).l
   <section class="section tight">
     <div class="wrap">
       <div class="section-head"><div>
-        <h2>{videos.length ? 'Series still in the making' : 'Our first videos are in production'}</h2>
-        <p>{videos.length ? 'These series have no video yet. Tell us what you would like explained first.' : 'Four series, each written for the people who will watch it and linked to its sources.'}</p>
+        <h2>{videos.length ? 'Series still in the making' : 'What we plan to make first'}</h2>
+        <p>{videos.length ? 'These series have no video yet. Tell us what you would like explained first.' : `${capital(inWords(series.length))} series. Each will be written for the people who watch it, and linked to its sources.`}</p>
       </div></div>
       <ul class="text-grid four">
         {(videos.length ? coming : series).map((s) => (

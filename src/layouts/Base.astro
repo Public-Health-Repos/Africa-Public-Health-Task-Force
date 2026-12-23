@@ -6,9 +6,10 @@ import '../styles/search.css';
 import '../styles/terms.css';
 import '../styles/print.css';
 import '../styles/contrast.css';
-import { site, sections, trustPages } from '../site';
+import { site, sections, trustPages, downloads } from '../site';
 import Logo from '../components/Logo.astro';
 import SiteMenu from '../components/SiteMenu.astro';
+import SectionTabs from '../components/SectionTabs.astro';
 import { u } from '../lib/paths';
 import { cardAt } from '../lib/cards';
 import { fmtDate } from '../lib/format';
@@ -34,7 +35,7 @@ const refreshed = refreshedAt;
 const built = new Date().toISOString();
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-js="off">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -44,6 +45,7 @@ const built = new Date().toISOString();
     <link rel="icon" type="image/svg+xml" href={u('/favicon.svg')} />
     <link rel="apple-touch-icon" href={u('/apple-touch-icon.png')} />
     <link rel="alternate" type="application/rss+xml" title={`${site.name}: what is new`} href={u('/rss.xml')} />
+    <link rel="alternate" type="application/rss+xml" title="WHO outbreak notices that name an African country" href={u('/outbreaks.xml')} />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={title ?? site.name} />
     <meta property="og:description" content={description} />
@@ -65,9 +67,11 @@ const built = new Date().toISOString();
         if (matchMedia('(forced-colors: active)').matches) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         document.documentElement.dataset.theme = t;
         document.documentElement.dataset.themeChoice = t;
+        // Controls that need a script stay out of sight until the page's own scripts have run (global.css, "Controls that need a script").
+        document.documentElement.dataset.js = 'wait';
+        document.addEventListener('DOMContentLoaded', () => { document.documentElement.dataset.js = 'on'; });
       })();
     </script>
-    <noscript><style is:inline>[data-search-open], [data-theme-toggle], [data-needs-script] { display: none !important; }</style></noscript>
   </head>
   <body class:list={[wide && 'wide']}>
     <a class="skip" href="#main">Skip to content</a>
@@ -105,6 +109,7 @@ const built = new Date().toISOString();
       </div>
     </header>
     <div class="print-head" aria-hidden="true"><Logo id="logo-print" class="print-mark" /><strong>{site.name}</strong><span>{canonical.href}</span><span>Data refreshed {fmtDate(refreshed)} · Printed from the site published {fmtDate(built)}</span></div>
+    <SectionTabs />
     <main id="main"><slot /></main>
     <dialog id="search" class="search" aria-label="Search the site" data-index={u('/search.json')} data-base={u('/')}>
       <div class="search-box"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.25" fill="none" stroke="currentColor" stroke-width="1.6"></circle><path d="M12.6 12.6 17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg><input type="search" placeholder="Figure, country or word" aria-label="Search" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" /><form method="dialog"><button>Close</button></form></div>
@@ -126,8 +131,8 @@ const built = new Date().toISOString();
             <h2>Go to</h2>
             <ul>
               <li><a href={u('/watch/countries/')}>Countries</a></li>
-              {sections.map((s) => <li><a href={u({ data: '/watch/explorer/', outbreaks: '/watch/', models: '/models/', learn: '/glossary/', about: '/task-force/' }[s.id])}>{{ data: 'Data explorer', outbreaks: 'Outbreaks today', models: 'Model Lab', learn: 'Words explained', about: 'Who we are' }[s.id]}</a></li>)}
-              <li><a href={u('/data/')}>Download data</a></li>
+              {sections.map((s) => <li><a href={u({ data: '/watch/explorer/', outbreaks: '/watch/', models: '/models/', learn: '/glossary/', about: '/task-force/' }[s.id])}>{{ data: 'Data explorer', outbreaks: 'Outbreak notices', models: 'Model Lab', learn: 'Words explained', about: 'Who we are' }[s.id]}</a></li>)}
+              <li><a href={u(downloads)}>Download data</a></li>
             </ul>
           </nav>
           <nav aria-label="Check our work">
@@ -147,7 +152,7 @@ const built = new Date().toISOString();
           </nav>
         </div>
         <div class="foot-base">
-          <span>© {new Date().getFullYear()} {site.name}. Text and charts CC BY 4.0 unless stated. Code and design: all rights reserved.</span>
+          <span>© {new Date().getFullYear()} {site.name}. Our text and charts: CC BY 4.0. Figures from WHO and others keep their own terms. Code and design: all rights reserved.</span>
           <span>Data refreshed <time datetime={refreshed}>{fmtDate(refreshed)}</time> · Site published <time datetime={built}>{fmtDate(built)}</time></span>
           <span>Information here is not clinical advice. <a href={u('/rss.xml')}>RSS</a> · <a href={`${site.repo}/blob/main/LICENSE`}>Code licence</a> · <a href={u('/members/')}>Member sign-in</a></span>
         </div>
@@ -158,6 +163,7 @@ const built = new Date().toISOString();
       import '../scripts/search.ts';
       import '../scripts/compactfilters.ts';
       import '../scripts/menu.ts';
+      import '../scripts/offline.ts';
       // Paper cannot be clicked: the assumptions and limits folded beside a figure are printed with it.
       let folded: HTMLDetailsElement[] = [];
       addEventListener('beforeprint', () => { folded = [...document.querySelectorAll<HTMLDetailsElement>('main details:is(.assume, .reading *):not([open])')]; folded.forEach((d) => (d.open = true)); });

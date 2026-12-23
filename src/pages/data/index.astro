@@ -1,0 +1,348 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import OnThisPage from '../../components/OnThisPage.astro';
+import Assumptions from '../../components/Assumptions.astro';
+import Reading from '../../components/Reading.astro';
+import AfricaMap from '../../components/AfricaMap.astro';
+import DatasetMeta from '../../components/DatasetMeta.astro';
+import '../../styles/data.css';
+import { countries } from '../../lib/data';
+import { tables, tableOf, measures, topics, summary, cardOf, csvOf, xlsxOf, jsonOf, fileOf, countryCsv, countryXlsx, allCsv, allZip, allRows, packageJson, outbreaksJson, size, bytesOf, full, searchText, placeText, termsText, creditAll, newest, type Table } from '../../lib/opendata';
+import { MEASURE_COLUMNS } from '../../lib/dictionary';
+import { filesHtml, factsHtml, stripHtml, stripText, steady, rowsHtml, rowsNote, newestHtml, mapTitle, mapKey, figureText, examples, citation, COUNTRIES } from '../../lib/datacard';
+import { classes, keySteps } from '../../lib/breaks';
+import { LIMITS } from '../../lib/limits';
+import { lastFigureChange, type Run } from '../../lib/changes';
+import history from '../../data/generated/history.json';
+import { fmtDate, fmtNum, theName } from '../../lib/format';
+import { u } from '../../lib/paths';
+
+// The card that is shown first, before anyone has chosen. The script makes every later one with the same functions.
+const card = await cardOf(tableOf.get('malaria_incidence')!);
+const m = card.m!;
+const names = new Map(countries.map((c) => [c.iso3, c.name]));
+const colours = classes(m.map.values.map(([, v]) => v), false);
+const steps = keySteps(colours);
+const mapValues = Object.fromEntries(m.map.values.map(([iso, value]) => [iso, { year: m.newest.find((x) => x[0] === iso)![1], value }]));
+const tools = [{ id: 'excel', name: 'Excel' }, { id: 'sheets', name: 'Google Sheets' }, { id: 'r', name: 'R' }, { id: 'python', name: 'Python' }, { id: 'js', name: 'JavaScript' }] as const;
+const code = examples(card, 'ZMB', names);
+const today = new Date().toISOString().slice(0, 10);
+
+// Every file, by topic.
+const line = (t: Table) => (t.measure ? (({ years: [a, b], countries: n }) => `${a === b ? a : `${a} to ${b}`}, ${n} countries`)(summary(t)) : `${fmtNum(t.rows().length)} rows`);
+const shelves = await Promise.all(topics.map(async (topic) => ({
+  topic,
+  list: await Promise.all(tables.filter((t) => t.topic === topic.id).map(async (t) => ({ t, line: line(t), q: searchText(t), sizes: { xlsx: size(bytesOf(xlsxOf(t))), csv: size(bytesOf(csvOf(t))), json: size(bytesOf(await jsonOf(t))) } }))),
+})));
+const KINDS = [['xlsx', 'Excel'], ['csv', 'CSV'], ['json', 'JSON']] as const;
+const packs = countries.map((c) => ({ c, csv: size(bytesOf(countryCsv(c))), xlsx: size(bytesOf(countryXlsx(c))) }));
+const zip = await allZip();
+const cfg = { places: countries.map((c) => ({ iso: c.iso3, name: c.name, text: placeText(c) })), packs: Object.fromEntries(packs.map((p) => [p.c.iso3, [p.xlsx, p.csv]])), start: card, base: u('/data/'), units: Object.fromEntries([...measures, tableOf.get('ihr_spar')!].map((t) => [t.id, [t.measure!.unit, t.measure!.decimals]])) };
+
+// One real row, explained column by column.
+const t0 = tableOf.get('malaria_incidence')!;
+const row = t0.rows().filter((r) => r[0] === 'ZMB').at(-1)!;
+const at = (name: string) => row[MEASURE_COLUMNS.findIndex((c) => c.name === name)];
+const said = (name: string) => figureText(t0.id, at(name) as number, t0.measure!.decimals);
+/** The columns most people need. The others are folded away. Each keeps its place in the file as a number. */
+const MAIN = new Set(['iso3', 'country', 'year', 'sex', 'value', 'unit', 'kind', 'low', 'high', 'value_is']);
+const cells = MEASURE_COLUMNS.map((c, i) => ({ ...c, place: i + 1, value: row[i] == null || row[i] === '' ? '' : String(row[i]) }));
+const parts = [cells.filter((c) => MAIN.has(c.name)), cells.filter((c) => !MAIN.has(c.name))];
+const lastChange = lastFigureChange((history as { runs: Run[] }).runs, measures.map((t) => t.measure!.updated));
+const figures = allRows().length;
+const machine = [
+  { href: '/data/datapackage.json', name: 'datapackage.json', text: 'Every file and column described for programs, in the Frictionless Data Package format', size: size(bytesOf(await packageJson())) },
+  { href: '/data/outbreaks.json', name: 'outbreaks.json', text: 'WHO’s outbreak notices that name an African country, the same list as the feed', size: size(bytesOf(outbreaksJson())) },
+  { href: '/data/corrections.json', name: 'corrections.json', text: 'Every figure or statement on this site that we have had to correct' },
+  { href: '/data/review.json', name: 'review.json', text: 'What our nightly check of the sources found' },
+];
+const jump = [
+  { id: 'choose', label: 'Choose a measure' }, { id: 'all', label: 'Everything, or one country' }, { id: 'files', label: 'Every file' }, { id: 'columns', label: 'Read the columns' },
+  { id: 'use', label: 'R, Python and sheets' }, { id: 'changes', label: 'What may change' }, { id: 'credit', label: 'How to give credit' }, { id: 'terms', label: 'Terms' }, { id: 'follow', label: 'Follow outbreaks' },
+];
+const ways = ['The map shows each country’s newest figure, if it is at most three years older than the newest one in the file. Older figures are in the table below the map.', 'Numbers of people, cases and deaths are divided by the country’s population in the same year. Otherwise large countries would look worse only because they are large.', 'The shades split the countries into groups. The key with the map says which figures each shade stands for.'];
+---
+<Base wide title="Download data: health figures for 54 African countries" description={`Free health data for 54 African countries as Excel, CSV and JSON: ${measures.length + 1} measures from WHO and the World Bank, outbreak notices, targets and projections. See what is in each file before you take it.`}>
+  <Fragment slot="head">
+    <link rel="describedby" type="application/json" href={u('/data/datapackage.json')} />
+    <DatasetMeta />
+  </Fragment>
+  <PageHero compact eyebrow={`${measures.length + 1} measures · ${COUNTRIES} countries`} title="Download data" lede="Choose a measure, look at what is in it, and take it away as an Excel file, a CSV or JSON. No sign-up. We read the sources twice a day." />
+
+  <section class="section tight" id="choose">
+    <div class="wrap">
+      <OnThisPage items={jump} class="dl-jump" />
+      <div class="dl" id="dl" data-no-terms>
+        <div class="dl-pick" data-d="pick">
+          <h2 class="visually-hidden">All measures and tables</h2>
+          <label class="dl-search"><span class="flabel">Find a measure</span>
+            <input type="search" data-d="q" placeholder="Try malaria, or doctors Nigeria" autocomplete="off" spellcheck="false" enterkeyhint="search" />
+          </label>
+          <div class="seg sm dl-topics" data-d="topics" role="group" aria-label="Topic">
+            <button type="button" data-topic="" aria-pressed="true">All <small>{tables.length}</small></button>
+            {shelves.map(({ topic, list }) => <button type="button" data-topic={topic.id} aria-pressed="false">{topic.short} <small>{list.length}</small></button>)}
+          </div>
+          <nav class="dl-list" data-d="list" aria-label="Measures and tables">
+            <p class="dl-pack" data-d="hint" hidden></p>
+            <p class="dl-nothing" data-d="nothing" hidden></p>
+            {shelves.map(({ topic, list }) => (
+              <div class="dl-group" data-topic={topic.id}>
+                <h3>{topic.slot > 0 && <i class={`fam f${topic.slot}`}></i>}{topic.short}</h3>
+                <ul>
+                  {list.map(({ t, line, q }) => (
+                    <li><a href={`?m=${t.id}`} data-m={t.id} data-q={q} aria-current={t.id === card.id ? 'true' : undefined}><b>{t.title}</b><small data-line={line}>{line}</small></a></li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        </div>
+
+        <article class="figure dl-card" data-d="card" aria-labelledby="dl-title">
+          <p class="dl-error" data-d="error" role="alert" hidden></p>
+          <p class="kicker dl-topic"><i class={`fam f${card.slot}`} data-d="dot"></i><span data-d="topic">{card.topic}</span></p>
+          <h2 id="dl-title" tabindex="-1" data-d="title">{card.title}</h2>
+          <p class="dl-what" data-d="text">{card.text}</p>
+          <p class="dl-note" data-d="note" hidden={!card.note}>{card.note}</p>
+          <div class="dl-files" data-d="files" set:html={filesHtml(card)} />
+          <p class="dl-next">
+            <a class="more" data-d="page" href={card.page!.href}>{card.page!.label}</a>
+            <button type="button" class="linkish" data-d="address">Copy the address of the CSV</button>
+          </p>
+          <div class="dl-look" data-d="look">
+            <div class="dl-left">
+              <div class="dl-ask">
+                <label for="dl-country">Only need one number?</label>
+                <select id="dl-country" data-d="country"><option value="">Choose a country</option>{countries.map((c) => <option value={c.iso3}>{c.name}</option>)}</select>
+                <p data-d="answer" aria-live="polite" hidden></p>
+              </div>
+              <dl class="dl-facts" data-d="facts" set:html={factsHtml(card, names)} />
+              <figure class="dl-strip" data-d="strip-box" hidden={steady(card)}>
+                <figcaption>Countries with a figure, by year</figcaption>
+                <div class="dl-bars" data-d="strip" role="group" aria-label="Countries with a figure, by year. Use the left and right arrow keys to move through the years." set:html={stripHtml(card)} />
+                <p class="dl-ends"><span data-d="strip-from">{m.years[0]}</span><span data-d="strip-text">{stripText(card)}</span><span data-d="strip-to">{m.years[1]}</span></p>
+              </figure>
+            </div>
+            <figure class="dl-map" data-d="map-box">
+              <figcaption data-d="map-title">{mapTitle(card)}</figcaption>
+              <AfricaMap id="dl-map" values={mapValues} ramp={m.map.ramp === 'cover' ? 'cover' : 'burden'} unit={m.unit} decimals={m.decimals} breaks={colours.breaks} legend={false} label="Small map of the newest figures. The table below it has the same numbers." />
+              <div class={`legend ${m.map.ramp}`} data-d="key">
+                {mapKey(colours).map((l, i) => <span class="key"><i class={`q${steps[i]}`}></i>{l}</span>)}
+                <span class="key"><i class="q0"></i>No figure</span>
+              </div>
+            </figure>
+          </div>
+          <details class="dl-fold" data-d="newest-box">
+            <summary>Show the numbers: the newest figure of every country</summary>
+            <p class="dl-tools"><button type="button" class="btn ghost sm" data-d="copy-newest">Copy this table</button> <span>Paste it into any spreadsheet. The credit line comes with it.</span></p>
+            <div class="table-wrap dl-tall" tabindex="0" role="region" aria-label="Newest figure of every country"><table data-d="newest" set:html={newestHtml(card, names)} /></div>
+          </details>
+          <h3 class="dl-h" id="dl-rows-h">The first rows of the CSV file</h3>
+          <div class="table-wrap dl-rows"><table data-d="rows" aria-labelledby="dl-rows-h" set:html={rowsHtml(card)} /></div>
+          <p class="dl-note" data-d="rows-note" hidden={!rowsNote(card)}>{rowsNote(card)}</p>
+          <details class="dl-fold" data-d="columns-box" hidden><summary>What is in each column</summary><dl class="dl-cols" data-d="columns"></dl></details>
+          <div data-assume="ranges"><Assumptions id="ranges" line="Every figure has a range around it. The columns low and high hold WHO’s own." extra={ways} /></div>
+          <div data-assume="measure" hidden><Assumptions line="There is no published range for this measure. That does not make the figures exact." list={['The figures are WHO’s or the World Bank’s own, copied without a change. How each was worked out is on the publisher’s page, linked above.', 'We have no published range for it, so we cannot show how far off a figure may be.']} extra={ways} /></div>
+          <div data-assume="readiness" hidden><Assumptions id="readiness" extra={ways.slice(0, 1)} /></div>
+          <div data-assume="latest" hidden><Assumptions line="Each figure is the newest there is, however old. The column beside it gives its year." list={['Two figures in one row can be from different years, and so can the figures of two countries in one column.', 'Most figures are estimates. Their ranges are in the file of each measure.', 'A place in a list says little when the ranges of two countries overlap.']} /></div>
+          <div data-assume="events" hidden><Assumptions id="events" /></div>
+          <div data-assume="rain" hidden><Assumptions id="rain" /></div>
+          <div data-assume="targets" hidden><Assumptions id="targets" /></div>
+          <div data-assume="projection" hidden><Assumptions id="projection" /></div>
+          <div class="dl-cite">
+            <p><b>Credit to give</b> <span id="dl-cite" data-d="cite">{citation(card, today)}</span></p>
+            <p><button type="button" class="btn ghost sm" data-copy="#dl-cite">Copy the credit</button> <span>Use: <a data-d="terms" href={card.terms.href} rel="noopener">{card.terms.label}</a></span></p>
+          </div>
+        </article>
+      </div>
+      <p class="visually-hidden" data-d="live" aria-live="polite" id="dl-live"></p>
+      <noscript><p class="callout">This part of the page needs JavaScript to show more than one measure. Every file is in the list further down, and works without it.</p></noscript>
+    </div>
+  </section>
+
+  <Reading says={[
+      `There are ${measures.length + 1} measures here for ${COUNTRIES} countries: ${fmtNum(figures)} figures from the year 2000 on. WHO publishes ${measures.filter((t) => t.source === 'who').length} of them, the World Bank ${measures.filter((t) => t.source === 'bank').length}, and one is worked out from governments’ own reports to WHO.`,
+      `The last time a source changed a figure was ${fmtDate(lastChange)}. We last read all of them on ${fmtDate(newest())}.`,
+    ]}
+    how="Choose a topic, or type the name of a measure and, if you like, a country. The small map shows where there are figures before you take the file. If some years have fewer countries, a row of bars shows that too."
+    limits={LIMITS.data} />
+
+  <section class="section tight" id="all">
+    <div class="wrap">
+      <div class="section-head"><h2>More than one measure at a time</h2></div>
+      <div class="dl-three">
+        <div class="figure">
+          <h3>Everything in one file</h3>
+          <p>One long table with every measure, country and year: {fmtNum(figures)} rows. The ZIP also has the lists that go with it, and a note on how to read and credit it.</p>
+          <p class="btn-row"><a class="btn" href={u('/data/all.zip')} download>Everything, ZIP <span class="dl-size">{size(zip.length)}</span></a></p>
+          <p class="dl-small">It unpacks to {size(bytesOf(allCsv()))}. The long table is also there <a href={u('/data/all.csv')} download>without the ZIP ({size(bytesOf(allCsv()))})</a>, for programs.</p>
+        </div>
+        <div class="figure">
+          <h3>The newest figures</h3>
+          <p>One row for each country and one column for each measure, with the year of every figure beside it. The quickest way to compare countries in a spreadsheet.</p>
+          <p class="btn-row">{KINDS.slice(0, 2).map(([k, n]) => <a class={k === 'xlsx' ? 'btn' : 'btn ghost'} href={u(`/data/latest.${k}`)} download><span><span class="visually-hidden">Newest figures, </span>{n === 'Excel' ? 'Excel file' : n}</span> <span class="dl-size">{size(bytesOf(k === 'csv' ? csvOf(tableOf.get('latest')!) : xlsxOf(tableOf.get('latest')!)))}</span></a>)}</p>
+          <p class="dl-small">What each measure means is in <a href={u('/data/measures.xlsx')} download>the list of measures (Excel, {size(bytesOf(xlsxOf(tableOf.get('measures')!)))})</a>.</p>
+        </div>
+        <div class="figure">
+          <h3>One country</h3>
+          <p>Every measure for one country, year by year.</p>
+          <label class="dl-pack-pick"><span class="visually-hidden">Country</span>
+            <select data-d="pack">{countries.map((c) => <option value={c.iso3} selected={c.iso3 === 'ZMB'}>{c.name}</option>)}</select>
+          </label>
+          <p class="btn-row" data-d="pack-files">
+            <a class="btn" data-kind="xlsx" href={u('/data/country/ZMB.xlsx')} download><span><span class="visually-hidden" data-name>Zambia, </span>Excel file</span> <span class="dl-size">{packs.find((p) => p.c.iso3 === 'ZMB')!.xlsx}</span></a>
+            <a class="btn ghost" data-kind="csv" href={u('/data/country/ZMB.csv')} download><span><span class="visually-hidden" data-name>Zambia, </span>CSV</span> <span class="dl-size">{packs.find((p) => p.c.iso3 === 'ZMB')!.csv}</span></a>
+          </p>
+          <p class="dl-small">Want to read, not download? See <a href={u('/watch/countries/zmb/')} data-d="pack-page">the page about <span>Zambia</span></a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tight" id="files">
+    <div class="wrap">
+      <div class="section-head"><div><h2>Every file</h2><p>Open a topic to see its files. The name of a table opens its preview.</p></div></div>
+      {shelves.map(({ topic, list }) => (
+        <details class="dl-shelf">
+          <summary><span>{topic.slot > 0 && <i class={`fam f${topic.slot}`}></i>}{topic.short}</span> <small>{list.length} {list.length === 1 ? 'table' : 'tables'}</small></summary>
+          <ul>
+            {list.map(({ t, line, sizes }) => (
+              <li id={`f-${t.id}`}>
+                <a class="dl-name" href={`?m=${t.id}#choose`} data-m={t.id}>{t.title}</a>
+                <span class="dl-line">{line}</span>
+                <span class="dl-get">{KINDS.map(([k, n]) => <a href={u(fileOf(t, k)!)} download><span class="visually-hidden">{t.title}, </span>{n} <small>{sizes[k]}</small></a>)}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ))}
+      <details class="dl-shelf">
+        <summary><span>One file for each country</span> <small>{countries.length} countries</small></summary>
+        <ul>
+          {packs.map(({ c, csv, xlsx }) => (
+            <li>
+              <a class="dl-name" href={u(`/watch/countries/${c.slug}/`)}>{c.name}</a>
+              <span class="dl-line"></span>
+              <span class="dl-get"><a href={u(`/data/country/${c.iso3}.xlsx`)} download><span class="visually-hidden">{c.name}, </span>Excel <small>{xlsx}</small></a><a href={u(`/data/country/${c.iso3}.csv`)} download><span class="visually-hidden">{c.name}, </span>CSV <small>{csv}</small></a></span>
+            </li>
+          ))}
+        </ul>
+      </details>
+      <details class="dl-shelf">
+        <summary><span>For programs</span> <small>{machine.length} files</small></summary>
+        <ul>{machine.map((x) => <li><a class="dl-name" href={u(x.href)}>{x.name}</a><span class="dl-line">{x.text}</span><span class="dl-get">{x.size && <small>{x.size}</small>}</span></li>)}</ul>
+      </details>
+      <p class="callout dl-province"><strong>Results by province</strong> are not offered here as files. They come from household surveys of the DHS Program, and a person still has to read its terms on passing data on. You can see them on the <a href={u('/watch/countries/')}>country pages</a> and ask for the data at <a href="https://www.dhsprogram.com/" rel="noopener">dhsprogram.com</a>.</p>
+    </div>
+  </section>
+
+  <section class="section tight" id="columns">
+    <div class="wrap dl-explain">
+      <div class="section-head"><div><h2>How to read the columns</h2><p>Every measure has the same {MEASURE_COLUMNS.length} columns in the same order. Only emergency readiness has them in another order, with one more of its own. Here is one real row of <code>malaria_incidence.csv</code>. The number in front is the place of the column in the file.</p></div></div>
+      <p class="dl-says">In plain words: WHO estimates that {at('year')} brought <b>{said('value')} new malaria cases for every 1,000 people</b> who live where malaria spreads in {theName(String(at('country')))}.{at('low') != null && at('high') != null && ` WHO’s ${at('range_level')}% range runs from ${said('low')} to ${said('high')}, so the true number is very likely between the two.`}</p>
+      <div class="dl-split">
+        <div>
+          <dl class="dl-row1">{parts[0].map((c) => <div><dt><small>{c.place}</small>{c.name}</dt><dd class="v">{c.value || <i>empty</i>}</dd><dd>{c.text}</dd></div>)}</dl>
+          <details class="dl-fold">
+            <summary>The other {parts[1].length} columns</summary>
+            <dl class="dl-row1">{parts[1].map((c) => <div><dt><small>{c.place}</small>{c.name}</dt><dd class="v">{c.value || <i>empty</i>}</dd><dd>{c.text}</dd></div>)}</dl>
+          </details>
+        </div>
+        <aside class="dl-traps">
+          <h3>Seven easy mistakes</h3>
+          <ol>
+            <li><b>Opening a CSV file in French or Portuguese Excel.</b> It expects 2,5 and takes 2.5 for text, which sums and averages leave out. Take the Excel file.</li>
+            <li><b>Reading a gap as zero.</b> A year without a figure has no row. A zero is a real zero, or a figure too small to show with two decimals.</li>
+            <li><b>Counting people twice.</b> Some measures have rows for women, for men and for both. Keep only the rows where <code>sex</code> is <code>both</code>.</li>
+            <li><b>Mixing two methods.</b> Where <code>year_method_changed</code> has a year, do not compare figures from before it with later ones.</li>
+            <li><b>Reading a limit as a figure.</b> For very small HIV figures WHO says only “less than 100”. Where <code>value_is</code> has a word in it, the number beside it is that limit.</li>
+            <li><b>Joining tables by name.</b> Countries are spelt in many ways. Join by <code>iso3</code>.</li>
+            <li><b>Reading reported cases as all cases.</b> Where <code>kind</code> is <code>country report</code>, a low number can mean that few cases were found.</li>
+          </ol>
+          <p class="dl-small">Every column of every file is explained in <a href={u('/data/dictionary.csv')} download>dictionary.csv</a> ({size(bytesOf(csvOf(tableOf.get('dictionary')!)))}) and <a href={u('/data/dictionary.xlsx')} download>as an Excel file</a> ({size(bytesOf(xlsxOf(tableOf.get('dictionary')!)))}).</p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tight" id="use">
+    <div class="wrap">
+      <div class="section-head"><div><h2>Let your sheet or program fetch it</h2><p>You do not have to download anything. Give your program the address, and it reads the newest version each time. These examples use <b data-d="ex-title">{card.title}</b>. Choose another measure above and they change with it.</p></div></div>
+      <div class="figure dl-use">
+        <div class="seg" data-d="tools" role="group" aria-label="Program">{tools.map((t, i) => <button type="button" data-tool={t.id} aria-pressed={i ? 'false' : 'true'}>{t.name}</button>)}</div>
+        {tools.map((t) => (
+          <div class="dl-tool" data-tool={t.id}>
+            <h3>{t.name}</h3>
+            {t.id === 'excel' && <ol><li>Open the <b>Data</b> tab and choose <b>From Web</b>.</li><li>Paste this address and press <b>OK</b>.</li><li>Press <b>Load</b>. To get new figures later, press <b>Refresh All</b> on the same tab.</li></ol>}
+            {t.id === 'sheets' && <p>Paste this into an empty cell. The table fills the cells beside it and below it.</p>}
+            {t.id === 'r' && <p>Nothing to install. <code>fileEncoding</code> removes the mark at the start of the file that Excel needs.</p>}
+            {t.id === 'python' && <p>With <code>pandas</code>, and <code>matplotlib</code> for the last line.</p>}
+            {t.id === 'js' && <p>The JSON files hold a list of years and figures for each country.</p>}
+            <div class="dl-code"><pre id={`dl-ex-${t.id}`} tabindex="0" aria-label={`Example for ${t.name}`} data-ex={t.id}>{code[t.id]}</pre><button type="button" class="btn ghost sm" data-copy={`#dl-ex-${t.id}`}>Copy</button></div>
+            {t.id === 'sheets' && (
+              <div data-d="sheets-one" hidden={!code.sheetsOne}>
+                <p class="dl-then">Or fetch only the years and figures of one country:</p>
+                <div class="dl-code"><pre id="dl-ex-sheets-one" tabindex="0" aria-label="Example for one country in Google Sheets" data-ex="sheetsOne">{code.sheetsOne}</pre><button type="button" class="btn ghost sm" data-copy="#dl-ex-sheets-one">Copy</button></div>
+              </div>
+            )}
+            {t.id === 'excel' && <p class="dl-small">Is there no From Web button in your Excel? Download the Excel file instead. Do the same if your Excel is set to French, Portuguese or another language that writes 2,5 for two and a half. It would take the decimals in this file for text.</p>}
+            {t.id === 'sheets' && <p class="dl-small">Sheets reads the file again by itself while it is open. If your sheet is set to French or Portuguese, write <code>=IMPORTDATA("address"; ","; "en_US")</code>. The last part tells it that 2.5 is a decimal number.</p>}
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section tight" id="changes">
+    <div class="wrap dl-two">
+      <div>
+        <h2>What may change, and when</h2>
+        <ul class="checks">
+          <li><b>Twice a day</b> we read the sources again and rebuild every file. Rain and outbreak notices change often. Health figures change when WHO or the World Bank change theirs.</li>
+          <li><b>Old years can change too.</b> When WHO works out a measure again, it often changes the figures for past years. The day it last did so is in <code>measures.csv</code> and beside each measure above.</li>
+          <li><b>Columns stay where they are.</b> A new column is added at the end, so a program that reads the file keeps working.</li>
+          <li><b>Every CSV file now starts with an invisible mark,</b> so that Excel shows accents correctly. If a program finds odd letters before the first column name, tell it that the file is “UTF-8 with BOM”. In Python that is <code>encoding="utf-8-sig"</code>.</li>
+          <li><b>Mistakes are corrected in public,</b> on the page of <a href={u('/corrections/')}>corrections</a> and in <a href={u('/data/corrections.json')}>corrections.json</a>.</li>
+          <li><b>We keep no old versions online.</b> Save the file you used, with its date.</li>
+        </ul>
+        <div id="credit">
+          <h2>How to give credit</h2>
+          <p>Copy the credit line under the measure you used. It has all that WHO asks for. That is its name, the title, the year, the day the figures were taken, and thanks to the countries that provided the data.</p>
+          <p>If you used a file with many measures, copy this one.</p>
+          <p class="dl-line" id="dl-cite-all">{creditAll()}, downloaded <span data-d="day">{fmtDate(today)}</span>.</p>
+          <p><button type="button" class="btn ghost sm" data-copy="#dl-cite-all">Copy this credit</button></p>
+        </div>
+      </div>
+      <div id="terms">
+        <h2>Terms</h2>
+        <dl class="dl-terms">
+          {termsText().map((x) => <div><dt>{x.who}</dt><dd>{x.text} <a href={x.url.replace(full('/'), u('/'))} rel="noopener">Read the {x.url.includes('copyright-notice') ? 'notice' : 'terms'}<span class="visually-hidden">: {x.who}</span></a></dd></div>)}
+          <div><dt>What we changed</dt><dd>We kept the {COUNTRIES} African countries and the years from 2000 on. We rounded figures to at most two decimals, and added columns of our own. We left out any range that does not contain its own figure, or whose two ends are the same. The readiness scores for the 15 areas are averages we worked out from WHO’s questions. Every other figure is as published. For figures exactly as WHO or the World Bank gives them, follow the link to the source under each measure.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tight" id="follow">
+    <div class="wrap dl-two">
+      <div>
+        <h2>Follow WHO’s outbreak notices</h2>
+        <p>When WHO publishes a notice that names an African country, it appears in this feed. Paste the address into a feed reader, such as Feedly or Inoreader, or into an email program that can read feeds. It is free, needs no sign-up, and we cannot see who reads it.</p>
+        <div class="dl-code"><pre id="dl-feed" tabindex="0" aria-label="Address of the feed">{full('/outbreaks.xml')}</pre><button type="button" class="btn ghost sm" data-copy="#dl-feed">Copy</button></div>
+        <p class="dl-links"><a href={u('/outbreaks.xml')}>Open the feed</a><a href={u('/data/outbreaks.json')}>The same list as JSON</a><a href={u('/watch/signals/')}>The notices on a map</a></p>
+      </div>
+      <div>
+        <h2>What the feed does not do</h2>
+        <ul class="checks">
+          <li>It is not an alarm. We read WHO’s notices twice a day, and WHO writes one some time after an outbreak has begun.</li>
+          <li>WHO writes notices about a small share of outbreaks. A quiet feed does not mean that nothing is happening.</li>
+          <li>We do not send emails or text messages.</li>
+          <li>For our own work there is another feed: <a href={u('/rss.xml')}>what is new</a>, with new tools, articles and corrections.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+  <script type="application/json" id="dl-data" is:inline set:html={JSON.stringify(cfg).replace(/</g, '\\u003c')} />
+  <script>import '../../scripts/data.ts';</script>
+</Base>

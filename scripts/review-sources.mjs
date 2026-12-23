@@ -249,7 +249,7 @@ if (FULL) {
   }
   const n = (v) => v.toLocaleString('en-GB');
   if (wrong.length) add('Cross-checks', 'flag', `${n(wrong.length)} of ${n(same + wrong.length)} figures read again tonight do not match WHO`, 'Tonight\'s share of our figures was read again from WHO with separate code. A difference means WHO changed the figure in the last few hours, or that we are reading it wrongly.', wrong);
-  else if (same) add('Cross-checks', 'ok', `${n(same)} figures read again from WHO, and all match`, `Tonight’s share is ${tonight.length} of our ${INDICATORS.length} measures, read by a separate program. The others follow on the next five nights.`);
+  else if (same) add('Cross-checks', 'ok', `${n(same)} figures read again from WHO, and all match`, `Tonight’s share is ${tonight.length} of ${INDICATORS.length} measures, read by a separate program. Every measure has its turn every six days.`);
   if (unread.length) add('Cross-checks', 'note', `${unread.length} ${unread.length === 1 ? 'measure' : 'measures'} could not be read again tonight`, 'WHO did not answer our second program. It tries again in six days.', unread.map(([what]) => what), { tech: unread.map((x) => x.join(': ')) });
 
   const WB = [['life_expectancy', 'SP.DYN.LE00.IN', 4, 'years'], ['under5_mortality', 'SH.DYN.MORT', 0.2, 'ratio'], ['maternal_mortality', 'SH.STA.MMRT', 0.3, 'ratio'], ['tb_incidence', 'SH.TBS.INCD', 0.2, 'ratio']];

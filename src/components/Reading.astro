@@ -6,6 +6,8 @@
  *   2. how to read the visual;
  *   3. what it cannot tell you.
  */
+import Listen from './Listen.astro';
+import Share from './Share.astro';
 import { u } from '../lib/paths';
 import type { FeatureLimits } from '../lib/limits';
 interface Props {
@@ -26,8 +28,8 @@ const rest = limits.limits.slice(show);
 <section class="reading-band" aria-label="What this page shows, and its limits">
   <div class:list={['wrap', 'reading', how && 'has-how']}>
     <div class="reading-says">
-      <p class="kicker">In plain words</p>
-      <div id={saysId} aria-live={saysId ? 'polite' : undefined}>{says.map((s) => <p>{s}</p>)}</div>
+      <p class="kicker with-pills">In plain words <span><Listen to="[data-spoken]" what="the main points" /> <Share pill from="[data-spoken]" /></span></p>
+      <div id={saysId} data-spoken aria-live={saysId ? 'polite' : undefined}>{says.map((s) => <p>{s}</p>)}</div>
     </div>
     {how && (
       <div class="reading-how">

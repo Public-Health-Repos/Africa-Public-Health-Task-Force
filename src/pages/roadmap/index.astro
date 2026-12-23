@@ -1,21 +1,22 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import { getCollection } from 'astro:content';
 import { catalogue, countries } from '../../lib/data';
 import { topics } from '../../lib/topics';
+import { facts, counted, READ_OFTEN } from '../../lib/facts';
 import { inWords } from '../../lib/format';
 import { u } from '../../lib/paths';
-const labs = inWords((await getCollection('models')).length);
+import { groups } from '../../site';
+const n = await facts();
 const phases = [
-  { tag: 'Now', cls: 'tag solid', title: 'Phase 1 · A living platform', when: 'Launch', items: ['Outbreak notices, readiness and rain that update themselves twice a day', `Data explorer: ${catalogue.length} measures of chronic and infectious disease, by topic, sex, region and year`, `${topics.length} disease pages and ${countries.length} country profiles`, 'Road to 2030: where each country is heading, with the record of how often the method was right', `Model Lab with ${labs} models on trial, and a measles simulator that runs on each country’s real vaccine coverage`, 'Every method, its assumptions and its tests in public', 'Research programmes and a public register of publications', 'Member profiles, with a workspace where each member manages their own portfolio', 'Open seats published for the founding team'] },
-  { tag: 'Next', cls: 'tag brand', title: 'Phase 2 · A working team', when: 'First 6 months', items: ['Founding seats filled in all six working groups', 'A regular written reading of outbreak signals on the continent', 'Peer review of every Model Lab model, with reviewers named', 'Seasonal rainfall anomalies and district-level views on Rain watch', 'Cholera, mpox, cancer and sickle cell panels, through data partnerships', 'First peer-reviewed publications and preprints under the task force name', 'French and Portuguese editions of key pages', 'A charter and code of conduct'] },
-  { tag: 'Then', cls: 'tag', title: 'Phase 3 · In the field', when: '6 to 18 months', items: ['First advisory engagements with a district or national programme', 'EpiSphere piloted with real surveillance data', 'Outbreak case-management tool tested by a response team', 'Short courses for health staff in outbreak analytics', 'Member-contributed datasets with documented methods'] },
-  { tag: 'Vision', cls: 'tag', title: 'Phase 4 · A continental bench', when: 'Beyond', items: ['Members in every African Union region', 'Standing agreements with ministries and public health institutes', 'A rapid analytics team that can be activated within 48 hours', 'Software in routine use in health facilities', 'Recognised as a trusted, independent voice on emerging diseases in Africa'] },
+  { tag: 'Now', cls: 'tag solid', title: 'Phase 1 · A website that keeps itself up to date', when: 'Launch', items: [`Outbreak notices, readiness and rain, read from their sources ${READ_OFTEN}`, `Data explorer: ${catalogue.length} measures of chronic and infectious disease, by topic, sex, region and year`, `${topics.length} disease pages and ${countries.length} country profiles`, 'Road to 2030: where each country is heading, with the record of how often the method was right', 'Measles in one school: a simulation that starts from each country’s estimated vaccine coverage', `Model Lab: ${inWords(n.models)} teaching models${n.allOnTrial ? ', all on trial' : ''}`, 'The method behind every figure, with its assumptions and tests, in public', 'Our research questions, and a public register of what we have put out', 'Member profiles, with a workspace where each member manages their own portfolio', `${counted(n.seats, 'open seat')} published for the founding team`] },
+  { tag: 'Next', cls: 'tag brand', title: 'Phase 2 · A working team', when: 'First 6 months', items: [`Founding seats filled in all ${inWords(groups.length)} working groups`, 'A regular written reading of outbreak notices on the continent', 'Peer review of every Model Lab model, with reviewers named', 'Rain watch: this month’s rain beside a normal year, and rain by district', 'National outbreak bulletins beside WHO’s notices, with the permission of those who publish them', 'Cholera, mpox, cancer and sickle cell panels, through data partnerships', 'First peer-reviewed publications and preprints under the task force name', 'French and Portuguese editions of key pages', 'A charter and code of conduct'] },
+  { tag: 'Then', cls: 'tag', title: 'Phase 3 · In the field', when: '6 to 18 months', items: ['First advice to a district or a national programme', 'EpiSphere piloted with real surveillance data', 'Outbreak case-management tool tested by a response team', 'Short courses for health staff in outbreak analytics', 'Member-contributed datasets with documented methods'] },
+  { tag: 'Vision', cls: 'tag', title: 'Phase 4 · A permanent team for the continent', when: 'Beyond', items: ['Members in every African Union region', 'Standing agreements with ministries and public health institutes', 'A rapid analytics team that can be activated within 48 hours', 'Software in routine use in health facilities', 'Recognised across Africa as a trusted, independent voice on emerging diseases'] },
 ];
 ---
-<Base title="Roadmap" description="Where the Africa Public Health Task Force is today and what comes next, from a living platform to a continental bench.">
-  <PageHero eyebrow="Roadmap" title="From a platform to a bench the continent can call on" lede="We would rather show you an honest plan than a finished-looking front. This is where we are and what comes next." />
+<Base title="Roadmap" description="Where the Africa Public Health Task Force is today and what it plans next, from this website to a permanent team for the continent.">
+  <PageHero eyebrow="Roadmap" title="From a website to a permanent team" lede="Where we are today, and what we plan next. The first list is done. The others are plans, and they need more people than we have now." />
   <section class="section tight">
     <div class="wrap grid g2">
       <h2 class="visually-hidden">Phases</h2>

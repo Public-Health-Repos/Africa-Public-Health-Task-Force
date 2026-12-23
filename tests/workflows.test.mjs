@@ -22,7 +22,7 @@ test('every workflow can be read, and every job has a time limit', () => {
   assert.ok(jobs.length >= 6);
   for (const { file, id, job } of jobs) {
     assert.ok(job.steps?.length && job['runs-on'], `${file} ${id}`);
-    assert.ok(job['timeout-minutes'] > 0 && job['timeout-minutes'] <= 30, `${file} ${id}: no time limit`);
+    assert.ok(job['timeout-minutes'] > 0 && job['timeout-minutes'] <= 45, `${file} ${id}: no time limit`);
   }
   for (const { y } of Object.values(flows)) assert.ok((y.on ?? y[true]) && y.jobs);
 });
@@ -49,10 +49,10 @@ test('nothing that a person can choose is written into a command', () => {
 test('publishing goes through the tests, the drill and the page check, in this order', () => {
   const steps = flows['deploy.yml'].y.jobs.build.steps;
   const at = (f) => { const i = steps.findIndex(f); assert.ok(i >= 0); return i; };
-  const order = [(s) => s.run === 'npm test', (s) => s.id === 'data', (s) => /drill\.test/.test(s.run ?? ''), (s) => s.id === 'review', (s) => s.id === 'save', (s) => s.run === 'npm run build', (s) => /check-site/.test(s.run ?? ''), (s) => /upload-pages/.test(s.uses ?? '')].map(at);
+  const order = [(s) => s.run === 'npm test', (s) => s.id === 'data', (s) => /drill\.test/.test(s.run ?? ''), (s) => s.id === 'review', (s) => s.id === 'save', (s) => s.run === 'npm run build', (s) => /check-site/.test(s.run ?? ''), (s) => /press-buttons/.test(s.run ?? ''), (s) => /upload-pages/.test(s.uses ?? '')].map(at);
   assert.deepEqual(order, order.slice().sort((a, b) => a - b));
   // What must stop the publishing has no way around it.
-  for (const i of [order[0], order[2], order[5], order[6]]) assert.equal(steps[i]['continue-on-error'], undefined, steps[i].name);
+  for (const i of [order[0], order[2], order[5], order[6], order[7]]) assert.equal(steps[i]['continue-on-error'], undefined, steps[i].name);
   // What must not stop an urgent correction does not.
   for (const id of ['data', 'own', 'review', 'save']) assert.equal(step('deploy.yml', id)['continue-on-error'], true, id);
   assert.match(flows['deploy.yml'].y.jobs.alarm.if, /always\(\)/);

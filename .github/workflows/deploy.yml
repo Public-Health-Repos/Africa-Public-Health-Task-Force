@@ -79,7 +79,8 @@ jobs:
     if: (github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch)
     runs-on: ubuntu-latest
     # Only one run at a time may publish, so a run that hangs would keep an urgent correction waiting.
-    timeout-minutes: 30
+    # A good run takes about ten minutes. On the worst honest day the sources take 15 and the browser 8.
+    timeout-minutes: 45
     # The key that may push to a protected main is kept in this environment, which only runs
     # on main may use (docs/MEMBERS.md, one-time setup). Without it the ordinary token is used.
     environment: publish
@@ -117,6 +118,17 @@ jobs:
       # made-up fault gets past the gate, nothing is saved and nothing is published.
       - name: Break the new figures on purpose
         run: node --test tests/drill.test.mjs
+
+      # Every 2030 projection is saved on the day it first appears on the site, in a file that is
+      # never changed afterwards, so that WHO's later figures can prove it right or wrong.
+      - name: Put new projections on the record
+        run: node scripts/save-forecasts.mjs
+        continue-on-error: true
+
+      # A source may add a range or a score that our words do not cover yet. That is a job for
+      # a person, not a reason to stop: it shows as a warning on the run.
+      - name: See whether our words still fit today's data
+        run: npm run test:today || echo "::warning title=Words to add::A source changed its shape. The step before this line says which words are missing."
 
       # Optional: figures approved for release in the private data repository.
       # Skipped until the PRIVATE_DATA_TOKEN secret exists. Only the published/
@@ -214,6 +226,15 @@ jobs:
       # the page "Today's data check". The rules are in scripts/lib/pagecheck.mjs.
       - name: Read every finished page
         run: node scripts/check-site.mjs dist
+        env:
+          SITE_BASE: ${{ steps.pages.outputs.base_path }}
+
+      # Then a browser opens the finished site and uses every tool once, on a phone and on a
+      # laptop. A script that stops, a missing number, an empty answer or a page wider than its
+      # screen stops the publishing, but only when it goes wrong three times out of three. When
+      # no browser can be started, the step says so and the site goes out as usual.
+      - name: Press every button once
+        run: node scripts/press-buttons.mjs dist
         env:
           SITE_BASE: ${{ steps.pages.outputs.base_path }}
 

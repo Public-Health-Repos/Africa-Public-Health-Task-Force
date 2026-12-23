@@ -24,7 +24,11 @@ export interface OutlookMeasure {
   /** Turns a rate into people a year: births, or everyone. */
   people?: { per: number; of: 'births' | 'population'; gap?: boolean; noun: string };
   decimals: number;
+  /** Countries WHO lists as free of the disease and gives no figure for, with the year. */
+  freeOf?: Record<string, number>;
 }
+/** WHO's list of malaria-free countries, for the African ones without a malaria figure. Read on 23 December 2026. */
+export const MALARIA_FREE = 'https://www.who.int/teams/global-malaria-programme/elimination/countries-and-territories-certified-malaria-free-by-who';
 
 /** Where WHO states each goal. Checked against WHO's own pages on 23 December 2026. */
 const WHO_FILES = 'https://www.who.int/docs/default-source/';
@@ -69,13 +73,14 @@ export const outlookMeasures: OutlookMeasure[] = [
     goal: 'At least 90% of people with tuberculosis on treatment. The date agreed for the world is 2027', source: 'UN high-level meeting on tuberculosis, 2023', sourceUrl: 'https://www.who.int/teams/global-programme-on-tuberculosis-and-lung-health/tb-reports/global-tuberculosis-report-2026/tb-diagnosis-and-treatment/2-3-tb-treatment-coverage-outcomes',
   },
   {
-    key: 'tb_incidence', short: 'TB', gap: 'the tuberculosis rate', scale: 'log', aim: { type: 'cut', from: 2015, by: 0.8 }, decimals: 0,
+    key: 'tb_incidence', short: 'New TB cases', gap: 'the rate of new TB cases', scale: 'log', aim: { type: 'cut', from: 2015, by: 0.8 }, decimals: 0,
     goal: '80% lower than in 2015', source: 'WHO End TB Strategy', sourceUrl: `${WHO_FILES}hq-tuberculosis/technical-appendix-global-tuberculosis-report-2026.pdf`,
     people: { per: 100000, of: 'population', noun: 'people falling ill with TB' },
   },
   {
     key: 'malaria_incidence', short: 'Malaria', gap: 'the malaria rate', scale: 'log', aim: { type: 'cut', from: 2015, by: 0.9 }, decimals: 0,
     goal: '90% lower than in 2015', source: 'WHO Global technical strategy for malaria', sourceUrl: 'https://www.who.int/publications/i/item/9789240031357',
+    freeOf: { LSO: 2012, LBY: 2012, MUS: 1973, SYC: 2012, TUN: 2012 },
   },
   {
     key: 'ncd_premature', short: 'Early chronic-disease death', gap: 'the chance of early death from chronic disease', scale: 'log', aim: { type: 'cut', from: 2015, by: 1 / 3 }, decimals: 1,
@@ -88,26 +93,35 @@ export const outlookMeasures: OutlookMeasure[] = [
  * tenth. A projection counts percentage changes, so it cannot use one. For coverage "over 98%" is close enough to 98%.
  */
 export const onlyLimit = (m: OutlookMeasure, v: number | undefined): boolean => m.scale === 'log' && v != null && limitOf(m.key, v) != null;
-/** Every country's figures without those limits. */
+/** Every country's figures without those limits. A country with nothing left is left out. */
 export const exactOnly = (m: OutlookMeasure, series: Record<string, [number, number][]>): Record<string, [number, number][]> =>
-  Object.fromEntries(Object.entries(series).map(([iso, s]) => [iso, s.filter(([, v]) => !onlyLimit(m, v))]));
+  Object.fromEntries(Object.entries(series).map(([iso, s]) => [iso, s.filter(([, v]) => !onlyLimit(m, v))] as const).filter(([, s]) => s.length));
 
 /** The figure one country is aiming for, or null when its baseline year is missing. */
 export function aimFor(m: OutlookMeasure, series: [number, number][] | undefined): Aim | null {
   if (m.aim.type !== 'cut') return m.aim;
   const from = m.aim.from;
   const base = series?.find(([y]) => y === from)?.[1];
-  return base && !onlyLimit(m, base) ? { type: 'max', value: base * (1 - m.aim.by) } : null;
+  // Twelve digits, so that a tenth of 1.25 is 0.125 and prints like it, not 0.12499999999999997.
+  return base && !onlyLimit(m, base) ? { type: 'max', value: Number((base * (1 - m.aim.by)).toPrecision(12)) } : null;
 }
+/** The same for the tests on past years (fit in forecast.ts): the goal's line, or NaN when its first year had not come yet. */
+export const lineAt = (m: OutlookMeasure) => (row: number[], years: number[], o: number): number => {
+  if (m.aim.type !== 'cut') return m.aim.value;
+  const b = years.indexOf(m.aim.from);
+  return b < 0 || b > o ? NaN : row[b] * (1 - m.aim.by);
+};
+/** True when lower is better. */
+export const isLow = (m: OutlookMeasure): boolean => m.aim.type !== 'min';
 
 /**
- * Why a country has no projection. 'free': the figure was zero in the baseline year and is zero now, so the goal is met
- * and there is nothing to reduce. 'few': it has been zero in some years, so a percentage change means nothing.
+ * Why a country has no projection. 'free': the figure was zero in the baseline year and is zero now, or WHO lists the
+ * country as free of the disease, so there is nothing to reduce. 'few': it has been zero in some years, so a percentage change means nothing.
  * 'limit': WHO gives only a limit, such as "0.1 or less". 'none': no figure is published.
  */
 export type Gap = 'free' | 'few' | 'limit' | 'none';
-export function whyNone(m: OutlookMeasure, series: [number, number][] | undefined): Gap {
-  if (!series?.length) return 'none';
+export function whyNone(m: OutlookMeasure, series: [number, number][] | undefined, iso = ''): Gap {
+  if (!series?.length) return m.freeOf?.[iso] ? 'free' : 'none';
   const base = m.aim.type === 'cut' ? series.find(([y]) => y === (m.aim as { from: number }).from)?.[1] : undefined;
   if (onlyLimit(m, series.at(-1)![1]) || onlyLimit(m, base)) return 'limit';
   if (m.scale !== 'log' || !series.some(([, v]) => v === 0)) return 'none';
@@ -119,40 +133,52 @@ export function zeroSince(series: [number, number][]): number {
   for (let i = series.length - 1; i >= 0 && series[i][1] === 0; i--) since = series[i][0];
   return since;
 }
+/** Under a goal's name: the chance, and whether the country is there now. `at`: 1 there, 2 so near that WHO's range allows both answers. */
+export const cellText = (p: number, at: number): string => `${chanceShort(p)} in 100${at === 1 ? ', there now' : at === 2 ? ', at the line' : ''}`;
 export const gapShort: Record<Gap, string> = { free: 'none to reduce', few: 'too few cases', limit: 'too low to measure', none: 'no recent figure' };
 /** The same in a sentence. `who` is the country as it reads in a sentence. */
-export function gapText(m: OutlookMeasure, who: string, unit: string, series: [number, number][] | undefined): string {
+export function gapText(m: OutlookMeasure, who: string, unit: string, series: [number, number][] | undefined, iso = ''): string {
   const Who = who.charAt(0).toUpperCase() + who.slice(1);
-  const why = whyNone(m, series);
+  const why = whyNone(m, series, iso);
+  if (why === 'free' && !series?.length) return `WHO has listed ${who} as free of malaria since ${m.freeOf![iso]}. There is nothing to reduce, and so nothing to project.`;
   if (why === 'free') return `${Who} has met this goal: WHO’s figure has been 0 since ${zeroSince(series!) === series![0][0] ? `at least ${zeroSince(series!)}` : zeroSince(series!)}. There is nothing to reduce, and so nothing to project.`;
   if (why === 'few') return `${Who} has too few cases to project. WHO’s figure has been 0 in some years and was ${series!.at(-1)![1].toLocaleString('en-GB', { maximumFractionDigits: 2 })} ${unit.replace(/ population at risk$/, ' people at risk')} in ${series!.at(-1)![0]}, so a yearly percentage means little.`;
   if (why === 'limit') {
     const [year, v] = series!.findLast(([, x]) => onlyLimit(m, x))!;
-    return `WHO gives only a limit for ${who}: ${sayLimit(m.key, v, String(v))} ${unit.replace(/ population$/, ' people')} in ${year}. That is among the lowest rates in Africa, but too rough to say how far there is still to go.`;
+    return `WHO’s figure for ${who} was ${sayLimit(m.key, v, String(v))} ${unit.replace(/ population$/, ' people')} in ${year}. That is among the lowest rates in Africa, but too rough to say how far there is still to go.`;
   }
   return `WHO publishes no recent figure for ${who} on this goal, so there is nothing to project.`;
 }
 
-/** Below this we no longer trust the exact chance, because in past tests such rare outcomes happened more often than stated. */
-export const CHANCE_FLOOR = 0.05;
-/** A chance in words, rounded to the nearest 5 in 100. The ends stay open: nothing here is certain. */
-export function chanceText(p: number): string {
-  if (!Number.isFinite(p)) return 'not known';
-  if (p < CHANCE_FLOOR) return 'under 5 in 100';
-  if (p > 1 - CHANCE_FLOOR) return 'over 95 in 100';
-  return `about ${Math.round(p * 20) * 5} in 100`;
-}
+/** A chance as a whole number out of 100. Dots, words, buttons, colours and files all start from this one number, so they cannot disagree. */
+export const inHundred = (p: number): number => Math.round(p * 100);
+/**
+ * The number as the pages print it: to the nearest 5, because the method is not more exact than that. Below 5 and above
+ * 95 the ends stay open: in past tests such rare outcomes happened more often than stated.
+ */
+const printed = (p: number): number => Math.round(inHundred(p) / 5) * 5;
+const end = (p: number): -1 | 0 | 1 => (inHundred(p) < 5 ? -1 : inHundred(p) > 95 ? 1 : 0);
+/** A chance in words. */
+export const chanceText = (p: number): string => (!Number.isFinite(p) ? 'not known' : `${['under 5', `about ${printed(p)}`, 'over 95'][end(p) + 1]} in 100`);
 /** The same, short enough for a table cell. */
-export const chanceShort = (p: number): string => (!Number.isFinite(p) ? '·' : p < CHANCE_FLOOR ? '<5' : p > 1 - CHANCE_FLOOR ? '>95' : String(Math.round(p * 20) * 5));
-/** Everyday word for a chance. */
-export const chanceWord = (p: number): string => (p < 0.1 ? 'Very unlikely' : p < 0.35 ? 'Unlikely' : p < 0.65 ? 'Could go either way' : p < 0.9 ? 'Likely' : 'Very likely');
-
+export const chanceShort = (p: number): string => (!Number.isFinite(p) ? '·' : ['<5', String(printed(p)), '>95'][end(p) + 1]);
 /** "about 45 of 100 possible futures", with open ends. */
-export const futuresText = (p: number): string => (p < CHANCE_FLOOR ? 'fewer than 5' : p > 1 - CHANCE_FLOOR ? 'more than 95' : `about ${Math.round(p * 20) * 5}`) + ' of 100 possible futures';
-/** The answer in a few words, and as a sentence. `who` is the country as it reads in a sentence. */
-export function verdict(who: string, met: boolean, p: number): { head: string; text: string } {
+export const futuresText = (p: number): string => `${['fewer than 5', `about ${printed(p)}`, 'more than 95'][end(p) + 1]} of 100 possible futures`;
+/** Likely from 65 in 100, unlikely below 35, by the number as it is printed. Used wherever countries are counted. */
+export type Tone = 'likely' | 'mid' | 'low';
+export const toneOf = (p: number): Tone => (printed(p) >= 65 ? 'likely' : printed(p) >= 35 ? 'mid' : 'low');
+/** Everyday word for a chance. */
+export const chanceWord = (p: number): string => ({ likely: printed(p) >= 90 ? 'Very likely' : 'Likely', mid: 'Could go either way', low: printed(p) < 10 ? 'Very unlikely' : 'Unlikely' })[toneOf(p)];
+/** The colour of a chance on the page: darker is likelier. */
+export const cellColour = (p: number): string => `var(${{ likely: '--cover-5', mid: '--cover-3', low: '--cover-1' }[toneOf(p)]})`;
+/**
+ * The answer in a few words, and as a sentence. `who` is the country as it reads in a sentence.
+ * `range`: WHO's range for today, in words, when it is too wide to say whether the goal is met.
+ */
+export function verdict(who: string, met: boolean, p: number, range?: [string, string] | null): { head: string; text: string } {
   const Who = who.charAt(0).toUpperCase() + who.slice(1);
-  if (met) return { head: p >= 0.65 ? 'Already there' : 'Already there, but not safely', text: `${Who} meets this goal today, and still does in ${futuresText(p)}.` };
+  if (met && range) return { head: 'At the line, too close to call', text: `WHO’s figure for ${who} meets this goal today. But WHO’s range runs from ${range[0]} to ${range[1]}, so nobody can be sure. The figure still meets it in ${futuresText(p)}.` };
+  if (met) return { head: toneOf(p) === 'likely' ? 'Already there' : 'Already there, but not safely', text: `${Who} meets this goal today, and still does in ${futuresText(p)}.` };
   return { head: chanceWord(p), text: `${Who} reaches the goal in ${futuresText(p)}.` };
 }
 

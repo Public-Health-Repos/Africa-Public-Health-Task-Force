@@ -1,22 +1,43 @@
 ---
 /**
- * Choropleth of Africa, drawn at build time as plain SVG (no map library is
- * shipped to the browser). Each country links to its profile.
+ * Map of Africa, drawn at build time as plain SVG (no map library is shipped to the browser).
+ * Each country links to its profile.
+ *
+ * The outlines are sent once for a page. The first map draws them, and every other map on the page
+ * points at that drawing with <use>. For this to work a country's colour and border are set on its link
+ * and inherited by the shape: a shape with a colour of its own would carry it into every other map.
+ * A map with an id is painted by the script of its page, often shape by shape. So it has its own outlines and lends them to none.
+ * Such a script asks its box for the first <svg>, so the map comes before the small drawing with the stripes for "no data".
  */
 import { geoAzimuthalEqualArea, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
 import world from 'world-atlas/countries-110m.json';
+import MapHatch from './MapHatch.astro';
 import { countries } from '../lib/data';
+import { classes, keyLabels, keySteps, SPREAD, type Classes } from '../lib/breaks';
+import { sentOnce } from '../lib/once';
 import { u } from '../lib/paths';
 import { fmtNum } from '../lib/format';
+import { exact, percent } from '../lib/chartwords';
 
 interface Props {
-  values?: Record<string, { year: number; value: number }>;
+  /**
+   * `range` is WHO's published range, shown in the read-out where there is one.
+   * `under`: only an upper limit is known. The country is coloured when the limit lies in the lowest class, because then
+   * the class is certain. In any other class it is hatched like a country without data.
+   * `atMost`: the same for a figure that `say` already writes as a limit ("0.1 or less"). It takes the class just below it.
+   */
+  values?: Record<string, { year: number; value: number; range?: [number, number]; under?: boolean; atMost?: boolean }>;
   /** 'burden' = higher is worse (warm ramp); 'cover' = higher is better (green ramp). */
   ramp?: 'burden' | 'cover';
   unit?: string;
   decimals?: number;
+  /** How a figure is written in the read-out. By default with `decimals`, and never as 0 when it is above zero. */
+  say?: (v: number) => string;
+  /** Fixed lower edges of the classes, for scores that already have named levels. */
   breaks?: number[];
+  /** The values are numbers of people or cases, so the classes are whole numbers and "none" has its own. */
+  counts?: boolean;
   /** Highlight mode: paint these countries in the alert colour instead of a ramp. */
   highlight?: string[];
   highlightLabel?: string;
@@ -26,13 +47,18 @@ interface Props {
   pulse?: boolean;
   /** Give the map an id so a page script can recolour it. */
   id?: string;
+  /** For a map with an id: one tab stop and the arrow keys, as every other map has. Leave it out when the page's script looks after the keyboard itself. */
+  keys?: boolean;
   legend?: boolean;
   label: string;
 }
-const { values = {}, ramp = 'burden', unit = '', decimals = 0, highlight, highlightLabel, mention = [], pulse = false, id, legend = true, label } = Astro.props;
+const { values = {}, ramp = 'burden', unit = '', decimals = 0, counts = false, highlight, highlightLabel, mention = [], pulse = false, id, keys = false, legend = true, label } = Astro.props;
 
+// The mainland fills 560 by 600 units; scripts/build-geo.mjs cuts the areas of the atlas to the same measure.
 const W = 560;
 const H = 600;
+// The picture is wider than the mainland, because Cabo Verde, Seychelles and Mauritius lie outside it.
+const VIEW = '-56 0 660 600';
 const byNum = new Map(countries.map((c) => [c.num, c]));
 const all = (feature(world, world.objects.countries) as any).features as any[];
 const shapes = all
@@ -43,68 +69,74 @@ const shapes = all
   })
   .filter(Boolean) as { f: any; c?: (typeof countries)[number] }[];
 const projection = geoAzimuthalEqualArea().rotate([-18, -3]).fitExtent([[6, 6], [W - 6, H - 6]], { type: 'FeatureCollection', features: shapes.map((s) => s.f) });
-const path = geoPath(projection);
-const drawn = new Set(shapes.map((s) => s.c?.iso3));
-const islands = countries.filter((c) => !drawn.has(c.iso3));
+// A tenth of a unit is finer than a phone or a printer can show.
+const path = geoPath(projection).digits(1);
+/** Do the other maps of the page point at the outlines of this one? */
+const lends = !id && sentOnce(Astro.request, 'africa');
+const draws = lends || !!id;
+// A country drawn in two parts (Somalia) is one link with both.
+const drawn = countries.map((c) => ({ c, d: shapes.filter((s) => s.c === c).map((s) => path(s.f)).join('') })).filter((s) => s.d);
+const extra = shapes.filter((s) => !s.c).map((s) => path(s.f)).join('');
+const islands = countries.filter((c) => !drawn.some((s) => s.c === c));
+/** Out at sea, where a wider target takes no room from the coast. */
+const far = (c: (typeof countries)[number]) => c.lon < -20 || c.lon > 50;
+const spot = (c: (typeof countries)[number]) => projection([c.lon, c.lat])!.map((n) => n.toFixed(1));
 
-// Quantile breaks unless fixed ones are supplied.
-const nums = Object.values(values).map((v) => v.value).sort((a, b) => a - b);
-const q = (p: number) => nums[Math.min(nums.length - 1, Math.floor(p * nums.length))];
-const nice = (v: number) => Number(v.toPrecision(2));
-const breaks = Astro.props.breaks ?? (nums.length ? [...new Set([q(0.2), q(0.4), q(0.6), q(0.8)].map(nice))].filter((b) => b > nums[0]) : []);
-const dec = Math.max(decimals, breaks.some((b) => b % 1) ? (breaks.some((b) => (b * 10) % 1) ? 2 : 1) : 0);
-const centre = (c: (typeof countries)[number]) => projection([c.lon, c.lat])!;
-const bin = (v: number) => 1 + breaks.filter((b) => v >= b).length;
+const nums = Object.values(values).filter((v) => !v.under).map((v) => v.value);
+const given = Astro.props.breaks;
+const scale: Classes = given
+  ? { breaks: given, floor: false, whole: false, min: Math.min(...nums), max: Math.max(...nums), step: (v) => SPREAD[given.length + 1][given.filter((b) => v >= b).length] }
+  : classes(nums, counts);
+/** An upper limit above the lowest class: the true figure could be in any class below it. */
+const open = (v: { value: number; under?: boolean }) => !!v.under && scale.breaks.length > 0 && v.value > scale.breaks[0];
 const cls = (iso?: string) => {
-  if (!iso) return 'q0';
-  if (highlight) return highlight.includes(iso) ? 'hl' : mention.includes(iso) ? 'hm' : 'ctx';
-  return values[iso] ? `q${bin(values[iso].value)}` : 'q0';
+  if (highlight) return iso && highlight.includes(iso) ? 'hl' : iso && mention.includes(iso) ? 'hm' : 'ctx';
+  const v = iso ? values[iso] : undefined;
+  // "0.1 or less" lies below the class that starts at 0.1.
+  return v && !open(v) ? `q${scale.step(v.under || v.atMost ? v.value * (1 - 1e-9) : v.value)}` : 'q0';
 };
+const say = Astro.props.say ?? ((v: number) => exact(v, decimals, true));
+/** A notice about several parts of the world can still name the country. */
+const NONE = 'No recent notice of its own';
 const tipFor = (c: (typeof countries)[number]) => {
-  if (highlight) return `${c.name}|${highlight.includes(c.iso3) ? highlightLabel ?? 'Affected' : mention.includes(c.iso3) ? 'Named in a recent regional notice' : 'No recent notice'}`;
+  if (highlight) return `${c.name}|${highlight.includes(c.iso3) ? highlightLabel ?? 'Affected' : mention.includes(c.iso3) ? 'Named in a recent regional notice' : NONE}`;
   const v = values[c.iso3];
-  return v ? `${c.name}|${fmtNum(v.value, decimals)} ${unit}|${v.year}` : `${c.name}|No recent data`;
+  if (!v) return `${c.name}|No recent data`;
+  const text = (n: number) => (unit === '%' ? percent(say(n)) : say(n));
+  // "range 119 to 268%" needs one sign, "range 0.1% or less to 0.2%" two.
+  const from = v.range && (/[a-z]/.test(say(v.range[0])) ? text(v.range[0]) : say(v.range[0]));
+  const span = v.range && say(v.range[0]) !== say(v.range[1]) ? `range ${from} to ${text(v.range[1])}|` : '';
+  return `${c.name}|${`${v.under ? 'under ' : ''}${text(v.value)}${unit === '%' ? '' : ` ${unit}`}`.trim()}|${v.under ? 'WHO gives only this upper limit|' : span}${v.year}`;
 };
-const ranges = breaks.length
-  ? [`< ${fmtNum(breaks[0], dec)}`, ...breaks.slice(0, -1).map((b, i) => `${fmtNum(b, dec)} to ${fmtNum(breaks[i + 1], dec)}`), `${fmtNum(breaks.at(-1)!, dec)} +`]
-  : [];
+const link = (c: (typeof countries)[number]) => ({ href: u(`/watch/countries/${c.slug}/`), class: cls(c.iso3), 'aria-label': tipFor(c).replaceAll('|', ', '), 'data-tip': tipFor(c), 'data-iso': c.iso3 });
+const steps = keySteps(scale);
 ---
-<div class={`map ${ramp}`} id={id}>
-  <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={label}>
-    {shapes.map(({ f, c }) =>
-      c ? (
-        <a href={u(`/watch/countries/${c.slug}/`)} aria-label={tipFor(c).replaceAll('|', ', ')} data-tip={tipFor(c)} data-iso={c.iso3}>
-          <path d={path(f)} class={cls(c.iso3)} />
-        </a>
-      ) : (
-        <path d={path(f)} class="q0" />
-      ),
-    )}
-    {islands.map((c) => {
-      const [x, y] = projection([c.lon, c.lat]);
-      return (
-        <a href={u(`/watch/countries/${c.slug}/`)} aria-label={tipFor(c).replaceAll('|', ', ')} data-tip={tipFor(c)} data-iso={c.iso3}>
-          <circle cx={x} cy={y} r="5" class={cls(c.iso3)} />
-        </a>
-      );
-    })}
+<div class={`map ${ramp}`} id={id} data-keys={!id || keys ? '' : undefined}>
+  <svg viewBox={VIEW} role="group" aria-label={label}>
+    {drawn.map(({ c, d }) => <a {...link(c)}>{draws ? <path id={lends ? `c-${c.iso3}` : undefined} d={d} /> : <use href={`#c-${c.iso3}`} />}</a>)}
+    <g class={cls()} data-tip={`Western Sahara|${highlight ? NONE : 'No data'}`}>{draws ? <path id={lends ? 'c-ESH' : undefined} d={extra} /> : <use href="#c-ESH" />}</g>
+    {islands.map((c) => <a {...link(c)}><circle cx={spot(c)[0]} cy={spot(c)[1]} r="6" /><circle class="hit" cx={spot(c)[0]} cy={spot(c)[1]} r={far(c) ? 22 : 14} /></a>)}
     {pulse && highlight && countries.filter((c) => highlight.includes(c.iso3)).map((c, i) => (
-      <g class="ping" transform={`translate(${centre(c)[0].toFixed(1)} ${centre(c)[1].toFixed(1)})`} style={`--d:${(i % 5) * 0.45}s`}>
+      <g class="ping" transform={`translate(${spot(c).join(' ')})`} style={`--d:${(i % 5) * 0.45}s`}>
         <circle r="4" class="ping-ring" /><circle r="3" class="ping-dot" />
       </g>
     ))}
   </svg>
+  <MapHatch />
   {!legend ? null : highlight ? (
     <div class="legend">
       <span class="key"><i class="hl"></i>{highlightLabel}</span>
       {mention.length > 0 && <span class="key"><i class="hm"></i>Named in a regional notice</span>}
-      <span class="key"><i class="q0"></i>No recent notice</span>
+      <span class="key"><i class="ctx"></i>{NONE}</span>
     </div>
   ) : (
     <div class={`legend ${ramp}`}>
-      {ranges.map((r, i) => <span class="key"><i class={`q${i + 1}`}></i>{r}</span>)}
-      <span class="key"><i class="q0"></i>No data</span>
+      {keyLabels(scale, (v, d) => fmtNum(v, d)).map((r, i) => <span class="key"><i class={`q${steps[i]}`}></i>{r}</span>)}
+      <span class="key"><i class="q0"></i>{Object.values(values).some(open) ? 'No data, or only an upper limit' : 'No data'}</span>
     </div>
   )}
   {legend && <p class="touch-note">Tap a country for its {highlight ? 'status' : 'figure'}. Tap again to open its profile.</p>}
 </div>
+<script>
+  import '../scripts/maps';
+</script>

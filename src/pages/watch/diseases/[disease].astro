@@ -1,18 +1,25 @@
 ---
-import Reading from '../../../components/Reading.astro';
-import { LIMITS } from '../../../lib/limits';
+import '../../../styles/disease.css';
 import Base from '../../../layouts/Base.astro';
 import PageHero from '../../../components/PageHero.astro';
-import SectionTabs from '../../../components/SectionTabs.astro';
+import OnThisPage from '../../../components/OnThisPage.astro';
+import Reading from '../../../components/Reading.astro';
+import MapHatch from '../../../components/MapHatch.astro';
 import AfricaMap from '../../../components/AfricaMap.astro';
 import Bars from '../../../components/Bars.astro';
 import LineChart from '../../../components/LineChart.astro';
+import Assumptions from '../../../components/Assumptions.astro';
 import Stamp from '../../../components/Stamp.astro';
-import { topics } from '../../../lib/topics';
-import { fullYears, indicators, atYear, fullYear, continental, countries, byIso, median, isCount, familyOf, regions, comparable, newMethod } from '../../../lib/data';
-import { fmtNum, fmtCompact } from '../../../lib/format';
+import { LIMITS } from '../../../lib/limits';
+import { factSheet, topics } from '../../../lib/topics';
+import { countries, demographics, familyOf, regions } from '../../../lib/data';
+import { fitted } from '../../../lib/outlooks';
+import { rangeName } from '../../../lib/levels';
+import { measuresOf, howTo, noticesFor, type As } from '../../../lib/diseasepage';
+import { columnUnit, bigSay, counted, named, printed } from '../../../lib/diseasewords';
+import { NUMBER, PER_PEOPLE } from '../../../lib/percapita';
+import { fmtDate, inSentence } from '../../../lib/format';
 import { u } from '../../../lib/paths';
-import type { ChartSpec } from '../../../lib/linechart';
 
 export function getStaticPaths() {
   return topics.map((t) => ({ params: { disease: t.slug }, props: { t } }));
@@ -20,167 +27,188 @@ export function getStaticPaths() {
 const { t } = Astro.props;
 const fam = familyOf(t.family);
 const siblings = topics.filter((x) => x.family === t.family);
-const short = (unit: string) => (unit.startsWith('%') ? '%' : unit.replace(/, .*$/, ''));
-
-const panels = t.indicators.map((key) => {
-  const ind = indicators[key];
-  const year = fullYear(key);
-  const values = atYear(key, year);
-  const vals = Object.values(values).map((v) => v.value);
-  const count = isCount(key);
-  const worse = ind.dir === 'worse';
-  const ranked = Object.entries(values)
-    .sort((a, b) => (worse ? b[1].value - a[1].value : a[1].value - b[1].value))
-    .slice(0, 10)
-    .map(([iso, v]) => ({ name: byIso.get(iso)!.name, value: v.value, href: `/watch/countries/${byIso.get(iso)!.slug}/`, note: String(year) }));
-  const full = new Set(fullYears(key));
-  const cont = continental(key, count ? 'sum' : 'median', count ? 1 : 20).filter(([y]) => (!count && ind.kind === 'estimate') || full.has(y));
-  const now = cont.find(([y]) => y === year)?.[1] ?? (count ? vals.reduce((a, b) => a + b, 0) : median(vals));
-  const start = cont[0];
-  // A percentage only between estimates made with one method. Reported figures jump from year to year, and so does the list of countries that report.
-  const change = start && start[0] !== year && start[1] && ind.kind === 'estimate' && comparable(key, start[0], year) ? ((now - start[1]) / start[1]) * 100 : null;
-  const method = newMethod(key);
-  const byRegion = regions.map((r) => {
-    const rv = countries.filter((c) => c.region === r && values[c.iso3]).map((c) => values[c.iso3].value);
-    return { name: `${r} Africa`, value: rv.length ? (count ? rv.reduce((a, b) => a + b, 0) : median(rv)) : null, n: rv.length };
-  }).filter((r): r is { name: string; value: number; n: number } => r.value != null);
-  const line = count ? 'Africa total' : 'African median';
-  // Every year from first to last, so that a missing year shows as a gap.
-  const x = cont.length ? Array.from({ length: cont.at(-1)![0] - cont[0][0] + 1 }, (_, i) => cont[0][0] + i) : [];
-  const of = new Map(cont);
-  const between = (from: number, to: number) => x.map((y) => (y >= from && y < to ? of.get(y) ?? null : null));
-  const spec: ChartSpec = {
-    x, xFmt: 'year', yLabel: short(ind.unit), decimals: ind.decimals, height: 300, breakAt: method?.from,
-    series: method
-      ? [
-          { name: `${line}, earlier method`, values: between(0, method.from), slot: 'muted' },
-          { name: `${line}, method used since ${method.from}`, values: between(method.from, 9999), slot: 4 },
-        ]
-      : [{ name: line, values: between(0, 9999), slot: 'muted' }],
-  };
-  // Reported counts are read beside their lowest and highest years of the ten before, instead of a percentage.
-  const recent = cont.filter(([y]) => y < year && y >= year - 10);
-  const swing = count && ind.kind === 'reported' && recent.length > 2 ? { lo: recent.reduce((a, b) => (b[1] < a[1] ? b : a)), hi: recent.reduce((a, b) => (b[1] > a[1] ? b : a)) } : null;
-  const hi = Object.entries(values).sort((a, b) => b[1].value - a[1].value);
-  return { key, ind, year, values, vals, count, worse, ranked, cont, now, start, change, byRegion, spec, hi, swing };
-});
-const table = countries.filter((c) => panels.some((p) => p.values[c.iso3]));
-// The reading that goes with the charts, written from the same numbers.
-const says = panels.slice(0, 2).flatMap((p) => {
-  const unit = p.count ? '' : ` ${short(p.ind.unit)}`.replace(' %', '%');
-  const f = (v: number) => (p.count ? fmtCompact(v) : fmtNum(v, p.ind.decimals));
-  const trend = p.change != null && Math.abs(p.change) >= 1 ? `, ${p.change < 0 ? 'down' : 'up'} ${fmtNum(Math.abs(p.change), 0)}% since ${p.start![0]}` : '';
-  const top = p.hi[0], low = p.hi.at(-1)!;
-  return [
-    `${p.ind.label}: the ${p.count ? 'African total' : 'figure for the typical African country'} was ${f(p.now)}${unit} in ${p.year}${trend}.${p.swing ? ` In the ten years before, the lowest yearly total was ${f(p.swing.lo[1])} (${p.swing.lo[0]}) and the highest ${f(p.swing.hi[1])} (${p.swing.hi[0]}).` : ''}${newMethod(p.key) ? ` ${newMethod(p.key)!.note}` : ''}`,
-    `The highest is ${byIso.get(top[0])!.name} (${f(top[1].value)}) and the lowest is ${byIso.get(low[0])!.name} (${f(low[1].value)}). ${p.vals.length} of ${countries.length} countries have a figure.`,
-  ];
-}).slice(0, 3);
-const topicLimits = { ...LIMITS.diseases, limits: [...(t.caveats ?? []), ...LIMITS.diseases.limits.slice(0, 3)] };
+const measures = measuresOf(t);
+const table = countries.filter((c) => measures.some((m) => m.views[0].values[c.iso3]));
+const notice = noticesFor(t.slug);
+const counts = measures.some((m) => m.count);
+// Reported numbers and estimates have different weak points. A page only warns of the ones it has.
+const warn = LIMITS.diseases.limits.filter((l) => (/^Reported cases/.test(l) ? measures.some((m) => !m.estimate) : /^Estimated figures/.test(l) ? measures.some((m) => m.estimate) : /African median/.test(l) ? measures.some((m) => !m.count) : true));
+const goals = measures.filter((m) => fitted.some((f) => f.m.key === m.key));
+const sheets = t.facts.map(factSheet);
+/** The columns of the table at the end, in order: the script finds the figure of the reader's own country there. */
+const column = new Map(measures.flatMap((m) => m.views).map((v, i) => [v, i]));
+const noticesHref = notice ? u(`/watch/signals/?disease=${encodeURIComponent(notice.disease)}#all`) : '';
+const lastNotice = notice ? `${fmtDate(notice.events[0].latest.date)}${notice.named ? `, naming ${notice.named}` : ''}` : '';
+/** What the script needs and the page does not show. */
+const cfg = {
+  profiles: u('/watch/countries/'),
+  measures: measures.map((m) => ({ key: m.key, label: m.ind.label, count: m.count, src: u(`/data/${m.key}.json`), range: m.ranged ? rangeName(m.key) : null })),
+  countries: countries.map((c) => [c.iso3, c.name]),
+  population: counts ? u('/data/population.json') : null,
+};
+const items = [
+  { id: 'words', label: 'In plain words' },
+  { id: 'figures', label: 'Map and ranking' },
+  { id: 'trend', label: 'Over time' },
+  { id: 'read', label: 'Before you quote these numbers' },
+  { id: 'further', label: 'Go further' },
+  { id: 'countries', label: 'All countries' },
+];
+/** Both views of a count are in the page. The rate is shown first and the switch swaps them. */
+const off = (as: As) => as === 'number';
 ---
 <Base wide title={`${t.name} in Africa: data by country`} description={t.lede}>
-  <PageHero compact eyebrow={`Disease atlas · ${fam.short}`} title={`${t.name} in Africa`} lede={t.lede} crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/diseases/', label: 'Disease atlas' }, { href: `/watch/diseases/${t.slug}/`, label: t.name }]}>
+  <PageHero compact eyebrow={`Diseases · ${fam.short}`} title={`${t.name} in Africa`} lede={t.lede} crumbs={[{ href: `/watch/diseases/${t.slug}/`, label: t.name }]}>
     <div class="chips mt2">
       {siblings.map((x) => <a href={u(`/watch/diseases/${x.slug}/`)} aria-current={x.slug === t.slug ? 'page' : undefined}>{x.name}</a>)}
-      <a href={u('/watch/diseases/')}>All topics →</a>
+      <a href={u('/watch/diseases/')}>All diseases</a>
     </div>
   </PageHero>
-  <SectionTabs />
-  <Reading says={says} how="The map shades each country, the ranking lists the ten highest, and the line shows how the continent has moved since 2000." limits={topicLimits} />
+  <MapHatch />
+  <div class="wrap">
+    <OnThisPage items={items} />
+    {notice?.recent && (
+      <p class="callout alert dz-notice">
+        <span><strong>WHO outbreak notice</strong> on {inSentence(notice.disease)}: {lastNotice}.</span>
+        <a href={noticesHref}>See {notice.events.length === 1 ? 'the notice' : 'these notices'}</a>
+      </p>
+    )}
+  </div>
+  <div id="words"><Reading says={measures.map((m) => m.lead)} how={howTo(measures)} limits={{ ...LIMITS.diseases, limits: warn }} /></div>
 
-  <section class="section tight">
-    <div class="wrap" data-tabs>
-      {panels.length > 1 && (
-        <div class="filterbar">
+  <section class="section tight" id="figures">
+    <div class="wrap">
+      {measures.length > 1 && (
+        <div class="filterbar dz-bar">
           <div class="fgroup grow">
-            <span class="flabel">Measure</span>
-            <div class="seg" role="tablist">
-              {panels.map((p, i) => <button type="button" role="tab" data-tab={p.key} aria-selected={i === 0 ? 'true' : 'false'}>{p.ind.label}</button>)}
+            <span class="flabel" id="dz-measure">Measure</span>
+            <div class="seg" role="group" aria-labelledby="dz-measure">
+              {measures.map((m, i) => <button type="button" data-measure={m.key} aria-pressed={i === 0 ? 'true' : 'false'}>{m.ind.label}</button>)}
             </div>
           </div>
         </div>
       )}
-      {panels.map((p, i) => (
-        <div data-panel={p.key} hidden={i > 0}>
-          <div class="x-head" style="margin-top:0">
+      <p class="sr" role="status" id="dz-live"></p>
+      {measures.map((m, i) => (
+        <div data-part={m.key} hidden={i > 0}>
+          <div class="x-head dz-head">
             <div>
-              <h2>{p.ind.label}</h2>
-              <p class="muted mb0">{p.ind.unit[0].toUpperCase() + p.ind.unit.slice(1)} · {p.year}</p>
+              <h2>{m.ind.label}</h2>
+              <p class="muted mb0">{m.ind.unit[0].toUpperCase() + m.ind.unit.slice(1)} · {m.year}</p>
             </div>
             <div class="tags">
-              <span class="tag">{p.ind.kind === 'estimate' ? 'Modelled estimate' : 'Reported by countries'}</span>
-              <span class={`tag ${p.worse ? 'warn' : 'brand'}`}>{p.worse ? 'Higher is worse' : 'Higher is better'}</span>
-              <a class="tag link" href={u(`/watch/explorer/?i=${p.key}`)}>Filter by sex, region and year in the explorer →</a>
+              <span class="tag">{m.estimate ? 'Modelled estimate' : 'Reported by countries'}</span>
+              {m.neutral ? <span class="tag">Neither better nor worse</span> : !m.count && <span class={`tag ${m.worse ? 'warn' : 'brand'}`}>{m.worse ? 'Higher is worse' : 'Higher is better'}</span>}
+              <a class="tag link" href={u(`/watch/explorer/?i=${m.key}`)}>Other years, regions and sexes in the explorer</a>
             </div>
           </div>
-          <div class="stats">
-            <div class="stat"><div class="label">{p.count ? 'Africa total' : 'African median'}</div><div class="value">{fmtCompact(p.now)}</div><div class="note">{short(p.ind.unit)} · {p.year}</div></div>
-            <div class="stat"><div class="label">Highest</div><div class="value">{fmtCompact(p.hi[0][1].value)}</div><div class="note">{byIso.get(p.hi[0][0])!.name}</div></div>
-            <div class="stat"><div class="label">Lowest</div><div class="value">{fmtCompact(p.hi.at(-1)![1].value)}</div><div class="note">{byIso.get(p.hi.at(-1)![0])!.name}</div></div>
-            {p.change != null && <div class={`stat ${(p.change < 0) === p.worse ? 'good' : 'bad'}`}><div class="label">Change since {p.start[0]}</div><div class="value">{p.change > 0 ? '+' : ''}{fmtNum(p.change, Math.abs(p.change) < 10 ? 1 : 0)}%</div><div class="note">{p.count ? 'Total' : 'Median'} {p.change < 0 ? 'fell' : 'rose'} from {fmtCompact(p.start[1])} to {fmtCompact(p.now)}</div></div>}
-            {p.swing && <div class="stat"><div class="label">Ten years before</div><div class="value">{fmtCompact(p.swing.lo[1])} <small style="font-size:0.5em;color:var(--ink-3)">to</small> {fmtCompact(p.swing.hi[1])}</div><div class="note">Lowest in {p.swing.lo[0]}, highest in {p.swing.hi[0]}</div></div>}
-            <div class="stat"><div class="label">Countries with data</div><div class="value">{p.vals.length}</div><div class="note">of 54, for {p.year}</div></div>
-          </div>
-          <div class="grid x-main mt1">
-            <div class="figure">
-              <h3>{p.ind.label}, {p.year}</h3>
-              <p class="sub">{p.ind.unit}. Select a country for its profile.</p>
-              <AfricaMap values={p.values} ramp={p.worse ? 'burden' : 'cover'} unit={short(p.ind.unit)} decimals={p.ind.decimals} label={`Map of ${p.ind.label} by African country`} />
-              <Stamp indicator={p.key} />
-            </div>
-            <div class="stack">
-              <div class="figure">
-                <h3>{p.worse ? 'Highest' : 'Lowest'} ten countries, {p.year}</h3>
-                <p class="sub">{p.ind.unit}</p>
-                <Bars rows={p.ranked} ramp={p.worse ? 'burden' : 'cover'} decimals={p.ind.decimals} />
-              </div>
-              <div class="figure">
-                <h3>By region, {p.year}</h3>
-                <p class="sub">{p.count ? 'Total' : 'Median of countries'} · {short(p.ind.unit)}</p>
-                <Bars rows={p.byRegion.map((r) => ({ name: r.name, value: r.value, note: `${r.n} countries` }))} ramp={p.worse ? 'burden' : 'cover'} decimals={p.count ? 0 : p.ind.decimals} />
-              </div>
-            </div>
-          </div>
-          {p.cont.length > 1 && (
-            <div class="figure mt1" data-compare={p.key} data-src={u(`/data/${p.key}.json`)} data-spec={JSON.stringify(p.spec)}>
-              <div class="fig-head"><h3>{p.ind.label} over time</h3></div>
-              <p class="sub">{p.ind.unit}. Add up to three countries to compare with the {p.count ? 'Africa total' : 'African median'}.</p>
-              <div class="filters">
-                {[0, 1, 2].map((n) => (
-                  <label>Country {n + 1}
-                    <select data-pick={n}>
-                      <option value="">{n === 0 ? 'Choose a country' : 'None'}</option>
-                      {countries.filter((c) => p.ind.series[c.iso3]).map((c) => <option value={c.iso3}>{c.name}</option>)}
-                    </select>
-                  </label>
-                ))}
-              </div>
-              <LineChart spec={p.spec} />
-              <Stamp indicator={p.key} note={`WHO indicator code ${p.ind.code}`} />
+          {m.count && (
+            <div class="dz-switch seg" role="group" aria-label={`How ${m.ind.label} is shown`}>
+              <button type="button" data-as-set="number" aria-pressed="false">{NUMBER}</button><button type="button" data-as-set="rate" aria-pressed="true">{PER_PEOPLE}</button>
             </div>
           )}
+          {m.views.map((v) => (
+            <div data-as={v.as || undefined} hidden={off(v.as)}>
+              <div class="stats">
+                {v.tiles.map((x) => <div class:list={['stat', x.tone]}><div class="label">{x.label}</div><div class:list={['value', x.value.length > 9 && 'sm']}>{x.value}</div><div class="note">{x.note}</div></div>)}
+              </div>
+              <p class="dz-own" data-own={column.get(v)} data-year={m.year} data-unit={v.unit} hidden></p>
+              <div class="dz-detail">{v.detail.map((s) => <p>{s}</p>)}</div>
+              <div class="grid x-main mt1">
+                <div class="figure">
+                  <h3>{v.title}, {m.year}</h3>
+                  <p class="sub">Select a country to open its profile.</p>
+                  <AfricaMap values={v.values} ramp={m.worse ? 'burden' : 'cover'} unit={v.unit} say={v.say} counts={v.whole} label={`Map of Africa: ${v.title}, ${m.year}`} />
+                  {v.mapNote && <p class="sub dz-mapnote">{v.mapNote}</p>}
+                  <Stamp indicator={m.key} />
+                  {v.as === 'rate' && <p class="stamp"><span><b>Population</b> <a href={demographics.sourceUrl} rel="noopener">{demographics.source}</a>, {m.year}</span></p>}
+                </div>
+                <div class="stack">
+                  <div class="figure">
+                    <h3>{v.topTitle}</h3>
+                    <p class="sub">{v.title}{v.unit === '%' && ', %'}</p>
+                    <Bars rows={v.top} ramp={m.worse ? 'burden' : 'cover'} say={v.say} />
+                  </div>
+                  <div class="figure">
+                    <h3>{v.regionTitle}</h3>
+                    <p class="sub">{v.title}{v.unit === '%' && ', %'}</p>
+                    <Bars rows={v.regions} ramp={m.worse ? 'burden' : 'cover'} say={v.say} />
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+          <Assumptions
+            id={m.count ? 'totals' : 'typical'}
+            extra={m.count
+              ? [`A rate divides the number by the people who live in the country in the same year. Their number comes from the ${demographics.source.replace(/^The /, '')}. “Africa together” divides all of them by everyone who lives in the ${countries.length - m.missing.length} countries with a figure.`, 'The rate counts everyone who lives there, also for an illness that only some people can get.', ...(m.limits ? [`For ${m.limits.n} countries WHO gives only an upper limit, such as “fewer than 100”. They are not ranked. The total counts the limit, so it can be up to ${bigSay(m.limits.sum)} ${counted(m.key)} too high.`] : [])]
+              : [`Every figure on the map and in the lists is for ${m.year}, the last year with figures from most countries.`]}
+          />
         </div>
       ))}
     </div>
   </section>
 
-  <section class="section tight">
-    <div class="wrap grid g2">
-      <div class="card flat">
-        <span class="kicker">How to read this</span>
-        <ul class="checks">{t.reading.map((r) => <li>{r}</li>)}</ul>
-      </div>
-      <div class="card flat">
-        <span class="kicker">Before you quote these numbers</span>
-        <ul class="checks">{t.caveats.map((c) => <li>{c}</li>)}</ul>
-        {t.model && <p class="mt1"><a class="btn ghost sm" href={u(`/models/${t.model.slug}/`)}>Related model: {t.model.label}</a></p>}
-      </div>
+  <section class="section tight" id="trend">
+    <div class="wrap">
+      {measures.map((m, i) => (
+        <div data-part={m.key} hidden={i > 0}>
+          <div class="figure" data-trend={m.key}>
+            <div class="fig-head dz-trendhead">
+              <h2>{m.ind.label} over time</h2>
+              {m.count && (
+                <div class="dz-switch seg" role="group" aria-label={`How the line of ${m.ind.label} is shown`}>
+                  <button type="button" data-as-set="number" aria-pressed="false">{NUMBER}</button><button type="button" data-as-set="rate" aria-pressed="true">{PER_PEOPLE}</button>
+                </div>
+              )}
+            </div>
+            <div class="dz-picks" data-picks></div>
+            {m.views.map((v) => (
+              <div data-as={v.as || undefined} hidden={off(v.as)}>
+                <p class="sub">{v.as === '' ? named(v.title, m.ind.unit) : v.title}.</p>
+                <LineChart spec={v.spec} />
+              </div>
+            ))}
+            <p class="dz-fail" role="alert" hidden></p>
+            {m.ranged && <div data-ranges hidden><Assumptions id="ranges" /></div>}
+            <Stamp indicator={m.key} note={`WHO indicator code ${m.ind.code}`} />
+          </div>
+        </div>
+      ))}
     </div>
   </section>
 
-  <section class="section tight">
+  <section class="section tight" id="read">
+    <div class="wrap grid g2">
+      <div class="card flat">
+        <h2 class="dz-h">Before you quote these numbers</h2>
+        <ul class="checks">{t.caveats.map((c) => <li>{c}</li>)}</ul>
+      </div>
+      <div class="card flat">
+        <h2 class="dz-h">How to read them</h2>
+        <ul class="checks">{t.reading.map((r) => <li>{r}</li>)}</ul>
+      </div>
+      {sheets.length > 0 && <p class="dz-facts">These notes were checked against WHO’s fact {sheets.length === 1 ? 'sheet' : 'sheets'}: {sheets.map((f, i) => <>{i > 0 && (i === sheets.length - 1 ? ' and ' : ', ')}<a href={f.href} rel="noopener">{f.name}</a></>)}.</p>}
+    </div>
+  </section>
+
+  <section class="section tight" id="further">
+    <div class="wrap">
+      <h2>Go further</h2>
+      <ul class="dz-links">
+        {t.slug === 'measles' && <li><a href={u('/models/measles-school/')}><b>Measles in one school</b><span>Watch one case spread, with your country’s vaccine coverage.</span></a></li>}
+        {goals.map((m) => <li><a href={u(`/watch/outlook/?m=${m.key}`)}><b>Road to 2030: {fitted.find((f) => f.m.key === m.key)!.label}</b><span>Will a country reach its goal? Play 100 possible futures.</span></a></li>)}
+        {t.model && <li><a href={u(`/models/${t.model.slug}/`)}><b>Model Lab: {t.model.label}</b><span>A model you can run yourself. It is on trial.</span></a></li>}
+        {notice && <li><a href={noticesHref}><b>Outbreak notices: {notice.disease}</b><span>The last one from WHO: {lastNotice}.</span></a></li>}
+        <li><a href={u('/watch/countries/')}><b>Countries</b><span>These figures beside every other one we have for a country.</span></a></li>
+        <li><a href={u(`/watch/explorer/?i=${measures[0].key}`)}><b>Data explorer</b><span>Every year on the map, and a file to download.</span></a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section tight" id="countries">
     <div class="wrap" data-filter="t">
-      <div class="section-head"><div><h2>All countries</h2><p>Latest complete year for each measure. Select a column heading to sort.</p></div></div>
+      <div class="section-head"><div><h2>All countries</h2><p>The last year with figures from most countries, for each measure. Select a column heading to sort.</p></div></div>
       <div class="filterbar">
         <label class="fgroup wide"><span class="flabel">Find a country</span><input type="search" data-f-search placeholder="Type a country name" /></label>
         <div class="fgroup"><span class="flabel">Region</span>
@@ -190,12 +218,15 @@ const topicLimits = { ...LIMITS.diseases, limits: [...(t.caveats ?? []), ...LIMI
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th data-sort="text">Country</th><th data-sort="text" class="col-region">Region</th>{panels.map((p) => <th class="num" data-sort="num">{p.ind.label} ({p.year})</th>)}</tr></thead>
+          <thead><tr><th data-sort="text">Country</th><th data-sort="text" class="col-region">Region</th>{measures.flatMap((m) => m.views.map((v) => <th class="num" data-sort="num">{v.as ? v.title : named(v.title, columnUnit(m.ind.unit, v.unit))}, {m.year}</th>))}</tr></thead>
           <tbody>
             {table.map((c) => (
-              <tr data-f-item data-region={c.region} data-text={c.name}>
-                <td><a href={u(`/watch/countries/${c.slug}/`)}><strong>{c.name}</strong></a></td><td class="col-region">{c.region}</td>
-                {panels.map((p) => <td class="num" data-v={p.values[c.iso3]?.value ?? ''}>{p.values[c.iso3] ? fmtNum(p.values[c.iso3].value, p.ind.decimals) : 'n/a'}</td>)}
+              <tr data-f-item data-iso={c.iso3} data-region={c.region} data-text={c.name}>
+                <th scope="row"><a href={u(`/watch/countries/${c.slug}/`)}>{c.name}</a></th><td class="col-region">{c.region}</td>
+                {measures.flatMap((m) => m.views.map((v) => {
+                  const x = v.values[c.iso3];
+                  return <td class="num" data-v={x?.value ?? ''}>{x ? printed(x, v.say) : <span class="muted">no data</span>}</td>;
+                }))}
               </tr>
             ))}
           </tbody>
@@ -204,45 +235,10 @@ const topicLimits = { ...LIMITS.diseases, limits: [...(t.caveats ?? []), ...LIMI
       <p class="empty mt1" data-f-empty hidden>No country matches these filters.</p>
     </div>
   </section>
+  <script is:inline type="application/json" id="dz-data" set:html={JSON.stringify(cfg)} />
+  <noscript><style is:inline>[data-part][hidden], [data-as][hidden] { display: block !important; } .dz-bar, .dz-switch { display: none !important; }</style></noscript>
 </Base>
 <script>
   import '../../../scripts/filter';
-  import { mountChart } from '../../../scripts/charts';
-  // Measure tabs
-  document.querySelectorAll<HTMLElement>('[data-tabs]').forEach((root) => {
-    const tabs = [...root.querySelectorAll<HTMLElement>('[data-tab]')];
-    const show = (key: string, sync = true) => {
-      tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === key)));
-      root.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== key));
-      if (sync) {
-        const q = new URLSearchParams(location.search);
-        q.set('m', key);
-        history.replaceState(null, '', `?${q}`);
-      }
-    };
-    tabs.forEach((b) => b.addEventListener('click', () => show(b.dataset.tab!)));
-    const want = new URLSearchParams(location.search).get('m');
-    if (want && tabs.some((b) => b.dataset.tab === want)) show(want, false);
-  });
-  // Country comparison on each trend chart; the series are fetched only when a country is chosen.
-  document.querySelectorAll<HTMLElement>('[data-compare]').forEach((box) => {
-    const base = JSON.parse(box.dataset.spec!);
-    const el = box.querySelector<HTMLElement>('.lc')!;
-    el.dataset.live = '1';
-    const chart = mountChart(el, base);
-    const picks = [...box.querySelectorAll<HTMLSelectElement>('[data-pick]')];
-    let data: { series: Record<string, [number, number][]> } | null = null;
-    const draw = async () => {
-      const chosen = picks.map((p, i) => ({ iso: p.value, name: p.selectedOptions[0]?.textContent ?? '', slot: i + 1 })).filter((p) => p.iso);
-      if (chosen.length && !data) data = await (await fetch(box.dataset.src!)).json();
-      const series = chosen.map((p) => {
-        const m = new Map(data!.series[p.iso]);
-        return { name: p.name, slot: p.slot, values: base.x.map((y: number) => m.get(y) ?? null) };
-      });
-      const summary = base.series.map((s: { name: string }) => ({ ...s, dashed: chosen.length > 0 }));
-      const isTotal = /total/.test(summary[0].name);
-      chart.update({ ...base, series: isTotal && chosen.length ? series : [...series, ...summary] });
-    };
-    picks.forEach((p) => p.addEventListener('change', draw));
-  });
+  import '../../../scripts/disease';
 </script>

@@ -1,7 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import SectionTabs from '../../components/SectionTabs.astro';
 import ContactForm from '../../components/ContactForm.astro';
 import { corrections } from '../../data/corrections';
 import { mistake } from '../../lib/forms';
@@ -20,7 +19,7 @@ const to = new Date().toISOString().slice(0, 10);
 const pct = (d: string) => +((daysBetween(from, d) / Math.max(1, daysBetween(from, to))) * 100).toFixed(1);
 ---
 <Base title="Corrections: every error we have found on this site" description="What was wrong on this site, for how long, how we found it and what now stops it happening again.">
-  <PageHero compact title="Corrections" lede="When we get something wrong we fix it, and we say so here: what was wrong, for how long, and what now stops it happening again. Nothing on this page is ever deleted.">
+  <PageHero compact title="Corrections" lede="When we get something wrong, we fix it and say so here. Each entry says what was wrong, for how long, and what now stops it happening again. Nothing on this page is ever deleted.">
     <div class="numbers">
       <div><b>{corrections.length}</b><span>mistakes on record since the site opened</span></div>
       <div><b>{ours}</b><span>were ours, in whole or in part. The rest came from a source</span></div>
@@ -28,7 +27,6 @@ const pct = (d: string) => +((daysBetween(from, d) / Math.max(1, daysBetween(fro
       <div><a class="btn" href="#report">Report a mistake</a></div>
     </div>
   </PageHero>
-  <SectionTabs group="trust" />
 
   <section class="section tight">
     <div class="wrap narrow">
@@ -41,7 +39,7 @@ const pct = (d: string) => +((daysBetween(from, d) / Math.max(1, daysBetween(fro
           <details class="fix" id={c.id}>
             <summary>
               <span class="fix-strip" aria-hidden="true"><i style={`left:${pct(c.wrongFrom)}%;right:${100 - pct(c.wrongTo)}%`}></i></span>
-              <span><h2>{c.title}</h2><span class="fix-meta">{ORIGIN[c.origin]} · {days[i]} days on the site · fixed {fmtDate(c.fixed)}</span></span>
+              <span><h2>{c.title}</h2><span class="fix-meta">{ORIGIN[c.origin]} · {days[i] === 1 ? 'one day' : days[i] ? `${days[i]} days` : 'less than a day'} on the site · fixed {fmtDate(c.fixed)}</span></span>
             </summary>
             <div class="fix-body">
               <p>{c.wrong}</p>

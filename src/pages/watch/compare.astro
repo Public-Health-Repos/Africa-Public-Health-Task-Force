@@ -1,0 +1,185 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import Assumptions from '../../components/Assumptions.astro';
+import Made from '../../components/Made.astro';
+import '../../styles/compare.css';
+import { countries, byIso, indicators, families, demographics, newMethod } from '../../lib/data';
+import { WORDS, LEFT_OUT, QUESTIONS, START } from '../../lib/comparewords';
+import {
+  answer, shortAnswer, fetchedText, givenIncome, incomeText, isLate, limitsAtZero, limitsText, linkOf, pairsInHundred, pairsText, pointsAt, seedFor, sideOf, strongPairs, strongText, viewOf, warnings, withinCountries, withinText, withoutParts, yearList, yearsText,
+  type Data, type Side, type Yearly,
+} from '../../lib/compare';
+import { axisText, layout, middle, mostPeople, picture, unusual } from '../../lib/comparechart';
+import { holdHtml, holdRows, hundredHtml, notesHtml, regionsHtml, sizeHtml, standoutsHtml, tableHtml, withinHtml } from '../../lib/comparehtml';
+import { countryText } from '../../lib/match';
+import { LIMITS } from '../../lib/limits';
+import { u } from '../../lib/paths';
+
+/** Year by year from 2000, one list for each country, so that the page carries them in a few kilobytes. */
+const table = (key: string, sharp: (v: number) => number): Yearly => {
+  const s = demographics.measures[key].series;
+  const last = Math.max(...Object.values(s).flat().map(([y]) => y));
+  return { from: 2000, v: Object.fromEntries(countries.map((c) => { const m = new Map(s[c.iso3] ?? []); return [c.iso3, Array.from({ length: last - 1999 }, (_, i) => { const v = m.get(2000 + i); return v == null ? null : sharp(v); })]; })) };
+};
+const pop = table('population', Math.round);
+const income = table('gdp_per_head', Math.round);
+const places = countries.map((c) => ({ iso: c.iso3, name: c.name, region: c.region, slug: c.slug })).sort((a, b) => a.name.localeCompare(b.name, 'en'));
+const place = new Map(places.map((p) => [p.iso, p]));
+const region = new Map(places.map((p) => [p.iso, p.region]));
+const names = new Map(places.map((p) => [p.iso, p.name]));
+const side = (key: string): Side => sideOf({ ...(indicators[key] as unknown as Data), ...(newMethod(key) && { newMethod: newMethod(key)! }) }, pop);
+
+// The first view, worked out here so that the page says something true before its script runs.
+const x = side(START.x);
+const y = side(START.y);
+const v = viewOf(x, y, null, pop)!;
+const most = mostPeople(pop);
+const said = answer(v);
+const seed = seedFor(x, y, v.year);
+const parts = withoutParts(v.points, region, seed);
+const given = givenIncome(v.points, v.year, income, seed);
+const within = withinCountries(x, y, v.stops);
+const zero = limitsAtZero(v, seed);
+const limits = limitsText(v);
+const notes = warnings(v, parts, zero);
+const first = v.stops[0];
+const rows = holdRows(v, parts, given, [{ year: first, link: linkOf(pointsAt(x, y, first, pop), seedFor(x, y, first)) }], zero);
+const WIDE = { w: 900, h: 400 };
+const SLIM = { w: 360, h: 330 };
+const l = layout(v, WIDE, most);
+const [ty, tx] = [axisText(y, l.ay), axisText(x, l.ax)];
+const odd = unusual(l.bubbles, v.link.word === 'none' ? null : middle(l.bubbles)).slice(0, 4).map((i) => place.get(i)!);
+const aria = `${said.says} ${said.strength}`;
+const strong = strongText(strongPairs(WORDS.map((w) => side(w.key)), pop));
+
+const groups = families.map((f) => ({ name: f.id, list: WORDS.filter((w) => indicators[w.key]?.group === f.id) }));
+const cfg = {
+  places: places.map((p) => [p.iso, p.name, p.region, p.slug, countryText(byIso.get(p.iso)!)]),
+  pop, income, data: u('/data/'), base: u('/watch/countries/'),
+  credit: { source: `WHO, ${indicators[START.x].source.replace(/^WHO /, '')}`, sourceUrl: 'https://www.who.int/data/gho', people: 'World Bank, World Development Indicators (CC BY 4.0)', peopleUrl: demographics.sourceUrl },
+};
+---
+<Base wide title="Compare two measures" description="Put any two health measures for 54 African countries on one chart and play the years since 2000. See how strong the link is, and how sure we can be of it.">
+  <PageHero compact eyebrow={`${WORDS.length} measures · 54 countries`} title="Compare two measures" lede="Pick two and see if they move together." />
+
+  <section class="section tight">
+    <div class="wrap" id="compare">
+      <noscript><p class="callout info tw-alone">Choosing other measures and playing the years needs JavaScript. This is the first pair in full, with its numbers.</p></noscript>
+      <div class="tw">
+        <div class="tw-ask" data-needs-script>
+          <h2 class="flabel" id="tw-ask">Start with a question</h2>
+          <ul data-c="questions" aria-labelledby="tw-ask">
+            {QUESTIONS.map((q) => <li><button type="button" data-q={q.id} aria-pressed={q === START ? 'true' : 'false'}>{q.ask}</button></li>)}
+          </ul>
+        </div>
+
+        <div class="figure tw-stage">
+          <div class="tw-pick" role="group" aria-label="The two measures" data-needs-script>
+            <label><span>Show</span>
+              <select data-c="y" autocomplete="off" aria-label="Show, up the side">{groups.map((g) => <optgroup label={g.name}>{g.list.map((w) => <option value={w.key} selected={w.key === START.y}>{w.name}</option>)}</optgroup>)}</select>
+            </label>
+            <label><span>against</span>
+              <select data-c="x" autocomplete="off" aria-label="against, along the bottom">{groups.map((g) => <optgroup label={g.name}>{g.list.map((w) => <option value={w.key} selected={w.key === START.x}>{w.name}</option>)}</optgroup>)}</select>
+            </label>
+            <button type="button" class="tw-swap" data-c="swap" aria-label="Swap the two measures" title="Swap the two measures"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h11m0 0-3-3m3 3-3 3M16 13H5m0 0 3-3m-3 3 3 3" /></svg></button>
+          </div>
+          <div class="tw-find" data-needs-script>
+            <label class="sr" for="tw-country">Find a country</label>
+            <input type="search" id="tw-country" data-c="country" placeholder="Find a country" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="tw-found" aria-autocomplete="list" />
+            <ul id="tw-found" role="listbox" aria-label="Countries" data-c="found" hidden></ul>
+          </div>
+
+          <div class="tw-answer" data-c="answer">
+            <p class="tw-says" data-c="says">{said.says}</p>
+            <p class="tw-strength" data-c="strength">{said.strength}</p>
+            <div class="tw-notes" data-c="notes" hidden={notes.length === 0} set:html={notesHtml(notes)} />
+          </div>
+          <div class="tw-fail" data-c="fail" role="alert" hidden><p data-c="fail-says"></p><button type="button" class="btn sm" data-c="retry">Try again</button></div>
+
+          <p class="tw-axis up" data-c="ytitle"><b>{ty.name},</b> {ty.unit} {ty.better && <small>↓ {ty.better}</small>}</p>
+          <p class="tw-short" data-c="short" aria-hidden="true">{shortAnswer(v.link)}</p>
+          <div class="tw-plot" data-c="plot">
+            <Fragment set:html={picture(v, WIDE, most, region, names, aria).replace('<svg ', '<svg class="wide" ')} />
+            <Fragment set:html={picture(v, SLIM, most, region, names, aria).replace('<svg ', '<svg class="slim" ')} />
+          </div>
+          <p class="tw-wait" data-c="wait" hidden></p>
+          <p class="tw-axis along" data-c="xtitle"><b>{tx.name},</b> {tx.unit} {tx.better && <small>{tx.better} →</small>}</p>
+          <div class="tw-regions" data-c="regions" role="group" aria-label="Bring one region forward" set:html={regionsHtml()} />
+
+          <div class="tw-time" data-c="time" data-needs-script>
+            <button type="button" class="btn sm tw-play" data-c="play" disabled><svg viewBox="0 0 10 10" aria-hidden="true"><path class="go" d="M1.5 0.8v8.4L9 5z" /><path class="stop" d="M1.5 1h2.4v8H1.5zM6.1 1h2.4v8H6.1z" /></svg><span>Play</span></button>
+            <input type="range" data-c="year" min="0" max={v.stops.length - 1} step="1" value={v.stops.length - 1} aria-label="Year" aria-valuetext={String(v.year)} autocomplete="off" disabled />
+            <output data-c="year-out">{v.year}</output>
+          </div>
+          <p class="tw-years"><span data-c="years">{yearsText(v)}</span> <span class="tw-late" data-c="late" hidden={!v.points.some((p) => isLate(p, v.year))}><i></i>older figure</span> <button type="button" class="linkish" data-c="raw" hidden>Show plain numbers</button></p>
+
+          <p class="tw-limits" data-c="limits" hidden={!limits}><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 13L1.5 6h9zM6 0v5" /></svg><span data-c="limits-say">{limits}</span></p>
+
+          <div class="tw-card" data-c="card" data-needs-script set:html={standoutsHtml(odd, v.link.word !== 'none')} />
+          <p class="sr" aria-live="polite" data-c="live"></p>
+
+          <details class="data tw-numbers">
+            <summary>Show the numbers</summary>
+            <div class="table-wrap" data-wide tabindex="0" role="region" aria-label="Both measures for every country" data-c="table" set:html={tableHtml(v, place, 'name', false)} />
+            <p class="tw-gaps" data-c="gaps">Years with both measures in 25 countries or more: {yearList(v.stops)}.</p>
+          </details>
+          <Assumptions id="together" />
+          <p class="stamp">
+            <span><b>Source</b> <a href="https://www.who.int/data/gho" rel="noopener">{indicators[START.x].source}</a>: <span data-c="sources">{y.d.label} ({y.d.code}); {x.d.label} ({x.d.code})</span></span>
+            <span><b>Population and income</b> <a href={demographics.sourceUrl} rel="noopener">World Bank</a></span>
+            <span><b>Retrieved</b> <span data-c="retrieved">{fetchedText(v)}</span></span>
+            <span data-needs-script><button type="button" class="linkish" data-c="csv">Download these numbers (CSV)</button></span>
+            <span data-needs-script><button type="button" class="linkish" data-c="share">Copy link to this view</button></span>
+          </p>
+        </div>
+
+        <div class="tw-key">
+          <h2 class="flabel">How to read the chart</h2>
+          <div class="size" data-c="size" set:html={sizeHtml(most, l.rmax)} />
+          <p><svg viewBox="0 0 34 22" aria-hidden="true"><circle cx="17" cy="11" r="7" /></svg><span>A hollow bubble uses an older figure, from up to three years before.</span></p>
+          <p><svg viewBox="0 0 34 22" aria-hidden="true"><path class="half" d="M0 5C12 1 22 5 34 9V21C22 19 12 15 0 17Z" /><path class="mid" d="M0 11C12 8 22 12 34 15" /></svg><span>From left to right, the dashed line follows the middle country and the grey band holds the middle half. They are drawn only when there is a link.</span></p>
+        </div>
+      </div>
+
+      <div class="tw-more">
+        <div class="figure">
+          <h2 class="h3">Does the link stay the same?</h2>
+          <p class="sub">The same link, worked out again on other groups of countries. The dot is the link, the bar its range. The grey middle means no clear link.</p>
+          <div data-c="hold" set:html={holdHtml(rows)} />
+        </div>
+        <div class="figure">
+          <h2 class="h3">What does the number mean?</h2>
+          <div data-c="pairs" set:html={hundredHtml(pairsInHundred(v, v.link.rho < 0))} />
+          <p data-c="pairs-says">{pairsText(v)}</p>
+          <h3 class="h4">Could income explain it?</h3>
+          <p data-c="income-says">{incomeText(v, given)}</p>
+          <h3 class="h4">Is it the same inside countries, over the years?</h3>
+          <div data-c="within" set:html={withinHtml(within, v.link)} />
+          <p data-c="within-says">{withinText(v, within)}</p>
+          <p class="sub">This is weak proof. Two things that both change steadily over the years nearly always seem to move together.</p>
+        </div>
+      </div>
+
+    </div>
+    <script type="application/json" id="compare-data" set:html={JSON.stringify(cfg)} />
+  </section>
+
+  <section class="section tight">
+    <div class="wrap split even">
+      <div>
+        <h2 class="h3">What this cannot tell you</h2>
+        {strong && <p>{strong}</p>}
+        <ul class="limits-list">{LIMITS.compare.limits.map((t) => <li>{t}</li>)}{Object.values(LEFT_OUT).map((t) => <li>{t}</li>)}</ul>
+        <p class="no-print mt1"><a href={u('/limitations/#compare')}>All limitations, page by page</a> · <a href={u('/methods/#together')}>The method, formula and tests</a></p>
+      </div>
+      <div>
+        <h2 class="h3">Who made this</h2>
+        <Made id="compare" />
+      </div>
+    </div>
+  </section>
+</Base>
+<script>
+  import '../../scripts/compare';
+</script>

@@ -3,8 +3,12 @@
  * (src/pages/search.json.ts) and the tests (tests/find.test.mjs) can both use it.
  */
 import { slugify } from '../data/glossary.ts';
-import { measureWords, pageWords, topicWords } from '../data/otherwords.ts';
+import { countryWords, measureWords, pageWords, topicWords } from '../data/otherwords.ts';
 import type { CountryNotices, OutbreakEvent, WiderNotice } from './events.ts';
+import { running } from './counts.ts';
+import { neighbours } from './borders.ts';
+import { nextDoorLine } from './yours.ts';
+import { theName } from './format.ts';
 
 /** One thing that can be found: title, what it is, address, other words for it, and its text. */
 export type IndexRow = [title: string, kind: string, href: string, also?: string, text?: string];
@@ -19,9 +23,12 @@ export interface FindIndex {
   topics: [slug: string, name: string, words: string, measures: string[]][];
   measures: FindMeasure[];
   /** Outbreaks in WHO notices: disease, latest notice, countries it names, number of notices, about whom, id on the page. */
-  events: [disease: string, latest: string, isos: string[], n: number, scope: Scope, id: string][];
+  /** The last part is WHO's running total, for an outbreak whose growth is drawn: cases, deaths, up to which day, in which country. */
+  events: [disease: string, latest: string, isos: string[], n: number, scope: Scope, id: string, total?: [number, number, string, string]][];
   /** The same from a country's side: only notices that name it, with the last day one did. */
-  notices: [country: number, disease: string, last: string, scope: Scope, id: string][];
+  notices: [country: number, disease: string, last: string, scope: Scope, id: string, over?: 1][];
+  /** For each country that has one: the sentence about recent outbreaks in the countries that touch it. */
+  near: Record<number, string>;
   /** The first day the notices on this site go back to. */
   since: string;
 }
@@ -62,6 +69,8 @@ export interface Raw {
   wider: { disease: string; named: string[]; latest: WiderNotice; notices: WiderNotice[] }[];
   noticesOf: (iso: string) => CountryNotices;
   since: string;
+  /** When the notices were last read. */
+  now: string;
   /** Everything written by people: models, briefings, software, members, seats. */
   more: IndexRow[];
 }
@@ -76,7 +85,8 @@ export function buildIndex(raw: Raw): FindIndex {
     const year = Math.max(...last.map((p) => p?.[0] ?? 0));
     // The same rule as latestMap() in data.ts: a figure more than three years behind the newest is not compared.
     const fresh = last.map((p) => (p && year - p[0] <= 3 ? p : null));
-    const round = (x: number) => Number(x.toFixed(Math.max(decimals, 1)));
+    // Two decimals more than the page shows. The search box rounds once, from this, so that it shows what the page shows.
+    const round = (x: number) => Number(x.toFixed(Math.max(decimals, 1) + 2));
     const all = fresh.flatMap((p) => (p ? [p[1]] : []));
     return {
       key, label, unit, decimals, est, words: measureWords[key] ?? '', year,
@@ -91,7 +101,7 @@ export function buildIndex(raw: Raw): FindIndex {
       ...raw.more,
       ...raw.glossary.map((g): IndexRow => [g.term, 'Word explained', `/glossary/#${slugify(g.term)}`, g.also ?? '', g.text]),
     ],
-    countries: raw.countries.map((c) => [c.iso3, c.slug, c.name, otherNames(c.num, c.aliases).filter((n) => n !== c.name), c.city, c.region]),
+    countries: raw.countries.map((c) => [c.iso3, c.slug, c.name, otherNames(c.num, [...c.aliases, ...(countryWords[c.iso3] ?? [])]).filter((n) => n !== c.name), c.city, c.region]),
     areas: raw.countries.map((c) => {
       const list = raw.areas[c.iso3]?.areas ?? [], kind = (t: string) => t.split('|')[0];
       const n = new Map<string, number>();
@@ -111,17 +121,27 @@ export function buildIndex(raw: Raw): FindIndex {
       ...['population', 'gdp_per_head', 'fertility', 'under15', 'urban', 'birth_rate'].flatMap((k) => (raw.people[k] ? [{ ...measure(k, raw.people[k].label, raw.people[k].unit, raw.people[k].decimals, true, raw.people[k].series), page: 'atlas' as const }] : [])),
     ],
     events: [
-      ...raw.events.map((e): FindIndex['events'][number] => [e.disease, e.latest.date, e.countries.length ? e.countries : e.latest.named ?? [], e.notices.length, e.regional ? 'region' : '', eventId(e.key)]),
+      ...raw.events.map((e): FindIndex['events'][number] => {
+        const r = running(e), total = r?.counts.at(-1);
+        return [e.disease, e.latest.date, e.countries.length ? e.countries : e.latest.named ?? [], e.notices.length, e.regional ? 'region' : '', eventId(e.key), ...(total ? [[total.cases, total.deaths, total.at, r!.of]] : [])] as FindIndex['events'][number];
+      }),
       ...raw.wider.map((w): FindIndex['events'][number] => [w.disease, w.latest.date, w.named, w.notices.length, 'world', 'wider']),
     ],
     notices: raw.countries.flatMap((c, i) => {
       const n = raw.noticesOf(c.iso3);
       return [
-        ...n.own.map((e): FindIndex['notices'][number] => [i, e.disease, e.latest.date, '', eventId(e.key)]),
+        ...n.own.map((e): FindIndex['notices'][number] => [i, e.disease, e.latest.date, '', eventId(e.key), ...(e.over ? [1 as const] : [])] as FindIndex['notices'][number]),
         ...n.regional.map((e): FindIndex['notices'][number] => [i, e.disease, e.latest.date, 'region', '']),
         ...n.wider.map((w): FindIndex['notices'][number] => [i, w.disease, w.date, 'world', 'wider']),
       ];
     }),
+    near: Object.fromEntries(raw.countries.flatMap((c, i) => {
+      const says = nextDoorLine(neighbours(c.iso3).flatMap((iso) => {
+        const n = raw.noticesOf(iso), name = theName(raw.countries.find((x) => x.iso3 === iso)?.name ?? iso);
+        return [...n.own.map((e) => ({ name, disease: e.disease, date: e.latest.date, scope: 'country' as const, ...(e.over && { over: e.over.said }) })), ...n.regional.map((e) => ({ name, disease: e.disease, date: e.latest.date, scope: 'region' as const }))];
+      }), raw.now);
+      return says ? [[i, says]] : [];
+    })),
     since: raw.since,
   };
 }

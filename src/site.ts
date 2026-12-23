@@ -4,7 +4,7 @@ export const site = {
   short: 'APHTF',
   tagline: 'So the next pandemic finds Africa ready.',
   description:
-    'The Africa Public Health Task Force, founded in Zambia in 2026, publishes open health data on 54 African countries, disease models anyone can run and free software for finding outbreaks. It is recruiting its founding team.',
+    'The Africa Public Health Task Force was founded in Zambia in 2026. It publishes open health data on 54 African countries, disease models anyone can run, and free software for finding outbreaks. It is recruiting its founding team.',
   repo: 'https://github.com/Public-Health-Repos/Africa-Public-Health-Task-Force',
   /**
    * Public contact address for enquiries, applications and consultation requests.
@@ -23,27 +23,30 @@ export const site = {
   learning: { name: 'iLearnZed', url: '' },
 };
 
+/** What we say about the few forecasting methods that we do not describe in public. The same words wherever they come up. */
+export const inHouse = 'A few forecasting methods we are developing are kept in-house. When we offer one, its test record is published with it. None of them is behind a figure on this site.';
+
 /** Who we are and what we stand for. Shown on the home page and on /task-force/. */
 export const purpose = {
-  vision: 'An Africa that sees health threats early, understands them clearly and answers them with its own people and tools, so that the next pandemic finds us ready.',
+  vision: 'An Africa that sees health threats early, understands them and answers them with its own people and tools. The next pandemic then finds us ready.',
   mission:
-    'To give African health systems a standing, multidisciplinary bench of practitioners who detect threats early, model what will contain them, advise the people who must decide, and build the tools that make the response work.',
-  how: 'We do this in the open, across infectious disease, chronic disease and the climate that shapes both, starting in Zambia and southern Africa and working for the whole continent. The tools we build are free for anyone to use.',
+    'To give African health systems a permanent team of practitioners from many disciplines. The team will find threats early and work out what will contain them. It will advise the people who decide, and build the tools they need.',
+  how: 'We work in the open, on infectious disease, chronic disease and the climate that shapes both. We start in Zambia and southern Africa, and we work for the whole continent. The tools we build are free for anyone to use.',
   /** Why we exist, told as a short story. Used on /task-force/ and /partners/. Facts here are sourced on /climate/ and /software/. */
   story: [
     { lead: 'At the start of each week, a district surveillance officer opens the reports.', text: 'Dozens of health units, each with counts of malaria, diarrhoea, measles and more. Somewhere in those numbers there may be the start of an outbreak: a few more cases than usual, or a clinic that has gone quiet.' },
     { lead: 'The data are not missing. The time to read them is.', text: 'Fixed thresholds raise so many alarms that they are ignored. A slow rise looks normal until it is not. A unit that sends no report looks like a unit with no cases. In one study of 41 public health events in five countries, nearly half were not detected within seven days.' },
     { lead: 'And the pressure is growing.', text: 'Floods can bring cholera. Heat strains hearts and kidneys. Drought moves people away from their clinics. Climate change, infectious disease and chronic disease now arrive together, while most programmes still fund them one at a time.' },
-    { lead: 'We started the task force to close that gap.', text: 'It is new, it is based in the Copperbelt of Zambia, and its founding team is still being recruited. We are building free, open tools that read the data a district already has, models that test a response before it is needed, and courses that leave the skills behind.' },
-    { lead: 'We do not ask anyone to take our word for it.', text: 'Every method is tested in trials whose rules are written down before the results are seen, and every result is published, including the ones that went against us. The next step is the hardest: testing on real district reports, with partners.' },
+    { lead: 'We started the task force to close that gap.', text: 'It is new, it is based in the Copperbelt of Zambia, and its founding team is still being recruited. We are building free, open tools that read the data a district already has. We are building models that test a response before it is needed, and courses that leave the skills behind.' },
+    { lead: 'We do not ask anyone to take our word for it.', text: 'Our outbreak-detection methods are tested in trials whose rules are written down before the results are seen. Every result of these trials is published, including the ones that went against us. The next step is the hardest: testing on real district reports, with partners.' },
   ],
   /** The future the story points to. */
   storyEnd: 'If it works, an outbreak is found while it is still small, by the people closest to it, with tools they keep.',
   values: [
     { name: 'Evidence before opinion', text: 'We follow the data, show our sources and methods, and say plainly what we do not know. When we are wrong, we correct it in public.' },
     { name: 'Independence', text: 'We answer to the evidence and to the people it affects. Our advice is not for sale, and our funding will always be declared.' },
-    { name: 'Openness', text: 'Our data and our published analysis are public, with sources named, so that any ministry, student or journalist can check our numbers and build on them. Where we keep a method to ourselves, we publish the evidence that it works: how it was tested, against what, and how often it was wrong.' },
-    { name: 'One team, many disciplines', text: 'An outbreak is never the problem of one profession. We are recruiting epidemiologists, clinicians, environmental specialists and engineers to work side by side, and every piece of work shows whether someone from another discipline has reviewed it yet.' },
+    { name: 'Openness', text: `Our data and our analysis are public, with sources named. Any ministry, student or journalist can check our numbers and build on them. ${inHouse}` },
+    { name: 'One team, many disciplines', text: 'An outbreak is never the problem of one profession. We are recruiting epidemiologists, clinicians, environmental specialists and engineers to work side by side. Every piece of work shows whether someone from another discipline has reviewed it yet.' },
     { name: 'Usefulness on the ground', text: 'We measure ourselves by whether a health worker or a decision-maker could act on what we produced this week.' },
     { name: 'Equity', text: 'Every country and every district counts. We pay most attention where the burden is heaviest and the data are thinnest.' },
   ],
@@ -63,7 +66,13 @@ export interface PageLink {
   exact?: boolean;
 }
 export interface Section { id: 'data' | 'outbreaks' | 'models' | 'learn' | 'about'; label: string; blurb: string; pages: PageLink[] }
-export const sections: Section[] = [
+/** Pages still being built. They stay out of the menu, the footer, search and every list until their line here goes. */
+const soon: string[] = [];
+export const isOpen = (href: string): boolean => !soon.includes(href);
+/** Where the files are: on a page of their own once it is open, until then in the library. */
+export const downloads = isOpen('/data/') ? '/data/' : '/library/#open-data';
+
+const every: Section[] = [
   {
     id: 'data', label: 'Data', blurb: 'Figures for every country and disease',
     pages: [
@@ -73,26 +82,26 @@ export const sections: Section[] = [
       { href: '/watch/compare/', label: 'Compare two measures', hint: 'Put two on one chart and see whether they move together' },
       { href: '/watch/scorecard/', label: 'Health targets', hint: 'Which of 13 targets each country has met' },
       { href: '/watch/readiness/', label: 'Emergency readiness', hint: 'How ready each government says it is' },
-      { href: '/data/', label: 'Download data', hint: 'Every table as a file, with a guide to its columns' },
+      { href: downloads, label: 'Download data', hint: isOpen('/data/') ? 'Every table as a file, with a guide to its columns' : 'Every table behind the charts, as a file' },
     ],
   },
   {
     id: 'outbreaks', label: 'Outbreaks', blurb: 'What WHO has reported, and what to watch this week',
     pages: [
       { href: '/watch/', label: 'Today at a glance', hint: 'Outbreaks, readiness and rain on one page', exact: true },
-      { href: '/watch/signals/', label: 'Outbreak notices', hint: 'Every WHO notice that names an African country' },
-      { href: '/watch/bulletin/', label: 'Weekly bulletin', hint: 'One dated page to print or share' },
-      { href: '/watch/climate/', label: 'Rain watch', hint: 'Rain in 54 capitals: the last 30 days and the next 7' },
+      { href: '/watch/signals/', label: 'Outbreak notices', hint: 'Two years of WHO’s notices on Africa, to read or play back' },
+      { href: '/watch/bulletin/', label: 'Weekly bulletin', hint: 'The week on a few dated pages, to print or share' },
+      { href: '/watch/climate/', label: 'Rain watch', hint: 'Rain in 54 cities: the last 30 days and the next 7' },
     ],
   },
   {
     id: 'models', label: 'Models', blurb: 'Try what happens if',
     pages: [
       { href: '/models/', label: 'Model Lab', hint: 'Disease models you can run yourself', exact: true },
-      { href: '/models/measles-school/', label: 'Measles in one school', hint: 'Watch one case spread, with your country’s vaccine coverage' },
+      { href: '/models/measles-school/', label: 'Measles in one school', hint: 'A simulation with your country’s vaccine coverage' },
       { href: '/watch/outlook/', label: 'Road to 2030', hint: 'Will a country reach its goal? Play 100 possible futures' },
       { href: '/breakthroughs/', label: 'Breakthroughs', hint: 'New methods on trial, with their test results' },
-      { href: '/software/', label: 'Software', hint: 'EpiSphere and other tools for districts' },
+      { href: '/software/', label: 'Software', hint: 'EpiSphere, to try now, and two tools we plan' },
     ],
   },
   {
@@ -102,12 +111,12 @@ export const sections: Section[] = [
       { href: '/glossary/', label: 'Words explained', hint: 'Health and statistics words in plain language' },
       { href: '/methods/', label: 'How we work it out', hint: 'Every method, with its assumptions and tests' },
       { href: '/standards/', label: 'Can I trust these numbers?', hint: 'Our rules, the limits, today’s check and our mistakes' },
-      { href: '/briefings/', label: 'Briefings', hint: 'Short analysis and field notes' },
+      { href: '/briefings/', label: 'Briefings', hint: 'Short articles about our methods and our work' },
       { href: '/climate/', label: 'Climate and health', hint: 'How heat, floods and drought change disease' },
-      { href: '/research/', label: 'Research', hint: 'Our questions and publications' },
+      { href: '/research/', label: 'Research', hint: 'The questions we are working on' },
       { href: '/library/', label: 'Templates and files', hint: 'Forms for line lists and situation reports' },
-      { href: '/videos/', label: 'Videos', hint: 'Watch and share' },
-      { href: '/courses/', label: 'Courses', hint: 'Learn with us on iLearnZed' },
+      { href: '/videos/', label: 'Videos', hint: 'Our videos, as they come out' },
+      { href: '/courses/', label: 'Courses', hint: 'Our courses, as they open' },
     ],
   },
   {
@@ -116,7 +125,7 @@ export const sections: Section[] = [
       { href: '/task-force/', label: 'Who we are', hint: 'Our people, mission and how we are run' },
       { href: '/partners/', label: 'Partner with us', hint: 'For NGOs, funders and donors' },
       { href: '/advisory/', label: 'Ask for help', hint: 'For ministries and health institutes' },
-      { href: '/join/', label: 'Join us', hint: 'Open seats in six working groups' },
+      { href: '/join/', label: 'Join us', hint: 'Open seats in every working group' },
       { href: '/new/', label: 'What is new', hint: 'Everything published or corrected, newest first' },
       { href: '/press/', label: 'Press', hint: 'Facts, approved wording and our seal' },
       { href: '/roadmap/', label: 'Roadmap', hint: 'What comes next' },
@@ -124,6 +133,7 @@ export const sections: Section[] = [
     ],
   },
 ];
+export const sections: Section[] = every.map((s) => ({ ...s, pages: s.pages.filter((p) => isOpen(p.href)) }));
 /** The page of the menu an address belongs to. Addresses nest (/watch/explorer/ is below /watch/), so the longest match wins. */
 export function pageAt(path: string): { section: Section; page: PageLink } | undefined {
   return sections.flatMap((section) => section.pages.map((page) => ({ section, page })))
@@ -142,7 +152,7 @@ export const trustPages: PageLink[] = [
 export const groups = [
   { id: 'surveillance', name: 'Surveillance and Epidemic Intelligence', short: 'Surveillance', blurb: 'Signal detection, outbreak investigation support, line-list analysis and the weekly reading of what is moving on the continent.' },
   { id: 'modelling', name: 'Modelling and Biostatistics', short: 'Modelling', blurb: 'Transmission models, forecasting, study design, sample-size and analysis plans that hold up to scrutiny.' },
-  { id: 'clinical', name: 'Clinical and Case Management', short: 'Clinical', blurb: 'Doctors, nurses and laboratory scientists who keep analysis honest about what happens at the bedside and the bench.' },
+  { id: 'clinical', name: 'Clinical and Case Management', short: 'Clinical', blurb: 'Doctors, nurses and laboratory scientists who will check our analysis against what happens at the bedside and in the laboratory.' },
   { id: 'environment', name: 'Environment, Climate and One Health', short: 'Environment', blurb: 'Water, sanitation, vectors, animal health, heat and climate: the conditions that decide where the next outbreak starts and who it hurts most.' },
   { id: 'engineering', name: 'Digital Health Engineering', short: 'Engineering', blurb: 'Surveillance, case-management and facility-records software built for low bandwidth, power cuts and real clinics.' },
   { id: 'policy', name: 'Policy and Advisory', short: 'Policy', blurb: 'Turning evidence into briefs, protocols and recommendations a ministry can act on this week.' },

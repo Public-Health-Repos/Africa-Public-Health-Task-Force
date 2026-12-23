@@ -1,26 +1,38 @@
 ---
 title: "Coverage is not protection"
-summary: "A Ross-Macdonald malaria model comparing the bed-net coverage a survey reports with the coverage that still stops mosquitoes."
+summary: "A malaria model that compares the bed nets a survey counts with the nets that still stop mosquitoes."
 engine: malaria-nets
 disease: Malaria
 status: On trial
-version: "0.1"
-updated: 2026-12-03
+version: "0.2"
+updated: 2026-12-23
 authors: [moses-chisunka]
-question: "What happens to malaria when most households own a net but half the nets are torn?"
+question: "What happens to malaria when most people sleep under a net but half the nets are torn?"
 assumptions:
-  - "Classical Ross-Macdonald transmission between one human and one mosquito population."
-  - "Nets reduce biting in proportion to coverage and to the share of bites they can block."
-  - "Nets add mosquito mortality in proportion to coverage (the insecticide effect)."
-  - "To keep the model simple, a damaged net counts as giving no protection, so effective coverage is usage multiplied by the share of nets intact. Real damaged nets still give some: keep using a torn net until it is replaced."
-  - "The simulation starts from the equilibrium with no nets."
+  - "The model counts a torn net as no net. Real torn nets still give some protection: keep using a torn net until it is replaced."
+  - "One group of people and one group of mosquitoes meet evenly. This is the classical Ross-Macdonald model."
+  - "Nets stop a share of the bites, and their insecticide kills some mosquitoes. Both effects grow with the number of people under an intact net."
+  - "Three values are fixed. An infectious bite infects a person 3 times in 10. The parasite needs 10 days inside the mosquito. A bite on an infected person infects the mosquito 3 times in 10."
+  - "At the start, malaria is as common as it would be with no nets at all."
 limitations:
-  - "No acquired immunity, age structure, seasonality or superinfection, so prevalence is overstated at high transmission."
-  - "Real damaged nets keep some protection, especially if insecticide remains; treating them as useless is a deliberate worst case."
-  - "Mosquito behaviour (outdoor and early-evening biting) is reduced to one number."
-  - "Parameters are illustrative, not fitted to any setting."
+  - "Counting torn nets as no nets is the worst case, on purpose. With real nets the truth lies between the two solid lines."
+  - "People do not become partly immune, and ages and seasons are left out. So where malaria is common, the model shows too many people with parasites."
+  - "Where and when mosquitoes bite is one number here. In life some bite outdoors or early in the evening, when a net cannot help."
+  - "The settings are examples. They are not fitted to a real place."
 order: 3
 ---
-Programmes usually track nets by coverage: the share of households that own one, or the share of people who slept under one last night. But a net protects only if it is physically intact and, ideally, still carrying insecticide.
+Health programmes usually count nets. They ask what share of homes own one, or what share of people slept under one last night. But a net protects well only while it is whole and its insecticide still works.
 
-This model separates the two. Hold usage at 80% and move *Nets still intact* from 95% down to 50%. On paper nothing has changed. In the model, the reproduction number can cross back above 1 and prevalence stops falling. The point for monitoring is practical: **measure net condition, not just net presence.**
+This model keeps the two apart.
+
+### Try it
+
+Leave *People sleeping under a net* at 80% and move *Nets still intact* from 95% down to 50%. A survey would still report 80%. In the model, one infection first leads to 0.35 others, and then to 1.32. Above 1, malaria stays. After three years 19 in 100 people carry the parasite, instead of fewer than 1 in 100.
+
+So a programme needs both numbers: how many people sleep under a net, and **how many of the nets are still whole**.
+
+### Where the fixed values come from
+
+A [review of malaria models](https://doi.org/10.1186/1475-2875-10-202) (Mandal, Sarkar and Sinha, 2011) lists the values that others have used. For the bite that infects a person it gives 2 to 5 times in 10. For the time inside the mosquito it gives 5 to 15 days. For the bite that infects the mosquito it gives 5 times in 10. We use less.
+
+*Updated on 23 December 2026. The three fixed values are now named. The model speaks of people who carry the parasite, and no longer of infectious people. An assumption says that a torn net still gives some protection.*

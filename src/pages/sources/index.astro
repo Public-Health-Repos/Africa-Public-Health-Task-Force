@@ -7,8 +7,8 @@ import '../../styles/sources.css';
 import { readFileSync } from 'node:fs';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import SectionTabs from '../../components/SectionTabs.astro';
 import OnThisPage from '../../components/OnThisPage.astro';
+import ChangeLine from '../../components/ChangeLine.astro';
 import Reading from '../../components/Reading.astro';
 import Assumptions from '../../components/Assumptions.astro';
 import { LIMITS } from '../../lib/limits';
@@ -17,6 +17,7 @@ import { longDate } from '../../lib/ages';
 import { limitOf } from '../../lib/atmost';
 import { CELLS, answers, calendar, changesByDay, dayWords, gapDays, keptBack, olderWords, recordWords, type Gap, type Run, type Status } from '../../lib/datacheck';
 import { indicators, refreshedAt } from '../../lib/data';
+import { READ_OFTEN } from '../../lib/facts';
 import { u } from '../../lib/paths';
 import { corrections } from '../../data/corrections';
 import { SOURCES, sourceStates } from '../../../scripts/lib/review.mjs';
@@ -100,8 +101,8 @@ const onPage = [
   { id: 'how', label: 'How it works' },
 ];
 ---
-<Base title="Today’s data check: what is fresh, what was held back and what we tested" description="Twice a day we ask our sources for new figures and check them before they are used. This page shows how that went the last time: which sources answered, what was held back, and whether our safety gate caught the faults we made on purpose.">
-  <PageHero compact title="Today’s data check" lede="The figures on this site are copies of what public bodies publish. Twice a day a program asks for newer ones and checks them before they are used. This is how it went the last time.">
+<Base title="Today’s data check: what is fresh, what was held back and what we tested" description={`${capital(READ_OFTEN)} we ask our sources for new figures and check them before they are used. This page shows how that went the last time.`}>
+  <PageHero compact title="Today’s data check" lede={`The figures on this site are copies of what public bodies publish. ${capital(READ_OFTEN)} a program asks for newer ones and checks them before they are used. This is how it went the last time.`}>
     <ul class="dc-answers">
       {four.map((a) => (
         <li data-state={a.state} data-answer={a.id} data-read={a.id === 'fresh' ? refreshedAt : undefined}>
@@ -115,7 +116,6 @@ const onPage = [
       ))}
     </ul>
   </PageHero>
-  <SectionTabs group="trust" />
 
   <section class="section tight" id="freshness">
     <div class="wrap">
@@ -255,20 +255,20 @@ const onPage = [
     <div class="wrap split">
       <div>
         <h2>What changed in the figures</h2>
-        <p class="muted">WHO and others add new years and revise old ones. Each time we read a source, we compare the new copy with the last and write down the difference.</p>
+        <p class="muted">WHO and others add new years and revise old ones. Each time we read a source, we compare the new copy with the last and write down the difference. Where a change was our doing, the line says so.</p>
         <p><a class="btn ghost sm" href={u('/corrections/')}>{corrections.length} corrections on record</a></p>
       </div>
       <ol class="changes">
         {changes.slice(0, 3).map((r) => (
           <li>
             <time datetime={r.day}>{fmtDate(r.day)}</time>
-            <ul>{r.lines.slice(0, 4).map((c) => <li>{c}</li>)}</ul>
-            {r.lines.length > 4 && <details class="dc-more"><summary>{r.lines.length - 4} more</summary><ul>{r.lines.slice(4).map((c) => <li>{c}</li>)}</ul></details>}
+            <ul>{r.lines.slice(0, 4).map((c) => <ChangeLine {...c} />)}</ul>
+            {r.lines.length > 4 && <details class="dc-more"><summary>{r.lines.length - 4} more</summary><ul>{r.lines.slice(4).map((c) => <ChangeLine {...c} />)}</ul></details>}
           </li>
         ))}
         {changes.length > 3 && (
           <li class="dc-earlier">
-            <details class="dc-more"><summary>Earlier changes</summary><ol class="changes">{changes.slice(3).map((r) => <li><time datetime={r.day}>{fmtDate(r.day)}</time><ul>{r.lines.map((c) => <li>{c}</li>)}</ul></li>)}</ol></details>
+            <details class="dc-more"><summary>Earlier changes</summary><ol class="changes">{changes.slice(3).map((r) => <li><time datetime={r.day}>{fmtDate(r.day)}</time><ul>{r.lines.map((c) => <ChangeLine {...c} />)}</ul></li>)}</ol></details>
           </li>
         )}
       </ol>
@@ -287,7 +287,7 @@ const onPage = [
         </div>
       </div>
       <ol class="steps">
-        <li><div><strong>Twice a day we ask every source</strong><span>The times are just after midnight and just after midday in Zambia. The service that runs our programs can start them hours late, so a new outbreak notice usually appears here within half a day.</span></div></li>
+        <li><div><strong>{capital(READ_OFTEN)} we ask every source</strong><span>The times are just after midnight and just after midday in Zambia. The service that runs our programs can start them hours late, so a new outbreak notice usually appears here within half a day.</span></div></li>
         <li><div><strong>Every new copy goes through the gate</strong><span>It is compared with the copy we have, country by country and year by year. The limits come from how each measure has moved before. Impossible figures are never used. If a few countries moved too far, the new copy waits until the source has sent it on three different days. If most did, it waits for a person. New outbreak notices never wait. <a href={u('/methods/#gate')}>The gate, step by step</a>.</span></div></li>
         <li><div><strong>Every night a second program looks again</strong><span>It reads part of WHO’s figures again and compares them with ours, compares some with the World Bank, and looks for new surveys and newer maps. <a href={u('/methods/#second-look')}>The second look</a>.</span></div></li>
         <li><div><strong>When something stops, an alarm goes to the task force</strong><span>That happens when a refresh fails, when a source has been silent for more than two days, or when nothing has been read for 36 hours. If the service itself stops, no alarm can be sent. Then the bar at the top of every page tells you, because your browser compares the dates.</span></div></li>

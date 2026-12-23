@@ -4,6 +4,7 @@
  * and a day on which nothing answers (tests/datacheck.test.mjs). The browser uses the last one as well.
  */
 import { longDate, whyOlder } from './ages.ts';
+import { changesOf, type Change } from './changes.ts';
 import { inSentence, listed } from './format.ts';
 
 const DAY = 86_400_000;
@@ -182,11 +183,11 @@ export function recordWords(days: Day[]): string[] {
   return out;
 }
 
-/** Changes in the figures, one entry for each day. */
-export function changesByDay(runs: Run[], days = 12): { day: string; lines: string[] }[] {
-  const by = new Map<string, Set<string>>();
-  for (const r of runs) if (r.changes.length) by.set(day(r.at), new Set([...(by.get(day(r.at)) ?? []), ...r.changes.map((c) => c.replace(/\d{4}-\d{2}-\d{2}/g, longDate))]));
-  return [...by].slice(0, days).map(([d, lines]) => ({ day: d, lines: [...lines] }));
+/** The changes in the figures, one entry for each day. changes.ts gives the words, and says which were our own doing. */
+export function changesByDay(runs: Run[], days = 12): { day: string; lines: Change[] }[] {
+  const by = new Map<string, Change[]>();
+  for (const c of changesOf(runs, longDate)) by.set(c.day, [...(by.get(c.day) ?? []), c]);
+  return [...by].slice(0, days).map(([d, lines]) => ({ day: d, lines }));
 }
 
 // ------------------------------------------------------------------ In the reader's browser
