@@ -1256,9 +1256,11 @@ a.plain:hover { text-decoration: underline; }
 /* ==========================================================================
    Climate and health: the three threats and the six ways they meet
    ========================================================================== */
-.cite-n { display: inline-grid; place-items: center; min-width: 1.35em; height: 1.45em; padding: 0 0.25em; margin-left: 0.2em; vertical-align: baseline; position: relative; top: -0.5em; line-height: 1; font: 600 0.62rem/1 var(--font-mono); border-radius: 4px; background: var(--surface-2); color: var(--ink); text-decoration: none; }
+/* Plain inline text, so that a number never starts a line on its own */
+.cite-n { padding: 0.22em 0.42em; margin-left: 0.2em; position: relative; top: -0.5em; white-space: nowrap; font: 600 0.62rem/1 var(--font-mono); border-radius: 4px; background: var(--surface-2); color: var(--ink); text-decoration: none; }
 .cite-n:hover { background: var(--brand); color: var(--on-brand); }
 .cite-n + .cite-n { margin-left: 0.15em; }
+.band .cite-n:not(:hover) { background: rgb(255 255 255 / 0.16); color: var(--on-deep); }
 .triad { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(20px, 4vw, 48px); align-items: start; }
 .triad-fig { margin: 0; position: sticky; top: 90px; color: var(--ink-3); }
 .triad-fig svg { width: 100%; height: auto; display: block; }
@@ -1330,7 +1332,7 @@ a.plain:hover { text-decoration: underline; }
 }
 
 /* A dark closing band sits directly on the dark footer, with a hairline between */
-main:has(> .band:last-child) ~ .site-footer { margin-top: 0; border-top: 1px solid rgb(255 255 255 / 0.1); }
+main:has(> section.band:last-of-type) ~ .site-footer { margin-top: 0; border-top: 1px solid rgb(255 255 255 / 0.1); }
 
 /* A grid of short text items separated by hairlines: plans, series, principles */
 .text-grid { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: clamp(1.5rem, 3vw, 2.5rem); }
