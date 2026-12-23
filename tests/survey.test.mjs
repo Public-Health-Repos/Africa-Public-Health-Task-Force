@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chanceOfChange } from '../src/lib/stats.ts';
-import { byChance, clearOnes, closeTo, commonKind, pack, placeOf, placeSpan, ranked, rangeOf, regionId, regionsOf, resultOf, tone, unpack, wilson } from '../src/lib/survey.ts';
+import { byChance, clearOnes, closeTo, commonKind, pack, placeOf, placeSpan, ranked, rangeOf, regionId, regionsOf, resultOf, shades, tone, unpack, wilson } from '../src/lib/survey.ts';
 
 const net = { key: 'itn_children', unit: '% of children under 5', dir: 'better' };
 const hiv = { key: 'hiv', unit: '% of adults tested', dir: 'worse' };
@@ -155,4 +155,20 @@ test('the short form for the browser keeps everything the page needs', () => {
   });
   assert.equal(commonKind(['Province', 'Province', 'City']), 'Province');
   assert.equal(commonKind(['Region', 'District']), null);
+});
+
+test('few regions: a colour for each figure, and the figure itself in the key', () => {
+  const say = (v, d) => v.toFixed(d);
+  // The three islands of the Comoros. With classes for many countries the key would say "42.9 to 43.0".
+  const islands = shades([49.7, 34.8, 42.9], say, 1);
+  assert.deepEqual(islands.key, [[1, '34.8'], [3, '42.9'], [5, '49.7']]);
+  assert.deepEqual([34.8, 42.9, 49.7].map(islands.step), [1, 3, 5]);
+  // The same figure everywhere: one colour, from the middle of the scale.
+  assert.deepEqual(shades([7, 7, 7], say, 0).key, [[3, '7']]);
+  assert.equal(shades([7, 7], say, 0).step(7), 3);
+  // From six figures on, the same classes as every other map, and every region has a colour that the key names.
+  const many = [4, 5, 6.1, 6.6, 7.3, 8.2, 10, 11.6, 12, 12.1];
+  const c = shades(many, say, 1);
+  assert.equal(c.key.length, 5);
+  for (const v of many) assert.ok(c.key.some(([step]) => step === c.step(v)), String(v));
 });

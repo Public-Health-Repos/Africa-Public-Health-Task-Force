@@ -83,6 +83,8 @@ test('what areas are called, and what 37 of them are in Nigeria', () => {
   assert.equal(regionName('Brazzaville 2009'), 'Brazzaville');
   assert.equal(regionName('Volta (pre 2022)'), 'Volta (before 2022)');
   assert.equal(regionName('Sud sans Abidjan'), 'Sud without Abidjan');
+  assert.equal(kindWords('COM', ['Area', 'Area', 'Area']).many, 'islands');
+  assert.equal(inPlace(regionName('Urban Governorates')), 'the urban governorates');
 });
 
 test('figures and shares', () => {

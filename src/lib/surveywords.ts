@@ -13,8 +13,8 @@ export interface Measure { key: string; label: string; unit: string; dir: string
 
 // ------------------------------------------------------------------ Provinces, counties, districts
 
-/** Where the map file still has the word for an older division: Cameroon has had regions since 2008, not provinces. */
-const TODAY: Record<string, string> = { CMR: 'Region', NER: 'Region', COG: 'Department', ETH: 'Region', TCD: 'Province' };
+/** Where the map file has the word for an older division, or none: Cameroon has had regions since 2008, not provinces. */
+const TODAY: Record<string, string> = { CMR: 'Region', NER: 'Region', COG: 'Department', ETH: 'Region', TCD: 'Province', COM: 'Island' };
 /** What one area is called: "Province", "County". A label that is not a word, or two words in one, becomes "Area". */
 export function kindOf(iso: string, type: string | undefined): string {
   const t = TODAY[iso] ?? type ?? 'Area';
@@ -24,7 +24,8 @@ export function kindOf(iso: string, type: string | undefined): string {
 export const mainKind = (iso: string, types: string[]): string => commonKind(types.map((t) => kindOf(iso, t))) ?? 'Area';
 
 export interface Kind { one: string; many: string; note?: string }
-const many = (s: string) => (/[^aeiou]y$/.test(s) ? `${s.slice(0, -1)}ies` : `${s}s`);
+/** "Counties", "Provinces". */
+export const many = (s: string): string => (/[^aeiou]y$/.test(s) ? `${s.slice(0, -1)}ies` : `${s}s`);
 /**
  * What to call the regions of a survey when they are counted. `types` has one entry for each region, null when the
  * region is not on our map. Two countries have a capital that is not one of their states or provinces, so a plain
@@ -34,7 +35,6 @@ export function kindWords(iso: string, types: (string | null)[]): Kind {
   if (!types.length || types.some((t) => t == null)) return { one: 'survey region', many: 'survey regions' };
   if (iso === 'NGA' && types.length === 37) return { one: 'area', many: 'areas', note: '36 states and the Federal Capital Territory' };
   if (iso === 'RWA' && types.length === 5) return { one: 'area', many: 'areas', note: 'four provinces and the City of Kigali' };
-  if (iso === 'COM') return { one: 'island', many: 'islands' };
   const kinds = [...new Set(types.map((t) => kindOf(iso, t!)))];
   // Harare and Bulawayo are cities with the rank of a province.
   const kind = iso === 'ZWE' ? 'Province' : kinds.length === 1 && iso !== 'ETH' ? kinds[0] : 'Area';
@@ -58,6 +58,7 @@ export function regionName(raw: string): string {
     .replace(/ sans /, ' without ')
     .replace(/ et /, ' and ')
     .replace(/\bexcluding\b/, 'without')
+    .replace(' Governorates', ' governorates')
     .replace(/\s+/g, ' ');
 }
 /**
@@ -66,7 +67,7 @@ export function regionName(raw: string): string {
  */
 export function inPlace(name: string, kind?: string | null): string {
   if (/(endemic|epidemic|seasonal|risk)$/.test(name)) return `the ${name.toLowerCase()} zone`;
-  if (/^(Urban|Frontier) governorates/i.test(name)) return `the ${name[0].toLowerCase()}${name.slice(1).replace('Governorates', 'governorates')}`;
+  if (/^(Urban|Frontier) governorates/i.test(name)) return `the ${name[0].toLowerCase()}${name.slice(1)}`;
   const compass = /^(north|south|east|west|cent|upper|lower|middle|far |nord|sud|est$|ouest|haut|bas|plateau)/i.test(name);
   return compass && kind && /^(Province|Region|District|County|State|Department|Governorate)$/.test(kind) && !/(province|region|district|county|state|city|area|urban|rural)$/i.test(name) ? `${name} ${kind}` : name;
 }

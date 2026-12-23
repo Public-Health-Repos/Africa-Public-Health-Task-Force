@@ -5,21 +5,23 @@ import SectionTabs from '../../../components/SectionTabs.astro';
 import FilterScript from '../../../components/FilterScript.astro';
 import Stamp from '../../../components/Stamp.astro';
 import Atlas from '../../../components/Atlas.astro';
-import { countries, regions, ihrLatest, noticesOf, latest, recentCountries, recentRegional } from '../../../lib/data';
+import { atYear, countries, fullYear, ihr, ihrLatest, noticesOf, recentCountries, recentRegional, regions } from '../../../lib/data';
+import { sayLimit } from '../../../lib/atmost';
 import { fmtNum } from '../../../lib/format';
 import { u } from '../../../lib/paths';
-const ihr = ihrLatest();
+const ready = ihrLatest();
 const recent = new Set(recentCountries(120));
 const mentioned = new Set(recentRegional(120));
+// A column can be sorted, so all its figures are from one year.
 const cols = [
-  { key: 'life_expectancy', label: 'Life expectancy', d: 1 },
-  { key: 'ncd_premature', label: 'Premature chronic disease death, %', d: 1 },
-  { key: 'under5_mortality', label: 'Under-five deaths per 1,000', d: 0 },
-  { key: 'uhc_index', label: 'UHC index', d: 0 },
-];
+  { key: 'life_expectancy', label: 'Life expectancy', unit: 'years', d: 1 },
+  { key: 'ncd_premature', label: 'Premature death from chronic disease', unit: '%', d: 1 },
+  { key: 'under5_mortality', label: 'Deaths before age five', unit: 'per 1,000 births', d: 0 },
+  { key: 'uhc_index', label: 'Health coverage index', unit: 'of 100', d: 0 },
+].map((c) => ({ ...c, year: fullYear(c.key), at: atYear(c.key, fullYear(c.key)) }));
 ---
-<Base wide title="Country atlas" description="Zoom into any of 54 African countries: population, chronic and infectious disease, survey results by province, outbreak notices and our own analysis.">
-  <PageHero compact eyebrow="Watch · 54 countries" title="Country atlas" lede="Choose a country and the map zooms in to its provinces, with its people, its chronic and infectious disease figures, what surveys found in each area, and what has been written about it." crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/countries/', label: 'Countries' }]} />
+<Base wide title="Countries" description="An atlas of 54 African countries: people, chronic and infectious disease, survey results for each province, outbreak notices and our own writing.">
+  <PageHero compact eyebrow="54 countries" title="Countries" lede="Choose a country and the map zooms in to its provinces. You see its people, its figures on chronic and infectious disease, what surveys found in each province, and what has been written about it." />
   <SectionTabs />
   <section class="section tight">
     <div class="wrap"><Atlas /></div>
@@ -37,9 +39,9 @@ const cols = [
         </div>
         <div class="fmeta"><span data-f-count></span><button type="button" data-f-reset hidden>Clear filters</button></div>
       </div>
-      <div class="table-wrap">
+      <div class="table-wrap atlas-all">
         <table>
-          <thead><tr><th data-sort="text">Country</th><th data-sort="text" class="col-region">Region</th><th class="num" data-sort="num">IHR readiness</th>{cols.map((c) => <th class="num" data-sort="num">{c.label}</th>)}<th class="num" data-sort="num">Outbreak events</th></tr></thead>
+          <thead><tr><th data-sort="text">Country</th><th data-sort="text" class="col-region">Region</th><th class="num" data-sort="num">Emergency readiness, of 100, {ihr.latestYear}</th>{cols.map((c) => <th class="num" data-sort="num">{c.label}, {c.unit}, {c.year}</th>)}<th class="num" data-sort="num">Outbreaks in WHO notices, last two years</th></tr></thead>
           <tbody>
             {countries.map((c) => {
               const { own, regional } = noticesOf(c.iso3);
@@ -47,8 +49,8 @@ const cols = [
                 <tr data-f-item data-region={c.region} data-signal={recent.has(c.iso3) || mentioned.has(c.iso3) ? 'recent' : ''} data-text={`${c.name} ${c.city} ${c.aliases.join(' ')}`}>
                   <td><a href={u(`/watch/countries/${c.slug}/`)}><strong>{c.name}</strong></a>{recent.has(c.iso3) ? <> <span class="tag alert">Recent notice</span></> : mentioned.has(c.iso3) && <> <span class="tag">In a regional notice</span></>}</td>
                   <td class="col-region">{c.region}</td>
-                  <td class="num" data-v={ihr[c.iso3]?.value ?? ''}>{ihr[c.iso3] ? fmtNum(ihr[c.iso3].value) : 'n/a'}</td>
-                  {cols.map((col) => { const v = latest(col.key, c.iso3); return <td class="num" data-v={v?.value ?? ''}>{fmtNum(v?.value, col.d)}</td>; })}
+                  <td class="num" data-v={ready[c.iso3]?.value ?? ''}>{ready[c.iso3] ? fmtNum(ready[c.iso3].value) : 'No data'}{ready[c.iso3] && ready[c.iso3].year < ihr.latestYear && <><br /><small class="muted">in {ready[c.iso3].year}</small></>}</td>
+                  {cols.map((col) => <td class="num" data-v={col.at[c.iso3]?.value ?? ''}>{col.at[c.iso3] ? sayLimit(col.key, col.at[c.iso3].value, fmtNum(col.at[c.iso3].value, col.d)) : 'No data'}</td>)}
                   <td class="num" data-v={own.length}>{own.length}{regional.length > 0 && <><br /><small class="muted">and {regional.length} regional</small></>}</td>
                 </tr>
               );
@@ -57,7 +59,7 @@ const cols = [
         </table>
       </div>
       <p class="empty mt1" data-f-empty hidden>No country matches these filters.</p>
-      <Stamp source="WHO Global Health Observatory, e-SPAR and Disease Outbreak News" sourceUrl="https://www.who.int/data/gho" note="Latest available year for each country" />
+      <Stamp source="WHO Global Health Observatory, e-SPAR and Disease Outbreak News" sourceUrl="https://www.who.int/data/gho" note="All figures of a column are from the year above it, except readiness where another year is shown" />
     </div>
   </section>
   <FilterScript />

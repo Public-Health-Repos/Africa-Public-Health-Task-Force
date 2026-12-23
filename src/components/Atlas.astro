@@ -91,20 +91,19 @@ const small = new Map(tiny);
   <div class="atlas-grid">
     <div class="atlas-map map burden" data-a="mapbox">
       <div class="atlas-head">
-        <label class="fgroup" data-a="layer-wrap"><span class="flabel">Colour the map by</span>
+        <label class="fgroup" data-a="layer-wrap"><span class="flabel">Map shows</span>
           <select data-a="layer">
             <option value="">Recent outbreak notices</option>
             {layers.map((l) => <option value={l.key}>{l.label}</option>)}
           </select>
         </label>
-        <label class="fgroup" data-a="measure-wrap" hidden><span class="flabel">Colour the map by</span><select data-a="measure"></select></label>
+        <label class="fgroup" data-a="measure-wrap" hidden><span class="flabel">Map shows</span><select data-a="measure"></select></label>
         <div class="seg" role="group" aria-label="What the colours show" data-a="when" hidden>
           <button type="button" data-v="" aria-pressed="true"></button><button type="button" data-v="change" aria-pressed="false"></button>
         </div>
         <p class="atlas-why" data-a="why" hidden></p>
       </div>
       <div class="atlas-stage">
-        <button type="button" class="btn ghost sm" data-a="out" hidden>All of Africa</button>
         <svg viewBox="-56 0 660 600" role="group" aria-label="Map of Africa. Choose a country to zoom in." data-a="svg">
           <defs><pattern id="nodata" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)" data-a="hatch"><rect width="7" height="7" /><path d="M0 0V7" /></pattern></defs>
           <g data-a="base">
@@ -128,7 +127,7 @@ const small = new Map(tiny);
       </div>
       <div class="atlas-say">
         <div role="status" data-a="say">{notices.map((t) => <p>{t}</p>)}</div>
-        <div class="atlas-acts" data-a="acts" hidden><button type="button" class="btn sm" data-act="more"></button><button type="button" class="btn ghost sm" data-act="whole">Whole country</button></div>
+        <div class="atlas-acts" data-a="acts" hidden><button type="button" class="btn sm" data-act="more"></button><button type="button" class="btn ghost sm" data-act="out"></button></div>
       </div>
       <div data-a="as-events"><Assumptions id="events" /></div>
       <div data-a="as-typical" hidden><Assumptions id="typical" extra={['All countries in one map have the same year: the newest one in which most countries have a figure.']} /></div>

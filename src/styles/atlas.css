@@ -16,7 +16,6 @@
 .atlas-head .seg button { min-height: 44px; }
 .atlas-why { margin: 0; font-size: 0.8rem; line-height: 1.4; color: var(--ink-3); }
 .atlas-stage { position: relative; }
-.atlas-stage .btn { position: absolute; left: 0; top: 0; z-index: 1; background: var(--surface); min-height: 44px; }
 .atlas-map svg { aspect-ratio: 1; max-height: 58vh; max-height: 58svh; margin-inline: auto; --px: 1; touch-action: manipulation; }
 .atlas-map :is(path, circle) { vector-effect: non-scaling-stroke; }
 .atlas-map :is(a, g) { stroke-width: 0.8; }
@@ -27,7 +26,8 @@
 .atlas.loading .atlas-map .here { fill: var(--line-2); stroke: var(--map-line); }
 .atlas-map .isle { fill: none; stroke: var(--ink-3); }
 .atlas.zoomed .atlas-map .isle { display: none; }
-.atlas-map .plain { fill: var(--cover-2); }
+/* No figures to show: the country stands out from its neighbours, in a colour that no key uses. */
+.atlas-map .plain { fill: color-mix(in srgb, var(--brand) 18%, var(--surface)); }
 /* The names of the areas, and the arrows of a change. Their size is worked out for this screen in atlas.ts. */
 .atlas-map [data-a='labels'] text { font: 500 calc(0.75rem * var(--px)) var(--font-body); fill: var(--ink); stroke: var(--surface); stroke-width: calc(3px * var(--px)); stroke-linejoin: round; paint-order: stroke; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .atlas-map [data-a='labels'] text.own { font-weight: 700; }
@@ -68,6 +68,7 @@
 .atlas-demo small { display: block; font: 400 0.75rem/1.35 var(--font-body); letter-spacing: 0; color: var(--ink-3); }
 .atlas-years { display: block; font: 400 0.7rem var(--font-mono); letter-spacing: 0; color: var(--ink-3); }
 .atlas-panel .atlas-limits p { margin: 0 0 0.8rem; }
+.atlas-panel .atlas-limits summary span { flex: none; }
 
 /* Out of every 100 */
 .hunds { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1rem 1.1rem; margin: 0.6rem 0 0.8rem; }
@@ -100,13 +101,13 @@
 .atlas-figs .val, .atlas-rows .val { text-align: right; font-variant-numeric: tabular-nums; }
 .atlas-figs .val strong, .atlas-rows .val strong { font: 560 1.12rem var(--font-display); }
 .atlas-figs .vs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; align-items: baseline; }
-.atlas-panel .cmp { font-size: 0.78rem; white-space: normal; color: var(--ink-2); }
+.atlas-panel .cmp { font: 400 0.84rem/1.35 var(--font-body); letter-spacing: 0; white-space: normal; color: var(--ink-2); padding: 0; }
+.atlas-panel .cmp:is(.good, .bad) { padding: 0.12rem 0.45rem; font-weight: 500; }
 .atlas-panel .cmp.good { color: var(--ok-ink); } .atlas-panel .cmp.bad { color: var(--alert); }
 .atlas-rows li.on { background: var(--surface-2); box-shadow: 0 0 0 0.4rem var(--surface-2); border-radius: 2px; }
 .atlas-rows .range { display: block; position: relative; height: 6px; background: var(--line-2); border-radius: 3px; margin: 0.3rem 3px; max-width: 14rem; }
 .atlas-rows .range i { position: absolute; top: -3px; width: 4px; height: 12px; margin-left: -2px; background: var(--ink); border-radius: 2px; }
 .atlas-rows .ch { text-align: right; font-variant-numeric: tabular-nums; }
-.atlas-rows .cmp { padding: 0.1rem 0; } .atlas-rows .cmp:is(.good, .bad) { padding: 0.1rem 0.4rem; }
 @media (max-width: 520px) { .atlas-figs li { grid-template-columns: minmax(0, 1fr) auto; } .atlas-figs .tr { display: none; } }
 
 /* ───────── The areas side by side ───────── */
@@ -153,10 +154,10 @@
   .atlas-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.4rem; }
   .atlas-bar .fgroup, .atlas-head .fgroup { display: flex; flex-direction: row; align-items: center; gap: 0.6rem; }
   .atlas-bar .flabel, .atlas-head .flabel { white-space: nowrap; margin: 0; }
-  .atlas-bar select { min-width: 13rem; }
+  .atlas-bar select { min-width: 13rem; max-width: 20rem; }
   .atlas-head { display: flex; flex-wrap: wrap; align-items: center; }
-  .atlas-head .fgroup { flex: 1 1 18rem; max-width: 30rem; }
-  .atlas-why { flex: 1 1 12rem; }
+  .atlas-head .fgroup { flex: 3 1 25.5rem; max-width: 30rem; }
+  .atlas-why { flex: 1 1 10rem; }
 }
 @media (min-width: 980px) {
   .atlas-grid { grid-template-columns: minmax(0, 1.4fr) minmax(380px, 1fr); }
@@ -169,6 +170,9 @@
   .atlas-acts .btn { min-height: 36px; justify-content: center; }
 }
 @media (min-width: 1180px) { .atlas-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* The table of all countries, below the atlas: long names of measures break, so that all columns fit. */
+.atlas-all th { white-space: normal; vertical-align: bottom; max-width: 10.5rem; line-height: 1.35; }
 
 /* ───────── Paper ───────── */
 @media print {

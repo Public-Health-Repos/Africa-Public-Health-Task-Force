@@ -8,11 +8,10 @@
  * The view lives in the address bar (?c=zmb&a=copperbelt&m=hiv&v=change&t=inside), so any view can be shared,
  * bookmarked or linked to from a briefing. Every choice is one step for the Back button.
  */
-import { classes, keyLabels, keySteps } from '../lib/breaks.ts';
 import { exact } from '../lib/chartwords.ts';
 import { capital, inWords, listed, theName } from '../lib/format.ts';
-import { closeTo, placeOf, ranked, regionId, tone, unpack, type Change, type Found, type SurveyResults, type Why } from '../lib/survey.ts';
-import { areaName, caution, changeWord, kindOf, kindWords, mainKind, sayChanges, sayMissing, sayNoSurvey, sayPlace, sayRegion, sayRegionChange, sayWhole, sayWhy, type Kind, type Measure, type Setting } from '../lib/surveywords.ts';
+import { closeTo, placeOf, ranked, regionId, shades, tone, unpack, type Change, type Found, type SurveyResults, type Why } from '../lib/survey.ts';
+import { areaName, caution, changeWord, kindOf, kindWords, mainKind, many as plural, sayChanges, sayMissing, sayNoSurvey, sayPlace, sayRegion, sayRegionChange, sayWhole, sayWhy, type Kind, type Measure, type Setting } from '../lib/surveywords.ts';
 import { arrows } from './maparrows';
 import { mine } from './mine';
 
@@ -44,8 +43,7 @@ function init(el: HTMLElement) {
   const hatch = $<SVGPatternElement>('hatch');
   const [mapbox, legend, sayBox, acts, when, home, pane] = ['mapbox', 'legend', 'say', 'acts', 'when', 'home', 'detail'].map((k) => $(k));
   const [selCountry, selArea, selLayer, selMeasure] = ['country', 'area', 'layer', 'measure'].map((k) => $<HTMLSelectElement>(k));
-  const btnOut = $<HTMLButtonElement>('out');
-  const [btnMore, btnWhole] = [...acts.querySelectorAll<HTMLButtonElement>('button')];
+  const [btnMore, btnOut] = [...acts.querySelectorAll<HTMLButtonElement>('button')];
   const FULL = svg.getAttribute('viewBox')!.split(' ').map(Number);
   const homeLegend = legend.innerHTML;
   const bySlug = new Map(cfg.countries.map((c) => [c.slug, c]));
@@ -175,14 +173,19 @@ function init(el: HTMLElement) {
       // On a map of states, "Kano" is enough.
       const name = a.name.replace(/ (State|Province|Region|County|District|Department|Governorate)$/, '');
       const broken = name.replace(/[ -](?=[^ -]{3,}$)/, (c) => `${c === '-' ? '-' : ''}\n`).split('\n');
-      const ways = [[`${mark && `${mark} `}${name}`], broken.length > 1 ? [`${mark && `${mark} `}${broken[0]}`, broken[1]] : [], mark ? [mark] : []].filter((l) => l.length);
-      for (const lines of ways) {
+      const whole = [`${mark && `${mark} `}${name}`];
+      const ways: { lines: string[]; under?: boolean }[] = [{ lines: whole }];
+      if (broken.length > 1) ways.push({ lines: [`${mark && `${mark} `}${broken[0]}`, broken[1]] });
+      // An island too small for its name has it underneath, where the sea is empty.
+      ways.push({ lines: whole, under: true });
+      if (mark) ways.push({ lines: [mark] });
+      for (const { lines, under } of ways) {
         const half = Math.max(...lines.map(wide)) / 2;
         const tall = (line * lines.length) / 2;
-        if (half * 2 > room || (!own && lines[0] !== mark && tall * 2 > (a.box[3] - a.box[1]) * 1.1)) continue;
-        const x = inView(a.c[0], half), y = a.c[1];
+        if (!under && (half * 2 > room || (!own && lines[0] !== mark && tall * 2 > (a.box[3] - a.box[1]) * 1.1))) continue;
+        const x = inView(a.c[0], half), y = under ? a.box[3] + tall : a.c[1];
         const box = [x - half - 3 * unit, y - tall, x + half + 3 * unit, y + tall];
-        if (!free(box)) continue;
+        if (!free(box) || (under && (box[3] > view[1] + view[3] || cur.geo.areas.some((b) => b !== a && box[0] < b.box[2] && box[2] > b.box[0] && box[1] < b.box[3] && box[3] > b.box[1])))) continue;
         taken.push(box);
         const t = gLabels.appendChild(document.createElementNS(NS, 'text'));
         t.setAttribute('class', own ? 'own' : '');
@@ -247,7 +250,7 @@ function init(el: HTMLElement) {
     const change = changing(v);
     const m = v?.m;
     const drawn = (v?.regions ?? []).filter((r) => r.area);
-    const c = v && !change && drawn.length ? classes(drawn.map((r) => r.value)) : null;
+    const c = v && !change && drawn.length ? shades(drawn.map((r) => r.value), (x, d) => exact(x, d, true), m!.decimals) : null;
     mapbox.classList.toggle('cover', m?.dir === 'better');
     mapbox.classList.toggle('burden', m?.dir !== 'better');
     const used = new Set<string>();
@@ -265,13 +268,11 @@ function init(el: HTMLElement) {
     border('sel', areaOf(state.a)?.d);
     // The key names only what is on the map.
     legend.className = `legend ${m?.dir === 'better' ? 'cover' : 'burden'}`;
-    if (c && m) {
-      const steps = keySteps(c);
-      legend.innerHTML = `<span class="unit">${esc(capital(m.unit))}</span>${keyLabels(c, (x, d) => exact(x, d, true)).map((l, i) => swatch(`q${steps[i]}`, l)).join('')}${used.has('q0') ? swatch('q0', 'No figure') : ''}`;
-    } else if (change && m && drawn.length) {
+    if (c && m) legend.innerHTML = `<span class="unit">${esc(capital(m.unit))}</span>${c.key.map(([step, l]) => swatch(`q${step}`, l)).join('')}${used.has('q0') ? swatch('q0', 'No figure') : ''}`;
+    else if (change && m && drawn.length) {
       const kinds = (['rise', 'fall'] as Change[]).sort((a) => (tone(m, a) === 'good' ? -1 : 1));
       legend.innerHTML = [...kinds.filter((k) => used.has(colour(m, k))).map((k) => swatch(colour(m, k), `${MARK[k]} ${changeWord(m, k)}`)), used.has('c-none') ? swatch('c-none', 'No clear change') : '', used.has('q0') ? swatch('q0', 'Not compared') : ''].join('');
-    } else legend.innerHTML = '';
+    } else legend.innerHTML = v ? '<span class="unit">The survey divided the country in another way, so this map cannot show its figures. They are in the list.</span>' : '';
   };
 
   // ---------- the sentence under the map ----------
@@ -289,7 +290,8 @@ function init(el: HTMLElement) {
     if (!r) return [sayMissing(nameOf(id), v.survey.year)];
     return [change ? sayRegionChange(v.m, r, v.set) : sayRegion(v.m, v.regions, r, v.set)];
   };
-  const many = (): Kind => kindWords(cur!.data.iso3, cur!.geo.areas.map((a) => a.type));
+  /** The word for all areas of the open country: "provinces". */
+  const areasOf = (): Kind => kindWords(cur!.data.iso3, cur!.geo.areas.map((a) => a.type));
   const strip = () => {
     if (!cur) return;
     const { data: d, geo } = cur;
@@ -310,7 +312,7 @@ function init(el: HTMLElement) {
     }
     if (v) tell([...sentences(v, state.a), caution(v.m.key, changing(v))].filter(Boolean));
     else {
-      const k = many();
+      const k = areasOf();
       tell(state.a
         ? [`${nameOf(state.a)}: our sources have no survey from 2010 or later with figures for it.`]
         : [`${sayNoSurvey(theName(d.name))} The map shows its ${geo.areas.length === 1 ? k.one : `${inWords(geo.areas.length)} ${k.many}`}.`]);
@@ -318,8 +320,7 @@ function init(el: HTMLElement) {
     const n = v ? ranked(v.regions).length : 0;
     btnMore.textContent = state.a ? `All figures for ${nameOf(state.a)}` : v ? `Compare the ${inWords(n)} ${v.set.kind.many}` : '';
     btnMore.hidden = v ? !state.a && n < 2 : true;
-    btnWhole.hidden = !state.a;
-    acts.hidden = btnMore.hidden && btnWhole.hidden;
+    btnOut.textContent = state.a ? 'Whole country' : 'All of Africa';
   };
 
   // ---------- panel ----------
@@ -474,8 +475,8 @@ function init(el: HTMLElement) {
   };
   const renderPanel = (focus: boolean) => {
     const { data: d, geo } = cur!;
-    const k = many();
-    const tabs: [string, string][] = [['overview', 'Overview'], ['inside', `Inside ${theName(d.name)}`], ['news', 'News and analysis']];
+    const k = areasOf();
+    const tabs: [string, string][] = [['overview', 'Overview'], ['inside', plural(mainKind(d.iso3, geo.areas.map((a) => a.type)))], ['news', 'News']];
     pane.innerHTML = `
       <p class="eyebrow">${esc(d.region)} Africa · ${geo.areas.length} ${geo.areas.length === 1 ? k.one : k.many}</p>
       <h2 tabindex="-1">${esc(d.name)}</h2>
@@ -554,7 +555,6 @@ function init(el: HTMLElement) {
     pane.hidden = true;
     ['area-wrap', 'measure-wrap', 'when', 'why', 'acts', 'as-surveys'].forEach((k) => show(k, false));
     show('layer-wrap', true);
-    btnOut.hidden = true;
     selCountry.value = '';
     selLayer.value = state.by;
     paintBase();
@@ -587,8 +587,11 @@ function init(el: HTMLElement) {
     el.classList.add('zoomed', 'loading');
     home.hidden = true;
     pane.hidden = false;
-    ['layer-wrap', 'area-wrap', 'when', 'why', 'acts'].forEach((k) => show(k, false));
-    btnOut.hidden = false;
+    ['layer-wrap', 'area-wrap', 'when', 'why'].forEach((k) => show(k, false));
+    // The way back is there from the first moment, also when the download is slow or fails.
+    acts.hidden = false;
+    btnMore.hidden = true;
+    btnOut.textContent = 'All of Africa';
     paintBase();
     legend.innerHTML = '';
     tell([`Loading the map and the figures for ${theName(meta.name)}.`]);
@@ -686,10 +689,9 @@ function init(el: HTMLElement) {
   selMeasure.addEventListener('change', () => setMeasure(selMeasure.value));
   when.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLElement>('button'); if (b) setWhen(b.dataset.v!); });
   const out = () => { showHome(); writeUrl(); selCountry.focus(); };
-  btnOut.addEventListener('click', out);
   btnMore.addEventListener('click', goInside);
-  btnWhole.addEventListener('click', () => { setArea(''); (btnMore.hidden ? selArea : btnMore).focus({ preventScroll: true }); });
-  // Escape goes one step out: from the area to the country, from the country to the continent.
+  // One step out: from the area to the country, from the country to the continent. Escape does the same.
+  btnOut.addEventListener('click', () => (state.a ? setArea('') : out()));
   el.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !state.c) return;
     if (!state.a) return out();

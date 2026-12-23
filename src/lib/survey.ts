@@ -7,6 +7,7 @@
  * (tests/survey.test.mjs). What the rules assume is in src/lib/methods.ts, entry `surveys`. The words are in
  * surveywords.ts.
  */
+import { SPREAD, classes, keyLabels, keySteps } from './breaks.ts';
 import { Z, placesOf, quantile, seedOf } from './stats.ts';
 
 /**
@@ -229,6 +230,24 @@ export function placeSpan(regions: Region[], r: Region, key: string): [number, n
 export function closeTo(regions: Region[], r: Region): Region[] | null {
   if (r.lo == null) return null;
   return ranked(regions).filter((x) => x.name !== r.name && (byChance(x, r) ?? 1) > 0.05);
+}
+
+// ------------------------------------------------------------------ Colours on the map
+
+/**
+ * The colour of each region (step 1 to 5) and the words of the key. Where there are five different figures or fewer,
+ * as in Rwanda or the Comoros, each has a colour of its own and the key gives the figure itself. All others get the
+ * classes of every other map.
+ */
+export function shades(values: number[], say: (v: number, decimals: number) => string, decimals: number): { step: (v: number) => number; key: [number, string][] } {
+  const each = [...new Set(values)].sort((a, b) => a - b);
+  if (each.length <= 5) {
+    const steps = SPREAD[each.length] ?? [];
+    return { step: (v) => steps[each.indexOf(v)], key: each.map((v, i) => [steps[i], say(v, decimals)]) };
+  }
+  const c = classes(values);
+  const steps = keySteps(c);
+  return { step: c.step, key: keyLabels(c, say).map((label, i) => [steps[i], label]) };
 }
 
 // ------------------------------------------------------------------ Names and addresses
