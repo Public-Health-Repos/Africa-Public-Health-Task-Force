@@ -26,7 +26,7 @@ import { otherNames } from './findindex.ts';
 import { topicFor } from './topics';
 import { measureWords, topicWords } from '../data/otherwords.ts';
 import { noticeList, noticeRows } from './feed.ts';
-import { endIs, endSign, places, valueIs, valueSign, type Sign, trim } from './signs.ts';
+import { endIs, endSign, leavesOpen, places, trim, valueIs, valueSign, type Sign } from './signs.ts';
 import { datapackage, type TableFacts, type PackageFacts } from './describe.ts';
 import { GET as whoJson } from '../pages/data/[key].json';
 import { GET as populationJson } from '../pages/data/population.json';
@@ -155,8 +155,10 @@ const rows: Record<string, () => Cell[][]> = {
   health_targets: () => countries.flatMap((c) => targets.map((t) => {
     const r = read(t, c.iso3);
     // The status as the pages word it: a reading may say more than its class does, such as "Too low to measure".
-    const status = ('label' in r && typeof r.label === 'string' && r.label) || statusLabel[r.status] || r.status;
-    return [c.iso3, c.name, t.key, t.label, t.goal, t.source, status, r.note, r.year, r.value, valueIs(t.key, r.value), r.base == null ? null : t.baseYear, r.base, valueIs(t.key, r.base), r.need == null ? null : trim(r.need, 3), region(c.iso3), day(indicatorsFetchedAt)];
+    const label = 'label' in r && typeof r.label === 'string' ? r.label : '';
+    // Readings with a label know about limits themselves.
+    const unknown = !label && leavesOpen(t.key, r);
+    return [c.iso3, c.name, t.key, t.label, t.goal, t.source, unknown ? 'Too low to measure' : label || statusLabel[r.status] || r.status, unknown ? 'WHO gives only a limit, so we cannot say how far there is to go.' : r.note, r.year, r.value, valueIs(t.key, r.value), r.base == null ? null : t.baseYear, r.base, valueIs(t.key, r.base), unknown || r.need == null ? null : trim(r.need, 3), region(c.iso3), day(indicatorsFetchedAt)];
   })),
   // One row for each country and goal. Where nothing is projected the row says why, so that a gap is never taken for a zero.
   outlook_2030: () => countries.flatMap((c) => fitted.map((f) => {

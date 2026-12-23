@@ -47,3 +47,13 @@ export function limitFields(key: string, values: Iterable<number>): { atMost?: n
 }
 /** The end of a range on screen: "under 500", "98 or more". `text` is the figure as the page prints it. */
 export const sayEnd = (key: string, v: number, text: string): string => (of(key, v) === 'over' ? `${text} or more` : sayLimit(key, v, text));
+/**
+ * Whether a reading against a target has to stay open, because WHO gives only a limit ("0.1 or less") for one of its figures.
+ * The true newest figure may lie further towards the goal than its limit. So "met" is certain, and anything else is not.
+ * The true first figure may be lower than its limit, and the fall smaller. So "not met" is certain, and "met" is not.
+ * When both are limits nothing can be said.
+ */
+export function leavesOpen(key: string, r: { status: string; value?: number; base?: number }): boolean {
+  const newest = Boolean(valueIs(key, r.value)), first = Boolean(valueIs(key, r.base));
+  return (newest && first) || (r.status === 'met' ? first : newest);
+}

@@ -12,7 +12,7 @@ import { xlsx, letters } from '../src/lib/xlsx.ts';
 import { MEANINGS, MEASURE_COLUMNS, READINESS, SHELVES, SOURCES, TABLES, latestColumns, whoPage } from '../src/lib/dictionary.ts';
 import { datapackage, catalogue, longText, WORDS } from '../src/lib/describe.ts';
 import { noticeList, noticeRows, noticeFeed, aboutNotice, listed } from '../src/lib/feed.ts';
-import { places, trim, valueIs, endIs, valueSign, endSign, limitFields, sayEnd } from '../src/lib/signs.ts';
+import { leavesOpen, places, trim, valueIs, endIs, valueSign, endSign, limitFields, sayEnd } from '../src/lib/signs.ts';
 
 const load = (p) => JSON.parse(readFileSync(new URL(`../src/data/${p}`, import.meta.url), 'utf8'));
 const indicators = load('generated/indicators.json');
@@ -172,6 +172,17 @@ test('an Excel cell shows the sign and keeps the plain number', () => {
   const [, style] = sheet.match(/<c r="A2" s="(\d+)"><v>100<\/v><\/c>/);
   const formats = [...styles.match(/<cellXfs[\s\S]*?<\/cellXfs>/)[0].matchAll(/<xf numFmtId="(\d+)"/g)].map((m) => m[1]);
   assert.match(styles.match(new RegExp(`<numFmt numFmtId="${formats[+style]}" formatCode="([^"]+)"`))[1], /&lt;.*#,##0/);
+});
+test('a reading stays open when a limit leaves the answer open, and only then', () => {
+  const hiv = (status, value, base) => leavesOpen('hiv_incidence', { status, value, base });
+  assert.equal(hiv('far', 0.1, 0.43), true, 'from 0.43 to 0.1 or less: the true fall may be large enough');
+  assert.equal(hiv('met', 0.01, 0.43), false, 'from 0.43 to 0.01 or less: the true fall is at least that large');
+  assert.equal(hiv('far', 0.14, 0.1), false, 'from 0.1 or less to 0.14: it has not fallen');
+  assert.equal(hiv('met', 0.01, 0.1), true, 'both are limits');
+  assert.equal(hiv('far', 0.1, 0.1), true, 'both are limits');
+  assert.equal(hiv('far', 0.14, 0.43), false, 'neither is a limit');
+  assert.equal(leavesOpen('art_coverage', { status: 'met', value: 98 }), false, 'more than 98% is above the goal of 90%');
+  assert.equal(leavesOpen('tb_incidence', { status: 'far', value: 0.1, base: 100 }), false, 'only the four HIV measures have limits');
 });
 test('the lists that repeat such a figure repeat the word for it', () => {
   assert.deepEqual(latestColumns([{ id: 'hiv_deaths', title: 'HIV deaths', unit: 'estimated deaths' }]).slice(-3).map((c) => c.name), ['hiv_deaths', 'hiv_deaths_year', 'hiv_deaths_is']);
