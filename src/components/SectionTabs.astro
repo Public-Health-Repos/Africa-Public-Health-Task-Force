@@ -1,28 +1,24 @@
 ---
 /**
- * The row of tabs under the header. It shows only the pages of the group the reader is in
- * (src/site.ts), so it stays short, and marks the current one. Pages that sit below another,
- * such as one country's profile, mark their parent.
+ * The row of tabs under the header. src/layouts/Base.astro prints it on every page, always in the same
+ * place, so the tabs stay still while a reader clicks through them. It shows only the pages of the group
+ * the reader is in (src/site.ts) and marks the current one. Pages that sit below another, such as one
+ * country's profile, mark their parent. The five pages behind "Can I trust these numbers?" have their own row.
  */
-import { sections, trustPages, type PageLink } from '../site';
-import { u, isActive } from '../lib/paths';
-interface Props {
-  /** 'trust' shows the five pages behind "Can I trust these numbers?" instead of the whole group. */
-  group?: 'trust';
-}
-const path = Astro.url.pathname;
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const on = (p: PageLink) => (p.exact ? path.replace(base, '') === p.href : isActive(p.href, path));
-// A page can sit below another page's address (/watch/explorer/ is below /watch/), so the longest match wins.
-const at = sections.flatMap((s) => s.pages.map((p) => ({ s, p }))).filter(({ p }) => isActive(p.href, path)).sort((a, b) => b.p.href.length - a.p.href.length)[0];
-const trust = Astro.props.group === 'trust';
-const pages = trust ? trustPages : at?.s.pages ?? [];
-const current = trust ? pages.find(on) : pages.find((p) => p === at?.p);
+import { trustPages, pageAt, type PageLink } from '../site';
+import { u } from '../lib/paths';
+const here = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '');
+const at = pageAt(here);
+const trusted = trustPages.find((p) => here.startsWith(p.href));
+const trust = !!trusted;
+// A brief is a sheet of paper with its own bar.
+const pages: PageLink[] = here.endsWith('/brief/') ? [] : trust ? trustPages : at?.section.pages ?? [];
+const current = trusted ?? at?.page;
 ---
 {pages.length > 1 && (
-  <nav class="subnav" aria-label={trust ? 'Can I trust these numbers?' : at!.s.label}>
+  <nav class="subnav" aria-label={trust ? 'Can I trust these numbers?' : at!.section.label}>
     <div class="wrap">
-      {pages.map((p) => <a href={u(p.href)} aria-current={p === current ? (on(p) && path.replace(base, '') === p.href ? 'page' : 'true') : undefined}>{p.label}</a>)}
+      {pages.map((p) => <a href={u(p.href)} aria-current={p === current ? (here === p.href ? 'page' : 'true') : undefined}>{p.label}</a>)}
     </div>
   </nav>
 )}

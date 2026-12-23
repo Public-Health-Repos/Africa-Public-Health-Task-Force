@@ -51,6 +51,8 @@ export interface ChartSpec {
   ahead?: { x: number; label: string };
   /** First year of a new method: no line is drawn from the years before it. */
   breakAt?: number;
+  /** Words for a figure that is only a limit, wherever the read-out would print it: { 98: "over 98" }. */
+  limits?: Record<string, string>;
 }
 
 export function niceTicks(min: number, max: number, count = 5): number[] {
@@ -178,7 +180,6 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
   if (spec.target) {
     const y = sy(spec.target.y);
     out.push(`<line class="lc-target" x1="${L.l}" x2="${L.w - L.r}" y1="${f(y)}" y2="${f(y)}"/>`);
-    out.push(`<text class="lc-targetlabel" x="${L.l + 4}" y="${f(y < L.t + 18 ? y + 15 : y - 6)}">${esc(spec.target.label)}</text>`);
   }
 
   for (const m of spec.marks ?? []) {
@@ -239,6 +240,20 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
       out.push(`<circle class="lc-flag" cx="${f(sx(spec.x[k]))}" cy="${f(sy(v) - 9)}" r="4"/>`);
     }
   });
+
+  // The goal's words stand above its line, or below it where a line of figures would run through them.
+  if (spec.target) {
+    const y = sy(spec.target.y), from = L.l + 4, to = from + spec.target.label.length * 6.3;
+    const crossed = (base: number) => spec.series.reduce((n, s) => n + s.values.reduce((m: number, v, k) => {
+      const next = s.values[k + 1];
+      if (v == null || next == null || s.kind === 'bar') return m;
+      return m + Array.from({ length: 13 }, (_, i) => i / 12).filter((t) => { const x = sx(spec.x[k] + (spec.x[k + 1] - spec.x[k]) * t), at = sy(Math.min(v + (next - v) * t, L.yTop)); return x >= from && x <= to && at > base - 12 && at < base + 4; }).length;
+    }, 0), 0);
+    const above = y - 6, below = y + 15;
+    const room = { above: above - 11 > L.t, below: below < sy(0) - 3 };
+    const base = !room.above ? below : room.below && crossed(below) < crossed(above) ? below : above;
+    out.push(`<text class="lc-targetlabel" x="${from}" y="${f(base)}">${esc(spec.target.label)}</text>`);
+  }
 
   // Labels at the line ends keep a line of text apart, so two close results stay readable.
   ends.sort((a, b) => a.y - b.y).forEach((e, i) => { if (i) e.y = Math.max(e.y, ends[i - 1].y + 15); });

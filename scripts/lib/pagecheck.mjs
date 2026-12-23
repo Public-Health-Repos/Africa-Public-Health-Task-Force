@@ -1,0 +1,152 @@
+/**
+ * The last look before the site goes live: every finished page, read the way a careful visitor would.
+ *
+ * Two kinds of fault:
+ *  - `stop`: something nobody should ever read, such as a missing number printed as "NaN", a download that does
+ *    not open or a private address. One of these and the new version is not published; the last good one stays up.
+ *  - `note`: something to put right, such as one link that leads nowhere. It is listed and the site still goes out,
+ *    because a wrong link on one page should not hold back an outbreak notice.
+ *
+ * No files and no network in here, so the rules can be tested. scripts/check-site.mjs runs them on a built site.
+ */
+
+/** Tags that sit inside a sentence. Every other tag starts a new line. */
+const INLINE = /<\/?(a|b|strong|em|span|abbr|small|sup|sub|i|code|time|cite|q|mark|bdi|kbd)\b[^>]*>/gi;
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
+export const decode = (t) => t.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (all, e) => (e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : ENTITIES[e.toLowerCase()] ?? all));
+
+/** The words a reader sees, one block to a line. */
+export function wordsOn(html) {
+  const text = html.replace(/<(script|style|template)\b[\s\S]*?<\/\1>/gi, '\n').replace(/<!--[\s\S]*?-->/g, '').replace(INLINE, '').replace(/<[^>]+>/g, '\n');
+  return decode(text).replace(/[ \t]+/g, ' ').replace(/ ?\n[ \n]*/g, '\n').trim();
+}
+/** The words that are heard or appear on touch: picture texts, labels, tips and descriptions. */
+export const hiddenWords = (html) => [...html.matchAll(/\s(?:alt|title|aria-label|data-tip|content|placeholder)="([^"]*)"/g)].map((m) => decode(m[1])).join('\n');
+
+/** Text that means a figure or a name was missing when the page was made. */
+const HOLES = /\b(?:undefined|NaN|Infinity)\b|\[object \w+\]|\bnull\b(?! (?:hypothes|result|value|finding))/;
+/** Abbreviations whose first letter was made small by a rule for ordinary words. */
+const BROKEN = /\b(?:hIV|tB|wHO|dTP3?|mCV[12]?|uHC|iHR|dHS|pCV3?|hPV|bCG|nTDs?|nCDs?|aIDS|aRV|uNAIDS|uN|dRC|sDGs?|iPCC|cSV)\b/;
+const PLURAL = /(?<![\d.,–-])1 (?:countries|notices|measures|events|days|weeks|months|years|deaths|cases|children|models|people|members|areas|provinces)\b/;
+const TWICE = /\b(the|a|an|of|in|to|and|for|is|are|by|with|on) \1\b/i;
+const MARKS = /%%|,,|;;|\(\s*\)|(?<![.\s])\.\.(?!\.)|[a-z] ,|,\.|\.,(?! ?\d)(?!\w)/;
+const SECRETS = /gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|\bsk-[A-Za-z0-9_-]{32,}|xox[abprs]-[A-Za-z0-9-]{20,}/;
+const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-zA-Z]{2,}/g;
+
+const around = (text, re) => { const m = text.match(re); if (!m) return ''; const line = text.slice(text.lastIndexOf('\n', m.index) + 1).split('\n')[0]; const at = m.index - text.lastIndexOf('\n', m.index) - 1; return line.slice(Math.max(0, at - 40), at + m[0].length + 40).trim(); };
+
+export const RULES = {
+  holes: 'No missing number or name is printed as text',
+  private: 'No private address, key or password is on a page or in a download',
+  downloads: 'Every download opens and has rows in it',
+  missing: 'Every country, disease and menu page is there',
+  links: 'Every link inside the site leads to a page, and to the right place on it',
+  pictures: 'Every picture and share picture is there',
+  names: 'HIV, TB, WHO and other short names are written correctly',
+  wording: 'No doubled words, stray marks or “1 countries”',
+  basics: 'Every page has a title, a description and one main heading',
+};
+
+/**
+ * @param {Map<string, string>} pages  address ('/watch/') → HTML
+ * @param {Set<string>} files          every file on the site, as '/data/x.csv'
+ * @param {{ base?: string, allowed?: string[], expected?: string[], skip?: string[] }} o
+ */
+export function checkPages(pages, files, { base = '', allowed = [], expected = [], skip = ['/admin/', '/members/'] } = {}) {
+  const root = base.replace(/\/$/, '');
+  const stop = [], note = [];
+  const add = (list, rule, page, what) => list.push({ rule, page, what });
+  const ids = new Map([...pages].map(([p, t]) => [p, [...t.matchAll(/\sid="([^"]+)"/g)].map((m) => decode(m[1]))]));
+  const count = { pages: 0, short: 0, links: 0, pictures: 0 };
+
+  /** Where an address leads: '' when all is well, otherwise what is wrong with it. */
+  const wrong = (from, href) => {
+    let [path, frag = ''] = href.split('#');
+    path = path.split('?')[0];
+    if (!path) path = from;
+    else if (path.startsWith('/')) {
+      if (root && !(path === root || path.startsWith(`${root}/`))) return 'leaves the site’s own address';
+      path = path.slice(root.length) || '/';
+    } else path = new URL(path, `https://site${from}`).pathname;
+    try { path = decodeURI(path); } catch { /* keep it as it is written */ }
+    if (pages.has(path)) return frag && !/^[!:]/.test(frag) && !ids.get(path).includes(decodeURIComponent(frag)) ? 'the place on that page does not exist' : '';
+    if (files.has(path)) return '';
+    return pages.has(`${path}/`) ? '' : 'there is no such page';
+  };
+
+  for (const [page, html] of pages) {
+    const own = (list, rule, what) => add(list, rule, page, what);
+    const mails = [...new Set((html.match(EMAIL) ?? []).filter((m) => !allowed.includes(m.toLowerCase())))];
+    if (mails.length) own(stop, 'private', `${mails.length} address${mails.length > 1 ? 'es' : ''} that should not be public`);
+    if (SECRETS.test(html)) own(stop, 'private', 'something that looks like a key or password');
+    if (skip.some((s) => page.startsWith(s))) continue;
+    const forward = html.match(/http-equiv="refresh" content="[^"]*url=([^"]+)"/i);
+    if (forward) {
+      count.short++;
+      const bad = wrong(page, decode(forward[1]));
+      if (bad) own(note, 'links', `${decode(forward[1])}: ${bad}`);
+      continue;
+    }
+    count.pages++;
+    const seen = wordsOn(html), heard = hiddenWords(html);
+    for (const text of [seen, heard]) {
+      if (HOLES.test(text)) own(stop, 'holes', around(text, HOLES));
+      if (BROKEN.test(text)) own(note, 'names', around(text, BROKEN));
+    }
+    for (const re of [PLURAL, TWICE, MARKS]) if (re.test(seen)) own(note, 'wording', around(seen, re));
+    if (!/<title>[^<]+<\/title>/.test(html)) own(note, 'basics', 'no title');
+    if (!/<meta name="description" content="[^"]+"/.test(html)) own(note, 'basics', 'no description');
+    const h1 = (html.match(/<h1[\s>]/g) ?? []).length;
+    if (h1 !== 1) own(note, 'basics', `${h1} main headings`);
+    const double = [...new Set(ids.get(page).filter((x, i, a) => a.indexOf(x) !== i))];
+    if (double.length) own(note, 'links', `two places on this page share the name ${double.slice(0, 3).join(', ')}`);
+    for (const href of new Set([...html.matchAll(/<a\b[^>]*?\shref="([^"]*)"/g)].map((m) => decode(m[1])))) {
+      if (/undefined|NaN|\[object|=null\b/.test(href)) own(stop, 'holes', `a link to ${href}`);
+      if (/^[a-z][a-z\d+.-]*:/i.test(href)) continue;
+      count.links++;
+      const bad = wrong(page, href);
+      if (bad) own(note, 'links', `${href}: ${bad}`);
+    }
+    const site = html.match(/<link rel="canonical" href="(https?:\/\/[^/"]+)/)?.[1];
+    const shared = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+    const pictures = [...html.matchAll(/<img\b[^>]*?\ssrc="([^"]+)"/g)].map((m) => decode(m[1]));
+    if (shared && site && shared.startsWith(site)) pictures.push(decode(shared).slice(site.length));
+    for (const src of new Set(pictures)) {
+      if (/^(https?:|data:|blob:)/.test(src)) continue;
+      count.pictures++;
+      const bad = wrong(page, src);
+      if (bad) own(note, 'pictures', `${src}: ${bad}`);
+    }
+  }
+  for (const p of expected) if (!pages.has(p) && !files.has(p)) add(stop, 'missing', p, 'this page was not made');
+  // One wrong link is a slip. Many mean that something under all pages broke.
+  const broken = note.filter((x) => x.rule === 'links').length;
+  if (count.links && broken > 20 && broken / count.links > 0.01) add(stop, 'links', '/', `${broken} of ${count.links} links lead nowhere`);
+  return { stop, note, count };
+}
+
+/** The same fault on many pages is one fault: it is listed once, with the first page and how many there are. */
+export function grouped(list) {
+  const by = new Map();
+  for (const x of list) { const k = `${x.rule}|${x.what}`; const had = by.get(k); if (had) had.pages++; else by.set(k, { ...x, pages: 1 }); }
+  return [...by.values()].sort((a, b) => b.pages - a.pages);
+}
+
+/** One download. Returns what is wrong with it, or ''. */
+export function checkDownload(name, text) {
+  if (SECRETS.test(text)) return 'something that looks like a key or password';
+  if (name.endsWith('.json')) {
+    try { const j = JSON.parse(text); return j == null || (typeof j === 'object' && !Object.keys(j).length) ? 'it is empty' : ''; } catch { return 'it does not open'; }
+  }
+  if (name.endsWith('.csv')) {
+    const lines = text.split(/\r?\n/).filter((l) => l && !l.startsWith('#'));
+    if (lines.length < 2) return 'it has no rows';
+    const hole = lines.findIndex((l) => /(^|,)"?(undefined|NaN|Infinity|null|\[object \w+\])"?(,|$)/.test(l));
+    if (hole >= 0) return `row ${hole + 1} has a missing figure printed as text`;
+    const cells = (l) => (l.replace(/"(?:[^"]|"")*"/g, 'x').match(/,/g) ?? []).length + 1;
+    const wide = cells(lines[0]);
+    const odd = lines.findIndex((l) => (l.match(/"/g) ?? []).length % 2 === 0 && cells(l) !== wide);
+    return odd > 0 ? `row ${odd + 1} has ${cells(lines[odd])} columns, the first has ${wide}` : '';
+  }
+  return '';
+}

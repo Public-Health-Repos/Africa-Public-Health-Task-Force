@@ -89,6 +89,17 @@ jobs:
         run: npm run data
         continue-on-error: true
 
+      # Every 2030 projection is saved on the day it first appears on the site, in a file that is
+      # never changed afterwards, so that WHO's later figures can prove it right or wrong.
+      - name: Put new projections on the record
+        run: node scripts/save-forecasts.mjs
+        continue-on-error: true
+
+      # A source may add a range or a score that our words do not cover yet. That is a job for
+      # a person, not a reason to stop: it shows as a warning on the run.
+      - name: See whether our words still fit today's data
+        run: npm run test:today || echo "::warning title=Words to add::A source changed its shape. The step before this line says which words are missing."
+
       # Checks the snapshots and writes what it finds for the /sources/ page.
       # It reports; it never changes a figure.
       - name: Review the sources
@@ -175,6 +186,15 @@ jobs:
         run: npm run build
         env:
           SITE_URL: ${{ steps.pages.outputs.origin }}
+          SITE_BASE: ${{ steps.pages.outputs.base_path }}
+
+      # The last look. Every finished page and download is read. A missing number, a
+      # private address or a file that does not open stops the publishing, and the last
+      # good version stays online. Smaller faults are listed in the run summary and on
+      # the page "Today's data check". The rules are in scripts/lib/pagecheck.mjs.
+      - name: Read every finished page
+        run: node scripts/check-site.mjs dist
+        env:
           SITE_BASE: ${{ steps.pages.outputs.base_path }}
 
       - uses: actions/upload-pages-artifact@v3

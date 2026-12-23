@@ -140,6 +140,14 @@ const NOT_AN_OUTBREAK = /public health intelligence activities|^trends of /i;
 /** Captions and table text that run into the first sentence after them. */
 const caption = /^(?:\*?\s*(?:table|figure|map|note)\b[^.]*?(?:\d{4}|region|country)[:.\s*]+)+/i;
 
+/** A neighbour named only to say where a place lies: "Morobo county, which borders the Democratic Republic of the Congo". */
+const PLACE = "(?:d[’'])?[A-Z][\\p{L}’'-]*";
+const NEXT_DOOR = new RegExp(`\\bborder(?:s|ing)?(?: with)?(?: both)? (?:the )?${PLACE}(?:(?:,? (?:and|or)|,)? (?:(?:of|the|du|de) )*${PLACE})*`, 'gu');
+/** How WHO writes that an outbreak has ended. "Until the outbreak is declared over" is not that. */
+const ENDED = /\bdeclared the end of (?:the|its|their)\b[^.]*\boutbreaks?\b/i;
+/** WHO keeps two dates. One moves when a notice is uploaded again. The earlier one is the day WHO's own page shows. */
+const cameOut = (r) => [r.PublicationDateAndTime, r.PublicationDate].filter((d) => d > '1996').sort()[0] ?? '';
+
 const clip = (s, n) => (s.length > n ? `${s.slice(0, s.lastIndexOf(' ', n)).replace(/[\s,;:]+$/, '')}…` : s);
 
 /**
@@ -158,7 +166,8 @@ export function readNotices(rows, countries, now = Date.now()) {
   const wider = [];
   let inWindow = 0;
   for (const r of rows) {
-    if (!r.PublicationDate || r.PublicationDate < cutoff) continue;
+    const out = cameOut(r);
+    if (!out || out < cutoff) continue;
     const title = stripHtml(r.Title);
     if (NOT_AN_OUTBREAK.test(title)) continue;
     inWindow++;
@@ -170,15 +179,16 @@ export function readNotices(rows, countries, now = Date.now()) {
       id: r.DonId || r.UrlName,
       title,
       disease: disease(title),
-      date: r.PublicationDate.slice(0, 10),
+      date: out.slice(0, 10),
       url: `https://www.who.int/emergencies/disease-outbreak-news/item/${r.UrlName}`,
     };
+    const short = sentences(stripHtml(r.Summary));
     // Every sentence that names an African country, summary first, without repeats.
     const quote = () => {
       const seen = new Set();
       const covered = new Set();
       const out = [];
-      const all = [...sentences(stripHtml(r.Summary)), ...sentences(overview)];
+      const all = [...short, ...sentences(overview)];
       // Plain sentences first; one that carries a table or figure caption only if nothing else names the country.
       const plain = all.filter((s) => !/\b(table|figure)\s*\d/i.test(s));
       for (const s of [...plain, ...all.filter((s) => !plain.includes(s)).map((s) => s.replace(caption, ''))]) {
@@ -194,18 +204,26 @@ export function readNotices(rows, countries, now = Date.now()) {
     };
     if (iso.length || regional) {
       const item = { ...base, countries: iso, regional, summary: clip(summary, 360) };
-      // A notice for the whole region names its countries in the text, not the headline.
+      // A notice for the whole region names its countries in the text, not the headline. WHO's summary lists the
+      // countries with cases. The longer text is read only when the summary names none.
       if (!iso.length) {
-        const { named } = quote();
-        if (named.length) item.named = named;
+        const about = (list) => [...new Set(list.flatMap((s) => find(s.replace(NEXT_DOOR, ' '))))];
+        const named = about(short);
+        const all = named.length ? named : about(sentences(overview));
+        if (all.length) item.named = all;
       }
+      // Outbreaks that WHO's summary says have been declared over: the country in that sentence, or the one in the headline.
+      const over = [...new Set(short.filter((s) => ENDED.test(s)).flatMap((s) => (find(s).length ? find(s) : iso)))];
+      if (over.length) item.over = over;
       items.push(item);
       continue;
     }
     const { quotes, named } = quote();
     if (named.length) wider.push({ ...base, named, quotes });
   }
-  return { items, wider, inWindow };
+  // WHO's list is in order of the last upload. Ours is in order of the day each notice came out.
+  const newest = (a, b) => b.date.localeCompare(a.date);
+  return { items: items.sort(newest), wider: wider.sort(newest), inWindow };
 }
 
 // ------------------------------------------------------------------ WHO indicators

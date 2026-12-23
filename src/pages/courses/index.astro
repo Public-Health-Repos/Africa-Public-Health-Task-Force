@@ -12,6 +12,7 @@ const courses = (await getCollection('courses', (c) => !c.data.draft)).sort((a, 
   a.data.status === b.data.status ? a.data.order - b.data.order || +b.data.date - +a.data.date : a.data.status === 'Open' ? -1 : 1,
 );
 const open = courses.filter((c) => c.data.status === 'Open');
+const videos = await getCollection('videos', (v) => !v.data.draft);
 const home = site.learning.url;
 const where = site.learning.name;
 const ask = `mailto:${site.contactEmail}?subject=${encodeURIComponent('Course request')}`;
@@ -25,11 +26,11 @@ const planned = [
   { t: 'Climate and health: the basics', d: 'How heat, floods and drought change disease, and what a health worker can do to prepare.', p: 'Climate' },
 ];
 ---
-<Base title="Courses" description={`Courses from the ${site.name}, taught on ${where}: outbreak analysis, data quality, surveillance with R and Python, reading models critically, and climate and health.`}>
-  <PageHero eyebrow={`Courses · Taught on ${where}`} title="Learn the skills behind our work" lede={`${open.length ? `Practical courses written by the task force and taught on ${where}` : `We are preparing practical courses, to be taught on ${where}`}, a learning platform started by our own founder. ${open.length ? 'Learn the methods we use, at your own pace, and take them back to your district, clinic or classroom.' : 'None is open yet.'}`} crumbs={[{ href: '/courses/', label: 'Courses' }]}>
+<Base title="Courses" description={open.length ? `Courses from the ${site.name}, taught on ${where}.` : 'Courses we are preparing: outbreak analysis, data quality, R and Python for surveillance, reading a model, and climate and health. None is open yet.'}>
+  <PageHero eyebrow={open.length ? `Courses · Taught on ${where}` : 'Courses · In preparation'} title="Learn the skills behind our work" lede={`${open.length ? `Practical courses written by the task force and taught on ${where}` : `We are preparing practical courses, to be taught on ${where}`}, a learning platform started by our own founder. ${open.length ? 'Learn the methods we use, at your own pace, and take them back to your district, clinic or classroom.' : 'None is open yet.'}`}>
     <div class="btn-row mt2">
       {open.length > 0 && <a class="btn" href="#all">See {open.length === 1 ? 'the open course' : `all ${open.length} open courses`}</a>}
-      {home && <a class={open.length ? 'btn ghost' : 'btn'} href={home} rel="noopener">Visit {where} ↗</a>}
+      {home && <a class={open.length ? 'btn ghost' : 'btn'} href={home} rel="noopener">Visit {where}</a>}
       <a class={open.length || home ? 'btn ghost' : 'btn'} href={ask}>Ask for a course</a>
     </div>
   </PageHero>
@@ -80,7 +81,7 @@ const planned = [
                 </dl>
                 <div class="course-foot">
                   {d.status === 'Open' && d.link
-                    ? <a class="btn" href={d.link} rel="noopener">Learn on {where} ↗<span class="visually-hidden">: {d.title} (opens {where})</span></a>
+                    ? <a class="btn" href={d.link} rel="noopener">Learn on {where}<span class="visually-hidden">: {d.title}</span></a>
                     : <span class="muted small">Not open yet. <a href={`mailto:${site.contactEmail}?subject=${encodeURIComponent(`Tell me when "${d.title}" opens`)}`}>Tell me when it opens</a></span>}
                 </div>
               </article>
@@ -107,11 +108,11 @@ const planned = [
 
   <section class="section band">
     <div class="wrap">
-      <h2>How it works</h2>
+      <h2>{open.length ? 'How it works' : 'How it will work'}</h2>
       <ol class="steps mt1">
         <li><div><strong>Pick a course here</strong><span>Read what each course covers, who it is for and what you will be able to do at the end.</span></div></li>
         <li><div><strong>Learn on {where}</strong><span>The course button takes you to {where}. Sign up there and learn at your own pace, on a phone or a computer.</span></div></li>
-        <li><div><strong>Use it at work</strong><span>Every course is built on the methods we use ourselves. Practise with our <a href={u('/videos/')}>videos</a> and free tools such as <a href={u('/software/')}>EpiSphere</a>.</span></div></li>
+        <li><div><strong>Use it at work</strong><span>Every course is built on the methods we use ourselves. Practise with {videos.length > 0 && <>our <a href={u('/videos/')}>videos</a> and </>}free tools such as <a href={u('/software/')}>EpiSphere</a>.</span></div></li>
       </ol>
     </div>
   </section>

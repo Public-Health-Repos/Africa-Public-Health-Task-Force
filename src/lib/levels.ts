@@ -42,7 +42,7 @@ export const rangeLevels: Record<string, RangeLevel> = {
   hypertension_controlled: { level: 95, stated: 'yes', source: PRESSURE },
   tobacco: { level: 95, stated: 'yes', source: 'https://www.who.int/data/gho/data/indicators/indicator-details/GHO/gho-tobacco-control-monitor-current-tobaccouse-tobaccosmoking-cigarrettesmoking-agestd-tobagestdcurr' },
   alcohol: { level: 95, stated: 'related', source: 'https://doi.org/10.1016/S2468-2667(25)00174-4', note: 'Stated in the paper that describes WHO’s method.' },
-  stunting: { level: 95, stated: 'related', source: 'https://doi.org/10.3389/fnut.2026.1972818', note: 'WHO’s page gives no level. The code it published uses 95%.' },
+  stunting: { level: 95, stated: 'related', source: 'https://doi.org/10.3389/fnut.2026.1972818', note: 'WHO’s page gives no level. A study of the same estimates for Somalia gives 95%.' },
   anaemia_women: { level: 95, stated: 'yes', source: 'https://www.who.int/docs/default-source/anaemia/anaemia-estimates/anaemia-who-standard-methodology-sdg-2.2.3.pdf' },
   life_expectancy: { level: 95, stated: 'yes', source: LIFE },
   healthy_life_expectancy: { level: 95, stated: 'no', source: LIFE, note: 'We did not find the level in WHO’s documents. We read it as 95%, the level WHO uses for life expectancy.' },

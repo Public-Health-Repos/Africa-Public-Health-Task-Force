@@ -1,0 +1,24 @@
+/**
+ * New pages and tools, by the day they were published. Writing, corrections, files and changes in the
+ * data are added to "What is new" by the site itself (src/lib/news.ts); only new pages are listed here.
+ */
+export interface Launch { date: string; title: string; text: string; href: string }
+export const launches: Launch[] = [
+  { date: '2026-12-23', title: 'Road to 2030', text: 'Will a country reach its health goals? Play 100 possible futures, or change the pace yourself.', href: '/watch/outlook/' },
+  { date: '2026-12-23', title: 'Measles in one school', text: 'One case walks in. Watch who catches it, with the vaccine coverage of any African country.', href: '/models/measles-school/' },
+  { date: '2026-12-23', title: 'Two years of outbreak notices', text: 'Press play and watch WHO’s notices about Africa arrive on the map, one by one.', href: '/watch/signals/#replay' },
+  { date: '2026-12-23', title: 'Draw your guess', text: 'Eight questions about health since 2000. Draw the line you expect, then see the real one.', href: '/watch/guess/' },
+  { date: '2026-12-23', title: 'Rain watch, on a map', text: 'Rain in 54 cities: the week ahead, the month behind, or day by day.', href: '/watch/climate/' },
+  { date: '2026-12-23', title: 'Your country first', text: 'Pick your country once. The outbreak and rain pages then open with what they know about it.', href: '/watch/' },
+  { date: '2026-12-23', title: 'Read without a connection', text: 'A page you have opened once opens again when the network is down, and says from which day it is. You can also add the site to your phone’s home screen.', href: '/standards/#access' },
+  { date: '2026-12-23', title: 'Listen to a page', text: 'Press “Listen” and your phone reads the main points aloud, in its own voice and without using data.', href: '/watch/#listen' },
+  { date: '2026-12-23', title: 'Projections on the record', text: 'Every projection to 2030 is saved on the day it appears, never changed, and marked when WHO publishes the answer.', href: '/methods/#on-record' },
+  { date: '2026-12-23', title: 'How we work it out', text: 'Every score, comparison, forecast and simulation on the site, with what it assumes and how we tested it.', href: '/methods/' },
+  { date: '2026-12-10', title: 'Climate and health', text: 'How heat, floods and drought change disease in Africa, with sources.', href: '/climate/' },
+  { date: '2026-12-10', title: 'Partner with us', text: 'What exists, what is not proven yet, and six ways to work together.', href: '/partners/' },
+  { date: '2026-12-09', title: 'Breakthroughs', text: 'Methods we improved, on trial, with the results that went against us.', href: '/breakthroughs/' },
+  { date: '2026-12-09', title: 'Country atlas', text: 'Zoom from Africa into a country and its provinces.', href: '/watch/countries/' },
+  { date: '2026-12-06', title: 'Words explained', text: 'Health and statistics words in plain language.', href: '/glossary/' },
+  { date: '2026-12-05', title: 'Two-page country briefs', text: 'One for each of 54 countries, ready to print.', href: '/watch/countries/#all' },
+  { date: '2026-12-03', title: 'The site opens', text: 'Outbreak notices, a data explorer, country profiles and the first models.', href: '/' },
+];

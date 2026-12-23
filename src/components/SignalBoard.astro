@@ -1,5 +1,6 @@
 ---
-import { recentEvents, outbreakEvents, byIso, signals } from '../lib/data';
+import { recentEvents, outbreakEvents, byIso, isOver, signals } from '../lib/data';
+import { earlierText } from '../lib/insights';
 import { fmtDate } from '../lib/format';
 import { u } from '../lib/paths';
 interface Props { limit?: number; }
@@ -11,15 +12,15 @@ const where = (e: (typeof events)[number]) =>
   e.countries.length ? e.countries.map((c) => byIso.get(c)?.name).join(', ') : e.latest.named?.length ? `WHO African Region, naming ${e.latest.named.length} countries` : 'WHO African Region';
 ---
 <div class="board">
-  <div class="board-head"><span>Outbreak signals · Africa</span><span>WHO DON</span></div>
+  <div class="board-head"><span>Latest outbreak notices</span><span>From WHO</span></div>
   {events.map((e) => (
     <a class="board-row" href={e.latest.url} rel="noopener">
       <time datetime={e.latest.date}>{fmtDate(e.latest.date)}</time>
       <div>
         <strong>{e.disease}</strong>
-        <span class="where">{where(e)}{e.notices.length > 1 && ` · ${e.notices.length} notices since ${fmtDate(e.first)}`}{e.earlier.length > 0 && `. Named only in earlier ones: ${e.earlier.map((x) => byIso.get(x.iso)?.name).join(', ')}`}</span>
+        <span class="where">{where(e)}{isOver(e) && ' · declared over'}{e.notices.length > 1 && ` · ${e.notices.length} notices since ${fmtDate(e.first)}`}{e.earlier.length > 0 && `. In earlier titles: ${earlierText(e)}`}</span>
       </div>
     </a>
   ))}
-  <div class="board-foot">Read automatically from WHO Disease Outbreak News, retrieved {fmtDate(signals.fetchedAt)}. <a href={u('/watch/signals/')}>All signals →</a></div>
+  <div class="board-foot">Read automatically from WHO Disease Outbreak News, {fmtDate(signals.fetchedAt)}. <a href={u('/watch/signals/')}>All notices →</a></div>
 </div>

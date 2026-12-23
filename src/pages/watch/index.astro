@@ -1,4 +1,6 @@
 ---
+/** Today at a glance: outbreaks, rain, what changed in the figures, and readiness, on one page. */
+import '../../styles/today.css';
 import Reading from '../../components/Reading.astro';
 import { LIMITS } from '../../lib/limits';
 import { sayContinent } from '../../lib/insights';
@@ -6,24 +8,62 @@ import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import AfricaMap from '../../components/AfricaMap.astro';
 import SignalBoard from '../../components/SignalBoard.astro';
+import YourCountry from '../../components/YourCountry.astro';
 import Stamp from '../../components/Stamp.astro';
-import SectionTabs from '../../components/SectionTabs.astro';
+import history from '../../data/generated/history.json';
+import { ihr, ihrLatest, signals, recentEvents, recentCountries, recentRegional, rainfall, rainSummary, median, sourceStatus, refreshedAt, catalogue } from '../../lib/data';
 import { topics } from '../../lib/topics';
-import { catalogue, families, indicators, indicatorsFetchedAt, latestMap, ihr, ihrLatest, signals, recentEvents, recentCountries, recentRegional, rainfall, rainSummary, median, byIso } from '../../lib/data';
-import { fmtNum, fmtDate } from '../../lib/format';
+import { targets } from '../../lib/targets';
+import { fmtNum, fmtDate, listed } from '../../lib/format';
+import { areaName, areasAt } from '../../lib/readiness';
+import { READ_OFTEN } from '../../lib/facts';
+import { changesOf, type Run } from '../../lib/changes';
 import { u } from '../../lib/paths';
 
 const events = recentEvents(120);
+const month = recentEvents(30).length;
 const affected = recentCountries(120);
 const regional = recentRegional(120);
 const named = affected.length + regional.length;
-const ihrVals = Object.values(ihrLatest()).map((v) => v.value);
-const wet = rainSummary().sort((a, b) => b.next7 - a.next7).slice(0, 3);
+
+const rain = rainSummary().sort((a, b) => b.next7 - a.next7);
+const HEAVY = 50;
+const heavy = rain.filter((r) => r.next7 >= HEAVY).length;
+const wet = rain.slice(0, 6);
+
+const status = Object.values(sourceStatus);
+const answered = status.filter((s) => s.ok).length;
+
+// The newest changes in the figures, one line each, with a note where the change was ours.
+const changes = changesOf((history as { runs: Run[] }).runs, fmtDate);
+
+const scores = Object.values(ihrLatest()).map((v) => v.value);
+const bands = [['Below 40', 0, 40, 1], ['40 to 59', 40, 60, 2], ['60 to 79', 60, 80, 4], ['80 or more', 80, 101, 5]].map(([label, lo, hi, c]) => ({ label, c, n: scores.filter((v) => v >= (lo as number) && v < (hi as number)).length }));
+
+// The skills countries score themselves lowest and highest on. Several can share a score: all of them are named.
+const skills = Object.keys(ihr.capacities).map((id) => ({ id, value: median(Object.values(ihr.countries).map((c) => c.caps[id]).filter((v) => v != null)) }));
+const ends = ([['Weakest', 'low'], ['Strongest', 'high']] as const).map(([word, end]) => { const a = areasAt(skills, end); return { word, value: a.value, names: listed(a.ids.map((id) => areaName[id])) }; });
+
+const more = [
+  { href: '/watch/bulletin/', name: 'Weekly bulletin', text: 'The week’s notices, rain and targets on a few dated pages, to print or share' },
+  { href: '/watch/countries/', name: 'Countries', text: 'Zoom into any country and its provinces, with a two-page brief' },
+  { href: '/watch/outlook/', name: 'Road to 2030', text: 'Will a country reach its health goals? Play 100 possible futures' },
+  { href: '/watch/scorecard/', name: 'Health targets', text: `Which of ${targets.length} targets each country has met` },
+  { href: '/watch/diseases/', name: 'Diseases', text: `${topics.length} pages, from malaria to diabetes, with maps and trends` },
+  { href: '/watch/explorer/', name: 'Data explorer', text: `Map, rank and chart any of ${catalogue.length} measures` },
+];
 ---
-<Base wide title="Surveillance desk" description="Live outbreak signals, disease trends, preparedness scores and climate watch for every African country.">
-  <PageHero compact eyebrow="Watch · Surveillance desk" title="What is moving on the continent, and how ready we are for it" lede="Every panel here refreshes itself from an open source, shows where the numbers came from and when, and lets you download the data behind it." crumbs={[{ href: '/watch/', label: 'Watch' }]} />
-  <SectionTabs />
-  <Reading says={sayContinent()} how="Start with the map of recent outbreak notices, then open any panel for the full board behind it." limits={LIMITS.desk} />
+<Base wide title="Today at a glance: outbreaks, rain and readiness in Africa" description={`What WHO has reported about Africa, where heavy rain is forecast, which figures changed, and how ready countries say they are. Read from the sources ${READ_OFTEN}.`}>
+  <PageHero compact title="Today at a glance" lede={`What WHO has reported, what the rain is doing and what changed in the figures. Read from the sources ${READ_OFTEN}, last on ${fmtDate(refreshedAt)}.`}>
+    <div class="numbers">
+      <div><b>{month}</b><span>outbreak {month === 1 ? 'event' : 'events'} with a WHO notice in the last 30 days</span></div>
+      <div><b>{named}</b><span>{named === 1 ? 'country' : 'countries'} named in WHO notices in the last 120 days</span></div>
+      <div><b>{heavy}</b><span>{heavy === 1 ? 'city' : 'cities'} of {rain.length} with {HEAVY} mm of rain or more forecast for 7 days</span></div>
+      <div><b>{answered} of {status.length}</b><span>sources answered when we last read them. <a href={u('/sources/')}>Today’s data check</a></span></div>
+    </div>
+  </PageHero>
+  <YourCountry page="today" />
+  <Reading says={sayContinent()} how="Start with the map, then the rain. Each panel links to the full page behind it." limits={LIMITS.desk} />
 
   <section class="section tight">
     <div class="wrap grid g2">
@@ -31,70 +71,49 @@ const wet = rainSummary().sort((a, b) => b.next7 - a.next7).slice(0, 3);
         <h2 class="h3">Countries named in WHO outbreak notices, last 120 days</h2>
         <p class="sub">{events.length} {events.length === 1 ? 'event' : 'events'}, in notices naming {named} {named === 1 ? 'country' : 'countries'}{regional.length > 0 && `. ${regional.length} of them ${regional.length === 1 ? 'is' : 'are'} named only in a notice about the region`}</p>
         <AfricaMap highlight={affected} mention={regional} pulse highlightLabel="Named in a recent notice" label="Map of African countries named in recent WHO Disease Outbreak News" />
+        <a class="more" href={u('/watch/signals/#replay')}>Play back two years of notices</a>
         <Stamp source={signals.source} sourceUrl={signals.sourceUrl} fetchedAt={signals.fetchedAt} updated={signals.items[0]?.date} note="Not a complete list of outbreaks" />
       </div>
       <div class="stack">
-        <SignalBoard limit={6} />
-        <p class="callout info"><strong>Read this first.</strong> WHO publishes a notice only for events that meet specific criteria. Many national outbreaks never appear. <a href={u('/briefings/how-the-signals-board-works/')}>How the board works, and what it cannot see</a>.</p>
+        <SignalBoard limit={5} />
+        <p class="callout info">WHO writes a notice only for some outbreaks. Many never appear here. <a href={u('/briefings/how-the-signals-board-works/')}>What this list can and cannot see</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap t-three">
+      <div class="figure">
+        <h2 class="h3">Most rain in the next 7 days</h2>
+        <p class="sub">Forecast for one city in each country, in millimetres. Heavy rain can help cholera and malaria spread.</p>
+        <ul class="t-rain">
+          {wet.map((r) => <li><a href={u(`/watch/countries/${r.country.slug}/`)}>{r.city}<small>{r.country.name}</small></a><span class="bar" aria-hidden="true"><i style={`width:${(r.next7 / Math.max(wet[0].next7, 1)) * 100}%`}></i></span><b>{fmtNum(r.next7)}<span class="sr"> mm</span></b></li>)}
+        </ul>
+        <a class="more" href={u('/watch/climate/')}>All {rain.length} cities</a>
+        <Stamp source={rainfall.source} sourceUrl={rainfall.sourceUrl} fetchedAt={rainfall.fetchedAt} note="Weather model, not rain gauges" />
+      </div>
+      <div class="figure">
+        <h2 class="h3">What changed in the figures</h2>
+        <p class="sub">Publishers add figures and revise old ones. Now and then a change is ours, and then it says so.</p>
+        <ul class="t-changes">{changes.slice(0, 5).map((c) => <li><time datetime={c.day}>{fmtDate(c.day)}</time>{c.text}{c.note && <>. {c.href ? <a href={u(c.href)}>{c.note}</a> : c.note}</>}</li>)}</ul>
+        <a class="more" href={u('/sources/#changes')}>Every change on record</a>
+      </div>
+      <div class="figure">
+        <h2 class="h3">How ready countries say they are</h2>
+        <p class="sub">Countries by their own score for handling a health emergency, out of 100, in {ihr.latestYear}. The middle African country scores {fmtNum(median(scores))}.</p>
+        <div class="t-ready" role="img" aria-label={bands.map((b) => `${b.label}: ${b.n} countries`).join(', ')}>{bands.filter((b) => b.n > 0).map((b) => <span class={`r${b.c}`} style={`flex:${b.n}`}>{b.n}</span>)}</div>
+        <p class="t-key">{bands.map((b) => <span><i class={`r${b.c}`}></i>{b.label}</span>)}</p>
+        <ul class="t-rain t-skills">{ends.map((e) => <li><span><b>{e.word}</b>{e.names}</span><span class="bar" aria-hidden="true"><i style={`width:${e.value}%`}></i></span><b>{fmtNum(e.value)}</b></li>)}</ul>
+        <a class="more" href={u('/watch/readiness/')}>All 15 skills, by country</a>
+        <Stamp source="WHO, State Party Self-Assessment" sourceUrl={ihr.sourceUrl} fetchedAt={ihr.fetchedAt} note="Scored by each government itself" />
       </div>
     </div>
   </section>
 
   <section class="section">
     <div class="wrap">
-      <div class="section-head"><div><p class="eyebrow">Dashboards</p><h2>Go deeper</h2></div></div>
-      <div class="grid g2 mb2">
-        <a class="card feature" href={u('/watch/bulletin/')}>
-          <span class="kicker">Compiled automatically · printable</span>
-          <h3>Africa Health Bulletin</h3>
-          <p>This week's outbreak notices, rain watch, target progress and revised data on one dated page you can print or forward.</p>
-          <div class="foot"><span>Latest issue</span><span>→</span></div>
-        </a>
-        <a class="card feature" href={u('/watch/scorecard/')}>
-          <span class="kicker">54 countries · 13 global targets</span>
-          <h3>Africa Health Scorecard</h3>
-          <p>Every country read against published targets for mothers and children, vaccines, HIV, tuberculosis, malaria, chronic disease and health workers.</p>
-          <div class="foot"><span>Met, close or off track</span><span>→</span></div>
-        </a>
-      </div>
-      <div class="grid g3">
-        <a class="card" href={u('/watch/explorer/')}>
-          <span class="kicker">{catalogue.length} indicators</span>
-          <h3>Data explorer</h3>
-          <p>Chronic and infectious disease, risk factors, maternal and child health and health systems. Filter by topic, sex, region and year, and compare countries.</p>
-          <div class="foot"><span>Map, ranking, trends and CSV</span><span>→</span></div>
-        </a>
-        <a class="card" href={u('/watch/diseases/')}>
-          <span class="kicker">{topics.length} topics</span>
-          <h3>Disease atlas</h3>
-          <p>From malaria, HIV and tuberculosis to diabetes, hypertension and road injuries: each with maps, rankings and the caveats behind the numbers.</p>
-          <div class="foot"><span>{families.length} families</span><span>→</span></div>
-        </a>
-        <a class="card" href={u('/watch/signals/')}>
-          <span class="kicker">Updated daily</span>
-          <h3>Outbreak signals</h3>
-          <p>Every WHO Disease Outbreak News notice about Africa, grouped into events, with a timeline back to {new Date(signals.items.at(-1)!.date).getUTCFullYear()}.</p>
-          <div class="foot"><span>{signals.items.length} notices</span><span>→</span></div>
-        </a>
-        <a class="card" href={u('/watch/readiness/')}>
-          <span class="kicker">Updated when WHO publishes</span>
-          <h3>Readiness</h3>
-          <p>International Health Regulations capacity scores for each country: laboratory, surveillance, emergency management and twelve more.</p>
-          <div class="foot"><span>Median score {fmtNum(median(ihrVals))} of 100 ({ihr.latestYear})</span><span>→</span></div>
-        </a>
-        <a class="card" href={u('/watch/climate/')}>
-          <span class="kicker">Updated daily</span>
-          <h3>Climate watch</h3>
-          <p>Rainfall over the last 30 days and the forecast for the next seven, for every capital. Heavy rain is the lead indicator for cholera and malaria.</p>
-          <div class="foot"><span>Wettest week ahead: {wet.map((w) => w.city).join(', ')}</span><span>→</span></div>
-        </a>
-        <a class="card" href={u('/watch/countries/')}>
-          <span class="kicker">54 countries · provinces and regions</span>
-          <h3>Country atlas</h3>
-          <p>Zoom from the continent into any country and its provinces: people, chronic and infectious disease in plain words, survey results by area, notices and our own analysis.</p>
-          <div class="foot"><span>From Algeria to Zimbabwe</span><span>→</span></div>
-        </a>
-      </div>
+      <h2>Look closer</h2>
+      <ul class="ways two">{more.map((m) => <li><a href={u(m.href)}><b>{m.name}</b><span>{m.text}</span></a></li>)}</ul>
     </div>
   </section>
 </Base>

@@ -115,14 +115,17 @@ export function diffSeries(prev, next) {
     else if (a.get(k) !== v) { revised++; countries.add(k.split('|')[0]); }
   }
   for (const k of a.keys()) if (!b.has(k)) { removed++; countries.add(k.split('|')[0]); }
-  return { added, revised, removed, newest, countries: countries.size };
+  // Nothing before and something now: we have begun to read it. Its publisher may have had it for years.
+  return { added, revised, removed, newest, countries: countries.size, ...(a.size === 0 && added ? { first: true } : {}) };
 }
 
 /** One plain sentence, or null when nothing changed. */
 export function describe(label, d) {
+  const where = `in ${d.countries} ${d.countries === 1 ? 'country' : 'countries'}`;
+  if (d.first) return `New on this site: ${label}, ${n(d.added)} ${d.added === 1 ? 'figure' : 'figures'}${d.newest ? ` (to ${d.newest})` : ''}, ${where}`;
   const parts = [];
   if (d.added) parts.push(`${n(d.added)} new ${d.added === 1 ? 'figure' : 'figures'}${d.newest ? ` (to ${d.newest})` : ''}`);
   if (d.revised) parts.push(`${n(d.revised)} revised`);
   if (d.removed) parts.push(`${n(d.removed)} withdrawn`);
-  return parts.length ? `${label}: ${parts.join(', ')}, in ${d.countries} ${d.countries === 1 ? 'country' : 'countries'}` : null;
+  return parts.length ? `${label}: ${parts.join(', ')}, ${where}` : null;
 }

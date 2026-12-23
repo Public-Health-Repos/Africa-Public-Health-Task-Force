@@ -4,6 +4,7 @@ import PageHero from '../../components/PageHero.astro';
 import Reading from '../../components/Reading.astro';
 import { LIMITS } from '../../lib/limits';
 import { fmtDate } from '../../lib/format';
+import { changesOf, type Change } from '../../lib/changes';
 import { u } from '../../lib/paths';
 import reviewRaw from '../../data/generated/review.json';
 import historyRaw from '../../data/generated/history.json';
@@ -34,7 +35,7 @@ const calendar = Array.from({ length: Math.round((lastDay - firstDay) / DAY) + 1
   return { day, runs: runs.length, cells: Object.fromEntries(SOURCE_KEYS.map((k) => [k, cell(k)])) };
 });
 const CELL: Record<string, string> = { ok: 'Read', part: 'Read, some parts kept from before', held: 'New version held back', fail: 'No answer', none: 'No refresh that day', idle: 'Not read that day' };
-const changed = history.runs.filter((r) => r.changes.length).slice(0, 12);
+const changed = Object.entries(Object.groupBy(changesOf(history.runs, fmtDate), (c) => c.day)).slice(0, 12) as [string, Change[]][];
 const daysRead = calendar.filter((d) => d.runs > 0).length;
 // Parts that are older than the rest, with the reason.
 const older = Object.entries(sourceStatus).flatMap(([k, s]) => Object.entries(s.carried ?? {}).map(([part, c]) => ({ source: SOURCE_NAMES[k] ?? k, part: indicators[part]?.label ?? part, ...c })));
@@ -171,16 +172,16 @@ const says = [
       <div>
         <p class="eyebrow">What changed</p>
         <h2>Figures move. This is when, and how many.</h2>
-        <p class="muted">WHO and others revise past years as well as adding new ones. Each time we read a source we compare the new copy with the last and write down the difference.</p>
+        <p class="muted">WHO and others revise past years as well as adding new ones. Each time we read a source we compare the new copy with the last and write down the difference. Where a change was our doing, the line says so.</p>
         <p class="muted">If a change looks impossible, it is refused. If it looks doubtful, it is held back until the source has repeated it on three different days.</p>
         <p><a class="btn ghost sm" href={u('/corrections/')}>{corrections.length} corrections on record</a></p>
       </div>
       <ol class="changes">
-        {changed.map((r) => (
+        {changed.map(([day, lines]) => (
           <li>
-            <time datetime={r.at}>{fmtDate(r.at)}</time>
-            <ul>{r.changes.slice(0, 4).map((c) => <li>{c}</li>)}</ul>
-            {r.changes.length > 4 && <details><summary>{r.changes.length - 4} more</summary><ul>{r.changes.slice(4).map((c) => <li>{c}</li>)}</ul></details>}
+            <time datetime={day}>{fmtDate(day)}</time>
+            <ul>{lines.slice(0, 4).map((c) => <li>{c.text}{c.note && <>. {c.href ? <a href={u(c.href)}>{c.note}</a> : c.note}</>}</li>)}</ul>
+            {lines.length > 4 && <details><summary>{lines.length - 4} more</summary><ul>{lines.slice(4).map((c) => <li>{c.text}{c.note && <>. {c.href ? <a href={u(c.href)}>{c.note}</a> : c.note}</>}</li>)}</ul></details>}
           </li>
         ))}
       </ol>

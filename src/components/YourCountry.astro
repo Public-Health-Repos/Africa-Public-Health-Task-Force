@@ -1,0 +1,63 @@
+---
+/**
+ * The reader's own country, first. A quiet bar under the page title: it asks once, remembers the answer on the
+ * reader's own device, and from then on says what this page knows about that country. It also outlines the
+ * country on the page's maps. Without a script it is the plain "choose your country" list.
+ */
+import '../styles/yours.css';
+import CountryPick from './CountryPick.astro';
+import { countries, ihr, ihrLatest, median, noticesOf, rainSummary, signals } from '../lib/data';
+import { capital, theName } from '../lib/format';
+import { noticeLine, rainLine, readyLine, type Notice } from '../lib/yours.ts';
+import { u } from '../lib/paths';
+interface Props { page: 'today' | 'signals' | 'rain' }
+const { page } = Astro.props;
+
+const rain = new Map(rainSummary().map((r) => [r.iso3, r]));
+const ready = ihrLatest();
+const middle = median(Object.values(ready).map((v) => v.value));
+const notices = (iso: string): Notice[] => {
+  const { own, regional, wider } = noticesOf(iso);
+  return [...own.map((e) => ({ disease: e.disease, date: e.latest.date, scope: 'country' as const, over: e.over?.said })), ...regional.map((e) => ({ disease: e.disease, date: e.latest.date, scope: 'region' as const })), ...wider.map((w) => ({ disease: w.disease, date: w.date, scope: 'world' as const }))]
+    .sort((a, b) => b.date.localeCompare(a.date));
+};
+const says = (iso: string): string[] => {
+  const wet = rain.get(iso), own = ready[iso];
+  return [
+    page !== 'rain' && noticeLine(notices(iso), signals.fetchedAt),
+    page !== 'signals' && wet && rainLine(wet),
+    page === 'today' && own && readyLine(own.value, own.year, middle),
+  ].filter((x): x is string => !!x);
+};
+const lines = Object.fromEntries(countries.map((c) => [c.slug, [c.iso3, capital(theName(c.name)), ...says(c.iso3)]]));
+---
+<aside class="yours" aria-label="Your country" data-yours data-base={u('/watch/countries/')}>
+  <div class="wrap">
+    <div class="yours-ask" data-yours-ask><CountryPick id="your-country" label="What about your country?" button="Show" stay /></div>
+    <div class="yours-says" data-yours-says aria-live="polite" hidden></div>
+  </div>
+  <script type="application/json" data-yours-lines set:html={JSON.stringify(lines).replace(/</g, '\\u003c')} />
+</aside>
+<script>
+  import { mine } from '../scripts/mine';
+  const bar = document.querySelector<HTMLElement>('[data-yours]');
+  if (bar) {
+    const lines: Record<string, string[]> = JSON.parse(bar.querySelector('[data-yours-lines]')!.textContent!);
+    const ask = bar.querySelector<HTMLElement>('[data-yours-ask]')!, box = bar.querySelector<HTMLElement>('[data-yours-says]')!;
+    const show = (slug: string) => {
+      const [iso, name, ...says] = lines[slug] ?? [];
+      if (!iso) return;
+      const a = Object.assign(document.createElement('a'), { href: `${bar.dataset.base}${slug}/`, textContent: name, className: 'yours-name' });
+      const change = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Change country', className: 'linkish' });
+      change.addEventListener('click', () => { ask.hidden = false; box.hidden = true; ask.querySelector('select')!.focus(); });
+      const facts = Object.assign(document.createElement('div'), { className: 'yours-facts' });
+      facts.append(...says.map((s) => Object.assign(document.createElement('p'), { textContent: s })));
+      box.replaceChildren(a, facts, change);
+      ask.hidden = true; box.hidden = false;
+      document.querySelectorAll('.map .sel').forEach((m) => m.classList.remove('sel'));
+      document.querySelectorAll(`.map [data-iso="${iso}"]`).forEach((m) => { m.classList.add('sel'); m.parentElement!.append(m); });
+    };
+    document.addEventListener('country', (e) => { show((e as CustomEvent<string>).detail); box.querySelector<HTMLElement>('.linkish')?.focus({ preventScroll: true }); });
+    if (mine()) show(mine());
+  }
+</script>

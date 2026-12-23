@@ -1,67 +1,82 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
+import '../../styles/corrections.css';
 import { LIMITS, BOUNDARY_NOTES, newerBoundaries } from '../../lib/limits';
 import { countries, byIso, subnational, areas } from '../../lib/data';
 import { u } from '../../lib/paths';
 
 const features = Object.values(LIMITS);
+/** The limit that matters most on each page, in one line. A page without a line here shows the first sentence of its list. */
+const SHORT: Record<string, string> = {
+  atlas: 'Province figures are survey estimates, and some are several years old.',
+  profile: 'Two figures on the same page can be from different years.',
+  explorer: 'Most figures are estimates, not counts.',
+  compare: 'Two things that move together need not cause each other.',
+  scorecard: 'Figures are one to three years old, so recent gains and losses do not show.',
+  outlook: 'It carries the past forward. It cannot see new vaccines, budgets or wars.',
+  diseases: 'The less a country reports, the more of its figure comes from a model.',
+  signals: 'Most outbreaks never get a WHO notice, so they are not here.',
+  readiness: 'Governments score themselves, and nobody checks the scores independently.',
+  climate: 'One point in one city of each country, from a weather model and not a rain gauge.',
+  desk: 'Software puts it together. It is not a live count of cases.',
+  models: 'On trial, and simplified on purpose. A run is not a forecast.',
+  school: 'A simulation with made-up children. It is not a forecast for a real school.',
+  breakthroughs: 'Tested so far only by us, and only on simulated data.',
+  review: 'It compares publishers with each other, not with what is true on the ground.',
+  briefings: 'Each is the work of its authors. None of it is clinical advice.',
+};
+const short = (f: (typeof features)[number]) => SHORT[f.id] ?? f.limits[0].split('. ')[0].replace(/\.?$/, '.');
 const total = features.reduce((n, f) => n + f.limits.length, 0);
-const noSurvey = countries.filter((c) => !subnational.countries[c.iso3]);
+// The map draws no survey older than this (src/pages/data/atlas), so a country with only older ones has no figures either.
+const noSurvey = countries.filter((c) => !Object.values(subnational.countries[c.iso3]?.surveys ?? {}).some((s) => s.year >= 2010));
 const newer = newerBoundaries();
 const notes = Object.entries(BOUNDARY_NOTES).map(([iso, note]) => ({ c: byIso.get(iso)!, note })).filter((x) => x.c).sort((a, b) => a.c.name.localeCompare(b.c.name));
 ---
-<Base title="Limitations: what our maps and figures cannot tell you" description="Every map, chart and tool on this site, with a plain list of what it cannot tell you: old surveys, estimates, dated boundaries and gaps.">
-  <PageHero eyebrow={`Trust · ${total} limits across ${features.length} features`} title="What our maps and figures cannot tell you" lede="A number is only useful if you know where it stops being true. Each data page shows its own limits beside the visual. This page keeps them all in one place, so nothing is tucked away in a footnote." crumbs={[{ href: '/standards/', label: 'Standards' }, { href: '/limitations/', label: 'Limitations' }]} />
+<Base title="Limits: what our maps and figures cannot tell you" description="Every map, chart and tool on this site, with a plain list of what it cannot tell you: old surveys, estimates, dated boundaries and gaps.">
+  <PageHero compact eyebrow="Limits" title="What our maps and figures cannot tell you" lede={`A number is only useful if you know where it stops being true. Here are all ${total} limits, page by page. Each page also shows its own beside the figures.`} />
 
-  <section class="section tight limits-page">
-    <div class="wrap grid g2">
-      {features.map((f) => (
-        <article class="card flat" id={f.id}>
-          <span class="kicker">{f.limits.length} limits</span>
-          <h2><a href={u(f.href)}>{f.name}</a></h2>
-          <ul class="limits-list">{f.limits.map((l) => <li>{l}</li>)}</ul>
-        </article>
-      ))}
-    </div>
-  </section>
-
-  <section class="section tight limits-page" id="boundaries">
-    <div class="wrap">
-      <div class="section-head"><div><p class="eyebrow">Maps</p><h2>Boundaries, country by country</h2><p>Province and county lines come from Natural Earth and, for {newer.length} countries where that source is behind, from geoBoundaries. These are the gaps we know about. Lines are simplified for the screen and do not imply any position on borders or status.</p></div></div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Country</th><th>Areas drawn</th><th>What to know</th><th>Boundary source</th></tr></thead>
-          <tbody>
-            {notes.map(({ c, note }) => (
-              <tr>
-                <td><a href={u(`/watch/countries/?c=${c.slug}`)}><strong>{c.name}</strong></a></td>
-                <td class="num">{areas[c.iso3]?.areas.length ?? 0}</td>
-                <td>{note}</td>
-                <td class="small">{(areas[c.iso3] as any)?.credit ?? 'Natural Earth (public domain)'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+  <section class="section tight">
+    <div class="wrap narrow">
+      <div class="fix-head">
+        <p class="small muted" style="margin:0">Under each name is the limit that matters most. Open it for the full list.</p>
+        <button type="button" class="btn ghost sm" data-lim-all aria-pressed="false" hidden>Open all</button>
       </div>
-      <p class="small muted mt1">Countries not listed use Natural Earth boundaries with no gap known to us. If you know of one, <a href={u('/join/')}>tell us</a> and we will correct it in public.</p>
-    </div>
-  </section>
-
-  <section class="section tight limits-page" id="surveys">
-    <div class="wrap split">
-      <div>
-        <p class="eyebrow">Surveys</p>
-        <h2>Countries with no figures below national level</h2>
-        <p>Province and county figures come from the Demographic and Health Surveys programme. Our sources hold no such survey for {noSurvey.length} of {countries.length} countries, so their areas are drawn without figures:</p>
-        <p>{noSurvey.map((c, i) => <><a href={u(`/watch/countries/?c=${c.slug}`)}>{c.name}</a>{i < noSurvey.length - 1 ? ', ' : '.'}</>)}</p>
+      <div class="lims">
+        {features.map((f) => (
+          <details class="fix lim" id={f.id}>
+            <summary><span><h2>{f.name}</h2><span class="fix-meta">{short(f)}</span></span></summary>
+            <div class="fix-body">
+              <ul class="limits-list">{f.limits.map((l) => <li>{l}</li>)}</ul>
+              <p class="mt1"><a class="more" href={u(f.href)}>Open this page</a></p>
+            </div>
+          </details>
+        ))}
+        <details class="fix lim" id="boundaries">
+          <summary><span><h2>Map lines, country by country</h2><span class="fix-meta">For {notes.length} countries there is something to know about the lines on our maps.</span></span></summary>
+          <div class="fix-body">
+            <p>Province and county lines come from Natural Earth and, for {newer.length} countries where that source is behind, from geoBoundaries. This is what we know about them, gaps included. Lines are simplified for the screen and do not imply any position on borders or status.</p>
+            <ul class="lim-map">
+              {notes.map(({ c, note }) => (
+                <li><a href={u(`/watch/countries/?c=${c.slug}`)}><b>{c.name}</b></a><span class="small muted">{areas[c.iso3]?.areas.length ?? 0} areas drawn · {(areas[c.iso3] as any)?.credit ?? 'Natural Earth (public domain)'}</span><span>{note}</span></li>
+              ))}
+            </ul>
+            <p class="small muted mt1">Countries not listed use Natural Earth boundaries with no gap known to us. If you know of one, <a href={u('/corrections/#report')}>tell us</a> and we will correct it in public.</p>
+          </div>
+        </details>
+        <details class="fix lim" id="surveys">
+          <summary><span><h2>Countries without a survey</h2><span class="fix-meta">{noSurvey.length} of {countries.length} countries have no figures below the national level.</span></span></summary>
+          <div class="fix-body">
+            <p>Province and county figures come from the Demographic and Health Surveys programme. Our sources hold no such survey since 2010 for these countries, so their areas are drawn without figures:</p>
+            <p>{noSurvey.map((c, i) => <><a href={u(`/watch/countries/?c=${c.slug}`)}>{c.name}</a>{i < noSurvey.length - 1 ? ', ' : '.'}</>)}</p>
+          </div>
+        </details>
       </div>
-      <aside class="card flat">
-        <span class="kicker">Checked every day</span>
-        <h3>Source review</h3>
-        <p class="small">Every day our sources are checked for stale data, gaps, figures that disagree with a second publisher, new surveys and newer boundary files. What the check finds is published, flags included.</p>
-        <p><a class="btn sm" href={u('/sources/')}>Open the source review</a></p>
-      </aside>
+      <p class="mt2">Every day we also check our sources for old data and gaps, and compare four of our measures with the World Bank’s copy. What the check finds is published, faults included. <a class="more" href={u('/sources/')}>Today’s data check</a></p>
     </div>
   </section>
 </Base>
+<script>
+  import { folds } from '../../scripts/folds';
+  folds('details.lim', '[data-lim-all]');
+</script>

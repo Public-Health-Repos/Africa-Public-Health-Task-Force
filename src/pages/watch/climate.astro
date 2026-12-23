@@ -4,67 +4,30 @@ import { LIMITS } from '../../lib/limits';
 import { sayClimate } from '../../lib/insights';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import SectionTabs from '../../components/SectionTabs.astro';
-import Bars from '../../components/Bars.astro';
-import Stamp from '../../components/Stamp.astro';
-import { rainfall, rainSummary, regions } from '../../lib/data';
-import { fmtNum, fmtDate } from '../../lib/format';
+import RainWatch from '../../components/RainWatch.astro';
+import YourCountry from '../../components/YourCountry.astro';
+import { countries } from '../../lib/data';
+import { READ_OFTEN, RAIN_PLACES } from '../../lib/facts';
 import { u } from '../../lib/paths';
-
-const all = rainSummary();
-const ahead = all.slice().sort((a, b) => b.next7 - a.next7).slice(0, 10);
-const behind = all.slice().sort((a, b) => b.past30 - a.past30).slice(0, 10);
-const scale = Math.max(...all.map((c) => c.wettest), 1);
 ---
-<Base wide title="Climate watch: rainfall across Africa" description="Estimated rainfall in the last 30 days and the forecast for the next seven for every African capital, refreshed daily.">
-  <PageHero compact eyebrow="Watch · Updated daily" title="Climate watch" lede="Rain decides where cholera and malaria go next. This panel tracks recent and forecast rainfall for every capital city, as a first step towards climate-informed early warning." crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/climate/', label: 'Climate' }]} />
-  <SectionTabs />
-  <Reading says={sayClimate()} how="Longer bars mean more rain. The left chart looks ahead seven days and the right one looks back thirty." limits={LIMITS.climate} />
+<Base wide title="Rain watch: rainfall across Africa" description={`Rain in the last 30 days and the forecast for the next 7, in ${RAIN_PLACES}. Read ${READ_OFTEN}.`}>
+  <PageHero compact eyebrow={`${countries.length} cities · Read ${READ_OFTEN}`} title="Rain watch" lede={`Heavy rain can help cholera and malaria spread. See the last 30 days and the next 7 for ${RAIN_PLACES}. This page does not predict outbreaks.`} />
+  <YourCountry page="rain" />
+  <Reading says={sayClimate()} how="The larger the circle, the more rain. Press “Day by day” to watch the last 30 days and the next 7." limits={LIMITS.climate} />
 
   <section class="section tight">
-    <div class="wrap grid g2">
-      <div class="figure">
-        <h2 class="h3">Most rain forecast, next 7 days</h2>
-        <p class="sub">Total millimetres from {fmtDate(rainfall.today)}</p>
-        <Bars rows={ahead.map((c) => ({ name: `${c.city}, ${c.country.name}`, value: c.next7, href: `/watch/countries/${c.country.slug}/`, note: 'mm forecast' }))} ramp="cover" />
-      </div>
-      <div class="figure">
-        <h3>Most rain, last 30 days</h3>
-        <p class="sub">Weather-model estimate, total millimetres to {fmtDate(rainfall.today)}</p>
-        <Bars rows={behind.map((c) => ({ name: `${c.city}, ${c.country.name}`, value: c.past30, href: `/watch/countries/${c.country.slug}/`, note: 'mm in 30 days' }))} ramp="cover" />
-      </div>
-    </div>
+    <div class="wrap"><RainWatch /></div>
   </section>
 
-  <section class="section tight">
+  <section class="section">
     <div class="wrap">
-      <p class="callout"><strong>What this is, and is not.</strong> These are modelled rainfall totals for one point in each capital, from an open weather service. They are context for an analyst, not a flood or outbreak forecast. Rainfall becomes a health signal only when it is compared with what is normal for the season and combined with water, sanitation and case data. Building that comparison is on our <a href={u('/roadmap/')}>roadmap</a>, and you can explore the mechanism in our <a href={u('/models/cholera-water-and-flood/')}>cholera and flood model</a>.</p>
-    </div>
-  </section>
-
-  {regions.map((r) => (
-    <section class="section tight">
-      <div class="wrap">
-        <div class="section-head"><h2>{r === 'North' || r === 'West' || r === 'East' || r === 'Central' ? `${r} Africa` : 'Southern Africa'}</h2></div>
-        <div class="grid g4">
-          {all.filter((c) => c.country.region === r).sort((a, b) => a.city.localeCompare(b.city)).map((c) => (
-            <a class="card" href={u(`/watch/countries/${c.country.slug}/`)}>
-              <span class="kicker">{c.country.name}</span>
-              <h3 style="font-size:1.15rem">{c.city}</h3>
-              <div class="rain" role="img" aria-label={`Daily rainfall in ${c.city}: ${fmtNum(c.past30, 0)} millimetres in the last 30 days, ${fmtNum(c.next7, 0)} forecast in the next 7`}>
-                {c.days.map(([d, v]) => <i class:list={[d >= rainfall.today && 'fc', v == null && 'gap']} style={`height:${Math.max(2, ((v ?? 0) / scale) * 100).toFixed(0)}%`} data-tip={v == null ? `${fmtDate(d)}|no figure from the weather service` : `${fmtDate(d)}|${fmtNum(v, 1)} mm|${d >= rainfall.today ? 'forecast' : 'estimate'}`}></i>)}
-              </div>
-              <div class="foot"><span>30 days: {fmtNum(c.past30, 0)} mm{c.missing > 0 && ` (${c.missing} ${c.missing === 1 ? 'day' : 'days'} missing)`}</span><span>Next 7: {fmtNum(c.next7, 0)} mm</span></div>
-            </a>
-          ))}
-        </div>
-      </div>
-    </section>
-  ))}
-
-  <section class="section tight">
-    <div class="wrap">
-      <Stamp source={rainfall.source} sourceUrl={rainfall.sourceUrl} fetchedAt={rainfall.fetchedAt} period="Last 30 days and next 7" note="Pale bars are model estimates for past days, solid bars are the forecast. All charts share one scale." />
+      <h2>What rain can and cannot tell you</h2>
+      <p class="lede">A large total is not always unusual, and one city is not a country. Rain becomes a warning only beside what is normal for the season, and beside water, sanitation and case reports. We do not have the seasonal comparison yet. It is on our <a href={u('/roadmap/')}>roadmap</a>.</p>
+      <ul class="ways three">
+        <li><a href={u('/models/cholera-water-and-flood/')}><b>What a flood does to cholera</b><span>Change the flood, the water supply and the vaccine in a model</span></a></li>
+        <li><a href={u('/watch/diseases/water-sanitation-and-diarrhoeal-disease/')}><b>Where safe water is missing</b><span>Water, toilets and deaths they could prevent, by country</span></a></li>
+        <li><a href={u('/climate/')}><b>How climate changes disease</b><span>Floods, heat and drought, with the studies behind each link</span></a></li>
+      </ul>
     </div>
   </section>
 </Base>

@@ -1,23 +1,23 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import SectionTabs from '../../components/SectionTabs.astro';
 import LineChart from '../../components/LineChart.astro';
 import Assumptions from '../../components/Assumptions.astro';
-import Stamp from '../../components/Stamp.astro';
+import Made from '../../components/Made.astro';
 import '../../styles/outlook.css';
 import { countries, indicators, indicatorsFetchedAt, demo, byIso } from '../../lib/data';
-import { fitted, fittedBy, chances, birthsOf, payload, allTests } from '../../lib/outlooks';
-import { chanceShort, chanceText } from '../../lib/aims';
-import { viewOf, chartOf, goalText, needText, jumpText, precedentText, chanceLine, trackText, betterText, pc, possessive, paceFacts, type Goal } from '../../lib/outlookview';
+import Calibration from '../../components/Calibration.astro';
+import { fitted, fittedBy, chances, gapOfCell, birthsOf, payload, pastForecasts, separateChecks, tooSureText, tally, sayLikely, tone as toneOf } from '../../lib/outlooks';
+import { cellColour, cellText, chanceShort, chanceText, futuresText, gapShort, inHundred } from '../../lib/aims';
+import { viewOf, chartOf, goalText, needText, paceNote, jumpText, precedentText, chanceLine, careText, fanText, trackText, betterText, pc, paceFacts, type Goal } from '../../lib/outlookview';
 import { LIMITS } from '../../lib/limits';
 import { u } from '../../lib/paths';
 
 const START = { iso: 'ETH', key: 'maternal_mortality' };
 const goals: Goal[] = fitted.map((f) => ({ ...f.m, label: f.label, unit: f.unit }));
 const places = countries.map((c) => ({ iso: c.iso3, name: c.name, slug: c.slug, births: Math.round(birthsOf(c.iso3)), population: demo('population', c.iso3)?.value ?? NaN })).sort((a, b) => a.name.localeCompare(b.name));
-/** [chance in percent, already there] for each goal, in the order of `goals`. */
-const matrix = Object.fromEntries(places.map((p) => [p.iso, goals.map((g) => { const x = chances[p.iso][g.key]; return x ? [Math.round(x.p * 1000) / 1000, x.met ? 1 : 0] : null; })]));
+/** [chance, 1 when the country is there now and 2 when it is too close to call] for each goal, in the order of `goals`, or the reason why there is no projection. */
+const matrix = Object.fromEntries(places.map((p) => [p.iso, goals.map((g) => { const x = chances[p.iso][g.key]; return x ? ([inHundred(x.p) / 100, x.met ? (x.close ? 2 : 1) : 0] as [number, number]) : gapOfCell(g.key, p.iso); })]));
 const cfg = { goals, places, matrix, start: START, data: u('/data/outlook/'), csv: u('/data/') };
 
 const goal = goals.find((g) => g.key === START.key)!;
@@ -25,35 +25,36 @@ const place = places.find((p) => p.iso === START.iso)!;
 const d = payload(fittedBy.get(START.key)!);
 const v = viewOf(goal, place, d)!;
 const say = chanceLine(v);
-const yes = Math.round(v.p * 100);
+const yes = inHundred(v.p);
+const pace = Number.isFinite(v.own) ? v.own : v.africa;
 const top = v.best.slice(0, 5);
 const mine = v.best.find((b) => b.iso === place.iso);
 const bars = mine && !top.includes(mine) ? [...top, mine] : top;
 const widest = Math.max(v.need, ...bars.map((b) => b.cut)) * 1.04;
 
 // Every goal, across Africa.
-const tone = (p: number) => (p >= 0.65 ? 'c-likely' : p >= 0.35 ? 'c-mid' : 'c-low');
+const tone = (p: number) => `c-${toneOf(p)}`;
 const byGoal = goals.map((g) => {
-  const xs = countries.map((c) => chances[c.iso3][g.key]);
-  const n = (t: string) => xs.filter((x) => x && tone(x.p) === t).length;
-  return { g, likely: n('c-likely'), mid: n('c-mid'), low: n('c-low'), none: xs.filter((x) => !x).length };
+  const gaps = countries.filter((c) => !chances[c.iso3][g.key]).map((c) => ({ c, why: gapOfCell(g.key, c.iso3) }));
+  return { g, ...tally(g.key), free: gaps.filter((x) => x.why === 'free').map((x) => x.c), few: gaps.filter((x) => x.why === 'few').map((x) => x.c), limit: gaps.filter((x) => x.why === 'limit').map((x) => x.c), unknown: gaps.filter((x) => x.why === 'none').length };
 }).sort((a, b) => b.likely - a.likely || b.mid - a.mid);
 const pairs = byGoal.reduce((t, r) => t + r.likely + r.mid + r.low, 0);
-const likely = byGoal.reduce((t, r) => t + r.likely, 0);
+const [likely, there, unsafe] = (['likely', 'there', 'unsafe'] as const).map((k) => byGoal.reduce((t, r) => t + r[k], 0));
 const nobody = byGoal.filter((r) => r.likely + r.mid === 0).map((r) => r.g.short.replace(/^[A-Z](?=[a-z])/, (s) => s.toLowerCase()));
 const bestOfNone = Math.max(...byGoal.filter((r) => r.likely + r.mid === 0).flatMap((r) => countries.map((c) => chances[c.iso3][r.g.key]?.p ?? 0)));
+const free = byGoal.filter((r) => r.free.length > 0);
+const few = byGoal.filter((r) => r.few.length > 0);
+const limit = byGoal.filter((r) => r.limit.length > 0);
+/** How many countries we cannot say anything about, and why. */
+const cannot = (r: (typeof byGoal)[number]) => ([['No recent figure', r.unknown], ['Too few cases', r.few.length], ['Too low to measure', r.limit.length]] as const).filter(([, n]) => n > 0);
 const listed = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 
 // Track record.
-const R = { w: 420, h: 330, l: 46, r: 14, t: 14, b: 48 };
-const rx = (p: number) => R.l + p * (R.w - R.l - R.r);
-const ry = (p: number) => R.h - R.b - p * (R.h - R.t - R.b);
 const weak = fitted.filter((f) => f.model.track.caught < 0.7).map((f) => f.m.short);
 const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => f.m.short);
 ---
 <Base wide title="Road to 2030: where each African country is heading" description="Pick a country and a health goal. See the futures its past allows, the chance of reaching the goal by 2030, how fast it would have to move, and how often this method has been right.">
-  <PageHero compact eyebrow={`Watch · ${goals.length} goals · 54 countries`} title="Road to 2030" lede="Will your country reach its health goals? Pick one, press play and watch 100 possible futures unfold. Then change the pace and see what it would take." crumbs={[{ href: '/watch/', label: 'Watch' }, { href: '/watch/outlook/', label: 'Road to 2030' }]} />
-  <SectionTabs />
+  <PageHero compact eyebrow={`${goals.length} goals · 54 countries`} title="Road to 2030" lede="Will your country reach its health goals? Pick one, press play and watch 100 possible futures unfold. Then change the pace and see what it would take." />
 
   <section class="section tight">
     <div class="wrap" id="outlook">
@@ -66,7 +67,7 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => f.m
           <div class="ol-goals" data-o="goals" role="group" aria-labelledby="ol-goals-label">
             {goals.map((g, i) => {
               const c = matrix[START.iso][i];
-              return <button type="button" data-key={g.key} aria-pressed={g.key === START.key ? 'true' : 'false'}>{g.short}<small style={c ? `--cell: var(${c[0] >= 0.65 ? '--cover-5' : c[0] >= 0.35 ? '--cover-3' : '--cover-1'})` : undefined}>{c ? `${chanceShort(c[0])} in 100${c[1] ? ', there now' : ''}` : 'no figure'}</small></button>;
+              return <button type="button" data-key={g.key} aria-pressed={g.key === START.key ? 'true' : 'false'}>{g.short}<small style={typeof c === 'string' ? undefined : `--cell: ${cellColour(c[0])}`}>{typeof c === 'string' ? gapShort[c] : cellText(c[0], c[1])}</small></button>;
             })}
           </div>
         </div>
@@ -90,16 +91,18 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => f.m
             <p class="ol-odds" data-o="odds">{chanceText(v.p).replace(/^./, (s) => s.toUpperCase())}</p>
             <p class="ol-word" data-o="word">{say.head}</p>
             <p class="ol-sub" data-o="says">{say.text}</p>
+            <p class="ol-care" data-o="care">{careText(v, d.track)}</p>
           </div>
           <div class="ol-chart">
             <LineChart spec={chartOf(v, d)} />
           </div>
           <div class="ol-hundred">
-            <div class="ol-dots" data-o="dots" role="img" aria-label={`${yes} of 100 possible futures reach the goal`}>{Array.from({ length: 100 }, (_, i) => <i class={i < yes ? 'yes' : 'no'}></i>)}</div>
+            <div class="ol-dots" data-o="dots" role="img" aria-label={`${futuresText(v.p).replace(/^./, (s) => s.toUpperCase())} reach the goal`}>{Array.from({ length: 100 }, (_, i) => <i class={i < yes ? 'yes' : 'no'}></i>)}</div>
             <p class="ol-key"><span><i class="yes"></i>Reaches the goal</span><span><i></i>Does not</span></p>
           </div>
           <div class="ol-below">
-            <p class="ol-tally" data-o="tally" aria-live="polite">The shaded fan holds the futures that {possessive(v.who)} past, and the surprises other African countries have had, make possible. Press play to see them one by one.</p>
+            <p class="ol-tally" data-o="tally">{fanText(v)}</p>
+            <p class="sr" data-o="spoken" aria-live="polite"></p>
             <div class="ol-steps" data-o="steps" hidden>
               <button type="button" data-step="-1" aria-label="Previous future">‹</button>
               <button type="button" data-step="1"><span>Follow one future</span> ›</button>
@@ -119,9 +122,10 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => f.m
         <div class="figure ol-pace">
           <h2 class="ol-title">What if the pace changed?</h2>
           <p data-o="need">{needText(v)}</p>
+          <p class="ol-sub" data-o="pace-note">{paceNote(v)}</p>
           <div class="ol-range">
-            <input type="range" id="ol-pace" data-o="pace" min={v.paceMin} max={v.paceMax} step="0.1" value={(v.own * 100).toFixed(1)} aria-label="Yearly pace, in percent" />
-            <output for="ol-pace" data-o="pace-out">{pc(v.own)} a year</output>
+            <input type="range" id="ol-pace" data-o="pace" min={v.paceMin} max={v.paceMax} step="0.1" value={(pace * 100).toFixed(1)} aria-label="Yearly pace, in percent" />
+            <output for="ol-pace" data-o="pace-out">{pc(pace)} a year</output>
           </div>
           <div class="seg sm" data-o="paces" role="group" aria-label="Set the pace">
             <button type="button" data-pace="own" aria-pressed="false">Recent pace <small>{pc(v.own)}</small></button>
@@ -129,7 +133,7 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => f.m
             <button type="button" data-pace="fast" aria-pressed="false">Fastest tenth <small>{pc(v.fast)}</small></button>
             <button type="button" data-pace="need" aria-pressed="false">Enough to get there <small>{pc(v.needPace)}</small></button>
           </div>
-          <div class="readouts" data-o="pace-says" aria-live="polite">{paceFacts(v, v.own).map((r) => <div class="readout"><div class="label">{r.label}</div><div class="value">{r.value}</div><div class="note">{r.note}</div></div>)}</div>
+          <div class="readouts" data-o="pace-says">{paceFacts(v, pace).map((r) => <div class="readout"><div class="label">{r.label}</div><div class="value">{r.value}</div><div class="note">{r.note}</div></div>)}</div>
           <p class="ol-sub" data-o="pace-hint">Move the slider or pick a pace, and its path appears on the chart above.</p>
           <Assumptions id={['pace', 'lives']} />
         </div>
@@ -153,6 +157,7 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => f.m
           <p class="ol-meter" data-o="meter" role="img" aria-label={`The range held ${Math.round(d.track.caught * 100)} times in 100. The aim is 80.`}><i style={`width:${d.track.caught * 100}%`}></i><u style="left:80%"></u></p>
           <p class="ol-needkey">The 80 in 100 it aims for</p>
           <p class="ol-sub" data-o="better">{betterText(d.track)}</p>
+          <p class="ol-sub">Every projection is saved on the day it first appears here, and marked when WHO publishes the answer. <a href={u('/methods/#on-record')}>The record so far</a></p>
           <p class="assume-more mt1"><a href={u('/methods/#track-record')}>Track record for every goal</a></p>
         </div>
       </div>
@@ -165,36 +170,32 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => f.m
     <div class="wrap">
       <div class="section-head"><div>
         <h2>All of Africa, all {goals.length} goals</h2>
-        <p>Of {pairs} country goals we can project, {likely} are likely to be met by 2030. {nobody.length > 0 && `On ${listed(nobody)}, no country has a better chance than ${chanceText(bestOfNone)}.`}</p>
+        <p>Of {pairs} country goals we can project, {likely} are likely to be met in 2030: {there} are met today, {likely - there} would be new. {nobody.length > 0 && `On ${listed(nobody)}, no country has a better chance than ${chanceText(bestOfNone)}.`}</p>
       </div></div>
       <div class="split even">
         <div class="figure">
           <h3>How many countries are likely to get there?</h3>
           <p class="sub">Countries by their chance of reaching each goal</p>
-          <p class="ol-legend"><span><i class="c-likely"></i>Likely (65 in 100 or more)</span><span><i class="c-mid"></i>Could go either way</span><span><i class="c-low"></i>Unlikely (under 35)</span><span><i class="c-none"></i>No figure</span></p>
+          <p class="ol-legend"><span><i class="c-likely"></i>Likely (65 in 100 or more), there today</span><span><i class="c-new"></i>Likely, new</span><span><i class="c-mid"></i>Could go either way</span><span><i class="c-low"></i>Unlikely (under 35)</span>{free.length > 0 && <span><i class="c-free"></i>None to reduce</span>}<span><i class="c-none"></i>Cannot say</span></p>
           <div class="ol-all">
             {byGoal.map((r) => (
               <div class="ol-row">
                 <span>{r.g.short}</span>
-                <div class="bar" role="img" aria-label={`${r.g.short}: likely in ${r.likely}, could go either way in ${r.mid}, unlikely in ${r.low}, no figure for ${r.none}`}>
-                  {([['c-likely', r.likely, 'Likely'], ['c-mid', r.mid, 'Could go either way'], ['c-low', r.low, 'Unlikely'], ['c-none', r.none, 'No figure']] as const).filter(([, n]) => n > 0).map(([c, n, l]) => <span class={c} style={`flex:${n}`} data-tip={`${r.g.short}|${l}: ${n} ${n === 1 ? 'country' : 'countries'}`}>{n >= 3 ? n : ''}</span>)}
+                <div class="bar" role="img" aria-label={`${r.g.short}: ${sayLikely(r)}, ${r.mid} could go either way, ${r.low} unlikely${r.free.length ? `, none to reduce in ${r.free.length}` : ''}${cannot(r).map(([why, n]) => `, ${why.toLowerCase()} in ${n}`).join('')}`}>
+                  {([['c-likely', r.there, 'Likely, and there today'], ['c-new', r.likely - r.there, 'Likely, and new'], ['c-mid', r.mid, 'Could go either way'], ['c-low', r.low, 'Unlikely'], ['c-free', r.free.length, 'None to reduce'], ['c-none', r.unknown + r.few.length + r.limit.length, 'Cannot say']] as const).filter(([, n]) => n > 0).map(([c, n, l]) => <span class={c} style={`flex:${n}`} data-tip={`${r.g.short}|${l}: ${n} ${n === 1 ? 'country' : 'countries'}${c === 'c-mid' && r.unsafe ? `|There today: ${r.unsafe}` : ''}${c === 'c-none' ? cannot(r).map(([why, k]) => `|${why}: ${k}`).join('') : ''}`}>{n >= 3 ? n : ''}</span>)}
                 </div>
               </div>
             ))}
           </div>
+          {free.map((r) => <p class="ol-sub">{listed(r.free.map((c) => c.name))} {r.free.length === 1 ? 'has' : 'have'} no {r.g.short.toLowerCase()} to reduce: WHO’s figure was 0 in {(r.g.aim as { from: number }).from} and is 0 now.{few.filter((f) => f.g.key === r.g.key).map((f) => ` ${listed(f.few.map((c) => c.name))} ${f.few.length === 1 ? 'has' : 'have'} too few cases to project.`)}</p>)}
+          {limit.map((r) => <p class="ol-sub">For {r.g.gap} in {r.limit.length} countries, WHO gives only a limit, such as “0.1 or less”. That is low, but too rough to say how far they still have to go: {listed(r.limit.map((c) => c.name))}.</p>)}
           <Assumptions id="projection" />
         </div>
         <div class="figure">
           <h3>How often has this method been right?</h3>
           <p class="sub">When it said 30 in 100, did it happen 30 times in 100? Dots on the line mean yes.</p>
-          <svg class="ol-rel" viewBox={`0 0 ${R.w} ${R.h}`} role="img" aria-label={`Stated chances against what happened: ${allTests.bands.map((b) => `${Math.round(b.stated * 100)} stated, ${Math.round(b.happened * 100)} happened`).join('; ')}`}>
-            {[0, 0.25, 0.5, 0.75, 1].map((p) => (<><line class="grid" x1={R.l} x2={R.w - R.r} y1={ry(p)} y2={ry(p)} /><text x={R.l - 8} y={ry(p) + 4} text-anchor="end">{p * 100}</text><text x={rx(p)} y={R.h - R.b + 18} text-anchor="middle">{p * 100}</text></>))}
-            <line class="diag" x1={rx(0)} y1={ry(0)} x2={rx(1)} y2={ry(1)} />
-            {allTests.bands.map((b) => <circle cx={rx(b.stated)} cy={ry(b.happened)} r="7" data-tip={`Stated: ${Math.round(b.stated * 100)} in 100|Happened: ${Math.round(b.happened * 100)} in 100|${b.n.toLocaleString('en-GB')} checks`} />)}
-            <text class="lab" x={(R.l + R.w - R.r) / 2} y={R.h - 8} text-anchor="middle">Chance the method gave, in 100</text>
-            <text class="lab" x={-(R.t + R.h - R.b) / 2} y="12" text-anchor="middle" transform="rotate(-90)">Times it happened, in 100</text>
-          </svg>
-          <p class="ol-sub">{allTests.n.toLocaleString('en-GB')} checks on past years, in which the method saw only what was known at the time.{noBetter.length > 0 && ` For ${listed(noBetter.map((s) => s.replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase())))} its middle path was no closer than assuming nothing changes.`}{weak.length > 0 && ` For ${listed(weak.map((s) => s.replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase())))} its range was too narrow, so read those with more care.`}</p>
+          <Calibration />
+          <p class="ol-sub">{pastForecasts.toLocaleString('en-GB')} past forecasts, in which the method saw only the earlier years, as WHO counts them today. The years overlap, so they are worth about {separateChecks.toLocaleString('en-GB')} separate checks at most. Real forecasts start from rougher figures and miss by more.{tooSureText()}{noBetter.length > 0 && ` For ${listed(noBetter.map((s) => s.replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase())))} its middle path was no closer than assuming nothing changes.`}{weak.length > 0 && ` For ${listed(weak.map((s) => s.replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase())))} its range was too narrow, so read those with more care.`}</p>
           <p class="assume-more mt1"><a href={u('/methods/#track-record')}>Track record for every goal</a></p>
         </div>
       </div>
@@ -203,27 +204,33 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => f.m
         <summary>See every country and goal as a table</summary>
         <div class="table-wrap" tabindex="0" role="region" aria-label="Chance of reaching each goal, by country">
           <table class="ol-table">
-            <caption class="sr-only">Chance in 100 of reaching each goal by 2030. A tick marks a goal the country meets today.</caption>
+            <caption class="sr">Chance in 100 of reaching each goal by 2030. A tick marks a goal the country meets today.</caption>
             <thead><tr><th scope="col">Country</th>{goals.map((g) => <th scope="col">{g.short}</th>)}</tr></thead>
             <tbody>
               {places.map((p) => (
                 <tr><th scope="row"><a href={`?c=${p.iso.toLowerCase()}#outlook`}>{p.name}</a></th>
-                  {matrix[p.iso].map((c) => (c ? <td class={tone(c[0])}>{c[1] ? '✓ ' : ''}{chanceShort(c[0])}</td> : <td class="c-none">·</td>))}
+                  {matrix[p.iso].map((c) => (typeof c === 'string' ? <td class={c === 'free' ? 'c-free' : 'c-none'}>{{ free: '✓', few: 'few', limit: 'low', none: '·' }[c]}</td> : <td class={tone(c[0])}>{c[1] ? '✓ ' : ''}{chanceShort(c[0])}</td>))}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p class="ol-sub mt1">Chance in 100. ✓ means the country meets the goal today. A dot means no figure.</p>
+        <p class="ol-sub mt1">Chance in 100. ✓ means the country meets the goal today; without a number, it has none to reduce. “Few” means too few cases to project. “Low” means a rate so low that WHO gives only a limit. A dot means no recent figure.</p>
       </details>
     </div>
   </section>
 
   <section class="section tight">
-    <div class="wrap narrow">
-      <h2 class="h3">What this cannot tell you</h2>
-      <ul class="limits-list">{LIMITS.outlook.limits.map((l) => <li>{l}</li>)}</ul>
-      <p><a href={u('/limitations/#outlook')}>All limitations, page by page</a> · <a href={u('/methods/#projection')}>The method, formula and tests</a></p>
+    <div class="wrap split even">
+      <div>
+        <h2 class="h3">What this cannot tell you</h2>
+        <ul class="limits-list">{LIMITS.outlook.limits.map((l) => <li>{l}</li>)}</ul>
+        <p class="no-print"><a href={u('/limitations/#outlook')}>All limitations, page by page</a> · <a href={u('/methods/#projection')}>The method, formula and tests</a></p>
+      </div>
+      <div>
+        <h2 class="h3">Who made this</h2>
+        <Made id="outlook" />
+      </div>
     </div>
   </section>
 </Base>
