@@ -7,6 +7,7 @@
  * points at that drawing with <use>. For this to work a country's colour and border are set on its link
  * and inherited by the shape: a shape with a colour of its own would carry it into every other map.
  * A map with an id is painted by the script of its page, often shape by shape. So it has its own outlines and lends them to none.
+ * Such a script asks its box for the first <svg>, so the map comes before the small drawing with the stripes for "no data".
  */
 import { geoAzimuthalEqualArea, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
@@ -111,7 +112,6 @@ const link = (c: (typeof countries)[number]) => ({ href: u(`/watch/countries/${c
 const steps = keySteps(scale);
 ---
 <div class={`map ${ramp}`} id={id} data-keys={!id || keys ? '' : undefined}>
-  <MapHatch />
   <svg viewBox={VIEW} role="group" aria-label={label}>
     {drawn.map(({ c, d }) => <a {...link(c)}>{draws ? <path id={lends ? `c-${c.iso3}` : undefined} d={d} /> : <use href={`#c-${c.iso3}`} />}</a>)}
     <g class={cls()} data-tip={`Western Sahara|${highlight ? NONE : 'No data'}`}>{draws ? <path id={lends ? 'c-ESH' : undefined} d={extra} /> : <use href="#c-ESH" />}</g>
@@ -122,6 +122,7 @@ const steps = keySteps(scale);
       </g>
     ))}
   </svg>
+  <MapHatch />
   {!legend ? null : highlight ? (
     <div class="legend">
       <span class="key"><i class="hl"></i>{highlightLabel}</span>
