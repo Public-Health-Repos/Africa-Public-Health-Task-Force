@@ -1,4 +1,5 @@
 ---
+import { eventId } from '../../lib/findindex';
 import Reading from '../../components/Reading.astro';
 import { LIMITS } from '../../lib/limits';
 import { saySignals, earlierText } from '../../lib/insights';
@@ -114,7 +115,7 @@ const topCountries = [...countryCount.entries()].sort((a, b) => b[1] - a[1]).sli
           <thead><tr><th data-sort="text">Latest notice</th><th data-sort="text">Event</th><th data-sort="text">Named in the latest notice</th><th class="num" data-sort="num">Notices</th><th data-sort="text">First notice</th></tr></thead>
           <tbody>
             {events.map((e) => (
-              <tr data-f-item data-disease={e.disease} data-country={findable(e).join('|')} data-region={[...new Set(findable(e).map((c) => byIso.get(c)?.region))].join('|')} data-year={e.latest.date.slice(0, 4)} data-status={recentKeys.has(e.key) ? 'recent' : ''} data-text={`${e.disease} ${where(findable(e), e.regional)}`}>
+              <tr id={eventId(e.key)} data-f-item data-disease={e.disease} data-country={findable(e).join('|')} data-region={[...new Set(findable(e).map((c) => byIso.get(c)?.region))].join('|')} data-year={e.latest.date.slice(0, 4)} data-status={recentKeys.has(e.key) ? 'recent' : ''} data-text={`${e.disease} ${where(findable(e), e.regional)}`}>
                 <td data-v={e.latest.date} style="white-space:nowrap">{fmtDate(e.latest.date)}</td>
                 <td><a href={e.latest.url} rel="noopener">{e.disease}</a>{recentKeys.has(e.key) && <> <span class="tag alert">Recent</span></>}</td>
                 <td>{where(e.countries, e.regional)}{inText(e).length > 0 && <><br /><small class="muted">Named in the text: {nameList(inText(e))}</small></>}{e.earlier.length > 0 && <><br /><small class="muted">Earlier: {nameList(e.earlier.map((x) => x.iso))}</small></>}</td>

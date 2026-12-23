@@ -2,6 +2,7 @@
 import '../styles/fonts.css';
 import '../styles/global.css';
 import '../styles/menu.css';
+import '../styles/search.css';
 import '../styles/print.css';
 import { site, sections, trustPages } from '../site';
 import Logo from '../components/Logo.astro';
@@ -96,10 +97,12 @@ const built = new Date().toISOString();
     </header>
     <div class="print-head" aria-hidden="true"><Logo id="logo-print" class="print-mark" /><strong>{site.name}</strong><span>{canonical.href}</span><span>Data refreshed {fmtDate(refreshed)} · Printed from the site published {fmtDate(built)}</span></div>
     <main id="main"><slot /></main>
-    <dialog id="search" class="search" aria-label="Search the site" data-index={u('/search.json')}>
-      <div class="search-box"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.25" fill="none" stroke="currentColor" stroke-width="1.6"></circle><path d="M12.6 12.6 17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg><input type="search" placeholder="Search countries, diseases, indicators, briefings and people" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" /><form method="dialog"><button aria-label="Close search">Esc</button></form></div>
-      <div id="search-results" class="search-results" role="listbox" data-s-results></div>
-      <p class="search-note"><span data-s-note>Loading…</span><span><kbd>↑</kbd><kbd>↓</kbd> to move · <kbd>Enter</kbd> to open</span></p>
+    <dialog id="search" class="search" aria-label="Search the site" data-index={u('/search.json')} data-base={u('/')}>
+      <div class="search-box"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.25" fill="none" stroke="currentColor" stroke-width="1.6"></circle><path d="M12.6 12.6 17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg><input type="search" placeholder="Figure, country or word" aria-label="Search" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" /><form method="dialog"><button>Close</button></form></div>
+      <p class="s-says" role="status" data-s-says></p>
+      <div class="s-try" data-s-try hidden><span>Try</span></div>
+      <div id="search-results" class="search-results" role="listbox" aria-label="Results" data-s-results></div>
+      <p class="search-note"><span data-s-note role="status"></span><span class="s-keys"><kbd>↑</kbd> <kbd>↓</kbd> to move · <kbd>Enter</kbd> to open</span></p>
     </dialog>
     <footer class="site-footer">
       <div class="wrap">
