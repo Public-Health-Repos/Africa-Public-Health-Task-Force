@@ -6,6 +6,7 @@
  * The outlines are sent once for a page. The first map draws them, and every other map on the page
  * points at that drawing with <use>. For this to work a country's colour and border are set on its link
  * and inherited by the shape: a shape with a colour of its own would carry it into every other map.
+ * A map with an id is painted by the script of its page, often shape by shape. So it has its own outlines and lends them to none.
  */
 import { geoAzimuthalEqualArea, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
@@ -45,10 +46,12 @@ interface Props {
   pulse?: boolean;
   /** Give the map an id so a page script can recolour it. */
   id?: string;
+  /** For a map with an id: one tab stop and the arrow keys, as every other map has. Leave it out when the page's script looks after the keyboard itself. */
+  keys?: boolean;
   legend?: boolean;
   label: string;
 }
-const { values = {}, ramp = 'burden', unit = '', decimals = 0, counts = false, highlight, highlightLabel, mention = [], pulse = false, id, legend = true, label } = Astro.props;
+const { values = {}, ramp = 'burden', unit = '', decimals = 0, counts = false, highlight, highlightLabel, mention = [], pulse = false, id, keys = false, legend = true, label } = Astro.props;
 
 // The mainland fills 560 by 600 units; scripts/build-geo.mjs cuts the areas of the atlas to the same measure.
 const W = 560;
@@ -67,7 +70,9 @@ const shapes = all
 const projection = geoAzimuthalEqualArea().rotate([-18, -3]).fitExtent([[6, 6], [W - 6, H - 6]], { type: 'FeatureCollection', features: shapes.map((s) => s.f) });
 // A tenth of a unit is finer than a phone or a printer can show.
 const path = geoPath(projection).digits(1);
-const outline = sentOnce(Astro.request, 'africa');
+/** Do the other maps of the page point at the outlines of this one? */
+const lends = !id && sentOnce(Astro.request, 'africa');
+const draws = lends || !!id;
 // A country drawn in two parts (Somalia) is one link with both.
 const drawn = countries.map((c) => ({ c, d: shapes.filter((s) => s.c === c).map((s) => path(s.f)).join('') })).filter((s) => s.d);
 const extra = shapes.filter((s) => !s.c).map((s) => path(s.f)).join('');
@@ -90,8 +95,10 @@ const cls = (iso?: string) => {
   return v && !open(v) ? `q${scale.step(v.under || v.atMost ? v.value * (1 - 1e-9) : v.value)}` : 'q0';
 };
 const say = Astro.props.say ?? ((v: number) => exact(v, decimals, true));
+/** A notice about several parts of the world can still name the country. */
+const NONE = 'No recent notice of its own';
 const tipFor = (c: (typeof countries)[number]) => {
-  if (highlight) return `${c.name}|${highlight.includes(c.iso3) ? highlightLabel ?? 'Affected' : mention.includes(c.iso3) ? 'Named in a recent regional notice' : 'No recent notice'}`;
+  if (highlight) return `${c.name}|${highlight.includes(c.iso3) ? highlightLabel ?? 'Affected' : mention.includes(c.iso3) ? 'Named in a recent regional notice' : NONE}`;
   const v = values[c.iso3];
   if (!v) return `${c.name}|No recent data`;
   const text = (n: number) => (unit === '%' ? percent(say(n)) : say(n));
@@ -103,11 +110,11 @@ const tipFor = (c: (typeof countries)[number]) => {
 const link = (c: (typeof countries)[number]) => ({ href: u(`/watch/countries/${c.slug}/`), class: cls(c.iso3), 'aria-label': tipFor(c).replaceAll('|', ', '), 'data-tip': tipFor(c), 'data-iso': c.iso3 });
 const steps = keySteps(scale);
 ---
-<div class={`map ${ramp}`} id={id}>
+<div class={`map ${ramp}`} id={id} data-keys={!id || keys ? '' : undefined}>
   <MapHatch />
   <svg viewBox={VIEW} role="group" aria-label={label}>
-    {drawn.map(({ c, d }) => <a {...link(c)}>{outline ? <path id={`c-${c.iso3}`} d={d} /> : <use href={`#c-${c.iso3}`} />}</a>)}
-    <g class={cls()} data-tip={`Western Sahara|${highlight ? 'No recent notice' : 'No data'}`}>{outline ? <path id="c-ESH" d={extra} /> : <use href="#c-ESH" />}</g>
+    {drawn.map(({ c, d }) => <a {...link(c)}>{draws ? <path id={lends ? `c-${c.iso3}` : undefined} d={d} /> : <use href={`#c-${c.iso3}`} />}</a>)}
+    <g class={cls()} data-tip={`Western Sahara|${highlight ? NONE : 'No data'}`}>{draws ? <path id={lends ? 'c-ESH' : undefined} d={extra} /> : <use href="#c-ESH" />}</g>
     {islands.map((c) => <a {...link(c)}><circle cx={spot(c)[0]} cy={spot(c)[1]} r="6" /><circle class="hit" cx={spot(c)[0]} cy={spot(c)[1]} r={far(c) ? 22 : 14} /></a>)}
     {pulse && highlight && countries.filter((c) => highlight.includes(c.iso3)).map((c, i) => (
       <g class="ping" transform={`translate(${spot(c).join(' ')})`} style={`--d:${(i % 5) * 0.45}s`}>
@@ -119,7 +126,7 @@ const steps = keySteps(scale);
     <div class="legend">
       <span class="key"><i class="hl"></i>{highlightLabel}</span>
       {mention.length > 0 && <span class="key"><i class="hm"></i>Named in a regional notice</span>}
-      <span class="key"><i class="ctx"></i>No recent notice</span>
+      <span class="key"><i class="ctx"></i>{NONE}</span>
     </div>
   ) : (
     <div class={`legend ${ramp}`}>
