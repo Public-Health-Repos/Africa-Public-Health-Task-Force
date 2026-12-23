@@ -28,13 +28,17 @@ document.querySelectorAll<HTMLElement>('[data-forecast-from]').forEach((block) =
   const age = forecastAge(from!, today, Number(forecastDays) || 7);
   if (age === 'new') return;
   block.dataset.forecastAge = age;
-  const inline = getComputedStyle(block).display.startsWith('inline');
-  const note = document.createElement(inline ? 'span' : 'p');
-  if (!inline) note.className = 'callout alert';
+  // A sentence, or a number with its words, gets another sentence. A figure gets a line at its top.
+  const words = block.matches('p, li, span, .numbers > div');
+  const note = document.createElement(words ? 'span' : 'p');
+  if (!words) { note.className = 'callout alert'; note.style.gridColumn = '1 / -1'; }
   note.textContent = forecastLine(from!, age);
   const place = block.querySelector<HTMLElement>('[data-forecast-note]');
-  if (age === 'over') block.replaceChildren(note);
-  else if (place) place.replaceChildren(note);
-  else if (inline) block.append(' ', note);
-  else block.prepend(note);
+  if (words) age === 'over' ? block.replaceChildren(note) : block.append(' ', note);
+  else {
+    // Hidden, not removed: the script of a map still finds its parts.
+    if (age === 'over') for (const part of block.children) (part as HTMLElement).style.setProperty('display', 'none', 'important');
+    if (place && age !== 'over') place.replaceChildren(note);
+    else block.prepend(note);
+  }
 });

@@ -1,7 +1,7 @@
 /** Dates are never lost and never given to the wrong figure; a forecast says when it has grown old. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { forecastAge, forecastLine, longDate, whyOlder } from '../src/lib/ages.ts';
+import { forecastAge, forecastDays, forecastLine, longDate, whyOlder } from '../src/lib/ages.ts';
 import { SOURCES } from '../scripts/lib/review.mjs';
 
 test('an older copy says what happened and from when it is', () => {
@@ -20,6 +20,12 @@ test('a copy from the same day is not old, and a missing date is no reason for a
 test('dates are printed in the time of the data, not of the computer', () => {
   assert.equal(longDate('2026-12-31T23:30:00Z'), '31 December 2026');
   assert.equal(longDate('2027-01-01'), '1 January 2027');
+});
+
+test('a forecast names its days', () => {
+  assert.equal(forecastDays('2026-12-23'), '23 to 29 December 2026');
+  assert.equal(forecastDays('2026-11-27'), '27 November to 3 December 2026');
+  assert.equal(forecastDays('2026-12-30'), '30 December 2026 to 5 January 2027');
 });
 
 test('a forecast is new for two days, then says when it was made, and is covered after its last day', () => {

@@ -35,5 +35,11 @@ export function forecastAge(from: string, today: string, days = 7): 'new' | 'mad
   const old = Math.round((Date.parse(day(today)) - Date.parse(day(from))) / DAY);
   return old >= days ? 'over' : old >= 2 ? 'made' : 'new';
 }
+/** The days a forecast is for: "23 to 29 December 2026", "30 December 2026 to 5 January 2027". On paper "the next 7 days" means nothing. */
+export function forecastDays(from: string, days = 7): string {
+  const a = new Date(`${day(from)}T12:00:00Z`), b = new Date(a.getTime() + (days - 1) * DAY);
+  const [d1, m1, y1] = longDate(a.toISOString()).split(' '), [d2, m2, y2] = longDate(b.toISOString()).split(' ');
+  return `${y1 !== y2 ? `${d1} ${m1} ${y1}` : m1 !== m2 ? `${d1} ${m1}` : d1} to ${d2} ${m2} ${y2}`;
+}
 export const forecastLine = (from: string, age: 'made' | 'over'): string =>
   age === 'over' ? `This forecast was made on ${longDate(from)}, and its last day has passed. We have no newer one yet.` : `This forecast was made on ${longDate(from)}. Some of its days are already over.`;

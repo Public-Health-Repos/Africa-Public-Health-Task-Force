@@ -52,9 +52,9 @@ const some = !ind && !whole && fetchedAt === indicatorsFetchedAt ? Object.values
   {updated && <span><b>Source updated</b> <time datetime={updated}>{fmtDate(updated)}</time></span>}
   <span><b>Retrieved</b> <time datetime={fetchedAt}>{fmtDate(fetchedAt)}</time></span>
   {note && <span>{note}</span>}
-  {older && <span class="older"><b>Older copy</b> {older}</span>}
-  {some > 0 && <span class="older"><b>Older copies</b> {some} of our {Object.keys(indicators).length} WHO measures {some === 1 ? 'is' : 'are'} older than this date. <a href={u('/sources/#older')}>See which</a></span>}
   {download && <span><a href={u(download)}>Download data (CSV)</a></span>}
+  {older && <span class="older">{older}</span>}
+  {some > 0 && <span class="older">{some} of our {Object.keys(indicators).length} WHO measures {some === 1 ? 'is' : 'are'} older than this date. <a href={u('/sources/#older')}>See which</a></span>}
 </p>
 
 <style>
