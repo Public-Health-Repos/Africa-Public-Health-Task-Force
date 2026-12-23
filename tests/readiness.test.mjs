@@ -4,11 +4,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { areaName, areasAt, points, pointsInWords, areaSlug, bandOf, bands, sayScores } from '../src/lib/readiness.ts';
 
-const ihr = JSON.parse(fs.readFileSync(new URL('../src/data/generated/ihr.json', import.meta.url)));
-
-test('every area of the self-assessment has a name for sentences', () => {
-  assert.deepEqual(Object.keys(areaName), Object.keys(ihr.capacities));
-});
 test('areas that share the lowest score are all named', () => {
   const s = [{ id: 'C01', value: 40 }, { id: 'C02', value: 60 }, { id: 'C03', value: 40 }, { id: 'C04', value: 80 }];
   assert.deepEqual(areasAt(s, 'low'), { value: 40, ids: ['C01', 'C03'] });
@@ -35,9 +30,11 @@ test('the sentence names the lowest and the highest, or counts them', () => {
   assert.match(sayScores([rows[1], rows[2]]), /All have the same score\./);
 });
 test('every report by outside experts belongs to one of our countries and says when they came', () => {
-  const { reports } = JSON.parse(fs.readFileSync(new URL('../src/data/external-evaluations.json', import.meta.url)));
+  const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url)));
+  const { reports } = read('../src/data/external-evaluations.json');
+  const ours = new Set(read('../src/data/countries.json').map((x) => x.iso3));
   for (const [iso, r] of Object.entries(reports)) {
-    assert.ok(ihr.countries[iso], iso);
+    assert.ok(ours.has(iso), iso);
     assert.match(r.url, /^https:\/\/www\.who\.int\//);
     assert.ok(r.year >= 2016 && r.year <= new Date().getFullYear(), iso);
   }

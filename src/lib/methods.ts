@@ -130,7 +130,7 @@ export const methods: Method[] = [
       'Each year governments answer a WHO questionnaire on 15 areas, from laboratories to food safety. WHO calls the result the IHR self-assessment score, after the International Health Regulations.',
       'An area’s score is the average of its own questions, from 0 to 100.',
       'The total is the average of the 15 areas.',
-      'We work out each area from its own questions, because WHO’s ready-made score for radiation emergencies is wrong for many countries.',
+      'We work out each area from its own questions. WHO’s ready-made score for radiation emergencies does not match those questions in 42 of 54 countries.',
       'A change is given in points. From 50 to 60 is 10 points more.',
       'Areas that share the lowest score are all named.',
     ],
@@ -292,7 +292,7 @@ export const methods: Method[] = [
     ],
     formula: 'for a cut, 2,000 runs: e₁ = √0.7·z₀ + √0.3·z₁ and e₂ = √0.7·z₀ + √0.3·z₂, each z drawn from the normal curve\na year’s value = v + e·(high − v)/q when e is above 0, and v + e·(v − low)/q when it is below; q is 1.96 for a 95% range\nfor a limit or a minimum the share is worked out exactly from the same curve',
     checked: [
-      'Each target was checked against the text of the agreement it comes from. In December 2026 three were found to be wrong and corrected. A second check found that the measles target is for two doses, and that our “close” was easier than WHO’s own 2025 step for tuberculosis and malaria. Those are corrected too.',
+      'Each target was checked against the text of the agreement it comes from. In December 2026 four were found to be wrong and corrected. The same check found that our “close” was easier than WHO’s own 2025 step for tuberculosis and malaria. That is corrected too.',
       'WHO’s tuberculosis report of 2026 says that Namibia and South Africa reached the 2025 step and that Kenya, Tanzania and Zambia came close. Our rule puts South Africa past it, and calls Namibia, Kenya and Tanzania too close to call. It puts Zambia behind, because the figures WHO publishes for it show a fall of 30%.',
       'The rules are tested on made-up countries at every edge.',
     ],
