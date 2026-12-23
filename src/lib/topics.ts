@@ -133,7 +133,7 @@ export const topics: Topic[] = [
     ],
     caveats: ['Coverage figures are WHO and UNICEF estimates, revised every year.', REP],
     facts: ['measles', 'rubella', 'immunization-coverage'],
-    model: { slug: 'seir-response-timing', label: 'When the response starts (try the measles-like scenario)' },
+    model: { slug: 'measles-school', label: 'Measles in one school: watch one case spread' },
   },
   {
     slug: 'diphtheria-and-tetanus',

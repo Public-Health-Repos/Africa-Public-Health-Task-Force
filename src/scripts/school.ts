@@ -1,4 +1,5 @@
 import { mountChart } from './charts';
+import { keepMine, mine } from './mine';
 import { esc, scales } from '../lib/linechart';
 import { RUNS, SOURCES, atWho, classroom, dayOf, study, type Outcomes, type Picture, type Setup, type Study } from '../lib/measles';
 import {
@@ -64,9 +65,7 @@ function init(root: HTMLElement) {
   function read(): Setting {
     const q = new URLSearchParams(location.search);
     const pair = /^(\d{1,3})-(\d{1,3})$/.exec(q.get('d') ?? '');
-    let saved = '';
-    try { saved = localStorage.getItem('country') ?? ''; } catch { /* a browser that keeps nothing */ }
-    const iso = known(q.get('c')) || (pair ? '' : known(saved) || cfg.start.iso);
+    const iso = known(q.get('c')) || (pair ? '' : known(mine()) || cfg.start.iso);
     const size = SIZES.find((n) => String(n) === q.get('n')) ?? cfg.start.size;
     const d1 = Math.min(100, pair ? Number(pair[1]) : places.get(iso)!.d1);
     const run = whole(q.get('run'), 1, RUNS);
@@ -482,7 +481,7 @@ function init(root: HTMLElement) {
     const iso = els.country.value;
     const p = places.get(iso);
     if (p) {
-      try { localStorage.setItem('country', iso); } catch { /* a browser that keeps nothing */ }
+      keepMine(iso);
       change({ iso, d1: p.d1, d2: p.d2, run: usualRun(iso, st.size), how: 'middle' }, -1);
     } else {
       change({ iso: '' }, -1);

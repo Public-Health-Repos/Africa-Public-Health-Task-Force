@@ -6,7 +6,6 @@
  */
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import SectionTabs from '../../components/SectionTabs.astro';
 import Assumptions from '../../components/Assumptions.astro';
 import LineChart from '../../components/LineChart.astro';
 import '../../styles/school.css';
@@ -64,6 +63,8 @@ const strip = Math.ceil(Math.max(real.high, REAL.ill) / 10) * 10;
 /** The later of the two dates on which WHO last changed the coverage figures. */
 const updated = [indicators.mcv1.sourceUpdated, indicators.mcv2.sourceUpdated].filter(Boolean).sort().at(-1);
 
+/** What public/og-measles-school.png shows, for people who cannot see it. */
+const SHARED = 'Two simulated schools of 100 children after one child with measles walks in. With a first dose of 54% and both doses of 8%, 54 children catch it. With both doses at 95%, 6 do.';
 const doi = (d: string) => `https://doi.org/${d}`;
 const pct = (v: number) => Math.round(v * 100);
 const ICON = {
@@ -74,14 +75,8 @@ const ICON = {
   end: 'M5 5v14l9.4-7zM15.6 5H18v14h-2.4z',
 };
 ---
-<Base wide image="/og-measles-school.png" title="Measles in one school" description="One child with measles walks into a school. Pick an African country, press play, and watch how far it spreads with that country’s real vaccine coverage, next to the same school at 95%.">
-  <Fragment slot="head">
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Two simulated schools of 100 children after one child with measles walks in. With a first dose of 54% and both doses of 8%, 54 children catch it. With both doses at 95%, 6 do." />
-  </Fragment>
-  <PageHero compact eyebrow="Models · Simulation · 54 countries" title="Measles in one school" lede="One child with measles walks in. How many others catch it?" crumbs={[{ href: '/models/', label: 'Models' }, { href: '/models/measles-school/', label: 'Measles in one school' }]} />
-  <SectionTabs />
+<Base wide image={{ file: '/og-measles-school.png', alt: SHARED }} title="Measles in one school" description="One child with measles walks into a school. Pick an African country, press play, and watch how far it spreads with that country’s real vaccine coverage, next to the same school at 95%.">
+  <PageHero compact eyebrow="Simulation · 54 countries" title="Measles in one school" lede="One child with measles walks in. How many others catch it?" />
 
   <section class="section tight">
     <div class="wrap off" id="school">

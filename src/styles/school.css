@@ -95,7 +95,7 @@
   /* The story of one child covers the counts and the whole legend under them, not half of it. */
   .ms-tip { min-height: calc(100% + 3.4rem); }
   /* The schools stay in sight while the reader moves the coverage under them. */
-  .ms-schools { position: sticky; top: 110px; z-index: 3; background: var(--surface); padding: 0.6rem 0 0.35rem; }
+  .ms-schools { position: sticky; top: var(--top); z-index: 3; background: var(--surface); padding: 0.6rem 0 0.35rem; }
   .ms-schools.stuck { z-index: 5; } .ms-schools.stuck::after { content: ''; position: absolute; inset: auto 0 0; border-bottom: 1px solid var(--line-2); }
   .ms-tune :is(input, button), .ms-more :is(input, summary, a) { scroll-margin-top: min(26rem, 60vh); }
   /* 400 children need the whole width, so the schools stand one above the other, with their words on one line each. */
