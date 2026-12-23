@@ -27,9 +27,9 @@ New health facilities open, new diseases are added to the reporting list, and ne
 
 Other units in the same district already know the season: they share the climate. So a new unit now borrows the season's timing from them, and takes its size from its own reports.
 
-**What we tested.** In trial T4, simulated districts of 12 units shared one season but differed in size; four units had reported for only one year. EpiSphere with and without the district's season was held to the same false-flag budget and scored on the new units' outbreaks, in 10 repeats on fresh districts.
+**What we tested.** In trial T4, simulated districts of 12 units shared one season but differed in size. Four units had reported for only one year. We ran EpiSphere with and without the district's season, with the same number of false alarms allowed. Both were scored on the new units' outbreaks, in 10 repeats on fresh districts.
 
-**What we found.** With the district's season, EpiSphere found 80.5% of the new units' outbreaks; without it, 56.1%. It found more in every one of the 10 repeats (verdict *Better*). In an earlier exploratory test, a gradient-boosted machine-learning model trained on all units of the district found 56%.
+**What we found.** With the district's season, EpiSphere found 80.5% of the new units' outbreaks. Without it, it found 56.1%. It found more in every one of the 10 repeats (verdict *Better*). In an earlier exploratory test, a gradient-boosted machine-learning model trained on all units of the district found 56%.
 
 **What it assumes, and how to check.** That units in a district share the timing of the season. EpiSphere's model checks measure this on a district's own reports, as the correlation of each unit's season with the district's.
 

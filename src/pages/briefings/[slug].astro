@@ -1,4 +1,5 @@
 ---
+import Crumbs from '../../components/Crumbs.astro';
 import Base from '../../layouts/Base.astro';
 import { getCollection, render } from 'astro:content';
 import { fmtDate } from '../../lib/format';
@@ -39,7 +40,7 @@ const isFile = p.data.video && !player;
   <article>
     <section class="page-hero">
       <div class="wrap">
-        <nav class="crumbs" aria-label="Breadcrumb"><a href={u('/')}>Home</a><span>/</span><a href={u('/briefings/')}>Briefings</a></nav>
+        <Crumbs />
         <p class="eyebrow"><span class="dot"></span>{p.data.type} · {fmtDate(p.data.date)} · {Math.max(1, Math.round(words / 220))} min read</p>
         <h1 style="max-width:24ch">{p.data.title}</h1>
         <p class="lede">{p.data.summary}</p>
@@ -73,7 +74,7 @@ const isFile = p.data.video && !player;
           )}
           <hr />
           <div class="tags">{p.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
-          <p class="small muted"><Declared authors={p.data.authors} funding={p.data.funding} /> Published under CC BY 4.0. Found an error? <a href={`${site.repo}/issues/new?title=${encodeURIComponent(`Correction: ${p.data.title}`)}`}>Tell us</a> and we will correct it in public. Cite as: {who(p.data.authors).map((a) => a.name).join(', ')} ({p.data.date.getUTCFullYear()}). {p.data.title}. {site.name}.</p>
+          <p class="small muted"><Declared authors={p.data.authors} funding={p.data.funding} /> Published under CC BY 4.0. Found a mistake? <a href={u('/corrections/#report')}>Tell us</a> and we will correct it in public. Cite as: {who(p.data.authors).map((a) => a.name).join(', ')} ({p.data.date.getUTCFullYear()}). {p.data.title}. {site.name}.</p>
           {others.length > 0 && (
             <div class="readnext">
               <span class="kicker">Read next</span>

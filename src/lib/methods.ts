@@ -59,7 +59,13 @@ const PROFILES = { label: 'Country profiles', href: '/watch/countries/' };
 const OUTLOOK = { label: 'Road to 2030', href: '/watch/outlook/' };
 const COMPARE = { label: 'Compare two measures', href: '/watch/compare/' };
 const CLASSROOM = { label: 'Measles in one school', href: '/models/measles-school/' };
-const SCORECARD = { label: 'Health scorecard', href: '/watch/scorecard/' };
+const SCORECARD = { label: 'Health targets', href: '/watch/scorecard/' };
+const DISEASES = { label: 'Diseases', href: '/watch/diseases/' };
+const COUNTRIES = { label: 'Countries', href: '/watch/countries/' };
+const BULLETIN = { label: 'Weekly bulletin', href: '/watch/bulletin/' };
+const NOTICES = { label: 'Outbreak notices', href: '/watch/signals/' };
+const READINESS = { label: 'Emergency readiness', href: '/watch/readiness/' };
+const CHECK = { label: 'Today’s data check', href: '/sources/' };
 
 export const methods: Method[] = [
   // ---------------------------------------------------------------- Reading the figures
@@ -80,7 +86,7 @@ export const methods: Method[] = [
     limits: ['It hides how far apart countries are. The map and the ranking show that.'],
     formula: 'M = the middle value of x₁ … xₙ, one x for each country',
     checked: ['The calculation has to match known answers from R and NumPy before each publication.'],
-    used: [EXPLORER, PROFILES, { label: 'Disease atlas', href: '/watch/diseases/' }, { label: 'Health bulletin', href: '/watch/bulletin/' }],
+    used: [EXPLORER, PROFILES, DISEASES, BULLETIN],
   },
   {
     id: 'totals', group: 'reading', name: 'African totals',
@@ -89,14 +95,14 @@ export const methods: Method[] = [
     steps: [
       'Used only for counts: reported cases, estimated deaths and people. Rates and percentages are never added up.',
       'Add every country’s figure for the year.',
-      'Years in which many countries have no figure are left out of the line.',
+      'A year counts only when at least 80% of the countries that usually report have done so. Years with fewer are left out of the line, or marked.',
     ],
     assumes: [
       'A country with no figure adds nothing to the total. That is not the same as having no cases.',
       'Countries count in the same way. In practice, one that tests more finds more.',
     ],
     checked: ['Totals are worked out from the same table you can download, so anyone can add them up again.'],
-    used: [EXPLORER, { label: 'Disease atlas', href: '/watch/diseases/' }],
+    used: [EXPLORER, DISEASES],
   },
   {
     id: 'ranges', group: 'reading', name: 'WHO’s published ranges',
@@ -105,6 +111,7 @@ export const methods: Method[] = [
     steps: [
       'For most of its modelled figures, WHO publishes a low and a high value as well as a best estimate.',
       'We show them as published. A range that does not contain its own figure is left out.',
+      'Ranges are not all the same width by design. Most are meant to hold the true figure 95 times in 100, child deaths 90 times and maternal deaths 80 times. We looked up each one, and the list is below.',
     ],
     assumes: [
       'The range covers the doubt WHO’s model knows about. A mistake in the surveys or records behind the model is not in it.',
@@ -131,24 +138,29 @@ export const methods: Method[] = [
     ],
     limits: ['A score is about capacity on paper. It does not show how a country performs in a real emergency.'],
     checked: ['The 15 areas, averaged, have to give WHO’s own total for each country. They do for all of them, and the nightly review checks it again.'],
-    used: [{ label: 'Readiness', href: '/watch/readiness/' }, PROFILES],
+    used: [READINESS, PROFILES],
   },
   {
     id: 'events', group: 'reading', name: 'Counting outbreak events',
-    asks: 'How many outbreaks, when WHO writes several notices about each?',
+    asks: 'How many outbreaks are there, when WHO writes several notices about each?',
     line: 'Notices about one disease count as one event until 120 days pass without a new one.',
     steps: [
       'Software reads every WHO outbreak notice from the last two years and picks out the disease and the African countries in its headline.',
       'Notices about the same disease with no gap longer than 120 days become one event.',
-      'Notices about the whole region, or about several parts of the world, are listed separately and never added to a country’s count.',
+      'A country is shown beside the latest notice only if that notice names it. Countries named earlier are listed with the date they were last named.',
+      'A notice about the whole African Region, or about several parts of the world, often names countries in its text. Those are shown in a lighter colour and listed apart, and never added to a country’s own count.',
+      'We say “no notice” only when none of the three kinds names the country.',
     ],
     assumes: [
       'WHO publishes notices for a small and selective share of outbreaks. No notice does not mean no outbreak.',
       'Outbreaks of the same disease in two countries at about the same time are counted as one event that names both.',
       'The date is when WHO published, which can be weeks after the first case.',
     ],
-    checked: ['Every African country has to be found under each of its names, and tricky names (Sudan virus disease in Uganda, Papua New Guinea, Guinea-Bissau) have their own tests.'],
-    used: [{ label: 'Outbreak signals', href: '/watch/signals/' }, { label: 'Health bulletin', href: '/watch/bulletin/' }],
+    checked: [
+      'Every African country has to be found under each of its names, and tricky names (Sudan virus disease in Uganda, Papua New Guinea, Guinea-Bissau) have their own tests.',
+      'What each of the 54 country pages says about notices is compared with every notice before the site is published.',
+    ],
+    used: [NOTICES, BULLETIN, PROFILES],
   },
   {
     id: 'rain', group: 'reading', name: 'Rain in capital cities',
@@ -164,7 +176,7 @@ export const methods: Method[] = [
     ],
     limits: ['There is no comparison with a normal year yet, so a large total is not necessarily unusual.'],
     checked: ['A refresh is refused when a capital is missing, when more than a quarter of days are empty, or when an amount is impossible.'],
-    used: [{ label: 'Climate watch', href: '/watch/climate/' }],
+    used: [{ label: 'Rain watch', href: '/watch/climate/' }],
   },
   {
     id: 'surveys', group: 'reading', name: 'Survey results by province',
@@ -180,25 +192,45 @@ export const methods: Method[] = [
       'The homes that were visited are like the ones that were not.',
     ],
     checked: ['Names are matched by software, and mismatches are listed on each country’s page instead of being guessed.'],
-    used: [{ label: 'Country atlas', href: '/watch/countries/' }],
+    used: [COUNTRIES],
   },
 
   // ---------------------------------------------------------------- Comparing
   {
     id: 'verdict', group: 'comparing', name: 'Better, worse or too close to call',
     asks: 'Is this country doing better than the middle African country?',
-    line: '“Too close to call” means WHO’s range for this country includes the African middle.',
+    line: '“Too close to call” means WHO’s range for this country includes the African median.',
     steps: [
-      'Where WHO publishes a range, we say better or worse only when the whole range lies on one side of the African middle.',
+      'Where WHO publishes a range, we say better or worse only when the whole range lies on one side of the African median.',
       'Where it does not, we say so only when the figure is more than 5% away from the middle.',
       'Counts of cases and deaths are not compared this way, because large countries have more of everything.',
+      'The share of adults living with HIV is never called better or worse. It rises when treatment keeps people alive.',
     ],
     assumes: [
-      'The African middle is treated as exact. It is steadier than any one country’s figure, but not certain.',
+      'The African median is treated as exact. It is steadier than any one country’s figure, but not certain.',
       'The 5% margin is our choice: a rule of thumb, not a test.',
     ],
     checked: ['The rule is the same for every measure and country, and is applied by software.'],
     used: [PROFILES],
+  },
+  {
+    id: 'change', group: 'comparing', name: 'Change over time',
+    asks: 'Has it got better or worse?',
+    line: 'Compares two of the publisher’s own figures for the same country. WHO also revises past years.',
+    steps: [
+      'For a change since a year, take the figure for that year and the latest one, and give the difference as a share of the first.',
+      'For the direction, look at the last ten years. A country that improved for 20 years and then slipped back is shown as getting worse now.',
+      'When a publisher changes how it works out a measure, figures from before and after the change are never compared. The line is broken at that year.',
+    ],
+    assumes: [
+      'Both figures were made in the same way. We break the line where we know they were not, but a change nobody announced would be missed.',
+      'The first and the last year are typical. A bad year at either end makes the change look larger or smaller than it is.',
+      'A rise in reported cases can mean more disease, or more testing.',
+    ],
+    limits: ['It says nothing about why the figure moved.'],
+    formula: 'change = (latest − first) / first',
+    checked: ['The nightly review looks for sudden jumps shared by many countries at once, which is what a change of method looks like. A person then reads the publisher’s notes.'],
+    used: [EXPLORER, PROFILES, DISEASES, BULLETIN],
   },
   {
     id: 'ranks', group: 'comparing', name: 'Range of places',
@@ -290,6 +322,7 @@ export const methods: Method[] = [
     ],
     limits: [
       'It does not know about new vaccines, budgets, laws or plans.',
+      'Where WHO gives only a limit for a very low rate, such as “0.1 or less” new HIV infections per 1,000 people, we leave the figure out and say that we cannot tell.',
       'Our test is easier than real forecasting, because past figures have since been revised and smoothed with later data.',
       'It is a reading of the past, not a promise and not an official projection by WHO or any government.',
     ],
@@ -398,7 +431,7 @@ export const methods: Method[] = [
       'The limits are our choice. They are strict enough to catch a wrong unit and loose enough to let real revisions through.',
     ],
     checked: ['Made-up faults, such as a changed unit or missing countries, have to be caught before each publication.'],
-    used: [{ label: 'Source review', href: '/sources/' }],
+    used: [CHECK],
   },
   {
     id: 'second-look', group: 'guarding', name: 'The nightly second look',
@@ -414,7 +447,7 @@ export const methods: Method[] = [
       'Two publishers often draw on the same surveys, so their agreement is weaker evidence than it looks.',
     ],
     checked: ['Results are published every day, including the figures on which two publishers disagree.'],
-    used: [{ label: 'Source review', href: '/sources/' }],
+    used: [CHECK],
   },
 ];
 

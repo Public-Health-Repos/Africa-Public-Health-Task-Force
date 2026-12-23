@@ -45,3 +45,10 @@ export function isoWeek(d: string | Date): { week: number; year: number } {
 }
 /** A disease name inside a sentence: "cholera", but "Ebola disease" and "Rift Valley fever". */
 export const inSentence = (disease: string) => (/^(Ebola|Marburg|Rift|Lassa|Crimean|Guinea|Sudan|Bundibugyo|Oropouche|West|Zika|Nipah|Middle|MERS|COVID|[A-Z]{2,})/.test(disease) ? disease : disease[0].toLowerCase() + disease.slice(1));
+/** "malaria, TB and HIV" */
+export const listed = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
+/** 1st, 2nd, 3rd, 11th, 22nd. */
+export function ordinal(n: number): string {
+  const t = n % 100;
+  return `${n}${t > 10 && t < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+}
