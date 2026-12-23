@@ -6,6 +6,7 @@ import { viewOf, chartOf, goalText, needText, paceNote, paceFacts, jumpText, pre
 import { methodOf } from '../lib/methods';
 import { theName, soften } from '../lib/format';
 import { keepMine, mine } from './mine';
+import { sentenceOf, shareButton } from './share';
 
 interface Cfg { goals: (Goal & { key: string })[]; places: (Place & { slug: string })[]; matrix: Record<string, ([number, number] | Gap)[]>; start: { iso: string; key: string }; data: string }
 type Loaded = Data & { key: string };
@@ -352,12 +353,7 @@ function init(root: HTMLElement) {
     const val = paces()[b.dataset.pace as keyof ReturnType<typeof paces>];
     setPace(b.getAttribute('aria-pressed') === 'true' ? null : val);
   });
-  $('share').addEventListener('click', async (e) => {
-    save();
-    const b = e.currentTarget as HTMLButtonElement;
-    try { await navigator.clipboard.writeText(location.href); b.textContent = 'Link copied'; } catch { b.textContent = 'The link is in the address bar'; }
-    setTimeout(() => (b.textContent = 'Copy link to this view'), 2500);
-  });
+  shareButton($('share') as HTMLButtonElement, () => sentenceOf($('title').textContent, $('says').textContent, 'A projection by the Africa Public Health Task Force, not by WHO'), save);
 
   void show(true);
 }

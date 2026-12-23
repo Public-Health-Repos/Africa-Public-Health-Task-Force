@@ -10,6 +10,7 @@ import { QUESTIONS, START, inText, wordsOf } from '../lib/comparewords';
 import { esc } from '../lib/linechart';
 import { fits } from '../lib/match';
 import { mine as remembered } from './mine';
+import { sentenceOf, shareButton } from './share';
 
 interface Cfg { places: [iso: string, name: string, region: string, slug: string, text: string][]; pop: Yearly; income: Yearly; data: string; base: string; credit: Omit<Credit, 'page'> }
 /** What the reader has chosen. `year` null means the newest; `raw` shows plain numbers in place of rates. */
@@ -440,11 +441,7 @@ function init(root: HTMLElement) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   });
-  $('share').addEventListener('click', async (e) => {
-    const b = e.currentTarget as HTMLButtonElement;
-    try { await navigator.clipboard.writeText(location.href); b.textContent = 'Link copied'; } catch { b.textContent = 'The link is in the address bar'; }
-    setTimeout(() => (b.textContent = 'Copy link to this view'), 2500);
-  });
+  shareButton($('share') as HTMLButtonElement, () => sentenceOf($('says').textContent, $('strength').textContent));
   window.addEventListener('popstate', () => void go(read(), 'none'));
 
   // A choice made in the pickers before this script was ready counts too.

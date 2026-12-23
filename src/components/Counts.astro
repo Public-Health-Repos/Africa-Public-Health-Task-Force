@@ -6,9 +6,10 @@
 import '../styles/counts.css';
 import Assumptions from './Assumptions.astro';
 import Stamp from './Stamp.astro';
+import Share from './Share.astro';
 import { byIso, signals } from '../lib/data';
 import type { OutbreakEvent } from '../lib/events';
-import { about, between, diedInHundred, sayPace, type Running } from '../lib/counts';
+import { about, between, diedInHundred, sayCount, sayPace, type Running } from '../lib/counts';
 import { niceTicks } from '../lib/linechart';
 import { fmtDate, fmtNum, theName } from '../lib/format';
 
@@ -88,6 +89,6 @@ const marked = [...new Set([fastest, r.steps.at(-1)!])];
       {r.without > 0 && <p class="small muted mt1">{r.without} of WHO’s {e.notices.length} notices about this outbreak {r.without === 1 ? 'gives' : 'give'} no total of this kind for {place} in the summary.</p>}
     </details>
     <Assumptions id="counts" />
-    <Stamp source="WHO Disease Outbreak News" sourceUrl="https://www.who.int/emergencies/disease-outbreak-news" updated={last.said} fetchedAt={signals.fetchedAt} download="/data/outbreak_signals.csv" />
+    <Stamp source="WHO Disease Outbreak News" sourceUrl="https://www.who.int/emergencies/disease-outbreak-news" updated={last.said} fetchedAt={signals.fetchedAt} download="/data/outbreak_signals.csv"><Share says={sayCount(last, byIso.get(r.of)!.name, e.disease)} to="#counts" /></Stamp>
   </div>
 </div>

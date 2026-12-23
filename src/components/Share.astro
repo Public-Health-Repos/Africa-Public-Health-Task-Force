@@ -1,0 +1,13 @@
+---
+/**
+ * A quiet button that passes one finding on, with its sentence. See scripts/share.ts.
+ * `says`: the sentence. `to`: the part of the page it is about, such as "#counts".
+ */
+interface Props { says: string; to?: string; label?: string }
+const { says, to, label = 'Copy link to this' } = Astro.props;
+---
+<button type="button" class="linkish" data-share={says} data-to={to} data-needs-script>{label}</button>
+<script>
+  import { shareButton } from '../scripts/share';
+  document.querySelectorAll<HTMLButtonElement>('[data-share]').forEach((b) => shareButton(b, () => b.dataset.share!));
+</script>

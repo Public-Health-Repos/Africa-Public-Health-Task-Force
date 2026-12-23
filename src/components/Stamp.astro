@@ -39,4 +39,5 @@ const {
   <span><b>Retrieved</b> <time datetime={fetchedAt}>{fmtDate(fetchedAt)}</time></span>
   {note && <span>{note}</span>}
   {download && <span><a href={u(download)}>Download data (CSV)</a></span>}
+  {Astro.slots.has('default') && <span><slot /></span>}
 </p>
