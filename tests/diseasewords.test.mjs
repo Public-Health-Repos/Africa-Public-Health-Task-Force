@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { countName, bigSay, change, counted, ends, figure, hasWords, hiding, list, moved, named, sayEnds, sayMiddle, sayMissing, sayOwn, saySwing, sayTotal } from '../src/lib/diseasewords.ts';
+import { columnUnit, countName, bigSay, change, counted, ends, figure, hasWords, hiding, list, moved, named, sayEnds, sayMiddle, sayMissing, sayOwn, saySwing, sayTotal } from '../src/lib/diseasewords.ts';
 
 const pc = { decimals: 1, unit: '% of adults' };
 const whole = { decimals: 0, unit: 'cases per 1,000 population at risk' };
@@ -103,6 +103,10 @@ test('a name with its unit does not say a word twice', () => {
   assert.equal(named('Deaths from air pollution', 'deaths per 100,000 people'), 'Deaths from air pollution, per 100,000 people');
   assert.equal(named('Suicide rate', 'deaths per 100,000 people'), 'Suicide rate, deaths per 100,000 people');
   assert.equal(named('Life expectancy at birth', 'years'), 'Life expectancy at birth, years');
+  assert.equal(named('Health spending', columnUnit('% of GDP', '%')), 'Health spending, % of GDP');
+  assert.equal(columnUnit('% of adults aged 30 to 79, age-standardised', '%'), '% of adults aged 30 to 79');
+  assert.equal(columnUnit('% chance of dying between 30 and 70 from heart disease, cancer, diabetes or lung disease', '%'), '%');
+  assert.equal(columnUnit('index, 0 to 100', 'out of 100'), 'out of 100');
   assert.equal(countName('HIV-related deaths', 'estimated deaths'), 'HIV-related deaths, estimated');
   assert.equal(countName('People needing treatment for neglected tropical diseases', 'people'), 'People needing treatment for neglected tropical diseases');
   assert.equal(countName('Leprosy', 'new cases'), 'Leprosy, new cases');

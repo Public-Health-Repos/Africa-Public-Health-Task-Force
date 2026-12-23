@@ -91,6 +91,12 @@ export function named(label: string, unit: string): string {
   return `${label}, ${word && new RegExp(`\\b${word}\\b`, 'i').test(label) ? unit.slice(word.length + 1) : unit}`;
 }
 
+/** The unit for the heading of a column, which stands alone: "% of GDP", where "%" would leave the reader to guess. A very long one keeps its short form. */
+export const columnUnit = (full: string, short: string): string => {
+  const first = full.replace(/, .*$/, '');
+  return full.startsWith('%') && first.length <= 36 ? first : short;
+};
+
 /** The name of a count with its unit, without the same word twice: "HIV-related deaths, estimated". */
 export function countName(label: string, unit: string): string {
   const word = unit.split(' ').at(-1)!;

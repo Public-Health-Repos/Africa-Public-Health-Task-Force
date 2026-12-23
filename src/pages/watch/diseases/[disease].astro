@@ -17,7 +17,7 @@ import { countries, demographics, familyOf, regions } from '../../../lib/data';
 import { fitted } from '../../../lib/outlooks';
 import { rangeName } from '../../../lib/levels';
 import { measuresOf, howTo, noticesFor, type As } from '../../../lib/diseasepage';
-import { bigSay, counted, named, printed } from '../../../lib/diseasewords';
+import { columnUnit, bigSay, counted, named, printed } from '../../../lib/diseasewords';
 import { NUMBER, PER_PEOPLE } from '../../../lib/percapita';
 import { fmtDate, inSentence } from '../../../lib/format';
 import { u } from '../../../lib/paths';
@@ -220,7 +220,7 @@ const off = (as: As) => as === 'number';
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th data-sort="text">Country</th><th data-sort="text" class="col-region">Region</th>{measures.flatMap((m) => m.views.map((v) => <th class="num" data-sort="num">{v.title}{v.unit === '%' && ', %'} ({m.year})</th>))}</tr></thead>
+          <thead><tr><th data-sort="text">Country</th><th data-sort="text" class="col-region">Region</th>{measures.flatMap((m) => m.views.map((v) => <th class="num" data-sort="num">{v.as ? v.title : named(v.title, columnUnit(m.ind.unit, v.unit))}, {m.year}</th>))}</tr></thead>
           <tbody>
             {table.map((c) => (
               <tr data-f-item data-iso={c.iso3} data-region={c.region} data-text={c.name}>
