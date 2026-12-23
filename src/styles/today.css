@@ -19,7 +19,7 @@
 .t-changes li { padding: 0.55rem 0; border-top: 1px solid var(--line); font-size: 0.93rem; line-height: 1.45; }
 .t-changes time { display: block; font: 400 0.74rem var(--font-mono); color: var(--ink-3); }
 .t-ready { display: flex; gap: 2px; width: 100%; height: 40px; border-radius: 6px; overflow: hidden; margin-top: 0.3rem; }
-.t-ready span { display: grid; place-items: center; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 1.4rem; }
+.t-ready span { display: grid; place-items: center; font-weight: 700; font-size: 1.2rem; font-variant-numeric: tabular-nums; min-width: 1.4rem; }
 .r1 { background: var(--cover-1); color: #10231d; } .r2 { background: var(--cover-2); color: #10231d; } .r4 { background: var(--cover-4); color: #fff; } .r5 { background: var(--cover-5); color: #fff; }
 :root[data-theme='dark'] :is(.r1, .r2) { color: #fff; } :root[data-theme='dark'] :is(.r4, .r5) { color: #10231d; }
 .t-key { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 0; font-size: 0.8rem; color: var(--ink-2); }

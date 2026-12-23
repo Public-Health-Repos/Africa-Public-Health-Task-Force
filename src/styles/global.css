@@ -35,9 +35,9 @@
   --cover-1: #d6ece3; --cover-2: #a3d5c3; --cover-3: #63b69d; --cover-4: #2a8f76; --cover-5: #0b5f4c;
   --nodata: #e6e1d5;
 
-  --font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
-  --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font-display: 'APHTF Display', 'Iowan Old Style', Georgia, serif;
+  --font-body: 'APHTF Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'APHTF Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
   /* Two extra family colours (families use s1 to s4, then these). */
   --f5: #a36a00; --f6: #c2477a;
   --shadow: 0 1px 2px rgb(20 33 28 / 0.04), 0 10px 30px -18px rgb(20 33 28 / 0.25);
