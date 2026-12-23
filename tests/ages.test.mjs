@@ -1,0 +1,33 @@
+/** Dates are never lost and never given to the wrong figure; a forecast says when it has grown old. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { forecastAge, forecastLine, longDate, whyOlder } from '../src/lib/ages.ts';
+import { SOURCES } from '../scripts/lib/review.mjs';
+
+test('an older copy says what happened and from when it is', () => {
+  const c = { since: '2026-12-01T09:00:00.000Z', tried: '2026-12-03' };
+  assert.equal(whyOlder({ ...c, kind: 'no-answer' }), 'WHO did not answer on 3 December 2026, so this is the copy from 1 December 2026.');
+  assert.equal(whyOlder({ ...c, kind: 'held' }), 'What WHO sent on 3 December 2026 differs from before more than we expect and is being checked, so this is the copy from 1 December 2026.');
+  assert.equal(whyOlder({ ...c, kind: 'refused' }, SOURCES.demographics.who), 'What the World Bank sent on 3 December 2026 cannot be right, so this is the copy from 1 December 2026.');
+  assert.equal(whyOlder({ ...c, kind: 'no-answer' }, SOURCES.rainfall.who), 'The weather service did not answer on 3 December 2026, so this is the copy from 1 December 2026.');
+});
+
+test('a copy from the same day is not old, and a missing date is no reason for a sentence', () => {
+  assert.equal(whyOlder({ since: '2026-12-03T01:00:00Z', tried: '2026-12-03T23:00:00Z', kind: 'no-answer' }), null);
+  for (const c of [{}, { since: '2026-12-01' }, { tried: '2026-12-03' }]) assert.equal(whyOlder(c), null);
+});
+
+test('dates are printed in the time of the data, not of the computer', () => {
+  assert.equal(longDate('2026-12-31T23:30:00Z'), '31 December 2026');
+  assert.equal(longDate('2027-01-01'), '1 January 2027');
+});
+
+test('a forecast is new for two days, then says when it was made, and is covered after its last day', () => {
+  const at = (d) => forecastAge('2026-12-23', d);
+  assert.deepEqual(['2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-29', '2026-12-30', '2027-01-20'].map(at), ['new', 'new', 'new', 'made', 'made', 'over', 'over']);
+  assert.equal(forecastAge('2026-12-23', '2026-12-26', 3), 'over');
+  // The hour does not matter, and neither does the change to summer time.
+  assert.equal(forecastAge('2026-03-28', '2026-03-30T00:30:00'), 'made');
+  assert.match(forecastLine('2026-12-23', 'made'), /made on 23 December 2026\./);
+  assert.match(forecastLine('2026-12-23', 'over'), /its last day has passed/);
+});
