@@ -117,6 +117,7 @@ test('the findings of the night are said in the words of the site', () => {
   assert.equal(forReaders("3 of 48 indicators have no figure newer than five years"), '3 of 48 measures have no figure newer than five years');
   assert.equal(forReaders("Tonight's share: 8 of 48 indicators. Every indicator is checked."), 'Tonight’s share: 8 of 48 measures. Every measure is checked.');
   assert.equal(forReaders('Health indicators'), 'Health figures');
+  assert.equal(forReaders('Read on 2026-12-23.'), 'Read on 23 December 2026.');
   // Names stay as their owners write them, and a quotation is not an apostrophe.
   assert.equal(forReaders("World Bank World Development Indicators, the countries' own reports, Côte d'Ivoire"), 'World Bank World Development Indicators, the countries’ own reports, Côte d’Ivoire');
 });

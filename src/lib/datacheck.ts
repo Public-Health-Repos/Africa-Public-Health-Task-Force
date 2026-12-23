@@ -127,9 +127,10 @@ export function answers({ states, kept, doubtfulList, totals, checkedAt, drill }
   ];
 }
 
-/** The night's review writes for its own record. A reader gets the word of the whole site, "measure", and proper apostrophes. */
+/** The night's review writes for its own record. A reader gets the word of the whole site, "measure", proper apostrophes and dates in words. */
 export const forReaders = (text: string): string =>
-  text.replace(/\bHealth indicators\b/g, 'Health figures').replace(/\bindicator(s?)\b/g, 'measure$1').replace(/(?<=\p{L})'(?=\p{L}|\s|$)/gu, '’');
+  text.replace(/\bHealth indicators\b/g, 'Health figures').replace(/\bindicator(s?)\b/g, 'measure$1').replace(/(?<=\p{L})'(?=\p{L}|\s|$)/gu, '’')
+    .replace(/\b\d{4}-\d{2}-\d{2}\b/g, (day) => longDate(day));
 
 /** What scripts/check-site.mjs found in the finished pages: /data/page-check.json. */
 export interface PageCheck { checkedAt: string; pages: number; links: number; pictures: number; downloads: number; rules: { id: string; found: number }[]; notes: { rule: string; page: string; what: string; pages: number }[] }
