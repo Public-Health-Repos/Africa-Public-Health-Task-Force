@@ -11,7 +11,7 @@
 import { exact } from '../lib/chartwords.ts';
 import { capital, inWords, listed, theName } from '../lib/format.ts';
 import { closeTo, placeOf, ranked, regionId, shades, tone, unpack, type Change, type Found, type SurveyResults, type Why } from '../lib/survey.ts';
-import { areaName, caution, changeWord, kindOf, kindWords, mainKind, many as plural, sayChanges, sayMissing, sayNoSurvey, sayPlace, sayRegion, sayRegionChange, sayWhole, sayWhy, type Kind, type Measure, type Setting } from '../lib/surveywords.ts';
+import { areaName, caution, changeWord, kindOf, kindWords, mainKind, many as plural, sayChanges, sayMissing, sayNoSurvey, sayPlace, sayRegion, sayRegionChange, sayWhole, sayWhy, unitOf, type Kind, type Measure, type Setting } from '../lib/surveywords.ts';
 import { arrows } from './maparrows';
 import { mine } from './mine';
 
@@ -31,6 +31,9 @@ interface Meta { iso3: string; slug: string; name: string; region: string; box: 
 interface Layer { key: string; label: string; year: number; ramp: string; legend: [number, string][]; unit: string; v: Record<string, [number, string]>; say: string[] }
 /** One measure in the open country: the newest survey, the one it can be compared with, and every region. */
 interface View { m: Measure; survey: { year: number; label: string }; before: { year: number; label: string } | null; why: Why | null; regions: Found[]; set: Setting }
+
+/** Places around the middle of an area, nearest first, in lines of text. */
+const AROUND = Array.from({ length: 81 }, (_, k) => [(k % 9) - 4, Math.floor(k / 9) - 4]).filter(([i, j]) => i || j).sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
 
 const root = document.querySelector<HTMLElement>('[data-atlas]');
 if (root) init(root);
@@ -199,13 +202,31 @@ function init(el: HTMLElement) {
       // An island too small for its name has it underneath, where the sea is empty.
       ways.push({ lines: whole, under: true });
       if (mark) ways.push({ lines: [mark, name] }, { lines: [mark] });
+      // Where a neighbour's name covers the middle, look for another place inside the area.
+      let shape: Path2D | undefined;
+      const within = (x: number, y: number) => pen.isPointInPath((shape ??= new Path2D(a.d)), x, y);
+      const place = (half: number, tall: number, under?: boolean): [number, number, number[]] | null => {
+        const at = (dx: number, dy: number): [number, number, number[]] => {
+          const x = inView(c[0] + dx, half), y = (under ? part[3] + tall : c[1]) + dy;
+          return [x, y, [x - half - 3 * unit, y - tall, x + half + 3 * unit, y + tall]];
+        };
+        const first = at(0, 0);
+        if (free(first[2])) return first;
+        if (under || own) return null;
+        for (const [i, j] of AROUND) {
+          const [x, y, box] = at(i * line, j * line);
+          if (free(box) && within(x, y) && within(x - half * 0.6, y) && within(x + half * 0.6, y)) return [x, y, box];
+        }
+        return null;
+      };
       for (const { lines, under } of ways) {
         const half = Math.max(...lines.map(wide)) / 2;
         const tall = (line * lines.length) / 2;
         if (!under && (half * 2 > room || (!own && lines[0] !== mark && tall * 2 > (part[3] - part[1]) * 1.1))) continue;
-        const x = inView(c[0], half), y = under ? part[3] + tall : c[1];
-        const box = [x - half - 3 * unit, y - tall, x + half + 3 * unit, y + tall];
-        if (!free(box) || (under && (box[3] > view[1] + view[3] || cur.geo.areas.some((b) => b !== a && box[0] < b.box[2] && box[2] > b.box[0] && box[1] < b.box[3] && box[3] > b.box[1])))) continue;
+        const found = place(half, tall, under);
+        if (!found) continue;
+        const [x, y, box] = found;
+        if (under && (box[3] > view[1] + view[3] || cur.geo.areas.some((b) => b !== a && box[0] < b.box[2] && box[2] > b.box[0] && box[1] < b.box[3] && box[3] > b.box[1]))) continue;
         taken.push(box);
         const t = gLabels.appendChild(document.createElementNS(NS, 'text'));
         t.setAttribute('class', own ? 'own' : '');
@@ -219,7 +240,6 @@ function init(el: HTMLElement) {
       }
     }
   };
-
   /** Borders of the chosen area and of the one with the keyboard's focus, drawn on top. The shape itself never moves, so the focus stays. */
   const border = (cls: string, d: string | null | undefined) => {
     gRing.querySelector(`.${cls}`)?.remove();
@@ -287,7 +307,7 @@ function init(el: HTMLElement) {
     border('sel', areaOf(state.a)?.d);
     // The key names only what is on the map.
     legend.className = `legend ${ramp}`;
-    if (c && m) legend.innerHTML = `<span class="unit">${esc(capital(m.unit))}</span>${c.key.map(([step, l]) => swatch(`q${step}`, l)).join('')}${used.has('q0') ? swatch('q0', 'No figure') : ''}`;
+    if (c && m) legend.innerHTML = `<span class="unit">${esc(capital(unitOf(m)))}</span>${c.key.map(([step, l]) => swatch(`q${step}`, l)).join('')}${used.has('q0') ? swatch('q0', 'No figure') : ''}`;
     else if (change && m && drawn.length) {
       const kinds = (['rise', 'fall'] as Change[]).sort((a) => (tone(m, a) === 'good' ? -1 : 1));
       legend.innerHTML = [...kinds.filter((k) => used.has(colour(m, k))).map((k) => swatch(colour(m, k), `${MARK[k]} ${changeWord(m, k)}`)), used.has('c-none') ? swatch('c-none', 'No clear change') : '', used.has('q0') ? swatch('q0', 'Not compared') : ''].join('');

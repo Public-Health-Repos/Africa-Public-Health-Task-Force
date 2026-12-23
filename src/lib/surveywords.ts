@@ -76,8 +76,8 @@ export function inPlace(name: string, kind?: string | null): string {
 
 /** "65.8%", or "96" where the unit is not a share. */
 export const fig = (m: Measure, v: number): string => `${exact(v, m.decimals)}${m.unit.startsWith('%') ? '%' : ''}`;
-/** The unit without the percent sign, which stands beside every figure already: "of children under 5". */
-export const unitOf = (m: Measure): string => (m.unit.startsWith('% ') ? `share ${m.unit.slice(2)}` : m.unit);
+/** What the colours of the map count. Births per woman is known by its name, not by the name of its unit. */
+export const unitOf = (m: Measure): string => (m.unit === 'total fertility rate' ? m.label : m.unit);
 /** A share as people say it: "about 1 in 12", "about 4 in 10". Empty at 0, where the figure says enough. */
 export function oneIn(percent: number): string {
   if (percent <= 0 || percent >= 100) return '';
