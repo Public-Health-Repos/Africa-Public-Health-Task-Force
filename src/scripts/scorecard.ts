@@ -3,8 +3,8 @@
  * Everything chosen is in the address (?t=measles-vaccine&region=West&s=name&c=zmb), so a view can be shared
  * and Back undoes it. The whole table is one stop for the Tab key; the arrow keys move inside it.
  */
-import { kinds, kindLabel, kindMark, type Target } from '../lib/goals.ts';
-import { byMet, byTarget, placeOn, sayTally, scaleOf, shortFigure, tallyKinds, type Cell, type Order, type Row } from '../lib/onescale.ts';
+import { kinds, kindMark, type Target } from '../lib/goals.ts';
+import { byMet, byTarget, EDGE, placeOn, sayTally, scaleOf, shortFigure, tallyKinds, type Cell, type Order, type Row } from '../lib/onescale.ts';
 import { fits } from '../lib/match.ts';
 import { mine } from './mine';
 
@@ -24,7 +24,6 @@ if (root) {
     cells: data.cells[tr.dataset.c!].map(([k, l, brief, x, lo, hi]): Cell => ({ k: kinds[k], label: data.labels[l], brief, x, lo, hi })),
   }));
   const lineOf = new Map(lines.map((l) => [l.slug, l]));
-  const phone = matchMedia('(max-width: 699px)');
   const pick = $<HTMLSelectElement>('[data-h-t]'), region = $<HTMLSelectElement>('[data-h-region]'), order = $<HTMLSelectElement>('[data-h-s]'), find = $<HTMLInputElement>('[data-h-q]');
   const about = $('[data-h-about]'), aboutAll = [...about.childNodes], rule = $('[data-h-rule]'), ruleAll = [...rule.childNodes].map((n) => n.cloneNode(true));
   const links = [...root.querySelectorAll<HTMLAnchorElement>('[data-t]')];
@@ -52,14 +51,16 @@ if (root) {
 
   // ------------------------------------------------------------------ One stop for Tab, arrows inside
   let stop: HTMLElement | null = null;
-  /** What takes the focus in each visible cell of a row: its link or button, or on wide screens the cell itself. */
-  const stopsOf = (tr: HTMLTableRowElement) => [...tr.cells].filter((c) => c.offsetParent !== null || c.getClientRects().length > 0).flatMap((c) => { const e = c.querySelector<HTMLElement>('a, button') ?? (c.hasAttribute('tabindex') ? c : null); return e && e.getClientRects().length ? [e] : []; });
+  const seenNow = (e: Element) => e.getClientRects().length > 0;
+  /** What takes the focus in each visible cell of a row: its button or link, or else the cell itself. */
+  const stopsOf = (tr: HTMLTableRowElement) => [...tr.cells].filter(seenNow).flatMap((c) => { const e = [...c.querySelectorAll<HTMLElement>('a, button')].find(seenNow) ?? (c.matches('td.hc') ? c : null); return e ? [e] : []; });
   const setStop = (e: HTMLElement | null) => { if (stop && stop !== e) stop.tabIndex = -1; stop = e; if (e) e.tabIndex = 0; };
-  const rowsNow = () => [head, ...lines.map((l) => l.tr).filter((tr) => !tr.hidden).sort((a, b) => (a.compareDocumentPosition(b) & 4 ? -1 : 1))];
+  const rowsNow = () => [head, ...body.querySelectorAll<HTMLTableRowElement>('tr:not([hidden], .ht-open)')];
   function settle() {
-    for (const e of table.querySelectorAll<HTMLElement>('tr:not(.ht-open) :is(a, button), td.hc')) if (e !== stop) { if (e.matches('td')) { if (phone.matches) e.removeAttribute('tabindex'); else e.tabIndex = -1; } else e.tabIndex = -1; }
-    if (!stop?.isConnected || !stop.getClientRects().length || (phone.matches && stop.matches('td'))) setStop(null);
-    if (!stop) { const first = rowsNow()[1] ?? head; setStop(stopsOf(first)[0] ?? stopsOf(head)[0] ?? null); }
+    table.querySelectorAll<HTMLElement>('tr:not(.ht-open) :is(a, button), td.hc').forEach((e) => { if (e !== stop) e.tabIndex = -1; });
+    if (stop?.isConnected && seenNow(stop)) return;
+    const [, first] = rowsNow();
+    setStop((first && stopsOf(first)[0]) ?? stopsOf(head)[0] ?? null);
   }
   table.addEventListener('focusin', (e) => { const t = e.target as HTMLElement; if (!t.closest('.ht-open')) setStop(t); });
   table.addEventListener('keydown', (e) => {
@@ -70,7 +71,7 @@ if (root) {
     if (e.key === 'Enter' || e.key === ' ') { if (from.matches('td')) { e.preventDefault(); open(state.c === tr.dataset.c ? '' : tr.dataset.c!); } return; }
     // Columns are counted from the right, because the row of headings has no button over some of them.
     const goRow = (n: number) => { const row = all[Math.max(0, Math.min(all.length - 1, n))], to = stopsOf(row); return to[c === 0 ? 0 : Math.max(0, to.length - (here.length - c))]; };
-    const to = ({ ArrowRight: () => here[c + 1], ArrowLeft: () => here[c - 1], ArrowDown: () => goRow(r + 1), ArrowUp: () => goRow(r - 1), PageDown: () => goRow(r + 10), PageUp: () => goRow(r - 10), Home: () => (e.ctrlKey ? stopsOf(all[1] ?? head)[0] : here[0]), End: () => (e.ctrlKey ? stopsOf(all.at(-1)!)[0] : here.at(-1)) } as Record<string, () => HTMLElement | undefined>)[e.key]?.();
+    const to = ({ ArrowRight: () => here[c + 1], ArrowLeft: () => here[c - 1], ArrowDown: () => goRow(r + 1), ArrowUp: () => goRow(r - 1), PageDown: () => goRow(r + 10), PageUp: () => goRow(r - 10), Home: () => (e.ctrlKey ? stopsOf(all[1] ?? head)[0] : here[0]), End: () => (e.ctrlKey ? stopsOf(all.at(-1)!) : here).at(-1) } as Record<string, () => HTMLElement | undefined>)[e.key]?.();
     if (!to) return;
     e.preventDefault();
     to.focus({ preventScroll: true });
@@ -85,7 +86,7 @@ if (root) {
     td.dataset.tip = `${l.name}: ${targets[i].short}|${first}|${rest.join('. ')}`;
   };
   body.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') tell((e.target as Element).closest('td.hc')); });
-  body.addEventListener('focusin', (e) => tell((e.target as Element).closest('td.hc')));
+  body.addEventListener('focusin', (e) => { const td = (e.target as Element).closest<HTMLTableCellElement>('td.hc'); if (td?.matches(':focus-visible')) tell(td); });
   // A finger is wider than a mark on a phone, so a tap opens the row, which says all of it.
   body.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') delete (e.target as Element).closest<HTMLElement>('td.hc')?.dataset.tip; }, true);
 
@@ -100,7 +101,7 @@ if (root) {
       return [el('ul', { className: 'ht-words' }, ...l.cells.map((c, n) => el('li', {}, mark(c), el('b', { textContent: targets[n].short }), el('span', { textContent: `${c.label}. ${c.brief}` })))), more];
     }
     if (targets[i].road && l.cells[i].x != null) more.append(road(targets[i].key));
-    const back = el('button', { type: 'button', textContent: `All its ${targets.length} marks` });
+    const back = el('button', { type: 'button', textContent: `All ${targets.length} marks of ${l.name}` });
     back.addEventListener('click', () => { state.t = ''; state.c = l.slug; keep(true); paint(); toRow(l); stopsOf(l.tr)[1]?.focus({ preventScroll: true }); });
     more.append(back);
     return [el('p', { textContent: l.tds[i].querySelector('.visually-hidden')!.textContent! }), more];
@@ -141,12 +142,16 @@ if (root) {
     drawn = i;
     if (i < 0) { delete table.dataset.one; return; }
     table.dataset.one = targets[i].slug;
-    const t = targets[i], s = scaleOf(t as Target, lines.map((l) => l.cells[i]), t.sign);
+    const t = targets[i], s = scaleOf(t, lines.map((l) => l.cells[i]), t.sign);
     const goalText = t.kind === 'cut' ? `Target: ${t.cut === 1 / 3 ? 'one third' : `${Math.round(t.cut! * 100)}%`} lower` : `${t.due ? 'Target' : 'Benchmark'}: ${t.threshold!.toLocaleString('en-GB')}${t.sign}`;
     const goal = el('span', { className: `goal${s.goal > 0.5 ? ' end' : ''}`, textContent: goalText }); goal.style.left = px(s.goal);
-    const n = s.ticks.length;
-    const ticks = s.ticks.map((k, j) => { const e = el('span', { className: `tick${(n - 1 - j) % 2 ? ' odd' : ''}${k.at > 0.95 ? ' last' : ''}`, textContent: k.text }); e.style.left = px(k.at); if (j === 0) e.style.transform = 'none'; return e; });
-    const turn = el('button', { type: 'button', textContent: t.kind === 'cut' ? `Since ${t.baseYear}` : 'Figure' });
+    // A number that the target line would cross is left out: at once when it is very near, on phones when it is near.
+    const ticks = s.ticks.flatMap((k, j) => {
+      const away = Math.abs(k.at - s.goal), e = el('span', { className: `tick${j % 2 || away < 0.17 ? ' odd' : ''}${k.at > 0.95 ? ' last' : ''}${k.at < 0.02 ? ' first' : ''}`, textContent: k.text });
+      e.style.left = px(k.at);
+      return away < 0.075 ? [] : [e];
+    });
+    const turn = el('button', { type: 'button', textContent: t.kind === 'cut' ? 'Change' : 'Figure' });
     turn.addEventListener('click', () => { state.s = state.s ? '' : 'worst'; keep(true); paint(); });
     const plot = el('div', {}, goal, ...ticks); plot.setAttribute('aria-hidden', 'true');
     heads[i].classList.add('on');
@@ -154,7 +159,7 @@ if (root) {
     for (const l of lines) {
       const c = l.cells[i], td = l.tds[i], words = td.querySelector('.visually-hidden')!;
       td.classList.add('on');
-      if (c.x == null) { const w = el('span', { className: 'ht-why', textContent: c.brief === c.label ? c.label : `${c.label}. ${c.brief}` }); w.setAttribute('aria-hidden', 'true'); words.before(w); continue; }
+      if (c.x == null) { const w = el('span', { className: 'ht-why', textContent: c.brief === 'No figure' ? c.brief : `${c.label}: ${c.brief}` }); w.setAttribute('aria-hidden', 'true'); words.before(w); continue; }
       const p = placeOn(s, c.x), strip = el('span', { className: 'ht-strip' },
         bit('ts-good', s.good === 'left' ? `left:0;right:${px(1 - s.goal)}` : `left:${px(s.goal)};right:0`),
         ...(s.zero != null ? [bit('ts-zero', `left:${px(s.zero)}`)] : []), ...(s.step != null ? [bit('ts-step', `left:${px(s.step)}`)] : []), bit('ts-line', `left:${px(s.goal)}`),
@@ -185,14 +190,12 @@ if (root) {
     const src = t && document.getElementById(`t-${t.slug}`);
     if (src) {
       const goal = src.querySelector('summary > span')!.textContent!, by = src.querySelector('.ht-by')!.cloneNode(true) as HTMLElement, note = [...src.querySelectorAll('.ht-src-in > p:not(.ht-by)')][0];
-      by.className = ''; by.prepend(`${goal}. `);
+      by.className = ''; by.prepend(`${goal}. `); by.append(' ', el('a', { className: 'ht-more', href: `#${src.id}`, textContent: 'About this target' }));
       about.replaceChildren(by, ...(note && !note.textContent!.startsWith('“Close”') ? [note.cloneNode(true)] : []));
-      const key: (Node | string)[] = t.kind === 'cut' ? ['The dot is the change up to the latest figure, and the pale part of the scale is where the target is met. '] : [lines.some((l) => l.cells[i].lo != null) ? 'The dot is the latest figure, the grey bar is WHO’s range, and the pale part of the scale is where the target is met. ' : 'The dot is the latest figure, and the pale part of the scale is where the target is met. WHO gives no range for these figures. '];
-      if (t.step) key.push(`The dashed line is the step set for ${t.step.year}. `);
-      if (lines.some((l) => l.cells[i].x != null && placeOn(scaleOf(t as Target, lines.map((x) => x.cells[i]), t.sign), l.cells[i].x!).beyond)) key.push('An arrow means more than 50% higher. ');
-      rule.replaceChildren(...key, ruleAll.at(-1)!.cloneNode(true));
+      const has = (f: (c: Cell) => boolean) => lines.some((l) => f(l.cells[i])), cut = t.kind === 'cut';
+      const key = [`Dot: the ${cut ? 'change up to the ' : ''}latest figure.`, has((c) => c.lo != null) ? 'Grey bar: WHO’s range.' : !cut ? 'WHO gives no range for these figures.' : '', 'Pale side: the target is met.', `“Close” means ${t.close}${t.step ? ' (dashed line)' : ''}.`, cut && has((c) => c.x != null && c.x > EDGE) ? 'Arrow: more than 50% higher.' : ''];
+      rule.replaceChildren(`${key.filter(Boolean).join(' ')} `, ruleAll.at(-1)!.cloneNode(true));
     } else { about.replaceChildren(...aboutAll); rule.replaceChildren(...ruleAll.map((n) => n.cloneNode(true))); }
-    root!.querySelectorAll<HTMLElement>('[data-h-key]').forEach((k) => { const id = k.dataset.hKey as (typeof kinds)[number]; k.textContent = id === 'near' && t ? `Close: ${t.close}` : kindLabel[id]; });
 
     // The rows: which ones, and in what order. The reader's own country stands first.
     const mineNow = own(), way: Order = state.s === 'worst' || state.s === 'name' ? state.s : 'best', by = targets.findIndex((x) => x.slug === state.s);
@@ -229,8 +232,10 @@ if (root) {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
     choose(fresh(a.dataset.t!));
-    // Beside the table nothing has to move. Above it, on a phone, the table comes into view.
-    if ($('.ht-side').getBoundingClientRect().bottom <= $('.ht-fig').getBoundingClientRect().top + 40) { $('.ht-fig').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); $('[data-h-title]').focus({ preventScroll: true }); }
+    // Below the list, on a phone, the table comes into view and takes the focus. Beside it, only its head comes back if it was scrolled away.
+    const fig = $('.ht-fig'), top = fig.getBoundingClientRect().top, below = $('.ht-side').getBoundingClientRect().bottom <= top + 40;
+    if (below || top < 60) fig.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    if (below) $('[data-h-title]').focus({ preventScroll: true });
   }));
   const press = (th: Element, label: string, run: () => void) => { const b = el('button', { type: 'button' }, el('span', { textContent: label })); b.addEventListener('click', run); th.replaceChildren(b); };
   press(head.cells[0], 'Country', () => choose({ s: state.s === 'name' ? '' : 'name' }));
@@ -244,7 +249,7 @@ if (root) {
   }
   table.dataset.live = '';
   $('[data-h-bar]').hidden = false;
-  phone.addEventListener('change', settle);
+  matchMedia('(max-width: 699px)').addEventListener('change', settle);
   document.addEventListener('country', paint);
   addEventListener('popstate', () => { read(); paint(); });
   addEventListener('pageshow', (e) => { if (e.persisted) { read(); paint(); } });

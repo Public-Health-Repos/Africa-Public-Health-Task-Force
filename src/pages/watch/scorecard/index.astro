@@ -85,7 +85,7 @@ const data = {
           </div>
           <p class="ht-says" data-h-says aria-live="polite">{all.met} of {rows.reduce((n, r) => n + r.rated, 0)} marks are “Target met”. {all.open} are too close to call.</p>
           <div class="legend sc-legend ht-key">
-            {kinds.map((k) => <span class="key"><i class={`sc ${k}`}>{kindMark[k]}</i><span data-h-key={k}>{kindLabel[k]}</span></span>)}
+            {kinds.map((k) => <span class="key"><i class={`sc ${k}`} aria-hidden="true">{kindMark[k]}</i>{kindLabel[k]}</span>)}
           </div>
           <p class="ht-rule" data-h-rule>“Close” means at most half above a limit, at least nine tenths of a minimum, or past the step that was set for 2025. <a href="#rules">How each mark is decided</a></p>
 

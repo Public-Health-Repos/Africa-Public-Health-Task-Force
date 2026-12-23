@@ -91,8 +91,8 @@ export interface Reading {
   value?: number;
   year?: number;
   /** WHO's range for the figure. */
-  lo?: number;
-  hi?: number;
+  lo?: number | null;
+  hi?: number | null;
   /** The figure in the first year of a cut. */
   base?: number;
   /** The figure the country has to reach. */
@@ -132,7 +132,9 @@ export const NEAR = { max: 1.5, min: 0.9, cut: 0.9 };
 export function closeMeans(t: Target): string {
   const x = (v: number) => withSign(t.key, v.toLocaleString('en-GB', { maximumFractionDigits: 2 }));
   if (t.kind === 'max') return `up to ${x(t.threshold! * NEAR.max)}`;
-  if (t.kind === 'min') return `${x(t.threshold! * NEAR.min)} or more`;
+  // Rounded up to the digits that the figures are shown with: 40.05 health workers is read as 40.1.
+  const digits = withSign(t.key, '1') === '1%' ? 1 : 10;
+  if (t.kind === 'min') return `${x(Math.ceil(t.threshold! * NEAR.min * digits - 1e-9) / digits)} or more`;
   return t.step ? `at least ${pct(t.step.cut)} lower, the step set for ${t.step.year}` : `at least ${pct(t.cut! * NEAR.cut)} lower`;
 }
 

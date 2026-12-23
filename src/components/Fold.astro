@@ -5,7 +5,7 @@
  * Put <details class="..." open> inside it. They are open in the page as it is sent, so nothing is hidden
  * without a script and search engines read all of it. A few lines of script right behind the block close
  * them on a phone before it is painted, and open them again when the page is printed or the screen is
- * turned. Add `data-keep` to a part that starts open on a phone too.
+ * turned. Add `data-keep` to a part that starts open on a phone too. A link to a part opens it.
  */
 interface Props { class?: string; [key: string]: unknown }
 const { class: cls, ...rest } = Astro.props;
@@ -22,8 +22,10 @@ const { class: cls, ...rest } = Astro.props;
         d.querySelector('summary').tabIndex = phone.matches ? 0 : -1;
       });
     }
-    set();
+    function show() { parts.forEach(function (d) { if (d.id && '#' + d.id === location.hash) d.open = true; }); }
+    set(); show();
     phone.addEventListener('change', set);
+    addEventListener('hashchange', show);
     // On a wide screen the line is a heading, not a button.
     box.addEventListener('click', function (e) { var s = e.target.closest('summary'); if (s && !phone.matches && parts.indexOf(s.parentElement) >= 0) e.preventDefault(); });
     addEventListener('beforeprint', function () { if (was) return; was = parts.map(function (d) { return d.open; }); parts.forEach(function (d) { d.open = true; }); });

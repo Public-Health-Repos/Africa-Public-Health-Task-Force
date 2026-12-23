@@ -51,7 +51,7 @@ export const EDGE = 0.5;
  * ranges fit on it too, unless one reaches past twice the largest figure. A share of people reached
  * runs to 100. A cut runs from the deepest cut to the largest rise.
  */
-export function scaleOf(t: Target, cells: Cell[], sign = ''): Scale {
+export function scaleOf(t: Pick<Target, 'kind' | 'threshold' | 'cut' | 'step'>, cells: Cell[], sign = ''): Scale {
   const xs = cells.flatMap((c) => (c.x == null ? [] : [c.x])), highs = cells.flatMap((c) => (c.x == null || c.hi == null ? [] : [c.hi]));
   const ticksOf = (min: number, max: number, step: number, text: (v: number) => string) => {
     const out: Scale['ticks'] = [];

@@ -16,8 +16,8 @@ test('every target has an address of its own and a short column name', () => {
 test('what "Close" means is said for each target, with its own number', () => {
   const say = Object.fromEntries(targets.map((t) => [t.id, closeMeans(t)]));
   assert.deepEqual(say, {
-    mmr: 'up to 210', u5: 'up to 37.5', nmr: 'up to 18', mcv: '85.5% or more', dtp: '81% or more', hbv: 'up to 0.15%', art: '81% or more', hiv: 'at least 81% lower',
-    tbt: '81% or more', tbi: 'at least 50% lower, the step set for 2025', mal: 'at least 75% lower, the step set for 2025', ncd: 'at least 30% lower', hwf: '40.05 or more',
+    mmr: 'up to 210', u5: 'up to 37.5', nmr: 'up to 18', mcv: '86% or more', dtp: '81% or more', hbv: 'up to 0.15%', art: '81% or more', hiv: 'at least 81% lower',
+    tbt: '81% or more', tbi: 'at least 50% lower, the step set for 2025', mal: 'at least 75% lower, the step set for 2025', ncd: 'at least 30% lower', hwf: '40.1 or more',
   });
 });
 
