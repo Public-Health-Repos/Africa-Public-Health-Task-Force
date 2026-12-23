@@ -31,8 +31,8 @@
 .tw-numbers { grid-area: numbers; min-width: 0; } .tw-stage .assume { grid-area: assume; } .tw-stage .stamp { grid-area: stamp; }
 
 .tw-pick { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; align-items: center; font: 500 1.1rem/1.2 var(--font-display); }
-.tw-pick label { display: flex; gap: 0.5rem; align-items: center; min-width: 0; }
-.tw-pick select { width: auto; max-width: 17.5rem; min-height: 42px; font: 600 1.02rem var(--font-body); color: var(--ink); padding: 0.35rem 0.5rem; border: 0; border-bottom: 2px solid var(--brand); border-radius: 6px 6px 0 0; background-color: var(--surface-2); text-overflow: ellipsis; cursor: pointer; }
+.tw-pick label { display: flex; gap: 0.5rem; align-items: center; min-width: 0; max-width: 100%; }
+.tw-pick select { width: auto; min-width: 0; max-width: 17.5rem; min-height: 42px; font: 600 1.02rem var(--font-body); color: var(--ink); padding: 0.35rem 0.5rem; border: 0; border-bottom: 2px solid var(--brand); border-radius: 6px 6px 0 0; background-color: var(--surface-2); text-overflow: ellipsis; cursor: pointer; }
 @supports (field-sizing: content) { .tw-pick select { field-sizing: content; } }
 .tw-swap { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--line-2); border-radius: 50%; background: transparent; color: var(--ink-2); cursor: pointer; }
 .tw-swap:hover { border-color: var(--ink); color: var(--ink); }
@@ -67,7 +67,7 @@
 .tw-axis.up { align-self: end; }
 .tw-axis.along { text-align: right; }
 
-.tw-regions { display: flex; gap: 0.1rem; justify-self: end; }
+.tw-regions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.1rem; justify-self: end; }
 .tw-regions button { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 32px; padding: 0.2rem 0.6rem; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--ink-2); font: 500 0.82rem var(--font-body); cursor: pointer; }
 .tw-regions button:hover { border-color: var(--line-2); color: var(--ink); }
 .tw-regions button[aria-pressed='true'] { border-color: var(--ink); color: var(--ink); background: var(--surface-2); }
@@ -168,7 +168,9 @@
 .tw-card td { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tw-card td b { font-weight: 700; }
 .tw-none { color: var(--ink-3); }
-@media (min-width: 900px) { .tw-card:has(.tw-who) { grid-template-columns: 13rem minmax(20rem, 1.3fr) minmax(12rem, 1fr); } }
+/* Name, figures and sentence stand side by side where there is room, and go under each other where there is not. */
+.tw-card:has(.tw-who) { display: flex; flex-wrap: wrap; }
+.tw-card .tw-who { flex: 1 1 13rem; } .tw-card table { flex: 6 1 20rem; } .tw-card .tw-who ~ p { flex: 10 1 12rem; }
 
 /* Does the link hold up? */
 .tw-more { display: grid; gap: 1.4rem; margin-top: 1.4rem; }
@@ -253,6 +255,8 @@
   .tw-hold .track { grid-column: 1 / -1; grid-row: 2; min-height: 22px; }
   .tw-hold small { display: inline-block; min-width: 6.4rem; text-align: right; }
 }
+/* On the narrowest phones the five regions still fit in one line, with the colour above the name. */
+@media (max-width: 385px) { .tw-regions button { flex-direction: column; justify-content: center; gap: 0.2rem; padding-inline: 0.2rem; } }
 /* A finger needs more room than a mouse, on a tablet too. */
 @media (pointer: coarse) {
   .tw-pick select, .tw-regions button, .tw-find input, .tw-find li, .tw-odd button, .tw-play, .tw-time input, .tw-fail .btn { min-height: 44px; }
