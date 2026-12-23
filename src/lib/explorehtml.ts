@@ -6,7 +6,7 @@
  * different things. What they say comes from explore.ts.
  */
 import {
-  aboutCountry, brief, colourNote, keyOf, noColour, placesText, rangeOf, shown, tipOf, titleOf, unitAfter, unitLine, withUnit,
+  aboutCountry, brief, colourNote, keyOf, middleName, noColour, placesText, rangeOf, regionName, shown, tipOf, titleOf, unitAfter, unitLine, withUnit,
   type Answer, type Cell, type End, type Place, type Places, type Row, type View,
 } from './explore.ts';
 import { capital, soften, theName } from './format.ts';
@@ -43,6 +43,13 @@ export function inOrder(v: View, sort: Sort): Row[] {
 export const listTitle = (v: View, sort: Sort): string => `${sort === 'az' ? 'Countries from A to Z' : sort === 'low' ? 'Lowest first' : 'Highest first'}${v.region ? `, ${v.region} Africa` : ''}`;
 /** What the figures count, and what the grey numbers are. */
 export const listNote = (v: View, sure: Places | null): string => `${unitLine(v)}.${sure?.size ? ' In grey: the places each country could have, allowing for doubt in the estimates.' : ''}`;
+/** The line above the chart: its unit, what is drawn, and where WHO changed its method. A chart with one line has no key, so it is named here. */
+export const trendNote = (v: View, chosen: number): string => [
+  `${unitLine(v)}.`,
+  v.region ? `Each thin line is a country of ${regionName(v.region)}.` : chosen ? '' : `The line is ${v.rate ? '' : 'the '}${middleName(v)}.`,
+  chosen ? '' : 'Choose countries to add their lines.',
+  v.m.newMethod && v.years[0] < v.m.newMethod.from ? v.m.newMethod.note : '',
+].filter(Boolean).join(' ');
 /** The class that gives a chosen country its colour. */
 const slot = (chosen: (string | null)[], iso: string): string => { const k = chosen.indexOf(iso); return k < 0 ? '' : ` on s${k + 1}`; };
 

@@ -7,7 +7,7 @@ import { mountMap } from './explorermap';
 import { mine as remembered } from './mine';
 import { shareButton } from './share';
 import { answer, brief, look, placesFrom, placesQuestion, rateCsv, regionName, simulate, tipOf, titleOf, trend, underTitle, type Measure, type Place, type Places, type SeriesMap, type Sex, type View } from '../lib/explore';
-import { fromOf, legendHtml, listHtml, listNote, listTitle, missingText, notesHtml, numbersHtml, numbersTitle, pickedHtml, saysHtml, SHORT, toneHtml, type By, type Order, type Sort } from '../lib/explorehtml';
+import { fromOf, legendHtml, listHtml, listNote, listTitle, missingText, notesHtml, numbersHtml, numbersTitle, pickedHtml, saysHtml, SHORT, toneHtml, trendNote, type By, type Order, type Sort } from '../lib/explorehtml';
 import { fmtDate, theName } from '../lib/format';
 import { esc } from '../lib/linechart';
 import { closest, fits } from '../lib/match';
@@ -244,12 +244,7 @@ function init(root: HTMLElement) {
     mapBox.querySelector('svg')!.setAttribute('aria-label', `Map of Africa: ${titleOf(v)}, ${v.year}`);
     const chosen = st.c.filter(Boolean).length;
     els.trend.classList.toggle('ex-many', chosen > 1);
-    set(els.trendNote, [
-      v.region ? `Each thin line is a country of ${regionName(v.region)}.` : '',
-      chosen ? '' : 'Choose countries to add their lines.',
-      v.m.newMethod && v.years[0] < v.m.newMethod.from ? v.m.newMethod.note : '',
-    ].filter(Boolean).join(' '));
-    els.trendNote.hidden = !els.trendNote.textContent;
+    set(els.trendNote, trendNote(v, chosen));
     chart.update(trend(v, st.c, all) as Parameters<typeof chart.update>[0]);
     for (const id of ['ranks', 'typical', 'totals']) root.querySelector<HTMLElement>(`[data-assume="${id}"]`)!.hidden = id !== (v.counts ? 'totals' : question ? 'ranks' : 'typical');
     set(els.numbersTitle, numbersTitle(v));

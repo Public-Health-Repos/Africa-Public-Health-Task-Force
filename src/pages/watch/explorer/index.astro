@@ -9,7 +9,7 @@ import Share from '../../../components/Share.astro';
 import '../../../styles/explorer.css';
 import { catalogue, countries, demographics, families, indicatorsFetchedAt, regions } from '../../../lib/data';
 import { answer, isCount, look, placesFrom, placesQuestion, simulate, titleOf, trend, underTitle } from '../../../lib/explore';
-import { legendHtml, listHtml, listNote, listTitle, missingText, notesHtml, numbersHtml, numbersTitle, saysHtml, SHORT, toneHtml } from '../../../lib/explorehtml';
+import { legendHtml, listHtml, listNote, listTitle, missingText, notesHtml, numbersHtml, numbersTitle, saysHtml, SHORT, toneHtml, trendNote } from '../../../lib/explorehtml';
 import { fmtDate } from '../../../lib/format';
 import { LIMITS } from '../../../lib/limits';
 import { countryText } from '../../../lib/match';
@@ -157,7 +157,7 @@ const quiet = { say: false } as object;
 
         <div class="figure ex-trend" data-x="trend">
           <h3>Over time</h3>
-          <p class="ex-notes" data-x="trend-note">Choose countries to add their lines.</p>
+          <p class="ex-notes" data-x="trend-note">{trendNote(v, 0)}</p>
           <LineChart spec={trend(v, none, places) as any} {...quiet} />
         </div>
 

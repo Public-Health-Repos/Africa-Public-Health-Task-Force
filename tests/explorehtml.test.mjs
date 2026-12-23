@@ -34,7 +34,7 @@ test('every part is whole on every measure, in every order, for all of Africa an
           const parts = {
             list, picked: H.pickedHtml(v, ['ZMB', null, 'KEN', null], byIso, from, sure, '/c/'), one: H.pickedHtml(v, [null, 'EGY', null, null], byIso, from, sure, '/c/'),
             table: H.numbersHtml(v, { by: 'name', down: false }, from, sure, '/c/'), key: H.legendHtml(v), tone: H.toneHtml(v),
-            titles: [H.listTitle(v, sort), H.listNote(v, sure), H.missingText(v), H.numbersTitle(v)].join(' | '),
+            titles: [H.listTitle(v, sort), H.listNote(v, sure), H.trendNote(v, 0), H.missingText(v), H.numbersTitle(v)].join(' | '),
           };
           for (const [name, html] of Object.entries(parts)) {
             const where = `${m.key} ${unit} ${region} ${sort} ${name}`;
@@ -45,6 +45,19 @@ test('every part is whole on every measure, in every order, for all of Africa an
           assert.deepEqual([...isos].sort(), v.rows.map((r) => r.iso).sort(), `${m.key} ${sort}: every country once`);
           assert.equal(count(list, 'aria-pressed="true"'), ['ZMB', 'KEN'].filter((iso) => isos.includes(iso)).length);
         }
+});
+
+test('the list and the chart both begin with the unit', () => {
+  for (const m of Object.values(indicators))
+    for (const unit of X.isCount(m.unit) ? ['rate', 'number'] : ['rate']) {
+      const v = look(m.key, { unit, region: 'West' });
+      for (const line of [H.listNote(v, null), H.trendNote(v, 0), H.trendNote(v, 2)]) assert.ok(line.startsWith(`${X.unitLine(v)}.`), `${m.key} ${unit}: ${line}`);
+    }
+  assert.equal(H.trendNote(look('malaria_deaths'), 1), 'Per 100,000 people.');
+  assert.equal(H.trendNote(look('malaria_deaths'), 0), 'Per 100,000 people. The line is Africa as a whole. Choose countries to add their lines.');
+  assert.match(H.trendNote(look('malaria_deaths', { unit: 'number' }), 0), / The line is the African total\. /);
+  assert.match(H.trendNote(look('dtp3'), 0), / The line is the African median\. /);
+  assert.equal(H.trendNote(look('malaria_deaths', { region: 'West' }), 0), 'Per 100,000 people. Each thin line is a country of West Africa. Choose countries to add their lines.');
 });
 
 test('countries with the same figure share a place in the list, from either end', () => {
