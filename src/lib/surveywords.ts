@@ -132,12 +132,14 @@ export interface Setting {
 }
 const count = (n: number, k: Kind) => `${inWords(n)} ${n === 1 ? k.one : k.many}`;
 const the = (k: Kind, n: number) => `the ${inWords(n)} ${k.many}`;
+/** A few names in a row: "Luapula and Northern", "the lake endemic zone and the low risk zone". */
+const names = (rs: Region[]) => listed(rs.map((r) => inPlace(r.name)));
 /** "Too close to Eastern to call: Luapula and Northern." A region that shares the figure is named beside it already. */
 function sayClose(regions: Region[], r: Region, k: Kind): string {
   const others = closeTo(regions, r)?.filter((x) => x.value !== r.value) ?? [];
   if (!others.length) return '';
   const all = others.length === ranked(regions).length - 1;
-  return `Too close to ${r.name} to call: ${all && others.length > 1 ? `all other ${k.many}` : others.length > 3 ? `${inWords(others.length)} other ${k.many}` : listed(others.map((x) => x.name))}.`;
+  return `Too close to ${inPlace(r.name)} to call: ${all && others.length > 1 ? `all other ${k.many}` : others.length > 3 ? `${inWords(others.length)} other ${k.many}` : names(others)}.`;
 }
 
 /** The highest and the lowest region of a survey, as two or three short sentences. */
@@ -171,8 +173,8 @@ export function sayRegion(m: Measure, regions: Region[], r: Region, s: Setting):
   if (r.inside) out.push(`${r.name} is counted in ${r.inside} too, so it has no place of its own.`);
   else if (p && p.n > 1 && p.ties === p.n - 1) out.push(`${capital(the(s.kind, p.n))} have the same figure.`);
   else if (p && p.n > 1) {
-    const mates = ranked(regions).filter((x) => x.value === r.value && x.name !== r.name).map((x) => x.name);
-    out.push(`That is the ${sayPlace(p)} of ${the(s.kind, p.n)} in the ${s.year} survey${mates.length ? `, shared with ${mates.length > 2 ? `${inWords(mates.length)} others` : listed(mates)}` : ''}.`);
+    const mates = ranked(regions).filter((x) => x.value === r.value && x.name !== r.name);
+    out.push(`That is the ${sayPlace(p)} of ${the(s.kind, p.n)} in the ${s.year} survey${mates.length ? `, shared with ${mates.length > 2 ? `${inWords(mates.length)} others` : names(mates)}` : ''}.`);
   }
   if (r.lo != null && r.hi != null) out.push(`With its margin of error the figure is between ${fig(m, r.lo)} and ${fig(m, r.hi)}${p && span && span[0] !== span[1] && p.ties < p.n - 1 ? `, and its place between the ${end(span[0], word)} and the ${end(span[1], word)}` : ''}.`);
   return out.join(' ');
@@ -200,7 +202,7 @@ export function sayChanges(m: Measure, regions: Found[], s: Setting): string {
   const of = `the ${count(pairs.length, s.kind)}${lost ? ' that can be compared' : ''}`;
   const group = (c: Change, word: string) => {
     const rs = pairs.filter((r) => r.change === c);
-    return { n: rs.length, word, names: rs.length > 4 ? '' : ` (${listed(rs.map((r) => r.name))})` };
+    return { n: rs.length, word, names: rs.length > 4 ? '' : ` (${names(rs)})` };
   };
   const groups = (good === 'low' ? [group('fall', 'better'), group('rise', 'worse')] : good === 'high' ? [group('rise', 'better'), group('fall', 'worse')] : [group('rise', 'higher'), group('fall', 'lower')]).filter((g) => g.n);
   const none = pairs.length - groups.reduce((n, g) => n + g.n, 0);

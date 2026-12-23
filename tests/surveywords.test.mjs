@@ -82,6 +82,10 @@ test('what areas are called, and what 37 of them are in Nigeria', () => {
   assert.equal(inPlace('Western Area Rural', 'District'), 'Western Area Rural');
   assert.equal(inPlace('Luapula', 'Province'), 'Luapula');
   assert.equal(inPlace('Lake endemic'), 'the lake endemic zone');
+  const zones = result(net, { 'Lake endemic': 50, 'Semi-arid, seasonal': 48, 'Low risk': 47.5 });
+  assert.match(sayWhole(net, zones.regions, { ...setting(3), kind: kindWords('KEN', [null]) }), /Too close to the lake endemic zone to call: all other survey regions\.$/);
+  const four = result(net, { 'Lake endemic': 50, 'Semi-arid, seasonal': 48, 'Low risk': 47.5, 'Coast endemic': 5 });
+  assert.match(sayWhole(net, four.regions, { ...setting(4), kind: kindWords('KEN', [null]) }), /Too close to the lake endemic zone to call: the semi-arid, seasonal zone and the low risk zone\.$/);
   assert.equal(regionName('Brazzaville 2009'), 'Brazzaville');
   assert.equal(regionName('Volta (pre 2022)'), 'Volta (before 2022)');
   assert.equal(regionName('Sud sans Abidjan'), 'Sud without Abidjan');

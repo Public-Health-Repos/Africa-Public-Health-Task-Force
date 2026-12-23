@@ -84,6 +84,13 @@ export const isPercent = (u: Unit): boolean => u.unit.startsWith('%');
 /** A figure as it stands in a sentence: "1.3%", "under 0.1%", "192". */
 export const figure = (v: number, u: Unit): string => `${exact(v, u.decimals)}${isPercent(u) ? '%' : ''}`;
 
+/** The name of a measure with its unit, without the same word twice: "Road traffic deaths per 100,000 people". */
+export function named(label: string, unit: string): string {
+  const word = /^(deaths|cases) per /.exec(unit)?.[1];
+  if (word && label.toLowerCase().endsWith(word)) return `${label}${unit.slice(word.length)}`;
+  return `${label}, ${word && new RegExp(`\\b${word}\\b`, 'i').test(label) ? unit.slice(word.length + 1) : unit}`;
+}
+
 /** The first and the last year of one line, when they may be compared. */
 export interface Move { from: number; was: number; now: number }
 /** "down from 2.1% in 2000", "up from 53.1 in 2000", "about the same as in 2000 (37.7%)". One rule with the sentence under the chart. */

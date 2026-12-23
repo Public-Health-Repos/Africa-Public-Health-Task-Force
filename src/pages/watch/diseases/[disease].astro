@@ -17,7 +17,7 @@ import { countries, demographics, familyOf, regions } from '../../../lib/data';
 import { fitted } from '../../../lib/outlooks';
 import { rangeName } from '../../../lib/levels';
 import { measuresOf, howTo, noticesFor, type As } from '../../../lib/diseasepage';
-import { bigSay, counted, printed } from '../../../lib/diseasewords';
+import { bigSay, counted, named, printed } from '../../../lib/diseasewords';
 import { NUMBER, PER_PEOPLE } from '../../../lib/percapita';
 import { fmtDate, inSentence } from '../../../lib/format';
 import { u } from '../../../lib/paths';
@@ -167,7 +167,7 @@ const off = (as: As) => as === 'number';
             <div class="dz-picks" data-picks></div>
             {m.views.map((v) => (
               <div data-as={v.as || undefined} hidden={off(v.as)}>
-                <p class="sub">{v.title}{v.as === '' && `, ${m.ind.unit}`}.</p>
+                <p class="sub">{v.as === '' ? named(v.title, m.ind.unit) : v.title}.</p>
                 <LineChart spec={v.spec} />
               </div>
             ))}

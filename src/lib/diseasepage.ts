@@ -15,7 +15,7 @@ import { verdict } from './judge';
 import { exact } from './chartwords';
 import { limitOf, sayLimit } from './atmost';
 import { per100k, rateDecimals, rateText, sayRate, together, NUMBER, PER_PEOPLE, type Points } from './percapita';
-import { bigSay, change, counted, ends, figure, isPercent, list, moved, printed, sayEnds, sayEndsOpen, sayMiddle, sayMissing, saySwing, sayTotal, type Move, type Place, type Unit } from './diseasewords';
+import { bigSay, change, counted, ends, figure, isPercent, list, moved, named, printed, sayEnds, sayEndsOpen, sayMiddle, sayMissing, saySwing, sayTotal, type Move, type Place, type Unit } from './diseasewords';
 import { capital, fmtCompact, inSentence, inWords, theName } from './format';
 
 export type As = '' | 'rate' | 'number';
@@ -282,12 +282,16 @@ export function headline(topic: Topic): Headline {
     return v == null || !comparable(key, y, year) ? [] : [[y, v] as [number, number]];
   });
   const u: Unit = { decimals: ind.decimals, unit: ind.unit };
+  const way = move ? tone(move.was, move.now, ind, m.neutral) ?? '' : '';
+  // A card without a colour must not read like a rise or a fall.
+  const words = move ? moved(move, u) : '';
+  const still = !way && !m.neutral ? words.replace(/^(up|down) from/, 'little change from') : words;
   return {
     topic, line: pts,
     value: m.count ? bigSay(pts.at(-1)![1]) : view.tiles[0].value,
-    what: `${ind.label}${m.count || isPercent(u) ? '' : `, ${shortUnit(ind.unit)}`}. ${m.count ? 'African total' : 'African median'}, ${year}.`,
-    moved: move ? capital(moved(move, u)) : m.count || ind.kind === 'reported' ? `Reported, ${pts[0][0]} to ${year}` : m.method ? `New method since ${m.method.from}` : '',
-    tone: move ? tone(move.was, move.now, ind, m.neutral) ?? '' : '',
+    what: `${m.count || isPercent(u) ? ind.label : named(ind.label, shortUnit(ind.unit))}. ${m.count ? 'African total' : 'African median'}, ${year}.`,
+    moved: move ? capital(still) : m.count || ind.kind === 'reported' ? `Reported, ${pts[0][0]} to ${year}` : m.method ? `New method since ${m.method.from}` : '',
+    tone: way,
     since: move?.from ?? null,
   };
 }

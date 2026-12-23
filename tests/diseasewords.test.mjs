@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { bigSay, change, counted, ends, figure, hasWords, list, moved, sayEnds, sayEndsOpen, sayMiddle, sayMissing, sayOwn, saySwing, sayTotal } from '../src/lib/diseasewords.ts';
+import { bigSay, change, counted, ends, figure, hasWords, list, moved, named, sayEnds, sayEndsOpen, sayMiddle, sayMissing, sayOwn, saySwing, sayTotal } from '../src/lib/diseasewords.ts';
 
 const pc = { decimals: 1, unit: '% of adults' };
 const whole = { decimals: 0, unit: 'cases per 1,000 population at risk' };
@@ -78,4 +78,11 @@ test('the reader’s own country is placed without a judgement', () => {
   assert.equal(sayOwn(own(0), 'cases', 2025, [1, 2]), '0 cases in 2025. Every other country with a figure has a higher one.');
   assert.equal(sayOwn(own(100, 'under 100'), 'deaths', 2025, [1, 2]), 'under 100 deaths in 2025. WHO gives only an upper limit, so its place among the other countries is not known.');
   assert.equal(sayOwn(null, '%', 2025, [1, 2]), 'no figure for 2025.');
+});
+
+test('a name with its unit does not say a word twice', () => {
+  assert.equal(named('Road traffic deaths', 'deaths per 100,000 people'), 'Road traffic deaths per 100,000 people');
+  assert.equal(named('Deaths from air pollution', 'deaths per 100,000 people'), 'Deaths from air pollution, per 100,000 people');
+  assert.equal(named('Suicide rate', 'deaths per 100,000 people'), 'Suicide rate, deaths per 100,000 people');
+  assert.equal(named('Life expectancy at birth', 'years'), 'Life expectancy at birth, years');
 });

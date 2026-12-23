@@ -18,6 +18,7 @@
 .dz-mapnote { margin: 0.7rem 0 0; }
 .dz-trendhead h2 { font: 600 1.15rem/1.3 var(--font-body); letter-spacing: 0; margin: 0; }
 .dz-trendhead .dz-switch { margin: 0; }
+[data-trend] .sub { font-size: 0.85rem; color: var(--ink-2); margin: 0 0 0.9rem; }
 .dz-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem 1rem; margin: 0.4rem 0 1.1rem; }
 .dz-picks:empty { display: none; }
 .dz-picks label { display: grid; gap: 0.3rem; margin: 0; font-size: 0.85rem; min-width: 0; }
