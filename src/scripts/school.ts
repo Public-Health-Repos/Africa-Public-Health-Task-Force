@@ -455,9 +455,10 @@ function init(root: HTMLElement) {
   }
   /**
    * After any change of the setting. The run on screen keeps its number, so the same children meet the new coverage with
-   * the same luck, and a run that was over stays over.
+   * the same luck, and a run that was over stays over. Two new schools are drawn in a task of their own (gently), because
+   * 400 children take a slow phone a moment.
    */
-  function change(to: Partial<Setting>, from?: number) {
+  function change(to: Partial<Setting>, from?: number, gently = false) {
     const over = round >= last;
     halt();
     if (from === -1) watched = false;
@@ -465,9 +466,13 @@ function init(root: HTMLElement) {
     seat();
     if (!plan || to.size) fit();
     settings();
-    settle(from ?? (over ? last : Math.min(round, last)), false, false);
-    if (roundsBox.open) roundsTable();
-    tally();
+    const show = () => {
+      settle(from ?? (over ? last : Math.min(round, last)), false, false);
+      if (roundsBox.open) roundsTable();
+      tally();
+    };
+    if (gently) setTimeout(show);
+    else show();
   }
 
   els.country.addEventListener('change', () => {
@@ -802,7 +807,7 @@ function init(root: HTMLElement) {
 
   colours();
   const before = (history.state as { ms?: { how: How; over: boolean } } | null)?.ms;
-  change(before ? { how: before.how } : {}, before?.over ? Infinity : -1);
+  change(before ? { how: before.how } : {}, before?.over ? Infinity : -1, true);
   // The page takes its buttons away if this line is never reached.
   root.dataset.on = '1';
 }
