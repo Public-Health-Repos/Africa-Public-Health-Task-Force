@@ -5,6 +5,9 @@
 export interface Launch { date: string; title: string; text: string; href: string }
 export const launches: Launch[] = [
   { date: '2026-12-23', title: 'Model Lab, rebuilt', text: 'The result in one sentence. Keep up to three runs side by side, show the doubt, and see every start day and strength in one picture.', href: '/models/' },
+  { date: '2026-12-23', title: 'Data explorer, rebuilt', text: 'Every measure in one sentence, then on a map and over time. Add countries to compare, or look at women and men apart.', href: '/watch/explorer/' },
+  { date: '2026-12-23', title: 'Disease pages, redrawn', text: 'Each disease opens with what the figures say, a map that counts for every 100,000 people, and a chart that takes the countries you add.', href: '/watch/diseases/' },
+  { date: '2026-12-23', title: 'Did it really change?', text: 'Survey results inside a country now say which changes are clear, and which can be chance.', href: '/watch/countries/?c=mwi&m=contraception&v=change' },
   { date: '2026-12-23', title: 'Road to 2030', text: 'Will a country reach its health goals? Play 100 possible futures, or change the pace yourself.', href: '/watch/outlook/' },
   { date: '2026-12-23', title: 'Measles in one school', text: 'A simulation: one child with measles walks in. Watch who catches it, with the vaccine coverage of any African country.', href: '/models/measles-school/' },
   { date: '2026-12-23', title: 'Compare two measures', text: 'Do fewer young children die where more people have basic water? Set any two measures side by side.', href: '/watch/compare/' },
