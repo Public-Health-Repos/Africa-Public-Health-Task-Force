@@ -5,7 +5,7 @@
  */
 import { indicators, countries, demo } from './data';
 import { fit, slim, outlook, chance, reached, jump, reliability, type Model, type Outlook, type Aim, type Slim } from './forecast';
-import { outlookMeasures, aimFor, exactOnly, onlyLimit, whyNone, lineAt, isLow, LIKELY, UNLIKELY, type Gap, type OutlookMeasure } from './aims';
+import { outlookMeasures, aimFor, exactOnly, onlyLimit, whyNone, lineAt, isLow, toneOf, type Gap, type OutlookMeasure } from './aims';
 import { tooClose } from './judge';
 import { levelOf } from './levels';
 
@@ -39,12 +39,29 @@ export const chances: Record<string, Record<string, Cell | null>> = Object.fromE
 );
 /** Why a country and a measure have no projection. Only asked where `chances` holds null. */
 export const gapOfCell = (key: string, iso: string): Gap => whyNone(fittedBy.get(key)!.m, indicators[key].series[iso], iso);
-export const tone = (p: number): 'likely' | 'mid' | 'low' => (p >= LIKELY ? 'likely' : p >= UNLIKELY ? 'mid' : 'low');
-/** How many countries are likely, could go either way, are unlikely, or cannot be said. */
-export function tally(key: string): Record<'likely' | 'mid' | 'low' | 'none', number> {
-  const n = { likely: 0, mid: 0, low: 0, none: 0 };
-  for (const c of countries) { const x = chances[c.iso3][key]; n[x ? tone(x.p) : 'none']++; }
+export const tone = toneOf;
+export interface Tally {
+  /** Countries that are likely to meet the goal in 2030, could go either way, are unlikely to, or cannot be said. */
+  likely: number; mid: number; low: number; none: number;
+  /** Of the likely ones, those whose figure meets it today. The others would be new. */
+  there: number;
+  /** Countries that meet it today but are not likely to in 2030. */
+  unsafe: number;
+}
+export function tally(key: string): Tally {
+  const n: Tally = { likely: 0, mid: 0, low: 0, none: 0, there: 0, unsafe: 0 };
+  for (const c of countries) {
+    const x = chances[c.iso3][key];
+    n[x ? tone(x.p) : 'none']++;
+    if (x?.met) n[tone(x.p) === 'likely' ? 'there' : 'unsafe']++;
+  }
   return n;
+}
+/** Never "9 likely" alone: most of them are there already. "9 likely, all there today", "16 likely: 9 there today, 7 new". */
+export function sayLikely({ likely, there }: Pick<Tally, 'likely' | 'there'>): string {
+  if (!likely) return 'none likely';
+  if (there === likely) return `${likely} likely, ${likely === 1 ? 'there' : 'all there'} today`;
+  return there ? `${likely} likely: ${there} there today, ${likely - there} new` : `${likely} likely, ${likely === 1 ? 'new' : 'all new'}`;
 }
 /** Births a year: the birth rate per 1,000 people times the population. */
 export const birthsOf = (iso: string): number => ((demo('birth_rate', iso)?.value ?? NaN) / 1000) * (demo('population', iso)?.value ?? NaN);
@@ -57,7 +74,7 @@ export const separateChecks = Math.round(fitted.reduce((n, f) => n + f.model.tra
 /** At the real goals: how often a goal was reached when the method had called it likely. Only where that happened 30 times or more. */
 export const likelyTests = fitted.flatMap((f) => {
   const { goalStated: s, goalHappened: h } = f.model.track;
-  const at = s.flatMap((p, i) => (p >= LIKELY ? [i] : []));
+  const at = s.flatMap((p, i) => (toneOf(p) === 'likely' ? [i] : []));
   const mean = (a: number[]) => at.reduce((t, i) => t + a[i], 0) / at.length;
   return at.length >= 30 ? [{ m: f.m, n: at.length, said: mean(s), happened: mean(h) }] : [];
 });

@@ -243,11 +243,11 @@ const sectionsHere = [
       </div>
       <details class="data mt2" id="versions">
         <summary>We tried nine versions of this method. See how each one did</summary>
-        <p class="small mt1">We wrote down how we would choose before we saw the results. Version {versions.versions.indexOf(inUse) + 1} is in use. Its futures came closer to what happened than those of the simplest version, and its high chances for vaccine goals came true more often. No version is best at everything.</p>
+        <p class="small mt1">We wrote down how we would choose before we saw any result. A version is out if its futures lie further from what happened than those of version 1, the simplest. Next we look at how often its ranges held and how good its chances at the real goals were. Of those left, we use the simplest one that eases two faults an independent reviewer had found: only one blend was used although others did about as well, and “likely” came true too rarely at the vaccine goals. That is version {versions.versions.indexOf(inUse) + 1}. No version is best at everything.</p>
         <div class="table-wrap">
           <table class="proof">
             <caption class="visually-hidden">Nine versions of the projection method, tested on past years</caption>
-            <thead><tr><th scope="col">Version</th><th scope="col">Blends of pace used</th><th scope="col">Past cases used</th><th scope="col">Distance from what happened</th><th scope="col">Range held, times in 100</th><th scope="col">“Likely” at a vaccine goal</th></tr></thead>
+            <thead><tr><th scope="col">Version</th><th scope="col">Blends of pace used</th><th scope="col">Past cases used</th><th scope="col">Distance from what happened</th><th scope="col">Range held, times in 100</th><th scope="col">Score of its chances</th><th scope="col">“Likely” at a vaccine goal</th></tr></thead>
             <tbody>
               {versions.versions.map((v, i) => (
                 <tr class:list={[v === inUse && 'in-use']}>
@@ -256,13 +256,14 @@ const sectionsHere = [
                   <td data-label="Past cases used">{casesUsed(v.part)}</td>
                   <td data-label="Distance from what happened">{v.distance.toFixed(2)}</td>
                   <td data-label="Range held, times in 100">{Math.round(v.held * 100)}</td>
+                  <td data-label="Score of its chances">{v.brier.toFixed(4)}</td>
                   <td data-label="“Likely” at a vaccine goal">said {Math.round(v.vaccines.said * 100)}, happened {Math.round(v.vaccines.happened * 100)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p class="small muted">Averages over {versions.goals} goals, tested on {fmtDate(new Date(versions.tested))}. The distance is for the whole fan of futures (its CRPS). 1 would be as far off as assuming that nothing changes; lower is better. The range should hold 80 times in 100.</p>
+        <p class="small muted">Averages over {versions.goals} goals, tested on {fmtDate(new Date(versions.tested))}. The distance is for the whole fan of futures (its CRPS). 1 would be as far off as assuming that nothing changes; lower is better. The range should hold 80 times in 100. The chances are scored at the real goals (Brier score): 0 is perfect, lower is better.</p>
       </details>
     </div>
   </section>

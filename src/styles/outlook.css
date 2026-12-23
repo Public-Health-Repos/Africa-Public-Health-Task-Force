@@ -84,7 +84,7 @@
 .ol-all .bar { display: flex; gap: 2px; height: 26px; }
 .ol-all .bar span { display: grid; place-items: center; min-width: 0; font: 500 0.76rem var(--font-mono); font-variant-numeric: tabular-nums; }
 .ol-all .bar span:first-child { border-radius: 0; } .ol-all .bar span:last-child { border-radius: 0 4px 4px 0; }
-.c-likely { background: var(--cover-5); color: #fff; } .c-mid { background: var(--cover-3); color: #10231d; } .c-low { background: var(--cover-1); color: #10231d; } .c-none { background: var(--nodata); color: var(--ink-2); } .c-free { background: repeating-linear-gradient(135deg, var(--cover-5) 0 3px, var(--cover-4) 3px 7px); color: #fff; }
+.c-likely { background: var(--cover-5); color: #fff; } .c-new { background: var(--surface); box-shadow: inset 0 0 0 2px var(--cover-5); color: var(--ink); } .c-mid { background: var(--cover-3); color: #10231d; } .c-low { background: var(--cover-1); color: #10231d; } .c-none { background: var(--nodata); color: var(--ink-2); } .c-free { background: repeating-linear-gradient(135deg, var(--cover-5) 0 3px, var(--cover-4) 3px 7px); color: #fff; }
 :root[data-theme='dark'] .c-likely { color: #10231d; } :root[data-theme='dark'] .c-mid, :root[data-theme='dark'] .c-low { color: #fff; }
 @media (max-width: 560px) { .ol-row { grid-template-columns: 1fr; } }
 .ol-legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; font-size: 0.82rem; color: var(--ink-2); margin: 0 0 0.9rem; }

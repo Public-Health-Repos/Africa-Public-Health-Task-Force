@@ -1,7 +1,7 @@
 import { mountChart } from './charts';
 import { scales, esc } from '../lib/linechart';
 import { sampleFutures, reached, type Future } from '../lib/forecast';
-import { chanceText, cellText, futuresText, gapShort, gapText, LIKELY, UNLIKELY, type Gap } from '../lib/aims';
+import { chanceText, cellColour, cellText, futuresText, gapShort, gapText, type Gap } from '../lib/aims';
 import { viewOf, chartOf, goalText, needText, paceNote, paceFacts, jumpText, precedentText, chanceLine, careText, fanText, playedText, trackText, betterText, pc, fmtV, type Goal, type Data, type Place, type View } from '../lib/outlookview';
 import { methodOf } from '../lib/methods';
 import { theName, soften } from '../lib/format';
@@ -24,7 +24,8 @@ function init(root: HTMLElement) {
   // The reader's country: from the link, else the one this browser remembers, else the example.
   const q = new URLSearchParams(location.search);
   const known = (s: string | null) => (s && place.has(s.toUpperCase()) ? s.toUpperCase() : '');
-  const st = { iso: known(q.get('c')) || known(mine()) || cfg.start.iso, key: goal.has(q.get('m') ?? '') ? q.get('m')! : cfg.start.key, pace: q.has('p') && Number.isFinite(Number(q.get('p'))) ? Number(q.get('p')) / 100 : (null as number | null) };
+  const asked = Number.parseFloat(q.get('p') ?? '');
+  const st = { iso: known(q.get('c')) || known(mine()) || cfg.start.iso, key: goal.has(q.get('m') ?? '') ? q.get('m')! : cfg.start.key, pace: Number.isFinite(asked) ? asked / 100 : (null as number | null) };
 
   let v: View;
   let d: Loaded;
@@ -59,6 +60,10 @@ function init(root: HTMLElement) {
     if (on >= 0 && paths[on]) g.appendChild(paths[on]);
   });
 
+  /** What a reader who listens is told: the answer after a choice, and what a button did. The rest of the page changes in silence. */
+  const speak = (text: string) => { $('spoken').textContent = text; };
+  let later = 0;
+
   const setDots = (upTo: number) => {
     const live = new Map(futures.slice(0, upTo).map((f, i) => [f.slot, i]));
     dots.forEach((el, s) => {
@@ -66,7 +71,6 @@ function init(root: HTMLElement) {
       el.className = i == null ? 'wait' : `${futures[i].yes ? 'yes' : 'no'}${i === on ? ' on' : ''}`;
     });
   };
-  const yesIn = (n: number) => futures.slice(0, n).filter((f) => f.yes).length;
 
   function stop() {
     cancelAnimationFrame(frame);
@@ -76,10 +80,9 @@ function init(root: HTMLElement) {
     stop();
     shown = 0;
     on = -1;
-    const all = sampleFutures(v.o);
     let a = 0;
     let b = 99;
-    futures = all.map((f) => {
+    futures = sampleFutures(v.o, v.aim).map((f) => {
       const yes = reached(v.aim, f.values.at(-1)!);
       return { ...f, yes, slot: yes ? a++ : b-- };
     });
@@ -97,8 +100,8 @@ function init(root: HTMLElement) {
     setDots(100);
     els.play.querySelector('span')!.textContent = 'Play again';
     els.steps.hidden = false;
-    els.tally.setAttribute('aria-live', 'polite');
-    els.tally.innerHTML = `<b>${playedText(yesIn(100))}</b> simulated futures reach the goal. Tap a dot to follow one of them.`;
+    els.tally.innerHTML = `<b>${playedText(v.p)}</b> simulated futures reach the goal. Tap a dot to follow one of them.`;
+    speak(`${playedText(v.p)} simulated futures reach the goal.`);
   };
 
   function play() {
@@ -108,7 +111,6 @@ function init(root: HTMLElement) {
     frame = 1; // the chart is labelled as simulated from the first line on
     chart.update(chartOf(v, d, look()));
     if (still.matches) return done();
-    els.tally.setAttribute('aria-live', 'off');
     els.play.querySelector('span')!.textContent = 'Skip to the end';
     setDots(0);
     const svg = lc.querySelector('svg')!;
@@ -169,7 +171,9 @@ function init(root: HTMLElement) {
     els.steps.querySelector('span')!.textContent = 'Next future';
     const f = futures[on];
     const from = place.get(f.iso)?.name ?? f.iso;
-    els.tally.innerHTML = `This one gives ${esc(v.who)} the kind of surprise ${esc(from)} had from ${f.from} to ${f.from + v.years}. It ends at <b>${fmtV(v.goal, f.values.at(-1)!)}</b>: ${f.yes ? 'goal reached' : 'goal missed'}.`;
+    const last = f.values.at(-1)!, top = scales(chartOf(v, d, look()), lc.clientWidth || 720).L.yTop;
+    els.tally.innerHTML = `This one gives ${esc(v.who)} the kind of surprise ${esc(from)} had from ${f.from} to ${f.from + v.years}. It ends at <b>${fmtV(v.goal, last)}</b>${last > top ? ', above the top of this chart' : ''}: ${f.yes ? 'goal reached' : 'goal missed'}.`;
+    speak(els.tally.textContent!);
   }
 
   // ---- Words, pace and precedent
@@ -196,6 +200,9 @@ function init(root: HTMLElement) {
     chart.update(chartOf(v, d, look()));
     showPace();
     save();
+    // Wait until the slider rests, or every step on the way would be read aloud.
+    clearTimeout(later);
+    later = window.setTimeout(() => speak(p == null ? '' : paceFacts(v, p).map((r) => `${r.label}: ${r.value}. ${r.note}.`).join(' ')), 600);
   }
   function showBest() {
     const top = v.best.slice(0, 5);
@@ -217,7 +224,7 @@ function init(root: HTMLElement) {
       b.setAttribute('aria-pressed', String(b.dataset.key === st.key));
       const s = b.querySelector('small')!;
       s.textContent = typeof c === 'string' ? gapShort[c] : cellText(c[0], c[1]);
-      s.style.setProperty('--cell', typeof c === 'string' ? 'transparent' : `var(${c[0] >= LIKELY ? '--cover-5' : c[0] >= UNLIKELY ? '--cover-3' : '--cover-1'})`);
+      s.style.setProperty('--cell', typeof c === 'string' ? 'transparent' : cellColour(c[0]));
     });
   }
 
@@ -261,6 +268,7 @@ function init(root: HTMLElement) {
       $('sub').textContent = '';
       $('empty').hidden = false;
       $('empty').textContent = 'This goal could not be loaded. Check your connection, then pick it again.';
+      speak($('empty').textContent!);
       return;
     }
     if (iso !== st.iso || key !== st.key) return; // the reader has moved on
@@ -274,11 +282,14 @@ function init(root: HTMLElement) {
       stop();
       const others = cfg.goals.filter((_, i) => typeof cfg.matrix[iso][i] !== 'string').slice(0, 2).map((x) => soften(x.short));
       $('empty').textContent = `${gapText(g, theName(p.name), g.unit, data.limits?.[iso] ? [data.limits[iso]] : data.series[iso], iso)} Pick another goal above, such as ${others.join(' or ')}.`;
-      if (!first) save();
+      if (!first) { save(); speak(`${$('title').textContent}. ${$('empty').textContent}`); }
       return;
     }
     v = next;
     d = data;
+    // A pace from an address can be anything. The page offers only what its slider does.
+    if (st.pace != null) st.pace = Math.max(v.paceMin, Math.min(v.paceMax, st.pace * 100)) / 100;
+    clearTimeout(later);
     reset();
     chart.update(chartOf(v, d, look()));
     $('goal').textContent = goalText(v);
@@ -300,7 +311,7 @@ function init(root: HTMLElement) {
     document.getElementById('ol-assume')!.textContent = jumpText(v) ?? methodOf('projection').line;
     showPace();
     showBest();
-    if (!first) save();
+    if (!first) { save(); speak(`${$('title').textContent}. ${c.text}`); }
   }
 
   els.select.addEventListener('change', () => {

@@ -362,14 +362,18 @@ export const weights = (m: Model | Slim): { own: number; africa: number } => {
 };
 
 /**
- * A smaller set of futures that tells the same story: `n` of them, spread evenly
- * over where they end, in a mixed order. Used to draw 100 futures instead of 700.
+ * A smaller set of futures that tells the same story: `n` of them, spread evenly over where they end, in a mixed
+ * order. As many of them reach the aim as the chance says, to the nearest whole one. Used to draw 100 futures instead of 700.
  */
-export function sampleFutures(o: Outlook, n = 100): Future[] {
-  const s = o.futures.slice().sort((a, b) => a.values.at(-1)! - b.values.at(-1)!);
-  const picked = Array.from({ length: Math.min(n, s.length) }, (_, i) => s[Math.floor(((i + 0.5) / n) * s.length)]);
+export function sampleFutures(o: Outlook, aim: Aim, n = 100): Future[] {
+  const end = (f: Future) => f.values.at(-1)!;
+  const all = o.futures.slice().sort((a, b) => end(a) - end(b));
+  const [hit, miss] = [true, false].map((yes) => all.filter((f) => reached(aim, end(f)) === yes));
+  const yes = Math.round((hit.length / all.length) * n);
+  const evenly = (list: Future[], k: number) => Array.from({ length: k }, (_, i) => list[Math.floor(((i + 0.5) / k) * list.length)]);
+  const picked = [...evenly(hit, yes), ...evenly(miss, n - yes)];
   // A fixed shuffle: 37 shares no factor with 100, so every future is used once.
-  return picked.map((_, i) => picked[(i * 37 + 11) % picked.length]);
+  return picked.map((_, i) => picked[(i * 37 + 11) % n]);
 }
 
 export type Aim = { type: 'max' | 'min'; value: number };

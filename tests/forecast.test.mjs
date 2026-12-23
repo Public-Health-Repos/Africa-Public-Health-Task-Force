@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fit, slim, sampleFutures, outlook, chance, back, forward, gapOf, yearlyCut, whatIf, precedent, reliability, recentCuts, jump, nearest, paceFrom } from '../src/lib/forecast.ts';
-import { aimFor, outlookMeasures, chanceText, chanceShort, peopleOf, whyNone, gapText, zeroSince } from '../src/lib/aims.ts';
+import { aimFor, outlookMeasures, chanceText, chanceShort, chanceWord, cellColour, futuresText, inHundred, toneOf, exactOnly, peopleOf, whyNone, gapText, zeroSince } from '../src/lib/aims.ts';
 
 const load = (f) => JSON.parse(readFileSync(new URL(`./fixtures/${f}.json`, import.meta.url)));
 const sample = load('series');
@@ -37,7 +37,7 @@ for (const [key, { scale, series }] of Object.entries(sample)) {
 test('a country’s own past errors never shape its own range', () => {
   const { series, scale } = sample.under5_mortality;
   const o = outlook(fit(series, scale), 'ZMB');
-  assert.ok(o.futures.length > 500 && sampleFutures(o).length === 100);
+  assert.ok(o.futures.length > 500 && sampleFutures(o, { type: 'max', value: 40 }).length === 100);
   assert.ok(o.futures.every((f) => f.iso !== 'ZMB'));
 });
 
@@ -124,9 +124,9 @@ test('the light version sent to browsers gives the same answer', () => {
     near(b.high80.at(-1), a.high80.at(-1), 1e-3, `${iso} high`);
     const aim = { type: 'max', value: a.middle.at(-1) };
     near(chance(b, aim), chance(a, aim), 0.003, `${iso} chance`);
-    const few = sampleFutures(b);
+    const few = sampleFutures(b, aim);
     assert.equal(new Set(few).size, 100, 'every future is used once');
-    near(few.filter((f) => f.values.at(-1) <= aim.value).length / 100, chance(b, aim), 0.011, 'the 100 shown match the chance stated');
+    assert.equal(few.filter((f) => f.values.at(-1) <= aim.value).length, inHundred(chance(b, aim)), 'as many of the 100 shown reach the goal as the chance says');
   }
 });
 
@@ -148,6 +148,30 @@ test('stated chances are close to what happened', () => {
   const r = reliability(s, h);
   assert.ok(r.brier < 0.75 * r.brierBase, `Brier ${r.brier} against ${r.brierBase}`);
   for (const b of r.bands) if (b.n > 400) assert.ok(Math.abs(b.stated - b.happened) < 0.12, `stated ${b.stated.toFixed(2)}, happened ${b.happened.toFixed(2)}`);
+});
+
+test('a chance has one number, and every word and colour follows it', () => {
+  const said = new Map();
+  for (let i = 0; i <= 1000; i++) {
+    const p = i / 1000;
+    const short = chanceShort(p);
+    const number = short === '<5' ? 'under 5' : short === '>95' ? 'over 95' : `about ${short}`;
+    assert.equal(chanceText(p), `${number} in 100`);
+    assert.equal(futuresText(p), `${number.replace('under', 'fewer than').replace('over', 'more than')} of 100 possible futures`);
+    // What a reader can check with the legend: likely is 65 in 100 or more, unlikely is less than 35.
+    const n = short === '<5' ? 0 : short === '>95' ? 100 : Number(short);
+    assert.equal(toneOf(p), n >= 65 ? 'likely' : n >= 35 ? 'mid' : 'low', `${p}`);
+    said.set(short, new Set([...(said.get(short) ?? []), `${chanceWord(p)} ${cellColour(p)} ${toneOf(p)}`]));
+    // Files and buttons keep only the whole number out of 100. It has to give the same words.
+    assert.equal(chanceShort(inHundred(p) / 100), short, `${p}`);
+    assert.equal(toneOf(inHundred(p) / 100), toneOf(p), `${p}`);
+  }
+  for (const [short, words] of said) assert.equal(words.size, 1, `${short} in 100 has two meanings: ${[...words]}`);
+});
+
+test('a country whose every figure is only a limit is left out, not kept with an empty line', () => {
+  const hiv = outlookMeasures.find((m) => m.key === 'hiv_incidence');
+  assert.deepEqual(exactOnly(hiv, { DZA: [[2024, 0.1], [2025, 0.1]], ZMB: [[2025, 2.1]] }), { ZMB: [[2025, 2.1]] });
 });
 
 test('aims and chances are worded with care', () => {

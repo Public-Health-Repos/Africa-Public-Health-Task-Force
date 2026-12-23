@@ -93,9 +93,9 @@ export const outlookMeasures: OutlookMeasure[] = [
  * tenth. A projection counts percentage changes, so it cannot use one. For coverage "over 98%" is close enough to 98%.
  */
 export const onlyLimit = (m: OutlookMeasure, v: number | undefined): boolean => m.scale === 'log' && v != null && limitOf(m.key, v) != null;
-/** Every country's figures without those limits. */
+/** Every country's figures without those limits. A country with nothing left is left out. */
 export const exactOnly = (m: OutlookMeasure, series: Record<string, [number, number][]>): Record<string, [number, number][]> =>
-  Object.fromEntries(Object.entries(series).map(([iso, s]) => [iso, s.filter(([, v]) => !onlyLimit(m, v))]));
+  Object.fromEntries(Object.entries(series).map(([iso, s]) => [iso, s.filter(([, v]) => !onlyLimit(m, v))] as const).filter(([, s]) => s.length));
 
 /** The figure one country is aiming for, or null when its baseline year is missing. */
 export function aimFor(m: OutlookMeasure, series: [number, number][] | undefined): Aim | null {
@@ -149,25 +149,27 @@ export function gapText(m: OutlookMeasure, who: string, unit: string, series: [n
   return `WHO publishes no recent figure for ${who} on this goal, so there is nothing to project.`;
 }
 
-/** Below this we no longer trust the exact chance, because in past tests such rare outcomes happened more often than stated. */
-export const CHANCE_FLOOR = 0.05;
-/** A chance in words, rounded to the nearest 5 in 100. The ends stay open: nothing here is certain. */
-export function chanceText(p: number): string {
-  if (!Number.isFinite(p)) return 'not known';
-  if (p < CHANCE_FLOOR) return 'under 5 in 100';
-  if (p > 1 - CHANCE_FLOOR) return 'over 95 in 100';
-  return `about ${Math.round(p * 20) * 5} in 100`;
-}
+/** A chance as a whole number out of 100. Dots, words, buttons, colours and files all start from this one number, so they cannot disagree. */
+export const inHundred = (p: number): number => Math.round(p * 100);
+/**
+ * The number as the pages print it: to the nearest 5, because the method is not more exact than that. Below 5 and above
+ * 95 the ends stay open: in past tests such rare outcomes happened more often than stated.
+ */
+const printed = (p: number): number => Math.round(inHundred(p) / 5) * 5;
+const end = (p: number): -1 | 0 | 1 => (inHundred(p) < 5 ? -1 : inHundred(p) > 95 ? 1 : 0);
+/** A chance in words. */
+export const chanceText = (p: number): string => (!Number.isFinite(p) ? 'not known' : `${['under 5', `about ${printed(p)}`, 'over 95'][end(p) + 1]} in 100`);
 /** The same, short enough for a table cell. */
-export const chanceShort = (p: number): string => (!Number.isFinite(p) ? '·' : p < CHANCE_FLOOR ? '<5' : p > 1 - CHANCE_FLOOR ? '>95' : String(Math.round(p * 20) * 5));
-/** Everyday word for a chance. */
-export const chanceWord = (p: number): string => (p < 0.1 ? 'Very unlikely' : p < UNLIKELY ? 'Unlikely' : p < LIKELY ? 'Could go either way' : p < 0.9 ? 'Likely' : 'Very likely');
-
+export const chanceShort = (p: number): string => (!Number.isFinite(p) ? '·' : ['<5', String(printed(p)), '>95'][end(p) + 1]);
 /** "about 45 of 100 possible futures", with open ends. */
-export const futuresText = (p: number): string => (p < CHANCE_FLOOR ? 'fewer than 5' : p > 1 - CHANCE_FLOOR ? 'more than 95' : `about ${Math.round(p * 20) * 5}`) + ' of 100 possible futures';
-/** Likely from 65 in 100, unlikely below 35. Used wherever countries are counted. */
-export const LIKELY = 0.65;
-export const UNLIKELY = 0.35;
+export const futuresText = (p: number): string => `${['fewer than 5', `about ${printed(p)}`, 'more than 95'][end(p) + 1]} of 100 possible futures`;
+/** Likely from 65 in 100, unlikely below 35, by the number as it is printed. Used wherever countries are counted. */
+export type Tone = 'likely' | 'mid' | 'low';
+export const toneOf = (p: number): Tone => (printed(p) >= 65 ? 'likely' : printed(p) >= 35 ? 'mid' : 'low');
+/** Everyday word for a chance. */
+export const chanceWord = (p: number): string => ({ likely: printed(p) >= 90 ? 'Very likely' : 'Likely', mid: 'Could go either way', low: printed(p) < 10 ? 'Very unlikely' : 'Unlikely' })[toneOf(p)];
+/** The colour of a chance on the page: darker is likelier. */
+export const cellColour = (p: number): string => `var(${{ likely: '--cover-5', mid: '--cover-3', low: '--cover-1' }[toneOf(p)]})`;
 /**
  * The answer in a few words, and as a sentence. `who` is the country as it reads in a sentence.
  * `range`: WHO's range for today, in words, when it is too wide to say whether the goal is met.
@@ -175,7 +177,7 @@ export const UNLIKELY = 0.35;
 export function verdict(who: string, met: boolean, p: number, range?: [string, string] | null): { head: string; text: string } {
   const Who = who.charAt(0).toUpperCase() + who.slice(1);
   if (met && range) return { head: 'At the line, too close to call', text: `WHO’s figure for ${who} meets this goal today. But WHO’s range runs from ${range[0]} to ${range[1]}, so nobody can be sure. The figure still meets it in ${futuresText(p)}.` };
-  if (met) return { head: p >= LIKELY ? 'Already there' : 'Already there, but not safely', text: `${Who} meets this goal today, and still does in ${futuresText(p)}.` };
+  if (met) return { head: toneOf(p) === 'likely' ? 'Already there' : 'Already there, but not safely', text: `${Who} meets this goal today, and still does in ${futuresText(p)}.` };
   return { head: chanceWord(p), text: `${Who} reaches the goal in ${futuresText(p)}.` };
 }
 
