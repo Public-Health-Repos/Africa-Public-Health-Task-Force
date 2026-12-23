@@ -15,7 +15,7 @@ import { LIMITS } from '../../lib/limits';
 import { capital, fmtDate, inSentence, inWords, listed } from '../../lib/format';
 import { longDate } from '../../lib/ages';
 import { limitOf } from '../../lib/atmost';
-import { CELLS, answers, calendar, changesByDay, dayWords, gapDays, keptBack, olderWords, recordWords, type Gap, type Run, type Status } from '../../lib/datacheck';
+import { CELLS, answers, calendar, changesByDay, dayWords, forReaders, gapDays, keptBack, olderWords, recordWords, type Gap, type Run, type Status } from '../../lib/datacheck';
 import { indicators, refreshedAt } from '../../lib/data';
 import { READ_OFTEN } from '../../lib/facts';
 import { u } from '../../lib/paths';
@@ -73,7 +73,7 @@ const waits = [
 ];
 const month = (m: string) => longDate(`${m}-01`).replace(/^1 /, '');
 // What gets past the gate, worked out as well.
-const blind = blindSpots(copies), hardest = blind.filter((b) => b.noticed / b.of < 0.25).slice(0, 3);
+const blind = blindSpots(copies), hardest = blind.filter((b) => b.noticed / b.of < 0.25).slice(0, 2);
 const slips = [1.1, 1.2, 1.3, 1.5, 2, 3].map((t) => smallSlips(copies, t));
 const first = slips[0], sure = slips.find((s) => s.noticed === s.of);
 const per = (t: number) => `${Math.round((t - 1) * 100)}%`;
@@ -176,10 +176,10 @@ const onPage = [
           <div class={`dc-found ${g.cls}`}>
             {g.list.map((c) => (
               <details open={g.open}>
-                <summary><span><small>{c.group}{c.fullAt && c.fullAt.slice(0, 10) !== review.checkedAt.slice(0, 10) && `, checked ${fmtDate(c.fullAt)}`}</small>{c.title}</span></summary>
+                <summary><span><small>{forReaders(c.group)}{c.fullAt && c.fullAt.slice(0, 10) !== review.checkedAt.slice(0, 10) && `, checked ${fmtDate(c.fullAt)}`}</small>{forReaders(c.title)}</span></summary>
                 <div>
-                  <p>{c.detail}</p>
-                  {c.items.length > 0 && <ul>{c.items.slice(0, SHOW).map((i) => <li>{i}</li>)}{total(c) > SHOW && <li>and {total(c) - SHOW} more, in the <a href={u('/data/review.csv')}>spreadsheet of this check</a></li>}</ul>}
+                  <p>{forReaders(c.detail)}</p>
+                  {c.items.length > 0 && <ul>{c.items.slice(0, SHOW).map((i) => <li>{forReaders(i)}</li>)}{total(c) > SHOW && <li>and {total(c) - SHOW} more, in the <a href={u('/data/review.csv')}>spreadsheet of this check</a></li>}</ul>}
                   {c.tech && c.tech.length > 0 && <details class="dc-more"><summary>What the program wrote down</summary><ul class="dc-raw">{c.tech.map((t) => <li>{t}</li>)}</ul></details>}
                 </div>
               </details>
@@ -191,7 +191,7 @@ const onPage = [
         <>
           <h3 class="dc-h3">In order <span>{passed.length}</span></h3>
           <div class="dc-found ok">
-            <details><summary><span>See what was looked at</span></summary><div><ul class="dc-passed">{passed.map((c) => <li><b>{c.title}.</b> {c.detail}</li>)}</ul></div></details>
+            <details><summary><span>See what was looked at</span></summary><div><ul class="dc-passed">{passed.map((c) => <li><b>{forReaders(c.title)}.</b> {forReaders(c.detail)}</li>)}</ul></div></details>
           </div>
         </>
       )}
@@ -203,7 +203,7 @@ const onPage = [
     <div class="wrap">
       <div class="section-head"><div>
         <h2>We break the data on purpose</h2>
-        <p>Before every publication, a program damages our figures in {result.faults.length} ways, one after the other, and sends each through the same gate as a real refresh. If one got through, nothing would be published.</p>
+        <p>Before every publication, a program damages our figures in {result.faults.length} ways, one after the other. It sends each through the same gate as a real refresh. If one got through, nothing would be published.</p>
       </div></div>
       <div class="dc-two">
         <div class="figure">
@@ -289,8 +289,8 @@ const onPage = [
       <ol class="steps">
         <li><div><strong>{capital(READ_OFTEN)} we ask every source</strong><span>The times are just after midnight and just after midday in Zambia. The service that runs our programs can start them hours late, so a new outbreak notice usually appears here within half a day.</span></div></li>
         <li><div><strong>Every new copy goes through the gate</strong><span>It is compared with the copy we have, country by country and year by year. The limits come from how each measure has moved before. Impossible figures are never used. If a few countries moved too far, the new copy waits until the source has sent it on three different days. If most did, it waits for a person. New outbreak notices never wait. <a href={u('/methods/#gate')}>The gate, step by step</a>.</span></div></li>
-        <li><div><strong>Every night a second program looks again</strong><span>It reads part of WHO’s figures again and compares them with ours, compares some with the World Bank, and looks for new surveys and newer maps. <a href={u('/methods/#second-look')}>The second look</a>.</span></div></li>
-        <li><div><strong>When something stops, an alarm goes to the task force</strong><span>That happens when a refresh fails, when a source has been silent for more than two days, or when nothing has been read for 36 hours. If the service itself stops, no alarm can be sent. Then the bar at the top of every page tells you, because your browser compares the dates.</span></div></li>
+        <li><div><strong>Every night a second program looks again</strong><span>It reads part of WHO’s figures again and compares them with ours. It compares some with the World Bank, and looks for new surveys and newer maps. <a href={u('/methods/#second-look')}>The second look</a>.</span></div></li>
+        <li><div><strong>When something stops, an alarm goes to the task force</strong><span>That happens when a refresh fails, when a source is silent for more than two days, or when nothing was read for 36 hours. If the service itself stops, no alarm can be sent. Then the bar at the top of every page tells you, because your browser compares the dates.</span></div></li>
       </ol>
     </div>
   </section>

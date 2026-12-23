@@ -7,7 +7,7 @@ import { SOURCES } from '../scripts/lib/review.mjs';
 test('an older copy says what happened and from when it is', () => {
   const c = { since: '2026-12-01T09:00:00.000Z', tried: '2026-12-03' };
   assert.equal(whyOlder({ ...c, kind: 'no-answer' }), 'WHO did not answer on 3 December 2026, so this is the copy from 1 December 2026.');
-  assert.equal(whyOlder({ ...c, kind: 'held' }), 'What WHO sent on 3 December 2026 differs from before more than we expect and is being checked, so this is the copy from 1 December 2026.');
+  assert.equal(whyOlder({ ...c, kind: 'held' }), 'What WHO sent on 3 December 2026 differs from before more than we expect. It is being checked, so this is the copy from 1 December 2026.');
   assert.equal(whyOlder({ ...c, kind: 'refused' }, SOURCES.demographics.who), 'What the World Bank sent on 3 December 2026 cannot be right, so this is the copy from 1 December 2026.');
   assert.equal(whyOlder({ ...c, kind: 'no-answer' }, SOURCES.rainfall.who), 'The weather service did not answer on 3 December 2026, so this is the copy from 1 December 2026.');
 });

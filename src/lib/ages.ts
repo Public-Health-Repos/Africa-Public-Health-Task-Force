@@ -26,7 +26,7 @@ export function whyOlder({ since, tried, kind }: Older, who = 'WHO'): string | n
   if (!since || !tried || day(since) >= day(tried)) return null;
   const copy = `so this is the copy from ${longDate(since)}`;
   const sent = `What ${who.replace(/^The /, 'the ')} sent on ${longDate(tried)}`;
-  if (kind === 'held') return `${sent} differs from before more than we expect and is being checked, ${copy}.`;
+  if (kind === 'held') return `${sent} differs from before more than we expect. It is being checked, ${copy}.`;
   if (kind === 'refused') return `${sent} cannot be right, ${copy}.`;
   return `${who.charAt(0).toUpperCase()}${who.slice(1)} did not answer on ${longDate(tried)}, ${copy}.`;
 }

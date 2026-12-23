@@ -1,7 +1,7 @@
 /** Every sentence at the top of "Today's data check", for good and bad days. All days here are made up. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { answers, calendar, changesByDay, dayWords, gapDays, keptBack, lateSays, pagesPassed, recordWords } from '../src/lib/datacheck.ts';
+import { answers, calendar, changesByDay, dayWords, forReaders, gapDays, keptBack, lateSays, pagesPassed, recordWords } from '../src/lib/datacheck.ts';
 import { SOURCES, sourceStates } from '../scripts/lib/review.mjs';
 
 const now = Date.parse('2026-12-23T12:30:00Z');
@@ -48,8 +48,8 @@ test('a new version that is kept back is named, and who has to act', () => {
   assert.equal(a.held.href, '#older');
   assert.equal(line(a.fresh), 'watch Almost. All 6 sources answered, but tuberculosis incidence could not be read, so an older copy stays.');
   assert.deepEqual(kept(s).map((k) => [k.label, k.says]), [
-    ['Malaria deaths', 'What WHO sent on 23 December 2026 differs from before more than we expect and is being checked, so this is the copy from 19 December 2026.'],
-    ['DTP3 vaccine coverage', 'What WHO sent on 23 December 2026 differs from before more than we expect and is being checked, so this is the copy from 21 December 2026.'],
+    ['Malaria deaths', 'What WHO sent on 23 December 2026 differs from before more than we expect. It is being checked, so this is the copy from 19 December 2026.'],
+    ['DTP3 vaccine coverage', 'What WHO sent on 23 December 2026 differs from before more than we expect. It is being checked, so this is the copy from 21 December 2026.'],
     ['Tuberculosis incidence', 'WHO did not answer on 23 December 2026, so this is the copy from 22 December 2026.'],
   ]);
 });
@@ -111,4 +111,12 @@ test('the record: the best answer of a day counts, and a day without a refresh i
 });
 test('an old page says that it is old', () => {
   assert.equal(lateSays('2026-12-20T10:00:00Z', 4), 'Nothing has been read since 20 December 2026, 4 days ago. Every figure on this site is from that day or earlier.');
+});
+
+test('the findings of the night are said in the words of the site', () => {
+  assert.equal(forReaders("3 of 48 indicators have no figure newer than five years"), '3 of 48 measures have no figure newer than five years');
+  assert.equal(forReaders("Tonight's share: 8 of 48 indicators. Every indicator is checked."), 'Tonight’s share: 8 of 48 measures. Every measure is checked.');
+  assert.equal(forReaders('Health indicators'), 'Health figures');
+  // Names stay as their owners write them, and a quotation is not an apostrophe.
+  assert.equal(forReaders("World Bank World Development Indicators, the countries' own reports, Côte d'Ivoire"), 'World Bank World Development Indicators, the countries’ own reports, Côte d’Ivoire');
 });
