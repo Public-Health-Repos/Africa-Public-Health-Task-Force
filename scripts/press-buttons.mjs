@@ -105,10 +105,12 @@ const SIZES = {
   phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' },
   laptop: { viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' },
 };
-/** How long an answer may take, in milliseconds. */
-const WAIT = 8000;
 /** Something a reader could not do. Its message is what the report says. */
 class Fault extends Error {}
+/** How long an answer may take, how long one tool may take, and how long the whole run may take, in milliseconds. */
+const WAIT = 8000, TOOL = 120_000, LIMIT = 8 * 60_000;
+/** Waits for something, but never longer than `ms`: a page that is stuck must not hold up the publishing. */
+const within = (ms, work, late) => { let timer; return Promise.race([work, new Promise((_, no) => { timer = setTimeout(() => no(new Fault(late)), ms); })]).finally(() => clearTimeout(timer)); };
 
 /** Runs in every page before its own scripts: collects broken text the moment it is written, also when it is gone again a moment later. */
 function watch(holes) {
@@ -209,11 +211,11 @@ async function visit(browser, size, site, tool) {
         await t.look(`behind ${name}`);
       },
     };
-    await tool.use(t);
+    await within(TOOL, tool.use(t), `it did not come to an end within ${TOOL / 60_000} minutes`);
   } catch (e) {
     if (!browser.isConnected()) throw e;
     add(e instanceof Fault ? e.message : `it could not be used: ${String(e.message).split('\n')[0]}`);
-  } finally { await context.close().catch(() => {}); }
+  } finally { await within(5000, context.close(), '').catch(() => {}); }
   return wrong;
 }
 
@@ -538,7 +540,7 @@ const TOOLS = [
           for (const w of judge({ answers })) t.expect(false, `${w} on ${path}`);
           await t.press('.lab [data-preset]', `the first scenario on ${path}`);
         }
-        await t.says(`the results on ${path}`, '.lab .readouts');
+        await t.says(`the result on ${path}`, '.lab .readouts');
         await t.look(`after every scenario on ${path}`);
       }
     },
@@ -724,7 +726,7 @@ async function main() {
   let [browser, reason] = await start();
   if (!browser) { console.log(`${process.env.GITHUB_ACTIONS ? '::warning title=Buttons not pressed::' : ''}No browser could be started here, so no button was pressed (${reason}).`); return; }
   const site = { ...(await serve(folder, base)), folder };
-  const begun = Date.now(), LIMIT = 8 * 60_000;
+  const begun = Date.now();
   console.log(`Pressing every button on the site in ${folder}, with ${browser.browserType().name()} ${browser.version()}.`);
   const tools = TOOLS.filter((x) => !only || x.name.toLowerCase().includes(only));
   const report = new Map(tools.map((x) => [x, {}]));
@@ -750,7 +752,7 @@ async function main() {
       line(tool);
     }
   }));
-  await browser?.close().catch(() => {});
+  if (browser) await within(5000, browser.close(), '').catch(() => {});
   site.stop();
 
   const all = tools.flatMap((tool) => sizesOf(tool).map((size) => ({ tool, size, ...report.get(tool)[size] })));

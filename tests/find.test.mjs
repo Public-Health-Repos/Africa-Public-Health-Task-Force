@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildIndex } from '../src/lib/findindex.ts';
 import { prepare, find, wordsOf } from '../src/lib/find.ts';
-import { closest, countryText, slips } from '../src/lib/match.ts';
+import { closest, countryText, plainPath, slips } from '../src/lib/match.ts';
 import { groupNotices, noticesNaming } from '../src/lib/events.ts';
 import { topics } from '../src/lib/topics.ts';
 import { glossary } from '../src/data/glossary.ts';
@@ -167,4 +167,8 @@ test('a country chooser finds a name with a slip in it, and nothing when it is n
   const texts = countries.map((c) => countryText(c)), near = (q) => closest(q, texts).map((i) => countries[i].name);
   for (const [q, want] of [['zambai', 'Zambia'], ['nigerai', 'Nigeria'], ['camerun', 'Cameroon'], ['ethopia', 'Ethiopia'], ['moçambique', 'Mozambique'], ['zimbabwee', 'Zimbabwe'], ['botswanna', 'Botswana'], ['tanzanai', 'Tanzania'], ['kenia', 'Kenya'], ['senagal', 'Senegal']]) assert.ok(near(q).includes(want), `${q} → ${near(q)}`);
   for (const q of ['france', 'xyzxyz', 'brazil', 'abc']) assert.deepEqual(near(q), [], q);
+});
+test('an address with capitals, accents or spaces is written the way ours are', () => {
+  for (const [from, to] of [['TB/', 'tb/'], ['Watch/Countries/ZMB/', 'watch/countries/zmb/'], ['Côte d’Ivoire/', 'cote-divoire/'], ["Côte d'Ivoire/", 'cote-divoire/'], ['São Tomé and Príncipe/', 'sao-tome-and-principe/'], ['data/malaria_deaths.CSV', 'data/malaria_deaths.csv'], ['', '']]) assert.equal(plainPath(from), to);
+  for (const same of ['tb/', 'watch/countries/zmb/brief/', '404.html']) assert.equal(plainPath(same), same);
 });
