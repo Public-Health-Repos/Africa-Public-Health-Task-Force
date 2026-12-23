@@ -12,7 +12,7 @@ import { getCollection } from 'astro:content';
 import { models as engines, defaults, type P } from '../../models/registry';
 import { keyHTML, toQuery } from '../../lib/labview';
 import { renderLineChart, type ChartSpec } from '../../lib/linechart';
-import { byIso, latest, seriesOf, demo } from '../../lib/data';
+import { byIso, countries, latest, seriesOf, demo } from '../../lib/data';
 import { atWho, classroom, middleRun, schoolYears, studyNow, yearsAverage } from '../../lib/measles';
 import { fieldSVG, overAt, pictureText, planOf, soFar } from '../../lib/school';
 import { fittedBy, payload, birthsOf } from '../../lib/outlooks';
@@ -24,11 +24,11 @@ import { u } from '../../lib/paths';
 /** All pictures have one shape, so that the cards line up. */
 const SHAPE = { w: 380, h: 190 };
 const small = (spec: ChartSpec) => renderLineChart({ ...spec, height: SHAPE.h, xLabel: undefined }, SHAPE.w);
-interface Card { href: string; title: string; asks: string; tag: string; picture: string; key?: string; shows: string }
+interface Card { href: string; title: string; asks: string; tag: string; caption: string; picture: string; key?: string; shows: string }
 
 // Measles in one school: Ethiopia beside WHO's 95%, the two schools its page opens with.
 const place = byIso.get('ETH')!;
-const newest = latest('mcv1', place.iso3)!.year;
+const newest = Math.max(...countries.map((c) => latest('mcv1', c.iso3)?.year ?? 0));
 const born = schoolYears(newest);
 const mean = (key: string) => yearsAverage(seriesOf(key, place.iso3), born.from, born.to)! / 100;
 const here = { size: 100, dose1: mean('mcv1'), dose2: Math.min(mean('mcv1'), mean('mcv2')) };
@@ -42,10 +42,10 @@ const schools = [{ name: place.name, setup: here }, { name: 'WHO’s 95%', setup
 });
 const school: Card = {
   href: '/models/measles-school/', title: tools.school.title, tag: 'Simulated',
-  asks: 'One child with measles walks into a school. How many others catch it?',
+  asks: 'One child with measles walks into a school. How many others catch it?', caption: 'Two schools of 100 children',
   picture: `<div class="mp-schools">${schools.map((s) => `<div><b>${s.name}</b>${s.svg}</div>`).join('')}</div>`,
   key: '<span class="lc-key"><i class="mp-been"></i>Caught measles</span><span class="lc-key"><i class="mp-safe"></i>Did not</span>',
-  shows: `Two schools of 100 children. In this run ${schools[0].caught} catch it with ${place.name}’s vaccine coverage, and ${schools[1].caught} at 95%.`,
+  shows: `In this run ${schools[0].caught} of 100 children catch it with ${place.name}’s vaccine coverage. With WHO’s 95%, ${schools[1].caught} do.`,
 };
 
 /** The four disease models. A few open on a setting that shows more than the first one does. */
@@ -55,7 +55,7 @@ const lab: Card[] = list.map((m) => {
   const def = engines[m.data.engine];
   const p = { ...defaults(def), ...SETTINGS[def.id] };
   const r = def.run(p);
-  return { href: `/models/${m.id}/${toQuery(def, { p, kept: [], doubt: false, axis: 0 })}`, title: m.data.title, asks: m.data.question, tag: 'Simulated', picture: small(r.spec), key: keyHTML(r), shows: r.say };
+  return { href: `/models/${m.id}/${toQuery(def, { p, kept: [], doubt: false, axis: 0 })}`, title: m.data.title, asks: m.data.question, tag: 'Simulated', caption: def.chartTitle, picture: small(r.spec), key: keyHTML(r), shows: r.say };
 });
 
 // Road to 2030: the country and the goal its page opens with.
@@ -65,8 +65,8 @@ const view = viewOf({ ...fit.m, label: fit.label, unit: fit.unit }, { iso: place
 const road: Card = {
   href: '/watch/outlook/', title: tools.outlook.title, tag: 'Projected',
   asks: 'If the past carries on, will a country reach its health goals by 2030?',
-  picture: small(chartOf(view, data)),
-  shows: `${fit.m.short} in ${place.name}. ${chanceLine(view).text}`,
+  caption: `${fit.label} in ${place.name}, ${fit.unit}`, picture: small(chartOf(view, data)),
+  shows: chanceLine(view).text,
 };
 
 const cards = [school, ...lab, road];
@@ -84,7 +84,7 @@ const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
       <div class="mp-grid">
         {cards.map((c) => (
           <article class="card link mp-card">
-            <div class="mp-top"><span class="mp-tag">{c.tag}</span></div>
+            <div class="mp-top"><span>{c.caption}</span><span class="mp-tag">{c.tag}</span></div>
             <div class="mp-pic" aria-hidden="true" set:html={c.picture} />
             {c.key && <p class="mp-key" aria-hidden="true" set:html={c.key} />}
             <h3><a href={u(c.href)}>{c.title}</a></h3>

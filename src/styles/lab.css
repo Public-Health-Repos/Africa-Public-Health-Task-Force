@@ -173,6 +173,7 @@
 @media (pointer: coarse) { .lg-by button { min-height: 44px; } }
 
 /* ---- About the model ---- */
+.lab-about .prose > :first-child { margin-top: 0; }
 .lab-about .card h2 { font: 600 1.02rem/1.3 var(--font-body); letter-spacing: 0; margin: 0; }
 .lab-facts { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.35rem 1rem; font-size: 0.92rem; }
 .lab-facts dt { color: var(--ink-3); } .lab-facts dd { margin: 0; }
