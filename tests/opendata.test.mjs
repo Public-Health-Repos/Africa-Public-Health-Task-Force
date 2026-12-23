@@ -10,7 +10,7 @@ import { toCsv, BOM } from '../src/lib/csv.ts';
 import { zip, crc32 } from '../src/lib/zip.ts';
 import { xlsx, letters } from '../src/lib/xlsx.ts';
 import { MEANINGS, MEASURE_COLUMNS, READINESS, SHELVES, SOURCES, TABLES, latestColumns, whoPage } from '../src/lib/dictionary.ts';
-import { datapackage, catalogue, longText } from '../src/lib/describe.ts';
+import { datapackage, catalogue, longText, WORDS } from '../src/lib/describe.ts';
 import { noticeList, noticeRows, noticeFeed, aboutNotice, listed } from '../src/lib/feed.ts';
 import { valueIs, endIs, valueSign, endSign, limitFields, sayEnd } from '../src/lib/signs.ts';
 import { limitOf } from '../src/lib/atmost.ts';
@@ -212,6 +212,23 @@ test('datapackage.json names every column in the order of the file, with its key
   assert.equal(m.schema.foreignKeys[0].reference.resource, 'countries');
   assert.equal(c.schema.foreignKeys, undefined);
   assert.equal(p.sources.length, 1);
+});
+test('a column of fixed words says which words, and the figures and notices use no others', () => {
+  const field = (t, name) => datapackage([facts({ id: t, columns: TABLES[t]?.columns ?? MEASURE_COLUMNS, key: ['iso3'] })], pack).resources[0].schema.fields.find((f) => f.name === name);
+  assert.deepEqual(field('malaria_incidence', 'sex').constraints, { enum: ['both', 'female', 'male'] });
+  assert.deepEqual(field('outbreak_signals', 'scope').constraints, { enum: ['country', 'region', 'wider'] });
+  assert.equal(field('malaria_incidence', 'value').constraints, undefined);
+  for (const [key, ind] of Object.entries(indicators.indicators ?? indicators)) {
+    for (const row of Object.values(ind?.series ?? {}).flat()) {
+      const [v, low, high] = row.slice(1);
+      for (const [column, word] of [['value_is', valueIs(key, v)], ['low_is', endIs(key, low)], ['high_is', endIs(key, high)]]) if (word) assert.ok(WORDS[column].includes(word), `${key}: ${column} ${word}`);
+    }
+  }
+  const head = TABLES.outbreak_signals.columns.map((c) => c.name);
+  for (const r of noticeRows(noticeList(signals.items, signals.wider), 'x')) for (const c of ['scope', 'regional']) assert.ok(WORDS[c].includes(r[head.indexOf(c)]), `${r[head.indexOf('id')]}: ${c}`);
+  // Every word that is allowed is also explained in words, so the dictionary and the list cannot part ways.
+  const columns = [...MEASURE_COLUMNS, ...Object.values(TABLES).flatMap((t) => t.columns)];
+  for (const name of ['sex', 'value_is', 'scope', 'day_type']) { const text = columns.find((c) => c.name === name).text.toLowerCase(); for (const w of WORDS[name]) assert.ok(text.includes(w), `${name}: ${w}`); }
 });
 test('the description for search engines says only what is known', () => {
   const c = catalogue([facts(), own], pack);

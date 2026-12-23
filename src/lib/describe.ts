@@ -48,8 +48,21 @@ export function longText(t: TableFacts): string {
   return [t.text, t.unit ? `Unit: ${t.unit}.` : '', t.kind ? `${t.kind === 'estimate' ? 'Estimates' : 'Figures reported by governments'} for ${covers(t)}.` : '', t.note ?? '', from].filter(Boolean).join(' ');
 }
 
+/** Columns that hold one of a few fixed words, or nothing. A program can then refuse a word it does not know. */
+export const WORDS: Record<string, string[]> = {
+  sex: ['both', 'female', 'male'],
+  kind: ['estimate', 'country report'],
+  value_is: ['less than', 'this or less', 'more than'],
+  latest_value_is: ['less than', 'this or less', 'more than'],
+  start_value_is: ['less than', 'this or less', 'more than'],
+  low_is: ['this or less', 'this or more'],
+  high_is: ['this or less', 'this or more'],
+  regional: ['yes', 'no'],
+  scope: ['country', 'region', 'wider'],
+  day_type: ['past', 'forecast'],
+};
 const field = (c: Column, key: string[]) => {
-  const constraints = { ...(key.includes(c.name) ? { required: true } : {}), ...(c.name === 'sex' ? { enum: ['both', 'female', 'male'] } : {}), ...(c.name === 'iso3' ? { pattern: '[A-Z]{3}' } : {}) };
+  const constraints = { ...(key.includes(c.name) ? { required: true } : {}), ...(WORDS[c.name] ? { enum: WORDS[c.name] } : {}), ...(c.name === 'iso3' ? { pattern: '[A-Z]{3}' } : {}) };
   return { name: c.name, type: c.type, description: c.text, ...(Object.keys(constraints).length ? { constraints } : {}) };
 };
 
