@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { sharedPlaces, placeText, placeInside, spanText, shareOf, ordinal, verdictWord, verdictTone, changeOver, cutInDoubt, shareOfPairs, SHARED, atFloor, forRanking, figureText, exactText, exactOrLess, FLOORS } from '../src/lib/places.ts';
+import { sharedPlaces, placeText, placeInside, spanText, shareOf, ordinal, verdictWord, verdictTone, changeOver, changeWord, cutInDoubt, shareOfPairs, SHARED, ordering, figureText, exactText, signedText, measuredText } from '../src/lib/places.ts';
 import { verdict, tooClose } from '../src/lib/judge.ts';
 import { rankRanges } from '../src/lib/stats.ts';
 import { levelOf } from '../src/lib/levels.ts';
@@ -82,15 +82,31 @@ test('with one certain year, doubt about a cut is the same as doubt about a line
   assert.equal(cutInDoubt({ value: 100 }, { value: 50 }, 0.5, 95), false);
   assert.equal(cutInDoubt({ value: 0, lo: 0, hi: 1 }, { value: 0, lo: 0, hi: 1 }, 0.5, 95), false);
 });
-test('figures that WHO gives only as "less than" are printed that way and tie in a ranking', () => {
+test('figures that WHO gives only as a limit are printed that way, and share a place', () => {
   assert.equal(figureText('hiv_incidence', 0.1, 2), '0.1 or less');
-  assert.equal(figureText('hiv_deaths', 500, 0), '500 or fewer');
+  assert.equal(figureText('hiv_incidence', 0.01, 2), 'under 0.01');
+  assert.equal(figureText('hiv_deaths', 500, 0), 'under 500');
+  assert.equal(figureText('art_coverage', 98, 0, '%'), 'over 98%');
+  assert.equal(figureText('hiv_prevalence', 0.1, 1, '%'), '0.1% or less');
   assert.equal(figureText('hiv_incidence', 0.11, 2), '0.11');
-  assert.equal(figureText('mcv1', 100, 0), '100');
-  assert.equal(forRanking('hiv_incidence', 0.01), forRanking('hiv_incidence', 0.1));
-  assert.equal(forRanking('mcv1', 3), 3);
-  assert.ok(atFloor('hiv_prevalence', 0.1) && !atFloor('hiv_prevalence', 0.2));
-  for (const key of Object.keys(FLOORS)) assert.ok(indicators[key], key);
+  assert.equal(figureText('mcv1', 100, 0, '%'), '100%');
+  // Everything at or below the highest limit ties, whichever limit it is.
+  const low = ordering('hiv_incidence', [0.01, 0.1, 0.1, 0.11, 0.4]);
+  assert.deepEqual([0.01, 0.05, 0.1, 0.11, 0.4].map(low), [0.1, 0.1, 0.1, 0.11, 0.4]);
+  // And at the other end: "over 98%" cannot be placed below 99%.
+  const high = ordering('art_coverage', [98, 97, 40]);
+  assert.deepEqual([99, 98, 97, 40].map(high), [98, 98, 97, 40]);
+  // A measure without limits is left alone, and so is one where nobody sits on a limit.
+  assert.deepEqual([3, 0.1, 98].map(ordering('mcv1', [3, 0.1, 98])), [3, 0.1, 98]);
+  assert.equal(ordering('hiv_incidence', [0.4, 2])(0.05), 0.05);
+});
+test('a limit is never read as a change of its own', () => {
+  const at = (first, now) => changeOver({ value: first }, { value: now }, 'low', 95, 1, 'hiv_incidence');
+  assert.equal(at(0.1, 0.1), 'limit');
+  assert.equal(at(0.1, 0.01), 'limit');
+  assert.equal(at(0.4, 0.1), 'better');
+  assert.equal(at(0.1, 0.3), 'worse');
+  assert.equal(changeWord[at(0.1, 0.1)], 'Too low to measure');
 });
 test('a small figure is never printed as nought', () => {
   assert.equal(figureText('malaria_incidence', 0.12, 0), '<1');
@@ -103,8 +119,12 @@ test('a small figure is never printed as nought', () => {
   assert.equal(exactText(16.6, 2), '16.6');
   assert.equal(exactText(2, 1), '2.0');
   assert.equal(exactText(388, 0), '388');
-  assert.equal(exactOrLess('hiv_incidence', 0.1, 2), '0.1 or less');
-  assert.equal(exactOrLess('hepb_under5', 0.1, 2), '0.1');
+  assert.equal(signedText('hepb_under5', 0.1, 2), '0.1%');
+  assert.equal(measuredText('mcv1', 44), '44% of one-year-olds');
+  assert.equal(measuredText('hiv_incidence', 0.1, 2), '0.1 or less per 1,000 people without HIV');
+  assert.equal(measuredText('hiv_prevalence', 0.1, 1), '0.1% or less of adults aged 15 to 49');
+  assert.equal(measuredText('art_coverage', 98), 'over 98% of people living with HIV');
+  assert.equal(measuredText('hiv_deaths', 500), 'under 500 deaths');
 });
 test('every measure has a name and a unit for sentences', () => {
   assert.deepEqual(Object.keys(indicators).filter((k) => !spokenKeys.includes(k)), []);

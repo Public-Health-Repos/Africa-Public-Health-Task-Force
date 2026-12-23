@@ -7,7 +7,8 @@
 import { indicators, indicatorList, latestMap, isCount, notRated, comparable, seriesOf, median, countries, byIso, type Indicator } from './data';
 import { figureOf } from './targets';
 import { verdict, type Good, type Verdict } from './judge.ts';
-import { sharedPlaces, shareOf, changeOver, figureText, forRanking, verdictWord, verdictTone, type Change, type Place, type Tone } from './places.ts';
+import { sharedPlaces, shareOf, changeOver, figureText, ordering, verdictWord, verdictTone, type Change, type Place, type Tone } from './places.ts';
+import { limitOf } from './atmost.ts';
 import { levelOf } from './levels.ts';
 import { seedOf } from './stats.ts';
 
@@ -26,9 +27,12 @@ export function measureOf(key: string): Measure {
     const list = Object.entries(values);
     m = { median: median(list.map(([, v]) => v.value)), n: list.length, newest: year, places: new Map() };
     if (isRated(key)) {
-      const up = (v?: number) => (v == null ? undefined : forRanking(key, v));
-      const items = list.map(([id, v]) => { const f = figureOf(key, id, v.year)!; return { id, value: up(f.value)!, lo: up(f.lo), hi: up(f.hi) }; });
+      const by = ordering(key, list.map(([, v]) => v.value));
+      const end = (v?: number) => (v == null ? undefined : by(v));
+      const items = list.map(([id, v]) => { const f = figureOf(key, id, v.year)!; return { id, value: by(f.value), lo: end(f.lo), hi: end(f.hi) }; });
       m.places = sharedPlaces(items, goodOf(indicators[key]) === 'high' ? 'high' : 'low', levelOf(key), seedOf(key));
+      // "0.1 or less" shares its place with every other figure that low. A range of places beside it would claim to know more.
+      for (const [id, v] of list) if (limitOf(key, v.value)) { const p = m.places.get(id)!; delete p.lo; delete p.hi; }
     }
     measures.set(key, m);
   }
@@ -100,7 +104,7 @@ export function tenYears(key: string, iso: string): TenYears | null {
   const start = end && s.findLast(([y]) => y <= end[0] - 10);
   if (!end || !start || end[0] - start[0] > 13 || !comparable(key, start[0], end[0]) || standingOf(key, iso).old) return null;
   const good = goodOf(indicators[key]) as 'low' | 'high';
-  return { change: changeOver(figureOf(key, iso, start[0])!, figureOf(key, iso, end[0])!, good, levelOf(key), seedOf(`${key}|${iso}`)), from: start[0], to: end[0] };
+  return { change: changeOver(figureOf(key, iso, start[0])!, figureOf(key, iso, end[0])!, good, levelOf(key), seedOf(`${key}|${iso}`), key), from: start[0], to: end[0] };
 }
 
 /**

@@ -7,6 +7,8 @@
  */
 import { Z, drawFromRange, normal, quantileSorted, rng, type Ranged } from './stats.ts';
 import { DOUBT, MARGIN, type Figure, type Good, type Verdict } from './judge.ts';
+import { limitOf, sayLimit } from './atmost.ts';
+import { withSign, afterSign } from './spoken.ts';
 
 // ------------------------------------------------------------------ Places
 
@@ -130,40 +132,51 @@ export function cutInDoubt(first: Figure, now: Figure, cut: number, level: numbe
   return other > DOUBT;
 }
 
-export type Change = 'better' | 'worse' | 'same' | 'close';
+export type Change = 'better' | 'worse' | 'same' | 'close' | 'limit';
 /**
  * Has a measure moved between two years? Less than 5% is little change. More is called better or
  * worse when at least 9 in 10 believable pairs moved the same way; without ranges, on the figures alone.
+ * `key` lets it see figures that WHO gives only as a limit: between "0.1 or less" and "0.1 or less"
+ * anything may have happened. From 0.4 to "0.1 or less" is a fall, whatever the true figure is.
  */
-export function changeOver(first: Figure, now: Figure, good: Exclude<Good, 'neutral'>, level: number, seed = 1): Change {
+export function changeOver(first: Figure, now: Figure, good: Exclude<Good, 'neutral'>, level: number, seed = 1, key = ''): Change {
+  if (limitOf(key, first.value) && limitOf(key, now.value)) return 'limit';
   const gap = now.value - first.value;
   if (Math.abs(gap) <= MARGIN * Math.abs(first.value)) return 'same';
   const sure = shareOfPairs(first, now, level, (a, b) => (gap > 0 ? b > a : b < a), seed);
   if (sure < 1 - DOUBT) return 'close';
   return gap > 0 === (good === 'high') ? 'better' : 'worse';
 }
-export const changeWord: Record<Change, string> = { better: 'Improved', worse: 'Got worse', same: 'Little change', close: 'Too close to call' };
-export const changeTone: Record<Change, Tone> = { better: 'good', worse: 'bad', same: 'same', close: 'same' };
+export const changeWord: Record<Change, string> = { better: 'Improved', worse: 'Got worse', same: 'Little change', close: 'Too close to call', limit: 'Too low to measure' };
+export const changeTone: Record<Change, Tone> = { better: 'good', worse: 'bad', same: 'same', close: 'same', limit: 'same' };
 
 // ------------------------------------------------------------------ Figures as they are printed
 
 /**
- * WHO prints the smallest HIV figures as "<0.1" or "<500", and its open data give only the number.
- * So a figure that sits exactly on one of these means "this much or less", and is never the start
- * of a percentage. Checked against WHO's own text for all 48 measures on 23 December 2026.
+ * How the figures of one measure are put in order when WHO gives some of them only as a limit
+ * (see atmost.ts). "0.1 or less" and "under 0.01" cannot be told apart, and nothing below 0.1 can be
+ * placed against them, so all of these share a place. "Over 98%" does the same at the other end.
+ * Returns the value to rank by.
  */
-export const FLOORS: Record<string, number[]> = { hiv_incidence: [0.1, 0.01], hiv_prevalence: [0.1], hiv_deaths: [100, 200, 500] };
-export const atFloor = (key: string, value: number): boolean => FLOORS[key]?.includes(value) ?? false;
-/** The value to rank by. Figures at any of a measure's floors cannot be put in order, so they tie at the highest floor. */
-export const forRanking = (key: string, value: number): number => (FLOORS[key] ? Math.max(value, ...FLOORS[key]) : value);
+export function ordering(key: string, values: number[]): (v: number) => number {
+  const ends = (over: boolean) => values.filter((v) => { const is = limitOf(key, v); return is != null && (is === 'over') === over; });
+  const low = Math.max(-Infinity, ...ends(false)), high = Math.min(Infinity, ...ends(true));
+  return (v) => Math.min(Math.max(v, low), high);
+}
 
 const plain = (v: number, d: number) => v.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
-/** A figure at its usual precision. "0.1 or less" at one of WHO's floors, and "<1" for a figure above zero that would round to nought. */
-export function figureText(key: string, value: number | null | undefined, decimals: number): string {
+/** The decimals a figure needs to be itself: 0.01 is not 0.0. */
+const own = (v: number) => (String(v).split('.')[1] ?? '').length;
+/**
+ * A figure at its usual precision, for tables and labels. A limit is said as WHO says it ("0.1 or less",
+ * "under 500", "over 98%"), and a figure above zero that would round to nought is "<1". `sign` is what
+ * stands right behind the number, such as %.
+ */
+export function figureText(key: string, value: number | null | undefined, decimals: number, sign = ''): string {
   if (value == null || Number.isNaN(value)) return 'n/a';
-  if (atFloor(key, value)) return `${plain(value, value < 0.1 ? 2 : value < 1 ? 1 : 0)} or ${key === 'hiv_deaths' ? 'fewer' : 'less'}`;
-  if (value > 0 && Number(value.toFixed(decimals)) === 0) return `<${plain(10 ** -decimals, decimals)}`;
-  return plain(value, decimals);
+  if (limitOf(key, value)) return sayLimit(key, value, `${plain(value, own(value))}${sign}`);
+  if (value > 0 && Number(value.toFixed(decimals)) === 0) return `<${plain(10 ** -decimals, decimals)}${sign}`;
+  return `${plain(value, decimals)}${sign}`;
 }
 /**
  * A figure inside a sentence about a target. Small ones keep enough decimals to be told apart, so
@@ -175,5 +188,7 @@ export function exactText(value: number, decimals = 0): string {
   if (value > 0 && Number(value.toFixed(d)) === 0) return `less than ${plain(10 ** -d, d)}`;
   return value < 1 || !decimals ? text.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') : text;
 }
-/** The same, for a figure that may sit on one of WHO's floors: "0.1 or less". */
-export const exactOrLess = (key: string, value: number, decimals = 0): string => (atFloor(key, value) ? `${exactText(value, decimals)} or less` : exactText(value, decimals));
+/** The number of a sentence with the sign that belongs to it: "44%", "0.1 or less", "over 98%". */
+export const signedText = (key: string, value: number, decimals = 0): string => sayLimit(key, value, withSign(key, exactText(value, decimals)));
+/** The same with its unit: "44% of one-year-olds", "0.1 or less per 1,000 people without HIV", "over 98% of people living with HIV". */
+export const measuredText = (key: string, value: number, decimals = 0): string => `${signedText(key, value, decimals)}${afterSign(key)}`;

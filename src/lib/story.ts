@@ -7,6 +7,7 @@ import { byIso, latest, demo, noticesOf } from './data';
 import { fmtDate, theName, capital, inSentence } from './format';
 import { standingOf, extremesOf } from './standing';
 import { placeInside } from './places.ts';
+import { limitOf } from './atmost.ts';
 import { listed, spoken } from './spoken.ts';
 
 export { ordinal } from './places.ts';
@@ -42,7 +43,8 @@ export function hundreds(iso: string): Hundred[] {
   return HUNDRED.flatMap((h) => {
     const v = h.src === 'demo' ? demo(h.key, iso) : latest(h.key, iso);
     if (!v || v.value < 0 || v.value > 100) return [];
-    return [{ key: h.key, n: Math.round(v.value), exact: v.value, of: h.of, text: h.text, tone: h.tone, year: v.year }];
+    // "Over 98%": the picture shows 98, and the words say that it may be more.
+    return [{ key: h.key, n: Math.round(v.value), exact: v.value, of: h.of, text: limitOf(h.key, v.value) === 'over' ? `${h.text}, or more` : h.text, tone: h.tone, year: v.year }];
   });
 }
 

@@ -72,6 +72,8 @@ export const unitAfter = (key: string): string => say[key].after;
 export const withUnit = (key: string, figure: string): string => `${figure}${say[key].after}`;
 /** The second number of a sentence, after the unit has been said once: "82%", "12". */
 export const withSign = (key: string, figure: string): string => `${figure}${say[key].after.startsWith('%') ? '%' : ''}`;
+/** The unit without its percent sign: " of one-year-olds", " per 1,000 live births". */
+export const afterSign = (key: string): string => say[key].after.replace(/^%/, '');
 
 /** "a", "a and b", "a, b and c". */
 export const listed = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);

@@ -9,12 +9,14 @@
  *
  * Where WHO publishes a range, a mark that more than 1 in 10 believable values would change
  * says "too close to call". A figure more than three years older than the newest one for its
- * measure is not rated. No data in here, so the tests can run it (tests/goals.test.mjs); the
+ * measure is not rated, and neither is one that WHO gives only as a limit ("0.1 or less"), unless
+ * the limit itself meets the goal. No data in here, so the tests can run it (tests/goals.test.mjs); the
  * figures are put in by targets.ts. What the rules assume is in methods.ts, under `targets`.
  */
 import { tooClose, type Figure } from './judge.ts';
-import { cutInDoubt, exactText, exactOrLess, atFloor, fallOf, reaches } from './places.ts';
-import { withUnit, withSign } from './spoken.ts';
+import { cutInDoubt, exactText, signedText, measuredText, fallOf, reaches } from './places.ts';
+import { limitOf } from './atmost.ts';
+import { withSign } from './spoken.ts';
 
 export interface Target {
   id: string;
@@ -103,6 +105,8 @@ export interface Reading {
   tooClose?: boolean;
   /** The figure is too old to say anything about today. */
   old?: boolean;
+  /** WHO gives only a limit, such as "0.1 or less", and the limit does not settle it. */
+  limit?: boolean;
 }
 
 export const statusLabel: Record<Status, string> = { met: 'Target met', near: 'Close', far: 'Far from target', none: 'Not rated' };
@@ -147,11 +151,17 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function judge(t: Target, f: Facts, seed = 1): Reading {
   const { now, first, newest, level } = f;
   const x = (v: number) => exactText(v, t.decimals);
+  const signed = (v: number) => signedText(t.key, v, t.decimals);
+  const measured = (v: number) => measuredText(t.key, v, t.decimals);
   const by = t.due ? ` by ${t.due}` : '';
   const none = (label: string, note: string, brief: string, more: Partial<Reading> = {}): Reading => ({ status: 'none', label, note, why: 'Not rated.', brief, value: now?.value, year: now?.year, lo: now?.lo, hi: now?.hi, ...more });
   if (!now) return none('No data', t.key === 'malaria_incidence' ? 'WHO publishes no estimate. For malaria this usually means that it is not passed on in the country.' : 'WHO publishes no figure for this country.', 'No figure');
-  const said = `${withUnit(t.key, x(now.value))} in ${now.year}`;
-  if (newest - now.year > MAX_AGE) return none('Old figure', `${said}. That is too old to say whether the target is met today.`, `${x(now.value)} in ${now.year}`, { old: true });
+  const said = cap(`${measured(now.value)} in ${now.year}`);
+  const inShort = cap(`${signed(now.value)} in ${now.year}`);
+  if (newest - now.year > MAX_AGE) return none('Old figure', `${said}. That is too old to say whether the target is met today.`, inShort, { old: true });
+  // What WHO says when a figure is too small, or too close to 100%, to be given: "0.1 or less", "over 98%".
+  const edge = limitOf(t.key, now.value);
+  const only = (note: string, more: Partial<Reading> = {}) => none(edge === 'over' ? 'Only a limit is known' : 'Too low to measure', `${note}, so we cannot say how far there is to go.`, inShort, { limit: true, ...more });
   const range = now.lo != null && now.hi != null ? `WHO’s range, ${x(now.lo)} to ${x(now.hi)}, leaves more than 1 chance in 10 that the answer is the other way round.` : '';
 
   if (t.kind !== 'cut') {
@@ -160,8 +170,9 @@ export function judge(t: Target, f: Facts, seed = 1): Reading {
     const max = t.kind === 'max';
     const met = max ? reaches(line, now.value) : reaches(now.value, line);
     const near = max ? reaches(line * NEAR.max, now.value) : reaches(now.value, line * NEAR.min);
+    if (edge && !(met && (edge === 'over') === !max)) return only(`${said}. WHO gives only that limit`);
     const doubt = tooClose(now, line, level);
-    const base = { value: now.value, year: now.year, lo: now.lo, hi: now.hi, need: line, brief: `${withSign(t.key, x(now.value))} in ${now.year}`, note: `${said}. ${t.due ? 'Target' : 'Benchmark'}: ${withSign(t.key, x(line))} or ${max ? 'less' : 'more'}${by}.` };
+    const base = { value: now.value, year: now.year, lo: now.lo, hi: now.hi, need: line, brief: inShort, note: `${said}. ${t.due ? 'Target' : 'Benchmark'}: ${withSign(t.key, x(line))} or ${max ? 'less' : 'more'}${by}.` };
     if (doubt) return { ...base, status: 'near', label: 'Too close to call', why: range, tooClose: true };
     if (met) return { ...base, status: 'met', label: statusLabel.met, why: `At or ${max ? 'below' : 'above'} ${what}.` };
     if (near) return { ...base, status: 'near', label: statusLabel.near, why: max ? `Above ${what}, by no more than half of it.` : `Below ${what}, but at nine tenths of it or more.` };
@@ -172,28 +183,28 @@ export function judge(t: Target, f: Facts, seed = 1): Reading {
   const goal = `Target: ${t.cut! === 1 / 3 ? 'one third' : `${Math.round(cut * 100)}%`} lower${by}.`;
   if (f.allZero) return none(t.key === 'malaria_incidence' ? 'No malaria' : 'None to cut', `WHO’s figure is 0 in every year from ${from} to ${now.year}. There is nothing to cut.`, `0 in ${from} and 0 in ${now.year}`, { base: 0, need: 0 });
   if (!first) return none('No first figure', `${said}. There is no figure for ${from} to compare it with.`, `No figure for ${from}`);
-  const low = atFloor(t.key, now.value);
-  const both = `${exactOrLess(t.key, first.value, t.decimals)} in ${from} and ${withUnit(t.key, exactOrLess(t.key, now.value, t.decimals))} in ${now.year}`;
-  const few = (why: string): Reading => none('Too few cases to compare', `${both}. ${why}`, 'Too few cases to compare', { base: first.value });
-  const rounded = 'WHO gives figures this small only as “0.1” or “less than 0.1”';
-  if (atFloor(t.key, first.value)) return few(`${rounded}, so no change can be worked out.`);
-  if (first.value === 0 || Number(first.value.toFixed(t.decimals)) === 0) return few('The number at the start is so small that a percentage would mislead.');
+  const both = `${signed(first.value)} in ${from} and ${measured(now.value)} in ${now.year}`;
   const fall = fallOf(first.value, now.value);
-  if (low && !reaches(fall, cut)) return few(`That is at least ${pct(fall)} lower. ${rounded}, so we cannot say whether the target is met.`);
-  const change = low ? `at least ${pct(fall)} lower than in ${from}` : changeText(first.value, now.value, from);
-  const [a, b] = [x(first.value), exactOrLess(t.key, now.value, t.decimals)];
+  const start = limitOf(t.key, first.value);
+  if (start || (edge && !reaches(fall, cut))) {
+    const [a, b] = [signed(first.value), signed(now.value)];
+    return only(`${both}. WHO gives only ${start && edge ? (a === b ? `“${a}”` : 'limits') : start ? `“${a}” for ${from}` : `“${b}” for ${now.year}`}`, { base: first.value });
+  }
+  if (first.value === 0 || Number(first.value.toFixed(t.decimals)) === 0) return none('Too few cases to compare', `${both}. The number at the start is so small that a percentage would mislead.`, inShort, { base: first.value });
+  const change = edge ? `at least ${pct(fall)} lower than in ${from}` : changeText(first.value, now.value, from);
+  const [a, b] = [signed(first.value), signed(now.value)];
   // The unit is said once, after the second number. A percentage needs its sign on both.
-  const percent = withSign(t.key, '1') !== '1';
-  const path = a === b ? `${percent ? `${b}%` : withUnit(t.key, b)} in ${now.year}` : `from ${withSign(t.key, a)} to ${percent ? `${b}%` : withUnit(t.key, b)} in ${now.year}`;
+  const last = withSign(t.key, '1') === '1' ? measured(now.value) : b;
+  const path = a === b ? `${last} in ${now.year}` : `from ${a} to ${last} in ${now.year}`;
   const base = { value: now.value, year: now.year, lo: now.lo, hi: now.hi, base: first.value, need: first.value * (1 - cut), fall, brief: cap(change), note: `${cap(change)}: ${path}. ${goal}` };
   const open = (what: string, label = 'Too close to call'): Reading => ({ ...base, status: 'near', label, tooClose: true, why: `WHO’s ranges for ${from} and ${now.year} leave more than 1 chance in 10 that ${what}.` });
   const met = reaches(fall, cut);
-  if (!low && cutInDoubt(first, now, cut, level, seed)) return open(met ? 'the cut is not complete' : 'the whole cut has been made');
+  if (!edge && cutInDoubt(first, now, cut, level, seed)) return open(met ? 'the cut is not complete' : 'the whole cut has been made');
   if (met) return { ...base, status: 'met', label: statusLabel.met, why: 'The whole cut has been made.' };
   if (t.step) {
     const step = `${Math.round(t.step.cut * 100)}% lower`;
     const made = reaches(fall, t.step.cut);
-    if (!low && cutInDoubt(first, now, t.step.cut, level, seed)) return open(`the ${t.step.year} step (${step}) was ${made ? 'missed' : 'reached'}`, `${t.step.year} step: too close to call`);
+    if (!edge && cutInDoubt(first, now, t.step.cut, level, seed)) return open(`the ${t.step.year} step (${step}) was ${made ? 'missed' : 'reached'}`, `${t.step.year} step: too close to call`);
     return made
       ? { ...base, status: 'near', label: `Past the ${t.step.year} step`, why: `The step set for ${t.step.year}, ${step}, has been made.` }
       : { ...base, status: 'far', label: `Behind the ${t.step.year} step`, why: `The step set for ${t.step.year} was ${step}.` };

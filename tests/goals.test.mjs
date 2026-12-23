@@ -70,8 +70,25 @@ test('no malaria is not a missed target, and a start close to nought gives no pe
   const few = judge(T('mal'), cut(0.05, 0.8));
   assert.deepEqual([few.status, few.label], ['none', 'Too few cases to compare']);
   for (const r of [none, few]) assert.doesNotMatch(`${r.note} ${r.why} ${r.brief}`, /\d%/);
-  const hiv = judge(T('hiv'), { first: { value: 0.1, year: 2010 }, now: { value: 0.1, year: 2025 }, newest: 2025, level: 95 });
-  assert.equal(hiv.label, 'Too few cases to compare');
+});
+test('a figure that WHO gives only as a limit is not read as exact', () => {
+  const hiv = (first, now) => judge(T('hiv'), { first: { value: first, year: 2010 }, now: { value: now, year: 2025 }, newest: 2025, level: 95 });
+  // The start, the latest figure, or both are only "0.1 or less": nobody knows how far there is to go.
+  for (const [first, now] of [[0.1, 0.1], [0.1, 0.01], [0.43, 0.1], [0.1, 0.3]]) {
+    const r = hiv(first, now);
+    assert.deepEqual([r.status, r.label, r.limit, r.fall, r.need], ['none', 'Too low to measure', true, undefined, undefined], `${first} to ${now}`);
+    assert.match(r.note, /WHO gives only .+, so we cannot say how far there is to go\.$/);
+    assert.doesNotMatch(`${r.note} ${r.brief}`, /%|lower|higher/);
+  }
+  assert.equal(hiv(0.43, 0.1).note, '0.43 in 2010 and 0.1 or less per 1,000 people without HIV in 2025. WHO gives only “0.1 or less” for 2025, so we cannot say how far there is to go.');
+  assert.equal(hiv(0.1, 0.1).brief, '0.1 or less in 2025');
+  // Unless the limit itself already meets the goal.
+  const met = hiv(1.2, 0.1);
+  assert.deepEqual([met.status, met.brief], ['met', 'At least 92% lower than in 2010']);
+  assert.match(met.note, /from 1\.2 to 0\.1 or less per 1,000 people without HIV in 2025/);
+  const art = judge(T('art'), facts(98));
+  assert.deepEqual([art.status, art.brief], ['met', 'Over 98% in 2025']);
+  assert.match(art.note, /^Over 98% of people living with HIV in 2025\. Target: 90% or more by 2025\.$/);
 });
 test('a change is never written as a percentage above 100', () => {
   assert.equal(changeText(100, 69, 2015), '31% lower than in 2015');

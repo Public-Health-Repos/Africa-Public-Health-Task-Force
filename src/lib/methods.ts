@@ -277,6 +277,7 @@ export const methods: Method[] = [
       'For tuberculosis and malaria, WHO’s own plans also set a smaller cut for 2025: 50% and 75%. A country that has made it is “Past the 2025 step” and counts as close. For the other cuts, nine tenths of the whole cut is close.',
       'Where WHO publishes a range, we ask how many of the values it allows would change the mark. If it is more than 1 in 10, the mark says “Too close to call”.',
       'A country gets no mark where there was no malaria to cut, where the first figure is so small that a percentage would mislead, or where the latest figure is more than three years older than the newest one for that measure.',
+      'For very low rates of new HIV infections WHO gives only a limit, such as “0.1 or less”. Nobody can say how far such a country still has to go, so it gets no mark, unless the limit itself already meets the goal.',
     ],
     assumes: [
       'Several goals were set for the world as a whole. We read each country against them, although a country may have agreed another target of its own.',
