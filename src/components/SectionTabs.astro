@@ -29,17 +29,19 @@ const back = above?.pages.find((p) => !trustPages.some((t) => t.href === p.href)
 )}
 <script>
   // On a phone the row of tabs is wider than the screen. It starts at its first tab when the current one is in clear
-  // view there, and otherwise with the current tab in the middle. The side that has more fades out.
+  // view there, and otherwise with the current tab in the middle. The side that has more fades out. The way back
+  // ("‹ Learn") stays at the left edge while the others scroll past it.
   document.querySelectorAll<HTMLElement>('.subnav .wrap').forEach((row) => {
     const tab = row.querySelector<HTMLElement>('[aria-current]');
+    const back = row.querySelector<HTMLElement>('.back')?.offsetWidth ?? 0;
     const paint = () => {
-      const left = row.scrollLeft > 4;
+      const left = !back && row.scrollLeft > 4;
       const right = row.scrollLeft < row.scrollWidth - row.clientWidth - 4;
       if (left || right) row.dataset.more = left && right ? 'both' : left ? 'start' : 'end';
       else delete row.dataset.more;
     };
     const fade = 3.5 * parseFloat(getComputedStyle(document.documentElement).fontSize);
-    if (tab && tab.offsetLeft - row.offsetLeft + tab.offsetWidth > row.clientWidth - fade) row.scrollLeft = tab.offsetLeft - row.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+    if (tab && tab.offsetLeft - row.offsetLeft + tab.offsetWidth > row.clientWidth - fade) row.scrollLeft = tab.offsetLeft - row.offsetLeft - (row.clientWidth + back - tab.offsetWidth) / 2;
     paint();
     row.addEventListener('scroll', paint, { passive: true });
     addEventListener('resize', paint);

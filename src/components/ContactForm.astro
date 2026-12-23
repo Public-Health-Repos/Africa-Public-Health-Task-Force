@@ -65,7 +65,7 @@ const blocks = fields[0].half ? [{ two: true, list: half }, { two: false, list: 
   document.querySelectorAll<HTMLFormElement>('.contact-form').forEach((form) => {
     const says = form.querySelector<HTMLElement>('[data-form-says]')!;
     const body = () => [...new FormData(form)].filter(([k, v]) => !k.startsWith('_') && String(v).trim())
-      .map(([k, v]) => `${form.querySelector(`[name="${k}"]`)?.closest('label')?.dataset.ask ?? k}:\n${v}\n`).join('\n');
+      .map(([k, v]) => { const ask = form.querySelector(`[name="${k}"]`)?.closest('label')?.dataset.ask ?? k; return `${ask}${ask.endsWith('?') ? '' : ':'}\n${v}\n`; }).join('\n');
     const from = form.querySelector<HTMLInputElement>('[data-from]');
     // A mistake is usually on the page the reader has just left.
     try { const last = new URL(document.referrer); if (from && !from.value && last.origin === location.origin && last.pathname !== location.pathname) from.value = last.href; } catch {}
