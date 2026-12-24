@@ -91,7 +91,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
         {facts.map((f) => (
           <div>
             <span>{f.ind.label}</span>
-            <b>{f.mine ? fmtNum(f.mine.value, f.ind.decimals) : 'n/a'}</b>
+            <b>{f.mine ? fmtNum(f.mine.value, f.ind.decimals) : 'No figure'}</b>
             <small>{f.mine ? `${short(f.ind.unit)}, ${f.mine.year}` : 'No recent figure'}</small>
             {f.verdict && <em class={`cmp ${f.verdict}`}>{f.verdict === 'same' ? 'Similar to' : `${word[f.verdict]} than`} median {fmtNum(f.med, f.ind.decimals)}</em>}
           </div>
@@ -154,7 +154,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
             {g.rows.map((r) => (
               <tr>
                 <td><strong>{r.ind.label}</strong><small>{short(r.ind.unit)}{r.mine && `, ${r.mine.year}`}</small></td>
-                <td class="num"><b>{r.mine ? says(r) : 'n/a'}</b><small class="b-med">median {fmtNum(r.med, r.ind.decimals)}</small></td>
+                <td class="num"><b>{r.mine ? says(r) : 'No figure'}</b><small class="b-med">median {fmtNum(r.med, r.ind.decimals)}</small></td>
                 <td class="num">{fmtNum(r.med, r.ind.decimals)}</td>
                 <td>{r.verdict ? <span class={`cmp ${r.verdict}`}>{word[r.verdict]}</span> : ''}</td>
                 <td>{r.s.length > 1 && <svg class="spark" viewBox="0 0 120 30" width="84" height="21" aria-hidden="true"><path d={sparkPath(r.s)} fill="none" stroke="currentColor" stroke-width="1.6" /></svg>}</td>

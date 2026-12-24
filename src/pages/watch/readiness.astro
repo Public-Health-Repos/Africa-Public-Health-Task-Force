@@ -102,7 +102,7 @@ const oursLowest = lowest.filter((x) => OURS.includes(x.id));
                 <td><a href={u(`/watch/countries/${c.slug}/`)}>{c.name}</a></td>
                 <td class="num"><strong>{fmtNum(v.value)}</strong></td>
                 <td class="num">{v.year}</td>
-                <td class="num">{first[0] < v.year ? `${v.value - first[1] >= 0 ? '+' : '−'}${fmtNum(Math.abs(v.value - first[1]))}` : 'n/a'}</td>
+                <td class="num">{first[0] < v.year ? `${v.value - first[1] >= 0 ? '+' : '−'}${fmtNum(Math.abs(v.value - first[1]))}` : 'No figure'}</td>
                 <td class="num">{fmtNum(caps.C05)}</td><td class="num">{fmtNum(caps.C04)}</td><td class="num">{fmtNum(caps.C07)}</td><td class="num">{fmtNum(caps.C06)}</td>
               </tr>
             ))}

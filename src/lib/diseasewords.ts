@@ -12,7 +12,8 @@ import { capital, inWords, theName } from './format.ts';
 
 /**
  * One figure in words. `{v}` is the figure, with its percent sign where it has one, and `{year}` the year.
- * Without `{year}` the year is added at the end.
+ * Without `{year}` the year is added at the end. A figure that WHO adjusts for age (adjusted.ts) says so in its sentence: it is
+ * not a plain share of people.
  */
 const FIGURE: Record<string, string> = {
   malaria_incidence: 'there were {v} cases of malaria for every 1,000 people at risk',
@@ -30,15 +31,15 @@ const FIGURE: Record<string, string> = {
   mcv1: '{v} of one-year-olds had received a first dose of measles vaccine',
   dtp3: '{v} of one-year-olds had received three doses of the vaccine against diphtheria, tetanus and whooping cough',
   ncd_premature: 'a 30-year-old in {year} had a {v} chance of dying before 70 from heart disease, cancer, diabetes or lung disease',
-  hypertension: '{v} of adults aged 30 to 79 had high blood pressure',
-  hypertension_diagnosed: '{v} of adults with high blood pressure had been diagnosed',
-  hypertension_controlled: '{v} of adults with high blood pressure had it under control',
-  diabetes: '{v} of adults had diabetes',
-  obesity: '{v} of adults were living with obesity',
+  hypertension: 'the rate of high blood pressure in adults aged 30 to 79, adjusted for age, was {v}',
+  hypertension_diagnosed: 'among adults with high blood pressure, {v} had a diagnosis in {year}, adjusted for age',
+  hypertension_controlled: 'among adults with high blood pressure, {v} had it under control in {year}, adjusted for age',
+  diabetes: 'the rate of diabetes in adults, adjusted for age, was {v}',
+  obesity: 'the rate of obesity in adults, adjusted for age, was {v}',
   suicide: '{v} people in every 100,000 died by suicide',
   alcohol: 'adults drank an average of {v} litres of pure alcohol each',
-  air_pollution_deaths: 'air pollution killed {v} people in every 100,000',
-  tobacco: '{v} of people aged 15 and over used tobacco',
+  air_pollution_deaths: 'the death rate from air pollution, adjusted for age, was {v} for every 100,000 people',
+  tobacco: 'the rate of tobacco use in people aged 15 and over, adjusted for age, was {v}',
   road_deaths: 'road crashes killed {v} people in every 100,000',
   maternal_mortality: '{v} women died of pregnancy or childbirth for every 100,000 live births',
   anaemia_women: '{v} of women aged 15 to 49 had anaemia',

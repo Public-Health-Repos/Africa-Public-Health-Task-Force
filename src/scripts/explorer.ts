@@ -234,7 +234,9 @@ function init(root: HTMLElement) {
     els.unit.hidden = !v.counts;
     const topic = cfg.topics[v.m.key];
     els.topicLink.hidden = !topic;
-    if (topic) { els.topicLink.href = `${cfg.topicBase}${topic[0]}/`; set(els.topicLink, `${topic[1]}: background and limits`); }
+    // The disease page opens on the same measure and countries. It has room for three (disease.ts).
+    const along = st.c.filter(Boolean).slice(0, 3).join(',');
+    if (topic) { els.topicLink.href = `${cfg.topicBase}${topic[0]}/?m=${v.m.key}${v.counts && !v.rate ? '&as=number' : ''}${along && `&c=${along}`}`; set(els.topicLink, `${topic[1]}: background and limits`); }
     els.yearWrap.hidden = v.years.length < 2;
     els.yearNote.hidden = v.years.length > 1;
     set(els.yearNote, `WHO gives this measure for ${v.year} only.`);

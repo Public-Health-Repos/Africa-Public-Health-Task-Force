@@ -125,8 +125,9 @@ function start(root: HTMLElement) {
     const end = !single && (at === rounds.length - 1 || marks.size === rounds.length);
     say.querySelector('span')!.textContent = explain(q(), x, m, !single) + (end ? ` ${tally([...marks.values()])}` : '');
     dare = challenge(q(), m, who, end ? [...marks.values()] : undefined);
-    // One answer: the link leads to that question. The whole score: it leads to the first one.
-    if (friend) { friend.hidden = false; friend.dataset.to = end && marks.size > 2 ? `?c=${now || MIDDLE}` : ''; }
+    // One answer: the link leads to that question. The whole score: it leads to the first one. The country is always in the
+    // link, because the friend's browser may remember another one.
+    if (friend) { friend.hidden = false; friend.dataset.to = `?c=${now || MIDDLE}${end && marks.size > 2 ? '' : `&q=${x.key}`}`; }
     show.hidden = true;
     again.hidden = false;
     more.hidden = false;

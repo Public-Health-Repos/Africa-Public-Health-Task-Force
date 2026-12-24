@@ -7,6 +7,7 @@
 .filterbar.dz-bar .seg button { flex: 0 1 auto; max-width: 100%; white-space: normal; line-height: 1.2; text-align: left; }
 @media (pointer: coarse) { .dz-bar .seg button { min-height: 2.75rem; } }
 .dz-head { margin-top: 0; }
+.dz-head .tag.link { text-wrap: balance; }
 .dz-switch { margin-bottom: 0.9rem; }
 .dz-switch button { min-height: 2.75rem; }
 /* The reader's own country. Filled by the script, only where this browser remembers a country. */

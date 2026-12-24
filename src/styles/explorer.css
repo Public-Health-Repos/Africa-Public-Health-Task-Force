@@ -3,22 +3,25 @@
 #explorer .s1 { --c: var(--s1); } #explorer .s2 { --c: var(--s2); } #explorer .s3 { --c: var(--s3); } #explorer .s4 { --c: var(--s4); }
 
 /* One column on a phone, in the order of the questions: what does it say, where, which country, since when.
-   On a wide screen the map and the trend stand beside the words and the list. The trend stays in view when the list is long. */
+   On a wide screen the map and the trend stand beside the words and the list. */
 .ex { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; overflow-anchor: none; }
 /* While another measure is on its way, the words of this one stay readable and its pictures fade. A page that opens
    from a link to another measure shows no figures until the right ones are here. */
 #explorer[aria-busy='true'] .ex :is(.map, .lc-plot, .bar) { opacity: 0.35; }
-#explorer[aria-busy='true']:not([data-ready]) .ex > * > * { visibility: hidden; }
+#explorer[aria-busy='true']:not([data-ready]) .ex :is(.figure > *) { visibility: hidden; }
 /* On a fast connection the page opens without this message. */
 #explorer:not([data-ready]) .ex-wait { animation: ex-late 1ms 0.15s backwards; }
 @keyframes ex-late { from { visibility: hidden; } }
+/* The trend stays in view while a long list is scrolled. A card that sticks can move through the whole grid, over the
+   sources below it, so it has a box of its own that ends where the list ends. In one column there is no such box. */
+.ex-beside { display: contents; }
 @media (min-width: 1000px) {
   .ex { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto auto 1fr; align-items: start; }
   .ex-answer { grid-area: 1 / 1; } .ex-map { grid-area: 1 / 2 / span 2; } .ex-list { grid-area: 2 / 1 / span 2; }
-  .ex-trend { grid-area: 3 / 2; position: sticky; top: calc(var(--top) + 0.75rem); }
+  .ex-beside { display: block; grid-area: 3 / 2; align-self: stretch; } .ex-trend { position: sticky; top: calc(var(--top) + 0.75rem); }
   .ex-take { grid-column: 1 / -1; }
 }
-.ex > .figure { scroll-margin-top: calc(var(--top) + 0.75rem); }
+.ex .figure { scroll-margin-top: calc(var(--top) + 0.75rem); }
 [hidden]:is(.ex-unit, .ex-year, .ex-all, .ex-fail, .ex-wait, .ex-find ul, .ex-pills a) { display: none; }
 
 .ex-bar { margin-bottom: 1rem; }
@@ -53,9 +56,13 @@
 .ex-over .ring { stroke-width: 3; }
 .ex-tone, .ex-only { margin: 0.4rem 0 0; font-size: 0.84rem; color: var(--ink-2); }
 .ex-only { margin: 0 0 0.4rem; }
-.on-dark, :root[data-theme='dark'] .on-light { display: none; } :root[data-theme='dark'] .on-dark { display: inline; }
+/* On paper the map has the colours of the light theme, whatever the screen shows (print.css), so its words follow. */
+.on-dark { display: none; }
+@media screen { :root[data-theme='dark'] .on-light { display: none; } :root[data-theme='dark'] .on-dark { display: inline; } }
 .ex-year { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin-bottom: 0.5rem; }
 .ex-year input { flex: 1 1 4rem; min-width: 0; min-height: 32px; }
+/* On a phone the slider has a line of its own. Beside the button and the year it was 63 to 133 px long, for up to 26 years. */
+@media (max-width: 479px) { .ex-year input { order: 3; flex-basis: 100%; } }
 .ex-year output { margin-left: auto; min-width: 3.4rem; text-align: right; font: 560 1.55rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .ex-play { min-width: 6.2rem; justify-content: center; }
 .ex-play svg { width: 0.8em; height: 0.8em; fill: currentColor; }
@@ -97,6 +104,9 @@
 .ex-rank.cover .bar i { background: var(--cover-4); }
 .ex-li.on .ex-row { background: color-mix(in srgb, var(--c) 13%, var(--surface)); box-shadow: inset 4px 0 0 var(--c); font-weight: 600; }
 .ex-li.on :is(.p, .r) { color: var(--ink-2); }
+/* In one column what a chosen country adds is out of sight, above and below the list, so its row says where. */
+.ex-row .w { display: none; }
+@media screen and (max-width: 999px) { .ex-row .w { display: block; grid-column: 2 / -1; padding-bottom: 0.15rem; font-size: 0.84rem; font-weight: 400; color: var(--ink-2); text-wrap: pretty; } }
 .ex-rank.short .ex-li:nth-child(n + 16):not(.on) { display: none; }
 .ex-rank.short .ex-li.on:nth-child(n + 17) { margin-top: 0.5rem; }
 .ex-all { width: 100%; justify-content: center; margin-top: 0.7rem; }
@@ -121,7 +131,8 @@
 .ex-table tbody :is(th, td) { vertical-align: middle; }
 .ex-table tbody th { font: 500 0.92rem/1.4 var(--font-body); color: var(--ink); text-align: left; text-transform: none; letter-spacing: 0; background: none; }
 .ex-table td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ex-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin: 0.7rem 0 0; font-size: 0.9rem; }
+.ex :is(.ex-take, .ex-trend) summary { text-wrap: balance; }
+.ex-links { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; margin: 0.7rem 0 0; font-size: 0.9rem; }
 
 .ex-take .cite .btn { justify-self: start; }
 .ex-limits { margin-top: 1.6rem; padding: 0; border: 0; max-width: 80ch; }
@@ -148,15 +159,15 @@
   .ex :is(.ex-take, .ex-trend) summary { padding-block: 0.85rem; }
   .ex-table th button { position: relative; } .ex-table th button::before { content: ''; position: absolute; inset: -10px -7px -13px; }
 }
-@media (max-width: 640px) { .ex > .figure { padding: 0.9rem 0.95rem 1rem; } }
+@media (max-width: 640px) { .ex .figure { padding: 0.9rem 0.95rem 1rem; } }
 @media (forced-colors: active) {
   .ex-row .bar i, .ex-over .dot { forced-color-adjust: none; }
   /* A chosen row takes the computer's own two "selected" colours, its small figures too (contrast.css). */
-  .ex-li.on .ex-row { background: Highlight; } .ex-li.on .ex-row, .ex-li.on .ex-row :is(.p, .v, .r) { color: HighlightText; }
+  .ex-li.on .ex-row { background: Highlight; } .ex-li.on .ex-row, .ex-li.on .ex-row :is(.p, .v, .r, .w) { color: HighlightText; }
 }
 @media print {
   .ex-year, .ex-find, .ex-off, .ex-go, .ex-all, .ex-unit, .ex-order .seg, .ex-links, .ex-pills { display: none !important; }
-  .ex { display: block; } .ex > .figure { margin-bottom: 1rem; }
+  .ex, .ex-beside { display: block; } .ex .figure { margin-bottom: 1rem; }
   /* The rows are buttons, and paper has no buttons (print.css). They carry the figures, so they stay, and all of them: nobody can press "Show all" on paper. */
   .ex-rank .ex-li, .ex-rank .ex-li .ex-row { display: grid !important; } .ex-rank .ex-li .ex-row { min-height: 0; padding-block: 0.1rem; }
   .ex-rank.short .ex-li.on:nth-child(n + 17) { margin-top: 0; } .ex-li { break-inside: avoid; } .ex-map .map svg { max-height: 12cm; }
