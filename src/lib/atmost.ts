@@ -25,3 +25,5 @@ export function sayLimit(key: string, v: number, text: string): string {
   const is = limitOf(key, v);
   return !is ? text : is === 'or less' ? `${text} or less` : `${is} ${text}`;
 }
+/** The same at one end of WHO's range: "73% to 98% or more". */
+export const sayEnd = (key: string, v: number, text: string): string => (limitOf(key, v) ? `${text} or ${limitOf(key, v) === 'over' ? 'more' : 'less'}` : text);

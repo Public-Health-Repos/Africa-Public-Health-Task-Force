@@ -1,15 +1,15 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
-import { countries, indicators, latest, latestMap, rangeOf, notRated, isCount, seriesOf, median, noticesOf, demographics, demo, subnational, areas } from '../../../lib/data';
+import { countries, seriesOf, noticesOf, demographics, demo, subnational, areas } from '../../../lib/data';
 import { coverageOf } from '../../../lib/coverage';
 import { u } from '../../../lib/paths';
 import { countryStory, hundreds } from '../../../lib/story';
 import { countryLimits, partlyVisited, surveyDoubts } from '../../../lib/limits';
-import { verdict } from '../../../lib/judge';
-import { limitOf, sayLimit } from '../../../lib/atmost';
+import { standingOf } from '../../../lib/standing';
+import { limitOf, sayEnd, sayLimit } from '../../../lib/atmost';
 import { figure } from '../../../lib/diseasewords';
 import { ageUnit } from '../../../lib/adjusted';
-import { projectedFrom, projectedShort, smokingOnly } from '../../../lib/projected';
+import { projectedShort } from '../../../lib/projected';
 import { OLDEST, pack, resultOf, type About, type Found, type SurveyResults, type SurveyRun } from '../../../lib/survey';
 import { areaName, regionName } from '../../../lib/surveywords';
 
@@ -27,25 +27,17 @@ const GROUPS: [string, string[]][] = [
 const DEMO = ['population', 'pop_growth', 'urban', 'under15', 'over65', 'fertility', 'density', 'gdp_per_head'];
 const thin = (s: [number, number][], n = 24) => (s.length <= n ? s : s.filter((_, i) => i % Math.ceil(s.length / n) === 0 || i === s.length - 1));
 
-/** One national figure beside the African median. The rule is the one of the profiles and the explorer (judge.ts). */
+/** One national figure beside the African median. The verdict is the one of the country's profile (standing.ts), so that the two cannot disagree. */
 function figureOf(key: string, iso: string) {
-  const ind = indicators[key];
-  const v = latest(key, iso);
-  if (!v || !ind) return [];
+  const { ind, mine, median: middle, old, count, smoking, survey, verdict: is, word, tone } = standingOf(key, iso);
+  if (!mine || !ind) return [];
   const say = (x: number) => figure(x, ind);
-  // A figure more than three years older than the newest is shown, but not compared.
-  const { values } = latestMap(key);
-  // Where WHO writes only a limit, such as "0.1 or less", the ends of the range are limits too.
-  const published = rangeOf(key, iso, v.year);
-  const range = published && !limitOf(key, published.lo) && !limitOf(key, published.hi) ? published : null;
-  const middle = median(Object.values(values).map((x) => x.value));
-  const is = !values[iso] || isCount(key) ? null : verdict({ value: v.value, lo: range?.lo, hi: range?.hi }, middle, notRated.has(key) ? 'neutral' : ind.dir === 'better' ? 'high' : 'low');
+  const { value, year, lo, hi } = mine;
+  // Between two upper limits only the larger one says anything, and the figure itself has said that already.
+  const ranged = lo != null && hi != null && !(limitOf(key, value) === 'or less' || (limitOf(key, lo) === 'or less' && limitOf(key, hi) === 'or less'));
   const med = `African median (${say(middle)})`;
-  // Smoking is only a part of tobacco use, so a low figure is not called better.
-  const part = smokingOnly(ind, iso) && is?.is !== 'worse';
-  const survey = projectedFrom(ind, iso, v.year);
-  const words = part ? 'Smoking only, not compared' : !is ? 'Too old to compare' : is.is === 'better' ? `Better than the ${med}` : is.is === 'worse' ? `Worse than the ${med}` : is.is === 'unrated' ? `African median: ${say(middle)}` : is.by === 'range' ? `Too close to the ${med} to call` : `About the same as the ${med}`;
-  return [{ key, label: ind.label, unit: ageUnit(key, ind.unit).replace(/^% /, ''), v: sayLimit(key, v.value, say(v.value)), y: v.year, range: range ? `${say(range.lo)} to ${say(range.hi)}` : undefined, words, tone: part ? '' : is?.is === 'better' ? 'good' : is?.is === 'worse' ? 'bad' : '', reported: ind.kind === 'reported' || undefined, from: survey ? projectedShort(survey) : undefined, s: thin(seriesOf(key, iso)) }];
+  const words = smoking && !word ? 'Smoking only, not compared' : old || count ? 'Too old to compare' : word === 'Better' ? `Better than the ${med}` : word === 'Worse' ? `Worse than the ${med}` : !word ? `African median: ${say(middle)}` : is?.by === 'range' ? `Too close to the ${med} to call` : `About the same as the ${med}`;
+  return [{ key, label: ind.label, unit: ageUnit(key, ind.unit).replace(/^% /, ''), v: sayLimit(key, value, say(value)), y: year, range: ranged ? `${sayEnd(key, lo, say(lo))} to ${sayEnd(key, hi, say(hi))}` : undefined, words, tone: tone === 'good' || tone === 'bad' ? tone : '', reported: ind.kind === 'reported' || undefined, from: survey ? projectedShort(survey) : undefined, s: thin(seriesOf(key, iso)) }];
 }
 
 /** Everything surveys found inside a country, worked out by the rules in src/lib/survey.ts, so that the browser only has to show it. */
