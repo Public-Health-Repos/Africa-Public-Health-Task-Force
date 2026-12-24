@@ -141,7 +141,8 @@ Keep a limit only if a reader could act on it. Write it in plain words.
 `npm run review` checks the saved copies of our sources and writes what it finds to `src/data/generated/review.json`, which the `/sources/` page reads. It reports; it never changes a figure.
 
 - The site refreshes twice a day, scheduled for 22:07 and 10:47 UTC (00:07 and 12:47 in Zambia). GitHub often starts scheduled runs hours late, which is why there are two. The full review runs with the midnight refresh only. It compares our figures with the World Bank and looks for new surveys and newer boundary files. Run it by hand with `npm run review -- --full`, or from the Actions tab: run the workflow and tick "Run the full source review now". A build started by a push runs a quick review only and keeps the last full findings.
-- The result is written to one standing issue called "Source review". It is open while there is a flag and closed when there is none. You get an email only when the number of flags goes up, not every day.
+- The result is written to one standing issue called "Source review". It is open while there is a flag and closed when there is none. An email goes out when something new is wrong, also when it takes the place of an older case, and once more when all is well again. It does not come every day.
+- The emails go to the account named in the repository variable `ALARM_TO` (Settings, Secrets and variables, Actions, Variables). Without that variable they go to `moseschisunka`. The account must be a collaborator, or GitHub cannot assign the issue to it.
 
 There are three levels. A **flag** means a person should look. A **note** is a known gap. **Passed** checks are listed so readers can see what was looked at.
 
@@ -156,19 +157,29 @@ Scheduled jobs run only from the repository's default branch.
 Every new copy is compared with the one we have before it is used. The rules are in `scripts/lib/gate.mjs`.
 
 - What cannot be right is refused. The old copy stays, with its own date.
-- What is unusual waits. It is used when the source has repeated it on three days.
-- What changes most countries at once, or contradicts itself, waits until a person has looked.
-- New outbreak notices are never kept back.
+- What is unusual waits. It is used when the source has sent it on three different days.
+- Some versions wait until a person has looked: when most countries changed at once, when the figures contradict each other, or when they are the ones we had, under other countries or other years.
+- New outbreak notices are never kept back. One or two that WHO's list no longer has leave ours after three days. When more are gone, ours keeps them until WHO's list has said the same on three days. When many are gone, or when the newest are, a person decides.
+- Rain is judged as a whole. A forecast far wetter than the days just measured, or no rain in any city, is not used.
 
-The issue "Source review" names each version that waits. It also gives the line to add to `src/data/review-acknowledged.json`, to accept that version or to refuse it. Look at the source first.
+The issue "Source review" says what to do about each version that waits. It shows our figure beside the new one for up to three countries. It links to the source, and to the list of decisions, `src/data/review-acknowledged.json`, opened for typing. It also gives the line to paste there. Nothing has to be done when you are not sure: the last good figures stay.
 
 A survey that is wrong at the source goes into `src/data/surveys-checked.json`, with the reason and `"keep": false`. It is then left out everywhere. With `"keep": true` it stays, although the test of its regions doubts it.
 
-Before every publication `scripts/lib/drill.mjs` breaks our figures on purpose, in many ways, and the gate must catch every one. If one gets through, nothing is published. The page `/sources/` shows the result. To add a fault, add one entry to `FAULTS` in that file.
+`scripts/lib/drill.mjs` breaks our figures on purpose, in many ways, and the gate must catch every one. It also sends honest changes, which the gate must let through. It runs twice:
+
+- As a test, on a stored copy of our figures (`tests/fixtures/drill.json.gz`). That copy never changes by itself, so a failure means that somebody changed the rules. It stops the publishing.
+- On the new figures, after every refresh (`node scripts/run-drill.mjs`). A failure there means that the rules no longer fit today's figures. The site is still published, `/sources/#drill` shows which fault got through, and the issue "The site is not being refreshed" opens. Put the rule right; never loosen the gate to make the message go away.
+
+To add a fault, add one entry to `FAULTS` in that file. Renew the stored copy about once a year, or when a new kind of figure is added: `node scripts/freeze-drill.mjs`.
 
 ## When the refresh stops
 
 An issue called "The site is not being refreshed" opens when no source has been read for 36 hours, when one source is more than two days behind, or when the site could not be built, published or saved. It says what happened and what to do. It closes by itself when all is well again.
+
+A damaged file of our own repairs itself. Before anything else, `node scripts/mend-data.mjs` opens every file in `src/data/generated`. One that cannot be read is brought back from its last good version in git, and the run says so.
+
+A push to `main` starts no run when its newest commit carries the words `[skip ci]`, as the nightly data commits do. Take care with "Squash and merge": GitHub puts the messages of all commits of a branch into the new one. If one of them was a data commit, delete the words `[skip ci]` before you confirm, or start "Refresh data and deploy" by hand from the Actions tab.
 
 `.github/workflows/watch.yml` looks once more at 04:23 and 16:23 UTC, in case the refresh itself never starts. If GitHub runs nothing at all, no issue can open. Readers then see a bar at the top of every page after three days.
 

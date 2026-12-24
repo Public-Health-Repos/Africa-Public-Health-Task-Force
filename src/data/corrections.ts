@@ -37,7 +37,7 @@ export const corrections: Correction[] = [
     title: 'We said that broken data could not get in, and it could',
     wrong: 'Our page about the data check said that a new copy must have the countries, years and units it had before, and no impossible values. Our program did not check all of that. In our audit we made 13 kinds of broken data, such as figures ten times too high, and sent them through. All 13 would have gone on the site.',
     found: 'In our audit of December 2026, by damaging our own figures on purpose. In the same week we read all 56,030 figures of the 48 WHO measures again, and none was different from WHO’s.',
-    fix: 'The check is new. How far a figure may move now depends on how far that measure moved before. Before every publication a program damages our figures in more than 70 ways. If one gets through, nothing is published. The page shows the result, and it says what can still get past us.',
+    fix: 'The check is new. How far a figure may move now depends on how far that measure moved before. Before every publication a program damages our figures in more than 80 ways and tries whether each is stopped. The page shows how many were, and it says what can still get past us.',
     where: [{ label: 'Today’s data check', href: '/sources/#drill' }],
   },
   {

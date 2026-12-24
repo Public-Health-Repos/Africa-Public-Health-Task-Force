@@ -571,7 +571,7 @@ export const methods: Method[] = [
       'If a few countries moved too far or are missing, the new version waits. It is used once the source has sent the same figures on three different days. A slip is usually gone by then.',
       'If most countries changed at once, or the figures contradict each other, the new version waits until a person has looked.',
       'Each measure is judged by itself, so one that waits does not hold up the others. Its last good copy stays on the site, with the day it was read and the reason.',
-      'New outbreak notices never wait. A notice that is no longer on WHO’s list stays here for three days, marked.',
+      'New outbreak notices never wait. One or two that are no longer on WHO’s list stay here for three days, marked, and then leave. When more are gone at once, they stay until WHO’s list has said the same on three days. When many are gone, a person decides.',
       'Every refresh, and what it changed, is written to a public record.',
     ],
     assumes: [
@@ -580,11 +580,13 @@ export const methods: Method[] = [
     ],
     limits: [
       'A small mistake can pass. A figure that is a tenth too high often looks like an ordinary change.',
+      'A slip in one country is harder to see than a slip in all of them. If a country’s newest figure were half of what it should be, it would often pass. The page with today’s data check says how often.',
       'In an outbreak, cases can rise tenfold within a year. A wrong count for one country can then look like news.',
     ],
     checked: [
-      'Before every publication, a program damages our figures on purpose, in many ways. If one damaged copy gets through, nothing is published.',
-      'Real yearly updates from the World Bank since 2017 go through the same gate. None is refused, and most are used the same day.',
+      'Before every publication, a program damages a stored copy of our figures on purpose, in many ways. If one damaged copy gets through, nothing is published.',
+      'After every refresh, it does the same to the new figures. If one gets through there, the page with today’s data check shows it and a person is told.',
+      'Real yearly updates from the World Bank since 2017 go through the same gate. None is refused. About two in three are used the same day, and nearly all the others after three days.',
     ],
     used: [CHECK],
   },
