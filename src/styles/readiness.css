@@ -85,6 +85,8 @@
   .legend.rd-key { grid-template-columns: minmax(0, 1fr); gap: 0.3rem; } .legend.rd-key .key { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; gap: 0.7rem; align-items: center; } .legend.rd-key .key i { height: 0.8rem; margin: 0; border-radius: 3px; }
   :is(.rd-reg, .rd-all) li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0.1rem; padding: 0.35rem 0; } :is(.rd-reg, .rd-all) li > span:first-child { grid-column: 1 / -1; }
   .ht-grid tr.ht-open td { padding-inline: 0.5rem; }
+  /* As global.css has it for a table wider than its box. Always, so that the box does not change its mind about that. */
+  .rd-areas :is(th, td):first-child { min-width: 6.75rem; max-width: 9.5rem; overflow-wrap: anywhere; }
 }
 @media print {
   .section:has(.rd-two) { break-before: page; } .section:has(> .wrap > :is(.rd-before, .rd-help)) { break-inside: avoid; }

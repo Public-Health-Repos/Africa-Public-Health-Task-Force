@@ -351,13 +351,16 @@ td a:hover { text-decoration: underline; }
 .assume + .stamp { margin-top: 0.6rem; }
 @media (max-width: 560px) { .assume > summary { flex-wrap: wrap; } }
 @media print { .assume > summary { cursor: auto; } }
+/* The note below follows the reader's letters: large letters make a table wider than its box on a wider screen too. */
+@media screen and (max-width: 43.75em), print and (max-width: 700px) {
+  .table-wrap[data-wide]::before { content: 'Swipe sideways for more columns \2192'; position: sticky; left: 0; display: block; width: max-content; max-width: 100%; padding: 0.45rem 0.7rem; font: 500 0.8rem var(--font-body); color: var(--ink-2); }
+}
 @media (max-width: 700px) {
   th { white-space: normal; letter-spacing: 0.02em; vertical-align: bottom; }
   th, td { padding: 0.55rem 0.6rem; }
   /* The region is already a filter above these tables. */
   .col-region { display: none; }
   /* Base.astro marks a table that is wider than its box. It then says so, and keeps its first column in view. */
-  .table-wrap[data-wide]::before { content: 'Swipe sideways for more columns \2192'; position: sticky; left: 0; display: block; width: max-content; max-width: 100%; padding: 0.45rem 0.7rem; font: 500 0.8rem var(--font-body); color: var(--ink-2); }
   .table-wrap[data-wide] :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--line); min-width: 6.75rem; max-width: 9.5rem; overflow-wrap: anywhere; }
   .table-wrap[data-wide] thead th:first-child { background: var(--surface-2); }
   .table-wrap[data-wide] :is(th, td)[colspan]:first-child { position: static; max-width: none; box-shadow: none; }
