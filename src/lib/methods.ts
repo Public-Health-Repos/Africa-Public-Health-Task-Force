@@ -233,6 +233,7 @@ export const methods: Method[] = [
       'Water, toilets and electricity are the same for everyone in a home, and often for a whole village. There we count 150 people, about 30 homes, as one answer.',
       'A region is compared with an earlier survey only when it had the same borders then. Fever, malaria, diarrhoea, chest infections, bed nets and thinness follow the seasons, so there the visits must also have been in the same months of the year.',
       'We pass over a survey whose figure for the whole country is far out of line with the surveys before and after it.',
+      'Of the earlier surveys that are left, we take the newest in which at least half of today’s regions can be compared. If there is none, we take the one with most of them. When fewer than three regions or fewer than a third can be compared, we show no changes.',
       'Then we work out how often chance alone would make a difference this large. We call a change clear only when that is rare. The more regions a country has, the stricter the rule: among 47 counties, some large differences appear by chance.',
       'The map, the list and the sentences all use this one result. Grey with the words “No clear change” means that the difference can be chance. Stripes with “Cannot say” mean that the survey gives nothing to judge it by.',
     ],
@@ -247,7 +248,7 @@ export const methods: Method[] = [
     limits: [
       'A clear change does not say what caused it.',
       'Child deaths in a region are the average of the ten years before the survey, because one year has too few to count. We compare two surveys only when those ten years do not overlap.',
-      'The HIV surveys changed their test around 2015. We compare only surveys from the same side of that year.',
+      'The HIV surveys changed their test around 2015. We compare only surveys from the same side of that year, and a survey of 2015 itself with none.',
       'Surveys differ in which latrines they count as improved, so we never compare that figure. The share with no toilet at home is compared.',
       'Some homes change their source of water with the season. We do not take that into account.',
       'A region can lose or gain a few villages without a new name. We leave out only moves of more than about 1 in 20 people.',
