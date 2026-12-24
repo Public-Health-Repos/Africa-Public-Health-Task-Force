@@ -32,7 +32,7 @@ import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { CITY_APART, INDICATORS, IHR_CAPACITIES, OLD_MAP, SUBNATIONAL, WB } from './lib/catalogue.mjs';
-import { dropSurveys, indicatorRecord, readCity, readNotices, readReadiness, readSurveys, readWorldBank } from './lib/parse.mjs';
+import { dropSurveys, indicatorRecord, noticeRows, readCity, readNotices, readReadiness, readSurveys, readWorldBank } from './lib/parse.mjs';
 import { strangeNames } from './lib/doubts.mjs';
 import { describe, diffSeries, missingNotices } from './lib/gate.mjs';
 import { judgeIndicator, judgeMeasure, judgeNotices, judgeRain, judgeReadiness, judgeSurveys } from './lib/judge.mjs';
@@ -286,14 +286,7 @@ const fetchIhr = whole(
 const fetchSignals = whole(
   async () => {
     const select = 'Title,PublicationDate,PublicationDateAndTime,UrlName,Summary,Overview,DonId';
-    // The API caps $top at 100, so page through the most recent 300 notices.
-    const rows = [];
-    for (let skip = 0; skip < 300; skip += 100) {
-      const res = await getJson(`https://www.who.int/api/news/diseaseoutbreaknews?$orderby=PublicationDate%20desc&$top=100&$skip=${skip}&$select=${select}`);
-      if (!Array.isArray(res.value)) throw new Error('WHO outbreak news: unexpected reply');
-      rows.push(...res.value);
-      if (res.value.length < 100) break;
-    }
+    const rows = await noticeRows((skip) => getJson(`https://www.who.int/api/news/diseaseoutbreaknews?$orderby=PublicationDate%20desc&$top=100&$skip=${skip}&$select=${select}`));
     const { items, wider, inWindow } = readNotices(rows, countries);
     console.log(`  signals: ${items.length} notices about Africa and ${wider.length} wider ones naming it, of ${inWindow} in two years; newest ${items[0]?.date}`);
     return { source: 'WHO Disease Outbreak News', sourceUrl: 'https://www.who.int/emergencies/disease-outbreak-news', scanned: rows.length, inWindow, items, wider };

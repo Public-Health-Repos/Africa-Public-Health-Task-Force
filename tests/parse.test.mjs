@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { countryFinder, diseaseReader, diseaseKey, indicatorRecord, readCity, readNotices, readIndicator, readReadiness, readRain, readWorldBank, sentences, signOf, stripHtml, surveyYear } from '../scripts/lib/parse.mjs';
+import { countryFinder, diseaseReader, diseaseKey, indicatorRecord, noticeRows, readCity, readNotices, readIndicator, readReadiness, readRain, readWorldBank, sentences, signOf, stripHtml, surveyYear } from '../scripts/lib/parse.mjs';
 import { INDICATORS } from '../scripts/lib/catalogue.mjs';
 import { compareSigns } from '../scripts/lib/signs.mjs';
 import { limitOf } from '../src/lib/atmost.ts';
@@ -237,4 +237,25 @@ test('rain in another unit or for another place is never read', () => {
   assert.deepEqual(readCity(answer, city), { iso3: 'ZMB', city: 'Lusaka', days: [['2026-12-01', 3]] });
   assert.throws(() => readCity({ ...answer, daily_units: { precipitation_sum: 'inch' } }, city), /rain in inch/);
   assert.throws(() => readCity({ ...answer, latitude: 15.5 }, city), /another place/);
+});
+
+test('outbreak notices: all of the last two years are read, however few WHO puts into one answer', async () => {
+  // 300 notices, one every nine days, so 82 fall in two years.
+  const all = Array.from({ length: 300 }, (_, i) => ({ UrlName: `n${i}`, PublicationDate: new Date(NOW - i * 9 * 86_400_000).toISOString() }));
+  const recent = all.filter((r) => Date.parse(r.PublicationDate) >= NOW - 730 * 86_400_000).length;
+  for (const size of [100, 50, 7]) {
+    let asked = 0;
+    const rows = await noticeRows(async (skip) => { asked++; return { value: all.slice(skip, skip + size) }; }, NOW);
+    assert.ok(rows.length >= recent && rows.length < recent + size + 1, `${size} at a time: ${rows.length}`);
+    assert.ok(asked <= Math.ceil(recent / size) + 1);
+  }
+  // A new notice comes in while we read: the list moves down by one, and none is counted twice.
+  let list = all;
+  const rows = await noticeRows(async (skip) => { const value = list.slice(skip, skip + 20); list = [{ UrlName: `x${skip}`, PublicationDate: new Date(NOW).toISOString() }, ...list]; return { value }; }, NOW);
+  assert.equal(new Set(rows.map((r) => r.UrlName)).size, rows.length);
+  assert.ok(all.slice(0, recent).every((r) => rows.some((x) => x.UrlName === r.UrlName)));
+  // A source with fewer notices than that, one that repeats itself for ever, and an answer that is no list.
+  assert.equal((await noticeRows(async (skip) => ({ value: all.slice(0, 5).slice(skip) }), NOW)).length, 5);
+  assert.equal((await noticeRows(async () => ({ value: all.slice(0, 5) }), NOW)).length, 5);
+  await assert.rejects(noticeRows(async () => ({ error: 'busy' }), NOW), /unexpected reply/);
 });

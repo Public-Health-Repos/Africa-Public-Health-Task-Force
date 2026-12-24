@@ -219,6 +219,29 @@ function quoteEach(find, htmls, only) {
   return { named, quotes: [...quotes].sort((a, b) => a[0].i - b[0].i).map(([q, countries]) => ({ text: clip(q.text, 420), countries })) };
 }
 
+/** A rolling two-year window of notices. Older ones are sometimes dated again in bulk by the source, which would look like a surge. */
+const noticesFrom = (now) => new Date(now - 730 * 86_400_000).toISOString();
+
+/**
+ * All of WHO's notices of the last two years, however few come in one answer. `get(skip)` asks for those after the first
+ * `skip`, the last upload first. WHO now sends 100 at a time; if that became 50, a program that stops at a short answer
+ * would lose the older half without a word.
+ */
+export async function noticeRows(get, now = Date.now()) {
+  const rows = new Map();
+  for (let skip = 0, asked = 0; asked < 40; asked++) {
+    const { value } = (await get(skip)) ?? {};
+    if (!Array.isArray(value)) throw new Error('WHO outbreak news: unexpected reply');
+    const before = rows.size;
+    // One that is uploaded while we read moves the others down, so the same notice can come twice.
+    for (const r of value) rows.set(r.UrlName ?? r.DonId, r);
+    // No notice came out later than its last upload.
+    if (rows.size === before || value.at(-1).PublicationDate < noticesFrom(now)) break;
+    skip += value.length;
+  }
+  return [...rows.values()];
+}
+
 /**
  * Reads WHO's Disease Outbreak News into two lists.
  *   items  notices whose headline names an African country or the African Region. One for
@@ -229,9 +252,7 @@ function quoteEach(find, htmls, only) {
 export function readNotices(rows, countries, now = Date.now()) {
   const find = countryFinder(countries);
   const disease = diseaseReader(countries);
-  // A rolling two-year window. Older notices are sometimes re-dated in bulk by
-  // the source, which would otherwise show up as a false surge.
-  const cutoff = new Date(now - 730 * 86_400_000).toISOString();
+  const cutoff = noticesFrom(now);
   const items = [];
   const wider = [];
   let inWindow = 0;
