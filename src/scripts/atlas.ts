@@ -426,7 +426,7 @@ function init(el: HTMLElement) {
   const mark = (r: Bar, v: View, top: number, change: boolean, look?: string) => (!change ? oneBar(r, v, top, look) : r.was ? twoDots(r, v, top) : oneDot(r, top));
   const written = (r: Bar, v: View, change: boolean) => (change && r.was ? `${col(v.m, r.was.value)} <span>to</span> ${col(v.m, r.value)}` : col(v.m, r.value));
   /** Room for the longest of these numbers, in widths of a digit. Without it a short number would leave its row a longer track, and equal figures would not stand under each other. */
-  const room = (rows: Bar[], v: View) => `${Math.max(...rows.map((r) => [...written(r, v, true).replace(/<[^>]*>/g, '')].reduce((n, c) => n + (/\d/.test(c) ? 1 : c === '%' ? 1.7 : c === ' ' || c === '.' || c === ',' ? 0.5 : 1), 0))).toFixed(1)}ch`;
+  const room = (rows: Bar[], v: View) => `${Math.max(...rows.map((r) => [...written(r, v, true).replace(/<[^>]*>/g, '')].reduce((n, c) => n + (/[\d<]/.test(c) ? 1.01 : c === '%' ? 1.56 : c === ' ' || c === '.' || c === ',' ? 0.46 : 0.77), 0))).toFixed(1)}ch`;
   const row = (r: Found, v: View, top: number, change: boolean, mapped: boolean) => {
     const id = regionId(r);
     const note = [r.inside ? `Part of ${r.inside}` : mapped && !r.area ? 'Not drawn on the map' : '', partlyIn(r, v, change)].filter(Boolean).join(' · ');

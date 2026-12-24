@@ -97,7 +97,7 @@ export function pickedHtml(v: View, chosen: (string | null)[], places: Map<strin
     return `<li class="ex-one s${k}" data-iso="${p.iso}"><div class="ex-name"><h4><i class="lc-sw lc-b${k}"></i>${esc(p.name)}</h4>`
       + `<button type="button" class="ex-off" data-off="${p.iso}" aria-label="Remove ${esc(p.name)}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 2.5 7 7m0-7-7 7" /></svg></button></div>`
       + `<p>${says}${newest ? ` <button type="button" class="linkish" data-year="${newest}">Show ${newest}${has?.has(v.year) ? ', its newest figure' : ''}</button>` : ''}</p>`
-      + `<p class="ex-go"><a href="${base}${p.slug}/">${on.length === 1 ? `Every figure for ${esc(theName(p.name))}` : `Profile<span class="sr"> of ${esc(theName(p.name))}</span>`}</a>${placed ? '. There, 1st is the healthiest.' : ''}</p></li>`;
+      + `<p class="ex-go"><a href="${base}${p.slug}/">${on.length === 1 ? `Every figure for ${esc(theName(p.name))}` : `Profile<span class="sr"> of ${esc(theName(p.name))}</span>`}</a>${placed ? '. <span>There, 1st is the healthiest.</span>' : ''}</p></li>`;
   }).join('');
 }
 

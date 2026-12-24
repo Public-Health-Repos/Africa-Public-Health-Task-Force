@@ -215,7 +215,7 @@
   body.wide .page-hero.compact .hero-top { display: none; }
   /* Of the line under the title, "A simulation." stays. */
   body.wide .page-hero.compact .hero-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; }
-  body.wide .page-hero.compact .lede { font-size: 0; padding: 0; } body.wide .page-hero.compact .hero-said { font-size: 0.86rem; }
+  body.wide .page-hero.compact .lede { font-size: 0; padding: 0; } body.wide .page-hero.compact .hero-said { font-size: 0.86rem; white-space: nowrap; }
   body.wide .section.tight:has(#school) { padding-top: 0.5rem; }
   .ms-stage { padding-top: 0.5rem; }
   .ms-says { margin-top: 0.2rem; } .ms-says p:first-child { font-size: 0.93rem; } .ms-says .ms-note { font-size: 0.8rem; line-height: 1.35; margin-top: 0.1rem; }

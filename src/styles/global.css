@@ -1256,7 +1256,7 @@ a.plain:hover { text-decoration: underline; }
   .proof td::before { content: attr(data-label); display: block; margin-top: 0.5rem; font: 500 0.68rem var(--font-mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-3); }
   /* A table of short values: each label and its value share a line. */
   .proof.pairs tbody th { padding-bottom: 0.3rem; }
-  .proof.pairs td { display: grid; grid-template-columns: minmax(8.5rem, 1fr) minmax(0, auto); gap: 1rem; align-items: baseline; padding: 0.2rem 0; text-align: right; color: var(--ink); }
+  .proof.pairs td { display: grid; grid-template-columns: minmax(min(8.5rem, 50%), 1fr) minmax(0, auto); gap: 1rem; align-items: baseline; padding: 0.2rem 0; text-align: right; color: var(--ink); }
   .proof.pairs td::before { margin: 0; font: inherit; font-weight: 400; letter-spacing: 0; text-transform: none; text-align: left; color: var(--ink-2); }
 }
 
