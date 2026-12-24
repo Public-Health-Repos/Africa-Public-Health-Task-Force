@@ -176,7 +176,7 @@ export function judge(t: Target, f: Facts, seed = 1): Reading {
   // What WHO says when a figure is too small, or too close to 100%, to be given: "0.1 or less", "over 98%".
   const edge = limitOf(t.key, now.value);
   const only = (note: string, more: Partial<Reading> = {}) => none(edge === 'over' ? 'Only a limit is known' : 'Too low to measure', `${note}. That is too rough to say how far there is to go.`, inShort, { limit: true, ...more });
-  const range = now.lo != null && now.hi != null ? `WHO’s range, ${withSign(t.key, x(now.lo))} to ${withSign(t.key, x(now.hi))}, leaves more than 1 chance in 10 that the answer is the other way round.` : '';
+  const range = now.lo != null && now.hi != null ? `WHO’s range, ${withSign(t.key, x(now.lo))} to ${withSign(t.key, x(now.hi))}, leaves more than 1 chance in 10 that the answer is the other way round.${t.key === 'tb_treatment' && now.hi > 100 ? ' Above 100% means that more people were treated than WHO thinks fell ill.' : ''}` : '';
 
   if (t.kind !== 'cut') {
     const line = t.threshold!;

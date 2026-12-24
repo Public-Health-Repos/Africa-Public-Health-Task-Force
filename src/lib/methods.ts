@@ -287,7 +287,7 @@ export const methods: Method[] = [
     ],
     assumes: [
       'The African median is treated as exact. It is steadier than any one country’s figure, but not certain.',
-      'WHO’s ranges are not all equally sure. They should hold the true figure 80 times in 100 for deaths in pregnancy and childbirth, 90 times for deaths of children, and 95 times for most other measures.',
+      'WHO’s ranges are not all equally sure. For most measures they should hold the true figure 95 times in 100. For deaths of children it is 90, and for deaths in pregnancy and childbirth 80.',
       'The 5% margin is our choice: a rule of thumb, not a test.',
       'WHO’s errors in two years of one country move together, as described under the health targets.',
     ],

@@ -1,64 +1,76 @@
 {
- "checkedAt": "2026-12-24T01:01:11.638Z",
- "fullCheckedAt": "2026-12-23T08:18:44.352Z",
+ "checkedAt": "2026-12-24T01:23:01.260Z",
+ "fullCheckedAt": "2026-12-24T01:23:01.260Z",
  "totals": {
   "flag": 0,
-  "note": 11,
-  "ok": 10
+  "note": 13,
+  "ok": 11
  },
  "sources": [
   {
    "key": "indicators",
    "publisher": "WHO Global Health Observatory",
    "what": "Health indicators for every country",
-   "lastSuccess": "2026-12-24T01:00:35.658Z",
+   "lastSuccess": "2026-12-24T01:22:21.243Z",
    "ok": true,
    "ageDays": 0,
+   "behind": false,
+   "kind": null,
    "error": null
   },
   {
    "key": "ihr",
    "publisher": "WHO e-SPAR",
    "what": "Emergency readiness scores",
-   "lastSuccess": "2026-12-24T01:00:41.564Z",
+   "lastSuccess": "2026-12-24T01:22:28.070Z",
    "ok": true,
    "ageDays": 0,
+   "behind": false,
+   "kind": null,
    "error": null
   },
   {
    "key": "signals",
    "publisher": "WHO Disease Outbreak News",
    "what": "Outbreak notices",
-   "lastSuccess": "2026-12-24T01:00:45.042Z",
+   "lastSuccess": "2026-12-24T01:22:10.480Z",
    "ok": true,
    "ageDays": 0,
+   "behind": false,
+   "kind": null,
    "error": null
   },
   {
    "key": "rainfall",
    "publisher": "Open-Meteo",
    "what": "Rainfall for each capital",
-   "lastSuccess": "2026-12-24T01:00:45.272Z",
+   "lastSuccess": "2026-12-24T01:22:10.814Z",
    "ok": true,
    "ageDays": 0,
+   "behind": false,
+   "kind": null,
    "error": null
   },
   {
    "key": "demographics",
-   "publisher": "World Bank World Development Indicators",
+   "publisher": "World Bank, World Development Indicators",
    "what": "Population and age structure",
-   "lastSuccess": "2026-12-24T01:00:46.664Z",
+   "lastSuccess": "2026-12-24T01:22:28.942Z",
    "ok": true,
    "ageDays": 0,
+   "behind": false,
+   "kind": null,
    "error": null
   },
   {
    "key": "subnational",
    "publisher": "The DHS Program",
-   "what": "Survey results by province and county",
-   "lastSuccess": "2026-12-24T01:00:53.806Z",
+   "what": "Survey results by province or county",
+   "lastSuccess": "2026-12-24T01:22:38.220Z",
    "ok": true,
    "ageDays": 0,
+   "behind": false,
+   "kind": null,
    "error": null
   }
  ],
@@ -68,7 +80,7 @@
    "group": "Health indicators",
    "level": "note",
    "title": "3 out-of-range values have been looked at and explained",
-   "detail": "Coverage is the number of people treated divided by WHO's estimate of new cases. Where the estimate is too low, coverage comes out above 100%. This is a known feature of the measure, not an error in our copy. These are the figures in WHO's own published series for those years, far below the years on either side. We have not changed them. Treat them with care; WHO may revise them.",
+   "detail": "Coverage is the number of people treated divided by WHO’s estimate of new cases. Where the estimate is too low, coverage comes out above 100%. This is a known feature of the measure, not an error in our copy. These are the figures in WHO’s own published series for those years, far below the years on either side. We have not changed them. Treat them with care; WHO may revise them.",
    "items": [
     "Tuberculosis treatment coverage, Rwanda, 2023: 110",
     "Life expectancy at birth, Central African Republic, 2009: 25.5",
@@ -80,7 +92,7 @@
    "id": "Health indicators-4",
    "group": "Health indicators",
    "level": "note",
-   "title": "3 of 48 indicators have no figure newer than five years",
+   "title": "3 of 48 measures have no figure newer than five years",
    "detail": "WHO has not published a newer year. Pages that use these say which year they show.",
    "items": [
     "Hypertension prevalence: newest figure is for 2019",
@@ -117,12 +129,12 @@
     "Malaria incidence, Djibouti: 45.09 in 2024 to 18.5 in 2025",
     "Malaria deaths, Botswana: 1 in 2024 to 13 in 2025",
     "Malaria deaths, Cabo Verde: 2 in 2024 to 0 in 2025",
-    "Malaria deaths, Ethiopia: 24061 in 2024 to 39080 in 2025",
-    "Malaria deaths, Madagascar: 20903 in 2024 to 9826 in 2025",
+    "Malaria deaths, Ethiopia: 24,061 in 2024 to 39,080 in 2025",
+    "Malaria deaths, Madagascar: 20,903 in 2024 to 9,826 in 2025",
     "Malaria deaths, Namibia: 32 in 2024 to 92 in 2025",
-    "Malaria deaths, Senegal: 1515 in 2024 to 752 in 2025",
+    "Malaria deaths, Senegal: 1,515 in 2024 to 752 in 2025",
     "Malaria deaths, São Tomé and Príncipe: 1 in 2024 to 0 in 2025",
-    "Malaria deaths, Zimbabwe: 381 in 2024 to 1233 in 2025",
+    "Malaria deaths, Zimbabwe: 381 in 2024 to 1,233 in 2025",
     "Malaria deaths, Djibouti: 72 in 2024 to 30 in 2025",
     "Tuberculosis deaths (HIV-negative), Egypt: 0.07 in 2024 to 0.03 in 2025",
     "Tuberculosis deaths (HIV-negative), Rwanda: 2.4 in 2024 to 3.8 in 2025",
@@ -193,18 +205,69 @@
    "more": 0
   },
   {
-   "id": "Readiness-10",
+   "id": "Health indicators-8",
+   "group": "Health indicators",
+   "level": "note",
+   "title": "People needing treatment for neglected tropical diseases: 41 counts are larger than the population of the country",
+   "detail": "WHO counts each person once and takes these numbers from the countries’ own district reports. When a number is higher than the population, the two sources disagree about how many people live there. We show both as published.",
+   "items": [
+    "People needing treatment for neglected tropical diseases, Central African Republic, 2024: 6,697,272 people, in a population of 5,330,690",
+    "People needing treatment for neglected tropical diseases, Central African Republic, 2023: 6,999,367 people, in a population of 5,152,421",
+    "People needing treatment for neglected tropical diseases, Central African Republic, 2022: 6,389,657 people, in a population of 5,098,039",
+    "People needing treatment for neglected tropical diseases, Central African Republic, 2021: 6,389,657 people, in a population of 5,112,100",
+    "People needing treatment for neglected tropical diseases, Comoros, 2019: 788,813 people, in a population of 786,578",
+    "People needing treatment for neglected tropical diseases, Comoros, 2018: 828,148 people, in a population of 771,590",
+    "People needing treatment for neglected tropical diseases, Comoros, 2017: 828,148 people, in a population of 756,669",
+    "People needing treatment for neglected tropical diseases, Sierra Leone, 2016: 7,651,657 people, in a population of 7,205,328",
+    "People needing treatment for neglected tropical diseases, Sierra Leone, 2015: 7,500,446 people, in a population of 7,037,655",
+    "People needing treatment for neglected tropical diseases, Sierra Leone, 2014: 7,563,752 people, in a population of 6,876,385",
+    "People needing treatment for neglected tropical diseases, Guinea-Bissau, 2014: 1,884,348 people, in a population of 1,741,122",
+    "People needing treatment for neglected tropical diseases, Mali, 2014: 19,460,797 people, in a population of 18,020,267",
+    "People needing treatment for neglected tropical diseases, São Tomé and Príncipe, 2013: 410,000 people, in a population of 193,148",
+    "People needing treatment for neglected tropical diseases, Eritrea, 2013: 3,577,000 people, in a population of 3,074,360",
+    "People needing treatment for neglected tropical diseases, Sierra Leone, 2013: 7,559,427 people, in a population of 6,714,051",
+    "People needing treatment for neglected tropical diseases, Mali, 2013: 19,604,912 people, in a population of 17,459,615",
+    "People needing treatment for neglected tropical diseases, Guinea-Bissau, 2013: 1,880,661 people, in a population of 1,695,973",
+    "People needing treatment for neglected tropical diseases, Malawi, 2013: 17,247,597 people, in a population of 16,161,816",
+    "People needing treatment for neglected tropical diseases, São Tomé and Príncipe, 2012: 410,000 people, in a population of 189,439",
+    "People needing treatment for neglected tropical diseases, Eritrea, 2012: 3,577,000 people, in a population of 3,036,988",
+    "People needing treatment for neglected tropical diseases, Sierra Leone, 2012: 7,452,567 people, in a population of 6,551,080",
+    "People needing treatment for neglected tropical diseases, Burkina Faso, 2012: 19,229,686 people, in a population of 17,172,287",
+    "People needing treatment for neglected tropical diseases, Mali, 2012: 18,569,896 people, in a population of 16,957,033",
+    "People needing treatment for neglected tropical diseases, Tanzania, 2012: 51,864,011 people, in a population of 47,374,260",
+    "People needing treatment for neglected tropical diseases, Malawi, 2012: 17,100,807 people, in a population of 15,709,577",
+    "People needing treatment for neglected tropical diseases, Guinea-Bissau, 2012: 1,777,561 people, in a population of 1,651,417",
+    "People needing treatment for neglected tropical diseases, São Tomé and Príncipe, 2011: 410,000 people, in a population of 185,649",
+    "People needing treatment for neglected tropical diseases, Eritrea, 2011: 3,577,000 people, in a population of 2,998,485",
+    "People needing treatment for neglected tropical diseases, Burkina Faso, 2011: 19,099,726 people, in a population of 16,661,908",
+    "People needing treatment for neglected tropical diseases, Sierra Leone, 2011: 7,101,947 people, in a population of 6,387,251",
+    "People needing treatment for neglected tropical diseases, Tanzania, 2011: 50,421,052 people, in a population of 46,029,367",
+    "People needing treatment for neglected tropical diseases, Mali, 2011: 18,008,936 people, in a population of 16,469,049",
+    "People needing treatment for neglected tropical diseases, Guinea-Bissau, 2011: 1,746,320 people, in a population of 1,608,076",
+    "People needing treatment for neglected tropical diseases, Malawi, 2011: 16,258,408 people, in a population of 15,265,022",
+    "People needing treatment for neglected tropical diseases, São Tomé and Príncipe, 2010: 410,000 people, in a population of 181,802",
+    "People needing treatment for neglected tropical diseases, Eritrea, 2010: 3,577,000 people, in a population of 2,945,186",
+    "People needing treatment for neglected tropical diseases, Sierra Leone, 2010: 6,903,386 people, in a population of 6,222,714",
+    "People needing treatment for neglected tropical diseases, Burkina Faso, 2010: 17,860,380 people, in a population of 16,176,498",
+    "People needing treatment for neglected tropical diseases, Mali, 2010: 16,842,943 people, in a population of 15,945,198",
+    "People needing treatment for neglected tropical diseases, Malawi, 2010: 15,182,245 people, in a population of 14,826,463",
+    "People needing treatment for neglected tropical diseases, Liberia, 2010: 4,118,393 people, in a population of 4,058,890"
+   ],
+   "more": 0
+  },
+  {
+   "id": "Readiness-12",
    "group": "Readiness",
    "level": "note",
-   "title": "WHO's ready-made score for one capacity disagrees with its own questions in 42 countries",
-   "detail": "We work the score out from the questions, which add up to WHO's total. The ready-made score does not.",
+   "title": "WHO’s ready-made score for one capacity disagrees with its own questions in 42 countries",
+   "detail": "We work the score out from the questions, which add up to WHO’s total. The ready-made score does not.",
    "items": [
     "Radiation emergencies: 42 countries"
    ],
    "more": 0
   },
   {
-   "id": "Surveys and maps-13",
+   "id": "Surveys and maps-15",
    "group": "Surveys and maps",
    "level": "note",
    "title": "In 9 countries fewer than 7 in 10 survey regions match the map",
@@ -223,7 +286,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-14",
+   "id": "Surveys and maps-16",
    "group": "Surveys and maps",
    "level": "note",
    "title": "The newest survey is more than six years old in 20 countries",
@@ -253,7 +316,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-15",
+   "id": "Surveys and maps-17",
    "group": "Surveys and maps",
    "level": "note",
    "title": "11 countries have no survey results below national level",
@@ -274,7 +337,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-16",
+   "id": "Surveys and maps-18",
    "group": "Surveys and maps",
    "level": "note",
    "title": "1 survey is left out, because a person found that the figures cannot be right",
@@ -285,10 +348,22 @@
    "more": 0
   },
   {
-   "id": "Cross-checks-18",
+   "id": "Surveys and maps-19",
+   "group": "Surveys and maps",
+   "level": "note",
+   "title": "In 2 surveys the regions add up to more people than were asked",
+   "detail": "The survey lists some people under two regions, and does not say which. We show the figures without the number of people asked.",
+   "items": [
+    "Uganda, 2006 DHS: the regions add up to 200% of the people asked",
+    "Uganda, 2011 DHS: the regions add up to 219% of the people asked"
+   ],
+   "more": 0
+  },
+  {
+   "id": "Cross-checks-21",
    "group": "Cross-checks",
    "level": "note",
-   "title": "1 national figure sits outside the range of that country's own provinces",
+   "title": "1 national figure sits outside the range of that country’s own provinces",
    "detail": "The national figure is a WHO estimate and the province figures are from a household survey in the same year. They measure slightly different things, but a wide gap deserves a look before either is quoted.",
    "items": [
     "Under-five mortality, São Tomé and Príncipe, 2008: national figure 46.88, but provinces range from 57 to 85"
@@ -296,7 +371,7 @@
    "more": 0
   },
   {
-   "id": "Cross-checks-18",
+   "id": "Cross-checks-23",
    "group": "Cross-checks",
    "level": "note",
    "title": "WHO and the World Bank disagree on 9 of 216 figures",
@@ -313,14 +388,14 @@
     "Tuberculosis incidence, Zimbabwe, 2024: WHO 161, World Bank 203"
    ],
    "more": 0,
-   "fullAt": "2026-12-23T08:18:44.352Z"
+   "fullAt": "2026-12-24T01:23:01.260Z"
   },
   {
    "id": "Sources-1",
    "group": "Sources",
    "level": "ok",
-   "title": "All 6 sources refreshed within the last eight days",
-   "detail": "Every source answered and returned data in the expected shape.",
+   "title": "All 6 sources were read within the last two days",
+   "detail": "Every source answered with data in the form we expect.",
    "items": [],
    "more": 0
   },
@@ -328,13 +403,22 @@
    "id": "Health indicators-3",
    "group": "Health indicators",
    "level": "ok",
-   "title": "All other values in 48 indicators are within their possible range",
+   "title": "All other values in 48 measures are within their possible range",
    "detail": "No negative numbers, no percentages above 100, no impossible life expectancies.",
    "items": [],
    "more": 0
   },
   {
-   "id": "Demographics-7",
+   "id": "Health indicators-7",
+   "group": "Health indicators",
+   "level": "ok",
+   "title": "Figures that are only a limit are shown as a limit",
+   "detail": "For very small numbers WHO writes “under 100” or “0.1 or less” in place of a figure. We found 1,152 such figures, and our pages say so for every one.",
+   "items": [],
+   "more": 0
+  },
+  {
+   "id": "Demographics-9",
    "group": "Demographics",
    "level": "ok",
    "title": "Population figures are for 2025",
@@ -343,7 +427,7 @@
    "more": 0
   },
   {
-   "id": "Readiness-8",
+   "id": "Readiness-10",
    "group": "Readiness",
    "level": "ok",
    "title": "Readiness scores are for 2025",
@@ -352,16 +436,16 @@
    "more": 0
   },
   {
-   "id": "Readiness-9",
+   "id": "Readiness-11",
    "group": "Readiness",
    "level": "ok",
-   "title": "The fifteen capacities add up to WHO's published score in every country",
-   "detail": "Checked for each country's latest year.",
+   "title": "The fifteen capacities add up to WHO’s published score in every country",
+   "detail": "Checked for each country’s latest year.",
    "items": [],
    "more": 0
   },
   {
-   "id": "Outbreak notices-11",
+   "id": "Outbreak notices-13",
    "group": "Outbreak notices",
    "level": "ok",
    "title": "Newest notice is 6 days old",
@@ -370,16 +454,16 @@
    "more": 0
   },
   {
-   "id": "Rainfall-12",
+   "id": "Rainfall-14",
    "group": "Rainfall",
    "level": "ok",
-   "title": "All 54 capitals have rainfall for the last 30 days and a forecast",
-   "detail": "Read on 2026-12-24.",
+   "title": "All 54 cities have rainfall for the last 30 days and a forecast",
+   "detail": "Read on 24 December 2026.",
    "items": [],
    "more": 0
   },
   {
-   "id": "Surveys and maps-17",
+   "id": "Surveys and maps-20",
    "group": "Surveys and maps",
    "level": "ok",
    "title": "Survey regions and map areas are in step for 43 countries",
@@ -388,24 +472,24 @@
    "more": 0
   },
   {
-   "id": "Cross-checks-17",
+   "id": "Cross-checks-22",
    "group": "Cross-checks",
    "level": "ok",
-   "title": "8,755 figures read again from WHO, and all match",
-   "detail": "Tonight's share: 8 of 48 indicators, read with separate code from the daily refresh. Every indicator is checked this way every six days.",
+   "title": "8,677 figures read again from WHO, and all match",
+   "detail": "Tonight’s share is 8 of 48 measures, read by a separate program. Every measure has its turn every six days.",
    "items": [],
    "more": 0,
-   "fullAt": "2026-12-23T08:18:44.352Z"
+   "fullAt": "2026-12-24T01:23:01.260Z"
   },
   {
-   "id": "Surveys and maps-19",
+   "id": "Surveys and maps-24",
    "group": "Surveys and maps",
    "level": "ok",
    "title": "No newer boundary files have been published",
    "detail": "Checked 54 countries against geoBoundaries.",
    "items": [],
    "more": 0,
-   "fullAt": "2026-12-23T08:18:44.352Z"
+   "fullAt": "2026-12-24T01:23:01.260Z"
   }
  ],
  "boundaries": {
@@ -827,6 +911,7 @@
    "ZAF": 100,
    "ZMB": 100,
    "ZWE": 100
-  }
+  },
+  "todo": {}
  }
 }

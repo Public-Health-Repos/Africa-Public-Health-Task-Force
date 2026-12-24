@@ -43,6 +43,11 @@ test('a figure whose range leaves the answer open is too close to call, on both 
   }
   assert.equal(judge(T('u5'), facts(15, { now: { lo: 12, hi: 18 } })).status, 'met');
 });
+test('a range that goes above 100% is explained, because a share cannot', () => {
+  const tb = judge(T('tbt'), facts(75, { now: { lo: 46, hi: 150 } }));
+  assert.match(tb.why, /WHO’s range, 46% to 150%, leaves more than 1 chance in 10 .* Above 100% means that more people were treated than WHO thinks fell ill\.$/);
+  assert.doesNotMatch(judge(T('tbt'), facts(88, { now: { lo: 80, hi: 97 } })).why, /Above 100%/);
+});
 test('an old figure is not rated', () => {
   const r = judge(T('hwf'), { now: { value: 84, year: 2025 - MAX_AGE - 1 }, newest: 2025, level: 95 });
   assert.deepEqual([r.status, r.label, r.old], ['none', 'Old figure', true]);
