@@ -9,7 +9,7 @@ import { standingOf } from '../../../lib/standing';
 import { limitOf, sayEnd, sayLimit } from '../../../lib/atmost';
 import { figure } from '../../../lib/diseasewords';
 import { ageUnit } from '../../../lib/adjusted';
-import { projectedShort } from '../../../lib/projected';
+import { projectedShort, SMOKING_SHORT } from '../../../lib/projected';
 import { OLDEST, pack, resultOf, type About, type Found, type SurveyResults, type SurveyRun } from '../../../lib/survey';
 import { areaName, regionName } from '../../../lib/surveywords';
 
@@ -37,7 +37,7 @@ function figureOf(key: string, iso: string) {
   const ranged = lo != null && hi != null && !(limitOf(key, value) === 'or less' || (limitOf(key, lo) === 'or less' && limitOf(key, hi) === 'or less'));
   const med = `African median (${say(middle)})`;
   const words = smoking && !word ? 'Smoking only, not compared' : old || count ? 'Too old to compare' : word === 'Better' ? `Better than the ${med}` : word === 'Worse' ? `Worse than the ${med}` : !word ? `African median: ${say(middle)}` : is?.by === 'range' ? `Too close to the ${med} to call` : `About the same as the ${med}`;
-  return [{ key, label: ind.label, unit: ageUnit(key, ind.unit).replace(/^% /, ''), v: sayLimit(key, value, say(value)), y: year, range: ranged ? `${sayEnd(key, lo, say(lo))} to ${sayEnd(key, hi, say(hi))}` : undefined, words, tone: tone === 'good' || tone === 'bad' ? tone : '', reported: ind.kind === 'reported' || undefined, from: survey ? projectedShort(survey) : undefined, s: thin(seriesOf(key, iso)) }];
+  return [{ key, label: ind.label, unit: ageUnit(key, ind.unit).replace(/^% /, ''), v: sayLimit(key, value, say(value)), y: year, range: ranged ? `${sayEnd(key, lo, say(lo))} to ${sayEnd(key, hi, say(hi))}` : undefined, words, tone: tone === 'good' || tone === 'bad' ? tone : '', reported: ind.kind === 'reported' || undefined, from: [survey && projectedShort(survey), smoking && word && SMOKING_SHORT.toLowerCase()].filter(Boolean).join(', ') || undefined, s: thin(seriesOf(key, iso)) }];
 }
 
 /** Everything surveys found inside a country, worked out by the rules in src/lib/survey.ts, so that the browser only has to show it. */

@@ -43,11 +43,15 @@ export const SMOKING = 'WHO counts only smoking here, and not other tobacco, so 
  */
 export function sayListProjected(m: Surveyed, isos: string[], year: number, listed: (isos: string[]) => string, thing = 'the figure'): string[] {
   const n = isos.filter((iso) => projectedFrom(m, iso, year)).length;
-  const only = isos.filter((iso) => smokingOnly(m, iso)).sort();
   const all = n === isos.length;
   return [
     n === 0 ? '' : isos.length === 1 ? `${thing[0].toUpperCase()}${thing.slice(1)} is ${PROJECTION}, because the last survey was before ${year}.`
     : `For ${all ? 'all' : n === 1 ? 'one of the' : `${n} of the`} ${isos.length} countries ${thing} is ${PROJECTION}, because ${n === 1 ? 'its' : 'their'} last survey was before ${year}.`,
-    only.length ? `For ${listed(only)} WHO counts only smoking, and not other tobacco.` : '',
+    saySmoking(m, isos, listed),
   ].filter(Boolean);
+}
+/** "For Chad and Egypt WHO counts only smoking, and not other tobacco." Empty when it does so for none of these countries. */
+export function saySmoking(m: Surveyed, isos: string[], listed: (isos: string[]) => string): string {
+  const only = isos.filter((iso) => smokingOnly(m, iso)).sort();
+  return only.length ? `For ${listed(only)} WHO counts only smoking, and not other tobacco.` : '';
 }

@@ -42,7 +42,7 @@ const given = givenIncome(v.points, v.year, income, seed);
 const within = withinCountries(x, y, v.stops);
 const zero = limitsAtZero(v, seed);
 const limits = limitsText(v);
-const notes = warnings(v, parts, zero);
+const notes = warnings(v, parts, zero, (iso) => names.get(iso)!);
 const first = v.stops[0];
 const rows = holdRows(v, parts, given, [{ year: first, link: linkOf(pointsAt(x, y, first, pop), seedFor(x, y, first)) }], zero);
 const WIDE = { w: 900, h: 400 };

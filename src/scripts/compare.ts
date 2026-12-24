@@ -26,6 +26,7 @@ function init(root: HTMLElement) {
   const $ = <T extends HTMLElement>(n: string) => root.querySelector<T>(`[data-c="${n}"]`)!;
   const places: (Place & { slug: string; text: string })[] = cfg.places.map(([iso, name, region, slug, text]) => ({ iso, name, region, slug, text }));
   const place = new Map(places.map((p) => [p.iso, p]));
+  const nameOf = (iso: string) => place.get(iso)!.name;
   const region = new Map(places.map((p) => [p.iso, p.region]));
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const most = mostPeople(cfg.pop);
@@ -220,7 +221,7 @@ function init(root: HTMLElement) {
     const given = q?.trap?.proof === 'income' ? givenIncome(view.points, view.year, cfg.income, seed) : null;
     const within = q?.trap?.proof === 'within' ? withinCountries(view.x, view.y, view.stops) : null;
     const trap = q && !st.raw && st.year == null ? [{ id: 'tie' as const, says: trapText(view, q, given, within) }].filter((t) => t.says) : [];
-    const notes = [...trap, ...warnings(view, parts, zero)];
+    const notes = [...trap, ...warnings(view, parts, zero, nameOf)];
     const html = notesHtml(notes);
     if (els.notes.innerHTML !== html) els.notes.innerHTML = html;
     els.notes.hidden = !notes.length;
@@ -292,7 +293,7 @@ function init(root: HTMLElement) {
     steady = true;
     v = viewAt(pair!, year)!;
     st.year = year === pair!.stops.at(-1) ? null : year;
-    const now = notesHtml(warnings(v));
+    const now = notesHtml(warnings(v, undefined, undefined, nameOf));
     if (els.notes.innerHTML !== now) els.notes.innerHTML = now;
     els.notes.hidden = !now;
     const moving = paintYear(v, ms);

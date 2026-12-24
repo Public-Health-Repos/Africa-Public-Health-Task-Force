@@ -40,6 +40,7 @@ import { getCollection } from 'astro:content';
 import { countryStory } from '../../../lib/story';
 import { coverageOf, atlasHref } from '../../../lib/coverage';
 import { titleLine } from '../../../lib/yours';
+import { noticeNote } from '../../../lib/spoken';
 import { grownIn, nextDoor } from '../../../lib/nearby';
 import { sayCount, sayPace } from '../../../lib/counts';
 
@@ -162,7 +163,7 @@ const parts = [
       <a class="pr-tile" href="#outbreaks">
         <span class="pr-label">Outbreaks in WHO notices</span>
         <span class="pr-big"><b>{events.length}</b></span>
-        <span class="pr-note">Since {since}{notices.regional.length > 0 && `, and ${notices.regional.length} more in regional notices`}</span>
+        <span class="pr-note">{noticeNote(since, notices.regional.length, notices.wider.length)}</span>
       </a>
       <a class="pr-tile" href="#indicators">
         <span class="pr-label">Life expectancy</span>

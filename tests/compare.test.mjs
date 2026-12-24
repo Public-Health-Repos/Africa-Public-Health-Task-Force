@@ -413,3 +413,25 @@ test('The picture made when the site is built says what it shows', () => {
   assert.ok(svg.startsWith(`<svg viewBox="0 0 900 400" role="img" aria-label="${esc('A <b> & "c"')}">`));
   assert.equal(svg.match(/<circle/g).length, v.points.length);
 });
+
+test('Where WHO counts only smoking, a country is never said to use less tobacco than another', () => {
+  // The first country has the lowest figure of all, and WHO counts only smoking there. In the second it counts only smoking too.
+  const smokingOnly = [isos[0], isos[20]];
+  const tobacco = (more) => made('tobacco', [2020], (i) => i, 30, more), obesity = made('obesity', [2020], (i) => i);
+  const plain = view(obesity, tobacco()), v = view(obesity, tobacco({ smokingOnly }));
+  const at = (w, k) => C.cardOf(w, places.get(isos[k])).near;
+  assert.match(at(plain, 0), /It has less tobacco use than all of them\.$/);
+  assert.equal(at(v, 0), 'WHO counts only smoking here, and not other tobacco, so the full figure could be higher.');
+  assert.deepEqual(C.among(v, isos[0]), { below: 0, above: 0, open: 12 });
+  // A country just above the second one: that one could really be higher, so it is left open.
+  assert.equal(C.among(plain, isos[21]).open, 0);
+  assert.equal(C.among(v, isos[21]).open, 1);
+  // More than others is certain, because the full figure can only be higher still.
+  assert.match(at(view(obesity, made('tobacco', [2020], (i) => 100 - i, 30, { smokingOnly })), 0), /^WHO counts only smoking here, .* It has more tobacco use than all of them\.$/);
+  // On the bottom measure nobody can say which countries are closest to it.
+  assert.equal(C.among(view(tobacco({ smokingOnly }), obesity), isos[0]), null);
+  const says = C.warnings(v, undefined, undefined, (iso) => names.get(iso)).find((w) => w.id === 'smoking').says;
+  for (const iso of smokingOnly) assert.ok(says.includes(names.get(iso)), says);
+  assert.match(says, / WHO counts only smoking, and not other tobacco\.$/);
+  assert.ok(!C.warnings(plain).some((w) => w.id === 'smoking'));
+});

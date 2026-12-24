@@ -53,6 +53,10 @@ test('a range that goes above 100% is explained, because a share cannot', () => 
   assert.match(tb.why, /WHO’s range, 46% to 150%, leaves more than 1 chance in 10 .* Above 100% means that more people were treated than WHO thinks fell ill\.$/);
   assert.doesNotMatch(judge(T('tbt'), facts(88, { now: { lo: 80, hi: 97 } })).why, /Above 100%/);
 });
+test('an end of WHO’s range that is only a limit is not told as an exact figure', () => {
+  const hiv = targets.find((t) => t.key === 'art_coverage');
+  assert.match(judge(hiv, facts(91, { now: { lo: 84, hi: 98 } })).why, /^WHO’s range, 84% to 98% or more, leaves/);
+});
 test('an old figure is not rated', () => {
   const r = judge(T('hwf'), { now: { value: 84, year: 2025 - MAX_AGE - 1 }, newest: 2025, level: 95 });
   assert.deepEqual([r.status, r.label, r.old], ['none', 'Old figure', true]);

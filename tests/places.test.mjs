@@ -6,7 +6,7 @@ import { sharedPlaces, placeText, spanText, shareOf, byRank, ordinal, verdictWor
 import { verdict, tooClose } from '../src/lib/judge.ts';
 import { rankRanges } from '../src/lib/stats.ts';
 import { levelOf } from '../src/lib/levels.ts';
-import { spokenKeys, spoken, withUnit, withSign, listed, lowerFirst, sayNotices } from '../src/lib/spoken.ts';
+import { spokenKeys, spoken, withUnit, withSign, listed, lowerFirst, noticeNote, sayNotices } from '../src/lib/spoken.ts';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url)));
 const { indicators } = read('../src/data/generated/indicators.json');
@@ -151,4 +151,11 @@ test('a country’s outbreak notices are told in short sentences', () => {
   assert.equal(sayNotices('Angola', [told('Cholera', 1, '2025-03-28')]), 'In the last two years, WHO has published one outbreak notice about Angola, on cholera. It came on 28 Mar 2025.');
   assert.equal(sayNotices('the Gambia', [told('Ebola disease', 4, '2026-07-17', '2026-08-18'), told('Cluster of deaths', 1, '2025-03-03', '2025-03-03')]),
     'In the last two years, WHO has published outbreak notices about the Gambia. The last one on Ebola disease came on 17 Jul 2026. The outbreak in the Gambia has since been declared over. The one on a cluster of deaths came on 3 Mar 2025. It said that the outbreak in the Gambia was over.');
+});
+
+test('A country that only wider notices name is not told "0 outbreaks" and nothing else', () => {
+  assert.equal(noticeNote('27 Dec 2024', 0, 0), 'Since 27 Dec 2024');
+  assert.equal(noticeNote('27 Dec 2024', 0, 1), 'Named in the title since 27 Dec 2024. One wider notice names it in the text');
+  assert.equal(noticeNote('27 Dec 2024', 2, 0), 'Named in the title since 27 Dec 2024. 2 more in regional notices');
+  assert.equal(noticeNote('27 Dec 2024', 1, 3), 'Named in the title since 27 Dec 2024. 1 more in regional notices. 3 wider notices name it in the text');
 });

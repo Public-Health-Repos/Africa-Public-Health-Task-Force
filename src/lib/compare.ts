@@ -8,7 +8,7 @@
 import { spearman, seedOf, quantileSorted, sorted, rng } from './stats.ts';
 import { wordsOf, inText, tieOf, WITH_INCOME, type Words, type Question } from './comparewords.ts';
 import { limitOf, sayLimit, type Limit } from './atmost.ts';
-import { projectedFrom } from './projected.ts';
+import { projectedFrom, saySmoking, smokingOnly, SMOKING } from './projected.ts';
 import { fmtDate, fmtNum, capital, theName, inWords } from './format.ts';
 
 /** A year is offered when at least this many countries have both figures for it. */
@@ -31,6 +31,8 @@ export interface Data {
   newMethod?: { from: number; note: string };
   /** The year of each country's last survey, for tobacco (projected.ts). */
   lastSurvey?: Record<string, number>;
+  /** Countries in which WHO counts only smoking and not other tobacco, so that the full figure could be higher. */
+  smokingOnly?: string[];
   /** When this file came from WHO. A measure whose download failed keeps its older day, and so does a copy kept on the reader’s device. */
   fetchedAt?: string;
 }
@@ -320,11 +322,11 @@ export function withinCountries(x: Side, y: Side, stops: number[]): Within | nul
 /**
  * The twelve countries closest to this one on the bottom measure: how many of them stand below it on the side measure,
  * how many above, and for how many a limit leaves it open. Ties are in none of the three. Null when it is not known
- * who is closest.
+ * who is closest. Where WHO counts only smoking the full figure could be higher, so nothing is said to stand above it.
  */
 export const NEAR = 12;
 export function among({ x, y, points }: Pick<View, 'x' | 'y' | 'points'>, iso: string): { below: number; above: number; open: number } | null {
-  const line = points.filter((p) => !isOpen(x, p.x)).sort((a, b) => a.x.value - b.x.value || (a.iso < b.iso ? -1 : 1));
+  const line = points.filter((p) => !isOpen(x, p.x) && !smokingOnly(x.d, p.iso)).sort((a, b) => a.x.value - b.x.value || (a.iso < b.iso ? -1 : 1));
   const i = line.findIndex((p) => p.iso === iso);
   if (i < 0 || line.length <= NEAR) return null;
   const me = line[i];
@@ -335,7 +337,9 @@ export function among({ x, y, points }: Pick<View, 'x' | 'y' | 'points'>, iso: s
   while (near.length < NEAR) {
     const left = a >= 0 ? me.x.value - line[a].x.value : Infinity;
     const right = b < line.length ? line[b].x.value - me.x.value : Infinity;
-    near.push(higher(y, me.y, (left <= right ? line[a--] : line[b++]).y));
+    const you = left <= right ? line[a--] : line[b++];
+    const is = higher(y, me.y, you.y);
+    near.push(smokingOnly(y.d, is > 0 ? you.iso : is < 0 ? me.iso : '') ? NaN : is);
   }
   return { below: near.filter((h) => h > 0).length, above: near.filter((h) => h < 0).length, open: near.filter(Number.isNaN).length };
 }
@@ -476,7 +480,7 @@ export function limitsText(v: View): string {
   return `For ${inWords(who.size)} ${who.size === 1 ? 'country' : 'countries'} WHO’s figure is rough${such.length > 2 ? ', such as ' : ': '}${listed(such.slice(0, 2), 'or')}. An arrow shows which way the true figure can lie.`;
 }
 
-export interface Warning { id: 'tie' | 'count' | 'parts' | 'method' | 'reported' | 'few' | 'more' | 'limit' | 'same' | 'projected'; says: string; link?: string }
+export interface Warning { id: 'tie' | 'count' | 'parts' | 'method' | 'reported' | 'few' | 'more' | 'limit' | 'same' | 'projected' | 'smoking'; says: string; link?: string }
 
 /**
  * "Gone" and "disappears" are kept for a link of nearly zero. When only the range takes in zero, a good part of the link
@@ -505,8 +509,8 @@ export function partsText(all: Link, parts: Part[]): string | null {
   return null;
 }
 
-/** Only the warnings that apply to this pair and year, the most serious first. `zero` is the link with WHO’s limits counted as zero. */
-export function warnings(v: View, parts?: Part[], zero?: Link | null): Warning[] {
+/** Only the warnings that apply to this pair and year, the most serious first. `zero` is the link with WHO’s limits counted as zero, `name` gives a country’s name. */
+export function warnings(v: View, parts?: Part[], zero?: Link | null, name = (iso: string): string => iso): Warning[] {
   const out: Warning[] = [];
   const { x, y, points, link: l } = v;
   const tie = tieOf(x.d.key, y.d.key);
@@ -531,6 +535,8 @@ export function warnings(v: View, parts?: Part[], zero?: Link | null): Warning[]
   for (const [s, of] of [[y, 'y'], [x, 'x']] as const) {
     const n = points.filter((p) => projectedFrom(s.d, p.iso, p[of].year)).length;
     if (n) out.push({ id: 'projected', says: `In ${n} of the ${points.length} countries the figure for ${inText(s.w)} is WHO’s projection from an older survey.` });
+    const smoking = saySmoking(s.d, points.map((p) => p.iso), (isos) => listed(isos.map((iso) => theName(name(iso)))));
+    if (smoking) out.push({ id: 'smoking', says: smoking });
   }
   for (const s of [y, x]) if (s.d.newMethod && v.year >= s.d.newMethod.from && v.stops[0] < s.d.newMethod.from) out.push({ id: 'method', says: `WHO’s figures for ${inText(s.w)} from ${s.d.newMethod.from} on are not comparable with earlier ones. The jump you would see is most likely a new method.` });
   const over = [y, x].flatMap((s, k) => (s.per ? points.filter((p) => (k ? p.x : p.y).value > 1e5).map((p) => p.iso) : []));
@@ -632,6 +638,7 @@ export function cardOf(v: View, place: Place): Card | null {
     else if (a.above >= 9) near = `${look} It ${has} ${v.y.w.less} than ${than(a.above)}.`;
     else if (Math.max(a.below, a.above) + a.open < 9) near = `${look} On ${inText(v.y.w)}, it ${isPast(v) ? 'was' : 'is'} near the middle of them.`;
   }
+  if ([v.y, v.x].some((s) => smokingOnly(s.d, place.iso))) near = [SMOKING, near].filter(Boolean).join(' ');
   return { iso: place.iso, name: place.name, region: regionName(place.region), people: people(p.pop), rows, near };
 }
 /** Why a chosen country is not on the chart. */

@@ -59,7 +59,7 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
 
       <div class="numbers b-glance">
         <div><b>{events.length}</b><span>outbreak {events.length === 1 ? 'event' : 'events'} with a WHO notice in the last {window} days</span></div>
-        <div><b>{named.length}</b><span>African {named.length === 1 ? 'country' : 'countries'} named in those notices{named.length > ownNotice && `, ${named.length - ownNotice} of them only in a regional one`}</span></div>
+        <div><b>{ownNotice}</b><span>African {ownNotice === 1 ? 'country' : 'countries'} in the titles of those notices{named.length > ownNotice && `, and ${named.length - ownNotice} more named in one about the region`}</span></div>
         <div><b>{heavy}</b><span>{heavy === 1 ? 'city' : 'cities'} of {rain.length} with {HEAVY} mm of rain or more forecast for {forecastDays(rainfall.today)}</span></div>
         <div><b>{revised}</b><span>of our {indicatorList.length} measures revised by WHO in the last 90 days</span></div>
       </div>

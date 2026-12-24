@@ -95,6 +95,15 @@ export function sayNotices(name: string, told: Told[]): string {
   return [`In the last two years, WHO has published outbreak notices about ${name}.`, ...told.flatMap((e) => [`The ${e.notices.length > 1 ? 'last ' : ''}one on ${called(e.disease)} came on ${fmtDate(e.latest.date)}.`, ...ended(e)])].join(' ');
 }
 
+/**
+ * Under the number of outbreaks with this country in the title of a notice. "0" would be only half of the truth where a notice
+ * about the region or about several parts of the world names it in the text.
+ */
+export function noticeNote(since: string, regional: number, wider: number): string {
+  const more = [regional ? `${regional} more in regional notices` : '', wider ? `${wider === 1 ? 'one wider notice names' : `${wider} wider notices name`} it in the text` : ''].filter(Boolean);
+  return more.length ? `Named in the title since ${since}. ${more.map((m) => m[0].toUpperCase() + m.slice(1)).join('. ')}` : `Since ${since}`;
+}
+
 /** Words that keep their capital inside a sentence. */
 const PROPER = /^(Africa|African|DTP3|TB|HIV|IHR|WHO|Ebola|Universal Health)\b/;
 /** The first letter made small, unless the word is a name or a set of initials: "Food safety" → "food safety", "TB treatment" stays. */

@@ -12,7 +12,7 @@ import looked from '../data/surveys-checked.json';
 import reach from '../data/surveys-partly.json';
 import { fmtDate, listed } from './format.ts';
 import { regionId } from './survey.ts';
-import { areaName, regionName } from './surveywords.ts';
+import { areaName, mainKind, many, regionName } from './surveywords.ts';
 
 export interface FeatureLimits { id: string; name: string; href: string; limits: string[] }
 
@@ -257,10 +257,10 @@ export function countryLimits(iso: string): string[] {
   const out: string[] = [];
   const src = subnational.countries[iso];
   const a = areas[iso] as { credit?: string; areas: { type: string }[] } | undefined;
-  const kind = (a?.areas[0]?.type ?? 'area').toLowerCase();
+  const kinds = many(mainKind(iso, (a?.areas ?? []).map((x) => x.type)).toLowerCase());
 
   if (!src) {
-    out.push(`Our sources hold no household survey results below national level for ${theName(c.name)}, so its ${kind === 'area' ? 'areas' : `${kind}s`} are drawn without figures.`);
+    out.push(`Our sources hold no household survey results below national level for ${theName(c.name)}, so its ${kinds} are drawn without figures.`);
   } else {
     const years = Object.values(src.surveys).map((s) => s.year);
     const newest = Math.max(...years);

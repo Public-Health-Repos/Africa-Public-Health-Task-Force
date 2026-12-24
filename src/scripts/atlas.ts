@@ -22,7 +22,7 @@ interface People { key: string; label: string; unit: string; d: number; v: numbe
 interface Writing { t: string; h: string; date: string; kind: string; by: string; areas: string[]; names: string[] }
 interface CountryData {
   iso3: string; slug: string; name: string; region: string; profile: string; brief: string;
-  story: string[]; hundred: { key: string; n: number; exact: number; of: string; text: string; tone: string; year: number; projected?: string }[];
+  story: string[]; hundred: { key: string; n: number; exact: number; of: string; text: string; tone: string; year: number }[];
   demog: People[]; figures: { group: string; items: Figure[] }[];
   notices: { disease: string; date: string; first: string; n: number; url: string; shared: boolean; scope: 'country' | 'region' | 'world'; over?: true }[];
   writing: Writing[]; africaWide: number; limits: string[]; sub: SurveyResults | null; sources: Record<string, string>;
@@ -387,11 +387,11 @@ function init(el: HTMLElement) {
     </li>`;
   const dots = (n: number) => `<div class="dots" aria-hidden="true">${Array.from({ length: 100 }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</div>`;
   const hundredTile = (h: CountryData['hundred'][number]) => `
-    <figure class="hund ${h.tone}">${dots(h.n)}<figcaption><b>${h.exact > 0 && h.n === 0 ? 'Fewer than 1' : h.exact < 100 && h.n === 100 ? 'More than 99' : h.n}</b> of every 100 ${esc(h.of)} <span>${esc(h.text)}</span><small>${h.year}${h.projected ? `, ${esc(h.projected)}` : ''}</small></figcaption></figure>`;
+    <figure class="hund ${h.tone}">${dots(h.n)}<figcaption><b>${h.exact > 0 && h.n === 0 ? 'Fewer than 1' : h.exact < 100 && h.n === 100 ? 'More than 99' : h.n}</b> of every 100 ${esc(h.of)} <span>${esc(h.text)}</span><small>${h.year}</small></figcaption></figure>`;
 
   const overview = (d: CountryData) => `
     <div class="atlas-story"><p class="kicker">In plain words</p>${d.story.map((t) => p(t)).join('')}</div>
-    ${d.hundred.length ? `<h3 class="atlas-h">Out of every 100</h3><div class="hunds">${d.hundred.map(hundredTile).join('')}</div><p class="small muted">Each picture has its own group of 100, named beneath it. Rounded to whole people. A share that WHO adjusts for age, such as diabetes, is worked out as if every country had the same mix of young and old people. In most African countries the share you would count on the street is lower.</p>` : ''}
+    ${d.hundred.length ? `<h3 class="atlas-h">Out of every 100</h3><div class="hunds">${d.hundred.map(hundredTile).join('')}</div><p class="small muted">Each picture has its own group of 100, named beneath it. Rounded to whole people. Diabetes, high blood pressure and tobacco are not drawn here. WHO adjusts those shares for age, so they are not shares of real people. You find them in the lists.</p>` : ''}
     <h3 class="atlas-h">People</h3>
     <dl class="atlas-demo">${d.demog.map((f) => `
       <div><dt>${esc(f.label)}</dt><dd>${f.key === 'population' ? big(f.v) : f.key === 'gdp_per_head' ? `$${num(f.v)}` : num(f.v, f.d)}<small>${f.key === 'population' ? `${f.y}` : `${esc(f.unit)}, ${f.y}`}</small>${f.key === 'population' ? spark(f.s, f.key) : ''}</dd></div>`).join('')}

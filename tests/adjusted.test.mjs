@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { ADJUSTED, ageUnit, WHY_ADJUSTED } from '../src/lib/adjusted.ts';
+import { ADJUSTED, ageUnit, isAdjusted, WHY_ADJUSTED } from '../src/lib/adjusted.ts';
 import { MEANINGS } from '../src/lib/dictionary.ts';
 import { words } from '../src/lib/measures.ts';
 import { sayMiddle } from '../src/lib/diseasewords.ts';
@@ -42,4 +42,11 @@ test('the measures that are not adjusted never claim it', () => {
 });
 test('the explanation is short', () => {
   for (const s of WHY_ADJUSTED.split(/(?<=[.?!])\s+/)) assert.ok(s.split(/\s+/).length <= 25, s);
+});
+
+test('A share that is adjusted for age is never drawn as people out of 100', () => {
+  const story = fs.readFileSync(new URL('../src/lib/story.ts', import.meta.url), 'utf8');
+  const drawn = [...story.slice(story.indexOf('const HUNDRED'), story.indexOf('export interface Hundred')).matchAll(/key: '(\w+)'/g)].map((m) => m[1]);
+  assert.ok(drawn.length >= 6);
+  assert.deepEqual(drawn.filter(isAdjusted), []);
 });

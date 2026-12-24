@@ -294,7 +294,7 @@ export const methods: Method[] = [
     limits: ['“Better” means better than the middle African country. It does not say that the level is good enough.'],
     checked: [
       'The same rule is run by software on every measure and country, and is tested on made-up figures whose answer is known.',
-      'It replaced a simpler rule on 23 December 2026: more than 5% from the median, whatever WHO’s range said. Of the 1,622 marks of better or worse on the country profiles, 582 did not stand.',
+      'It replaced a simpler rule on 23 December 2026: more than 5% from the median, whatever WHO’s range said. For 574 of the 1,622 marks of better or worse on the country profiles, that range also held the median.',
     ],
     used: [PROFILES],
   },
@@ -310,7 +310,7 @@ export const methods: Method[] = [
     assumes: [
       'Both figures were made in the same way. We break the line where we know they were not, but a change nobody announced would be missed.',
       'The first and the last year are typical. A bad year at either end makes the change look larger or smaller than it is.',
-      'We compare the two figures alone, without WHO’s ranges. A small change may be no change at all.',
+      'We compare the two figures alone, so a small change may be no change at all. Only the country briefs also ask whether WHO’s ranges agree.',
       'A rise in reported cases can mean more disease, or more testing.',
     ],
     limits: ['It says nothing about why the figure moved.'],

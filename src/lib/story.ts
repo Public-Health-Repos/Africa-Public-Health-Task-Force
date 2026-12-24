@@ -3,12 +3,12 @@
  * "out of every 100" pictures. Every statement is computed from the same
  * snapshots as the charts, so the words can never drift from the numbers.
  */
-import { byIso, indicators, latest, demo, noticesOf } from './data';
+import { byIso, latest, demo, noticesOf } from './data';
 import { fmtDate, theName, capital } from './format';
 import { standingOf, extremesOf, HEADLINE } from './standing';
 import { placeText } from './places.ts';
 import { limitOf } from './atmost.ts';
-import { PROJECTION, projectedAside, projectedFrom } from './projected.ts';
+import { projectedAside } from './projected.ts';
 import { called, listed, sayNotices, spoken } from './spoken.ts';
 
 export { ordinal } from './places.ts';
@@ -24,7 +24,10 @@ export function oneIn(p: number): string {
   return n > 10000 ? 'fewer than 1 in 10,000' : `about 1 in ${n0(n)}`;
 }
 
-/** Tiles for the "out of every 100" picture. Each names its own group of 100. */
+/**
+ * Tiles for the "out of every 100" picture. Each names its own group of 100. Only shares that count real people: one that
+ * WHO adjusts for age (adjusted.ts), such as diabetes, is not the share of people who have it, so it is never drawn as people.
+ */
 const HUNDRED: { key: string; src?: 'demo'; of: string; text: string; tone: 'worse' | 'better' | 'neutral' }[] = [
   { key: 'under15', src: 'demo', of: 'people', text: 'are under 15', tone: 'neutral' },
   { key: 'urban', src: 'demo', of: 'people', text: 'live in towns and cities', tone: 'neutral' },
@@ -34,18 +37,14 @@ const HUNDRED: { key: string; src?: 'demo'; of: string; text: string; tone: 'wor
   { key: 'stunting', of: 'children under 5', text: 'are too short for their age', tone: 'worse' },
   { key: 'hiv_prevalence', of: 'adults aged 15 to 49', text: 'are living with HIV', tone: 'worse' },
   { key: 'art_coverage', of: 'people living with HIV', text: 'are on treatment', tone: 'better' },
-  { key: 'hypertension', of: 'adults aged 30 to 79', text: 'have high blood pressure, adjusted for age', tone: 'worse' },
-  { key: 'hypertension_controlled', of: 'adults with high blood pressure', text: 'have it under control, adjusted for age', tone: 'better' },
-  { key: 'diabetes', of: 'adults', text: 'have diabetes, adjusted for age', tone: 'worse' },
-  { key: 'tobacco', of: 'people aged 15 and over', text: 'use tobacco, adjusted for age', tone: 'worse' },
 ];
-export interface Hundred { key: string; n: number; exact: number; of: string; text: string; tone: string; year: number; projected?: string }
+export interface Hundred { key: string; n: number; exact: number; of: string; text: string; tone: string; year: number }
 export function hundreds(iso: string): Hundred[] {
   return HUNDRED.flatMap((h) => {
     const v = h.src === 'demo' ? demo(h.key, iso) : latest(h.key, iso);
     if (!v || v.value < 0 || v.value > 100) return [];
     // "Over 98%": the picture shows 98, and the words say that it may be more.
-    return [{ key: h.key, n: Math.round(v.value), exact: v.value, of: h.of, text: limitOf(h.key, v.value) === 'over' ? `${h.text}, or more` : h.text, tone: h.tone, year: v.year, projected: !h.src && projectedFrom(indicators[h.key], iso, v.year) ? PROJECTION : undefined }];
+    return [{ key: h.key, n: Math.round(v.value), exact: v.value, of: h.of, text: limitOf(h.key, v.value) === 'over' ? `${h.text}, or more` : h.text, tone: h.tone, year: v.year }];
   });
 }
 
