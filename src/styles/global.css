@@ -629,13 +629,16 @@ input[type='checkbox'] { width: auto; accent-color: var(--brand); }
 .subnav .wrap[data-more='both'] { mask-image: linear-gradient(to right, transparent, #000 3.5rem, #000 calc(100% - 3.5rem), transparent); }
 .subnav a { font: 500 0.88rem var(--font-body); color: var(--ink-2); text-decoration: none; padding: 0.85rem 0.8rem; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .subnav a:hover { color: var(--ink); }
+/* The row cuts off what stands outside it, so the ring stands inside the tab. */
+.subnav a:focus-visible { outline-offset: -3px; }
 .subnav a[aria-current] { color: var(--ink); border-bottom-color: var(--brand); }
-.subnav .back { position: sticky; left: 0; z-index: 1; margin-right: 0.5rem; background: var(--surface); box-shadow: -1rem 0 var(--surface), 0.6rem 0 var(--surface); }
+/* It covers the edge of the screen too, so that a tab which has moved under it cannot be pressed there. */
+.subnav .back { position: sticky; left: -1rem; z-index: 1; padding-inline: 1.8rem 1.4rem; margin-inline: -1rem -0.1rem; background: var(--surface); }
 /* What has moved under the way back fades out beside it, so that no piece of a word stands there. */
-.subnav [data-under] .back::before { content: ''; position: absolute; left: calc(100% + 0.6rem); top: 0; bottom: 0; width: 1.8rem; background: linear-gradient(to right, var(--surface), transparent); pointer-events: none; }
-.subnav .back::after { content: ''; position: absolute; right: -0.35rem; top: 30%; bottom: 30%; width: 1px; background: var(--line-2); }
+.subnav [data-under] .back::before { content: ''; position: absolute; left: 100%; top: 0; bottom: 0; width: 1.8rem; background: linear-gradient(to right, var(--surface), transparent); pointer-events: none; }
+.subnav .back::after { content: ''; position: absolute; right: 0.25rem; top: 30%; bottom: 30%; width: 1px; background: var(--line-2); }
 /* Ten tabs fit beside each other on a laptop. */
-@media (min-width: 1100px) and (max-width: 1420px) { .subnav .wrap { gap: 0; } .subnav a { padding-inline: 0.65rem; } }
+@media (min-width: 1100px) and (max-width: 1420px) { .subnav .wrap { gap: 0; } .subnav a { padding-inline: 0.65rem; } .subnav .back { padding-inline: 1.65rem 1.25rem; } }
 
 /* Filter bar: chips, segmented buttons, search */
 .filterbar { display: flex; flex-wrap: wrap; gap: 0.9rem 1.4rem; align-items: end; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem; box-shadow: var(--shadow); margin-bottom: 1.25rem; }
