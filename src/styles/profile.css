@@ -161,6 +161,7 @@ body.wide .pr-first { padding-top: 0.4rem; }
 .pr-table small { display: block; line-height: 1.35; }
 .pr-table td:first-child > a { display: inline-block; padding-block: 3px; margin-block: -3px; }
 .pr-table small.pr-near { display: none; }
+@media screen and (min-width: 43.75em) { .table-wrap[data-wide] > .pr-table :is(th, td):first-child { min-width: 11rem; } }
 .pr-old { color: var(--ink-3); }
 .pr-upd { white-space: nowrap; }
 .pr-all { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 0.9rem 0 0; font-size: 0.92rem; color: var(--ink-2); }

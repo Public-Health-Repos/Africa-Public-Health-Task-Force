@@ -6,7 +6,7 @@ import '../styles/search.css';
 import '../styles/terms.css';
 import '../styles/print.css';
 import '../styles/contrast.css';
-import { site, sections, trustPages, downloads } from '../site';
+import { site, sections, trustPages, downloads, tabsAt } from '../site';
 import Logo from '../components/Logo.astro';
 import SiteMenu from '../components/SiteMenu.astro';
 import SectionTabs from '../components/SectionTabs.astro';
@@ -28,14 +28,15 @@ const fullTitle = title ? `${title} · ${site.short}` : `${site.name}: ${site.ta
 const path = Astro.url.pathname;
 const canonical = new URL(path, Astro.site);
 // The picture shown when this page is shared: its own photo or cover if it has one, else one drawn from its data.
-const card = cardAt(path.slice(import.meta.env.BASE_URL.replace(/\/$/, '').length), title);
+const here = path.slice(import.meta.env.BASE_URL.replace(/\/$/, '').length);
+const card = cardAt(here, title);
 const shot: { file: string; alt?: string } = (typeof image === 'string' ? { file: image } : image) ?? card;
 const active30 = recentEvents(30).length;
 const refreshed = refreshedAt;
 const built = new Date().toISOString();
 ---
 <!doctype html>
-<html lang="en" data-js="off">
+<html lang="en" data-js="off" data-tabs={tabsAt(here).pages.length ? '' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

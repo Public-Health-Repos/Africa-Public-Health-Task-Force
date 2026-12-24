@@ -6,23 +6,15 @@
  * country's profile, mark their parent. The five pages behind "Can I trust these numbers?" have their own row,
  * which starts with the way back to the row it belongs to.
  */
-import { sections, trustPages, pageAt, type PageLink } from '../site';
+import { tabsAt } from '../site';
 import { u } from '../lib/paths';
 const here = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '');
-const at = pageAt(here);
-const trusted = trustPages.find((p) => here.startsWith(p.href));
-const trust = !!trusted;
-// A brief is a sheet of paper with its own bar.
-const pages: PageLink[] = here.endsWith('/brief/') ? [] : trust ? trustPages : at?.section.pages ?? [];
-const current = trusted ?? at?.page;
-// "‹ Learn" opens the first page that shows the row of that group.
-const above = trust ? sections.find((s) => s.pages.some((p) => p.href === trustPages[0].href)) : undefined;
-const back = above?.pages.find((p) => !trustPages.some((t) => t.href === p.href));
+const { label, pages, current, back } = tabsAt(here);
 ---
-{pages.length > 1 && (
-  <nav class="subnav" aria-label={trust ? 'Can I trust these numbers?' : at!.section.label}>
+{pages.length > 0 && (
+  <nav class="subnav" aria-label={label}>
     <div class="wrap">
-      {above && back && <a class="back" href={u(back.href)} aria-label={`Back to ${above.label}`}><span aria-hidden="true">‹ </span>{above.label}</a>}
+      {back && <a class="back" href={u(back.href)} aria-label={`Back to ${back.label}`}><span aria-hidden="true">‹ </span>{back.label}</a>}
       {pages.map((p) => <a href={u(p.href)} aria-current={p === current ? (here === p.href ? 'page' : 'true') : undefined}>{p.label}</a>)}
     </div>
   </nav>

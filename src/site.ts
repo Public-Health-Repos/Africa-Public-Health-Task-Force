@@ -148,6 +148,23 @@ export const trustPages: PageLink[] = [
   { href: '/sources/', label: 'Today’s data check', hint: 'What passed, what was held back, and when each source answered' },
   { href: '/corrections/', label: 'Corrections', hint: 'What we got wrong, for how long, and what stops it now' },
 ];
+/**
+ * The row of tabs under the header: the pages of the group an address belongs to, or the five behind "Can I trust these
+ * numbers?", which begin with the way back to the row they come from. A brief is a sheet of paper and has no tabs.
+ */
+export function tabsAt(path: string) {
+  const at = pageAt(path), trusted = trustPages.find((p) => path.startsWith(p.href));
+  const pages = path.endsWith('/brief/') ? [] : trusted ? trustPages : at?.section.pages ?? [];
+  // "‹ Learn" opens the first page that shows the row of that group.
+  const above = trusted && sections.find((s) => s.pages.some((p) => p.href === trustPages[0].href));
+  const back = above?.pages.find((p) => !trustPages.some((t) => t.href === p.href));
+  return {
+    label: trusted ? 'Can I trust these numbers?' : at?.section.label ?? '',
+    pages: pages.length > 1 ? pages : [],
+    current: trusted ?? at?.page,
+    back: above && back ? { href: back.href, label: above.label } : undefined,
+  };
+}
 
 export const groups = [
   { id: 'surveillance', name: 'Surveillance and Epidemic Intelligence', short: 'Surveillance', blurb: 'Signal detection, outbreak investigation support, line-list analysis and the weekly reading of what is moving on the continent.' },
