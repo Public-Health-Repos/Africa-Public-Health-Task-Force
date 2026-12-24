@@ -5,7 +5,7 @@ engine: detection
 disease: Any disease reported weekly
 status: On trial
 version: "0.2"
-updated: 2026-12-23
+updated: 2026-12-24
 authors: [moses-chisunka]
 question: "How many false alarms is an earlier warning worth?"
 assumptions:
@@ -35,4 +35,4 @@ Part of this is luck. With no outbreak at all, an alert still falls in those 14 
 
 [EpiSphere](https://public-health-repos.github.io/EpiSphere/), our free surveillance software, also draws an alert line. It learns from the same weeks of earlier years, and it can read reports that come late. You can [try it on your own data](https://public-health-repos.github.io/EpiSphere/try/), and see [how we tested it](/breakthroughs/episphere-detection/). Then tell us whether it worked, and what we can improve.
 
-*Updated on 23 December 2026. The old version counted one outbreak week too many. It also counted the first weeks as weeks without a false alarm, although no alert was possible then. [What we corrected](/corrections/).*
+*Updated on 24 December 2026. The old version counted one outbreak week too many. It also counted the first weeks as weeks without a false alarm, although no alert was possible then. [What we corrected](/corrections/).*
