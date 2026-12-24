@@ -1,9 +1,9 @@
 {
- "checkedAt": "2026-12-23T22:45:02.207Z",
+ "checkedAt": "2026-12-24T01:01:11.638Z",
  "fullCheckedAt": "2026-12-23T08:18:44.352Z",
  "totals": {
   "flag": 0,
-  "note": 10,
+  "note": 11,
   "ok": 10
  },
  "sources": [
@@ -11,7 +11,7 @@
    "key": "indicators",
    "publisher": "WHO Global Health Observatory",
    "what": "Health indicators for every country",
-   "lastSuccess": "2026-12-23T22:44:21.082Z",
+   "lastSuccess": "2026-12-24T01:00:35.658Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -20,7 +20,7 @@
    "key": "ihr",
    "publisher": "WHO e-SPAR",
    "what": "Emergency readiness scores",
-   "lastSuccess": "2026-12-23T22:44:25.539Z",
+   "lastSuccess": "2026-12-24T01:00:41.564Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -29,7 +29,7 @@
    "key": "signals",
    "publisher": "WHO Disease Outbreak News",
    "what": "Outbreak notices",
-   "lastSuccess": "2026-12-23T22:44:28.305Z",
+   "lastSuccess": "2026-12-24T01:00:45.042Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -38,7 +38,7 @@
    "key": "rainfall",
    "publisher": "Open-Meteo",
    "what": "Rainfall for each capital",
-   "lastSuccess": "2026-12-23T22:44:28.417Z",
+   "lastSuccess": "2026-12-24T01:00:45.272Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -47,7 +47,7 @@
    "key": "demographics",
    "publisher": "World Bank World Development Indicators",
    "what": "Population and age structure",
-   "lastSuccess": "2026-12-23T22:44:29.164Z",
+   "lastSuccess": "2026-12-24T01:00:46.664Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -56,7 +56,7 @@
    "key": "subnational",
    "publisher": "The DHS Program",
    "what": "Survey results by province and county",
-   "lastSuccess": "2026-12-23T22:44:41.181Z",
+   "lastSuccess": "2026-12-24T01:00:53.806Z",
    "ok": true,
    "ageDays": 0,
    "error": null
@@ -211,11 +211,11 @@
    "detail": "Usually because the survey reports by broad zones rather than provinces. Unmatched figures are listed without shading, never drawn on the wrong area.",
    "items": [
     "Egypt: 0 of 4 survey regions match the map",
-    "Morocco: 11 of 19 survey regions match the map",
     "Tunisia: 1 of 6 survey regions match the map",
     "Liberia: 15 of 26 survey regions match the map",
+    "Togo: 8 of 12 survey regions match the map",
+    "Cameroon: 16 of 24 survey regions match the map",
     "Central African Republic: 1 of 6 survey regions match the map",
-    "Congo: 14 of 26 survey regions match the map",
     "Gabon: 7 of 11 survey regions match the map",
     "São Tomé and Príncipe: 1 of 4 survey regions match the map",
     "Sudan: 3 of 6 survey regions match the map"
@@ -274,7 +274,18 @@
    "more": 0
   },
   {
-   "id": "Cross-checks-17",
+   "id": "Surveys and maps-16",
+   "group": "Surveys and maps",
+   "level": "note",
+   "title": "1 survey is left out, because a person found that the figures cannot be right",
+   "detail": "The page of the country says so too.",
+   "items": [
+    "Sierra Leone: survey of 2013 (SL2013DHS). In the survey programme’s data service its regions have each other’s names. The figures of the capital’s area stand under two other districts, Bo and Bonthe."
+   ],
+   "more": 0
+  },
+  {
+   "id": "Cross-checks-18",
    "group": "Cross-checks",
    "level": "note",
    "title": "1 national figure sits outside the range of that country's own provinces",
@@ -353,7 +364,7 @@
    "id": "Outbreak notices-11",
    "group": "Outbreak notices",
    "level": "ok",
-   "title": "Newest notice is 5 days old",
+   "title": "Newest notice is 6 days old",
    "detail": "38 notices naming African countries are on the board, out of 300 read.",
    "items": [],
    "more": 0
@@ -363,12 +374,12 @@
    "group": "Rainfall",
    "level": "ok",
    "title": "All 54 capitals have rainfall for the last 30 days and a forecast",
-   "detail": "Read on 2026-12-23.",
+   "detail": "Read on 2026-12-24.",
    "items": [],
    "more": 0
   },
   {
-   "id": "Surveys and maps-16",
+   "id": "Surveys and maps-17",
    "group": "Surveys and maps",
    "level": "ok",
    "title": "Survey regions and map areas are in step for 43 countries",
@@ -609,7 +620,6 @@
    ],
    "SLE": [
     "SL2008DHS",
-    "SL2013DHS",
     "SL2016MIS",
     "SL2019DHS"
    ],
@@ -776,7 +786,7 @@
   "matchRate": {
    "EGY": 0,
    "MRT": 71,
-   "MAR": 58,
+   "MAR": 87,
    "TUN": 17,
    "BEN": 100,
    "BFA": 100,
@@ -787,22 +797,22 @@
    "LBR": 58,
    "MLI": 100,
    "NER": 100,
-   "NGA": 95,
-   "SEN": 79,
-   "SLE": 76,
-   "TGO": 83,
+   "NGA": 100,
+   "SEN": 100,
+   "SLE": 83,
+   "TGO": 67,
    "BDI": 100,
-   "CMR": 83,
+   "CMR": 67,
    "CAF": 17,
-   "TCD": 85,
-   "COG": 54,
+   "TCD": 86,
+   "COG": 83,
    "COD": 100,
    "GAB": 64,
    "STP": 25,
    "COM": 100,
    "ERI": 100,
-   "ETH": 83,
-   "KEN": 83,
+   "ETH": 89,
+   "KEN": 89,
    "MDG": 91,
    "RWA": 100,
    "SDN": 50,
@@ -811,8 +821,8 @@
    "AGO": 100,
    "SWZ": 100,
    "LSO": 100,
-   "MWI": 89,
-   "MOZ": 82,
+   "MWI": 77,
+   "MOZ": 100,
    "NAM": 100,
    "ZAF": 100,
    "ZMB": 100,
