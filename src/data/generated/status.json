@@ -1,32 +1,88 @@
 {
   "indicators": {
-    "lastSuccess": "2026-12-24T05:01:20.228Z",
-    "lastAttempt": "2026-12-24T05:00:56.910Z",
+    "lastSuccess": "2026-12-24T08:55:21.062Z",
+    "lastAttempt": "2026-12-24T08:54:38.050Z",
     "ok": true
   },
   "ihr": {
-    "lastSuccess": "2026-12-24T05:01:23.060Z",
-    "lastAttempt": "2026-12-24T05:01:20.294Z",
+    "lastSuccess": "2026-12-24T08:55:24.401Z",
+    "lastAttempt": "2026-12-24T08:55:21.111Z",
     "ok": true
   },
   "signals": {
-    "lastSuccess": "2026-12-24T05:00:56.775Z",
-    "lastAttempt": "2026-12-24T05:00:55.795Z",
+    "lastSuccess": "2026-12-24T08:54:37.814Z",
+    "lastAttempt": "2026-12-24T08:54:35.831Z",
     "ok": true
   },
   "rainfall": {
-    "lastSuccess": "2026-12-24T05:00:56.906Z",
-    "lastAttempt": "2026-12-24T05:00:56.779Z",
+    "lastSuccess": "2026-12-24T08:54:38.047Z",
+    "lastAttempt": "2026-12-24T08:54:37.823Z",
     "ok": true
   },
   "demographics": {
-    "lastSuccess": "2026-12-24T05:01:23.847Z",
-    "lastAttempt": "2026-12-24T05:01:23.063Z",
-    "ok": true
+    "lastSuccess": "2026-12-24T08:57:24.858Z",
+    "lastAttempt": "2026-12-24T08:55:24.404Z",
+    "ok": true,
+    "carried": {
+      "urban": {
+        "since": "2026-12-24",
+        "tried": "2026-12-24",
+        "kind": "no-answer",
+        "why": "The operation was aborted due to timeout; the time for this source was used up"
+      },
+      "under15": {
+        "since": "2026-12-24",
+        "tried": "2026-12-24",
+        "kind": "no-answer",
+        "why": "the time for this source was used up"
+      },
+      "working_age": {
+        "since": "2026-12-24",
+        "tried": "2026-12-24",
+        "kind": "no-answer",
+        "why": "the time for this source was used up"
+      },
+      "over65": {
+        "since": "2026-12-24",
+        "tried": "2026-12-24",
+        "kind": "no-answer",
+        "why": "not asked: the source had not answered 3 times in a row"
+      },
+      "fertility": {
+        "since": "2026-12-24",
+        "tried": "2026-12-24",
+        "kind": "no-answer",
+        "why": "not asked: the source had not answered 3 times in a row"
+      },
+      "birth_rate": {
+        "since": "2026-12-24",
+        "tried": "2026-12-24",
+        "kind": "no-answer",
+        "why": "not asked: the source had not answered 3 times in a row"
+      },
+      "death_rate": {
+        "since": "2026-12-24",
+        "tried": "2026-12-24",
+        "kind": "no-answer",
+        "why": "not asked: the source had not answered 3 times in a row"
+      },
+      "density": {
+        "since": "2026-12-24",
+        "tried": "2026-12-24",
+        "kind": "no-answer",
+        "why": "not asked: the source had not answered 3 times in a row"
+      },
+      "gdp_per_head": {
+        "since": "2026-12-24",
+        "tried": "2026-12-24",
+        "kind": "no-answer",
+        "why": "not asked: the source had not answered 3 times in a row"
+      }
+    }
   },
   "subnational": {
-    "lastSuccess": "2026-12-24T05:01:28.246Z",
-    "lastAttempt": "2026-12-24T05:01:23.852Z",
+    "lastSuccess": "2026-12-24T08:58:13.608Z",
+    "lastAttempt": "2026-12-24T08:57:24.862Z",
     "ok": true
   }
 }

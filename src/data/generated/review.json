@@ -1,9 +1,9 @@
 {
- "checkedAt": "2026-12-24T05:01:52.601Z",
+ "checkedAt": "2026-12-24T08:58:38.031Z",
  "fullCheckedAt": "2026-12-24T03:29:35.090Z",
  "totals": {
   "flag": 0,
-  "note": 13,
+  "note": 14,
   "ok": 11
  },
  "sources": [
@@ -11,7 +11,7 @@
    "key": "indicators",
    "publisher": "WHO Global Health Observatory",
    "what": "Health indicators for every country",
-   "lastSuccess": "2026-12-24T05:01:20.228Z",
+   "lastSuccess": "2026-12-24T08:55:21.062Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -22,7 +22,7 @@
    "key": "ihr",
    "publisher": "WHO e-SPAR",
    "what": "Emergency readiness scores",
-   "lastSuccess": "2026-12-24T05:01:23.060Z",
+   "lastSuccess": "2026-12-24T08:55:24.401Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -33,7 +33,7 @@
    "key": "signals",
    "publisher": "WHO Disease Outbreak News",
    "what": "Outbreak notices",
-   "lastSuccess": "2026-12-24T05:00:56.775Z",
+   "lastSuccess": "2026-12-24T08:54:37.814Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -44,7 +44,7 @@
    "key": "rainfall",
    "publisher": "Open-Meteo",
    "what": "Rainfall for one city in each country",
-   "lastSuccess": "2026-12-24T05:00:56.906Z",
+   "lastSuccess": "2026-12-24T08:54:38.047Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -55,7 +55,7 @@
    "key": "demographics",
    "publisher": "World Bank, World Development Indicators",
    "what": "Population and age structure",
-   "lastSuccess": "2026-12-24T05:01:23.847Z",
+   "lastSuccess": "2026-12-24T08:57:24.858Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -66,7 +66,7 @@
    "key": "subnational",
    "publisher": "The DHS Program",
    "what": "Survey results by province or county",
-   "lastSuccess": "2026-12-24T05:01:28.246Z",
+   "lastSuccess": "2026-12-24T08:58:13.608Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -76,7 +76,37 @@
  ],
  "checks": [
   {
-   "id": "Health indicators-2",
+   "id": "Sources-2",
+   "group": "Sources",
+   "level": "note",
+   "title": "9 parts of our data are older than the rest",
+   "detail": "The newest version did not arrive, or it could not be right. The last good copy stays, with its own date.",
+   "items": [
+    "Living in towns and cities: this copy is from 24 December 2026. The World Bank did not answer on 24 December 2026.",
+    "Aged under 15: this copy is from 24 December 2026. The World Bank did not answer on 24 December 2026.",
+    "Aged 15 to 64: this copy is from 24 December 2026. The World Bank did not answer on 24 December 2026.",
+    "Aged 65 and over: this copy is from 24 December 2026. The World Bank did not answer on 24 December 2026.",
+    "Births per woman: this copy is from 24 December 2026. The World Bank did not answer on 24 December 2026.",
+    "Births: this copy is from 24 December 2026. The World Bank did not answer on 24 December 2026.",
+    "Deaths: this copy is from 24 December 2026. The World Bank did not answer on 24 December 2026.",
+    "Population density: this copy is from 24 December 2026. The World Bank did not answer on 24 December 2026.",
+    "Income per person: this copy is from 24 December 2026. The World Bank did not answer on 24 December 2026."
+   ],
+   "more": 0,
+   "tech": [
+    "Living in towns and cities: The operation was aborted due to timeout; the time for this source was used up",
+    "Aged under 15: the time for this source was used up",
+    "Aged 15 to 64: the time for this source was used up",
+    "Aged 65 and over: not asked: the source had not answered 3 times in a row",
+    "Births per woman: not asked: the source had not answered 3 times in a row",
+    "Births: not asked: the source had not answered 3 times in a row",
+    "Deaths: not asked: the source had not answered 3 times in a row",
+    "Population density: not asked: the source had not answered 3 times in a row",
+    "Income per person: not asked: the source had not answered 3 times in a row"
+   ]
+  },
+  {
+   "id": "Health indicators-3",
    "group": "Health indicators",
    "level": "note",
    "title": "3 out-of-range values have been looked at and explained",
@@ -89,7 +119,7 @@
    "more": 0
   },
   {
-   "id": "Health indicators-4",
+   "id": "Health indicators-5",
    "group": "Health indicators",
    "level": "note",
    "title": "3 of 48 measures have no figure newer than five years",
@@ -102,7 +132,7 @@
    "more": 0
   },
   {
-   "id": "Health indicators-5",
+   "id": "Health indicators-6",
    "group": "Health indicators",
    "level": "note",
    "title": "1 estimate has changed method, and the site does not compare the years on either side",
@@ -113,7 +143,7 @@
    "more": 0
   },
   {
-   "id": "Health indicators-6",
+   "id": "Health indicators-7",
    "group": "Health indicators",
    "level": "note",
    "title": "82 figures moved by more than half between the last two published years",
@@ -205,7 +235,7 @@
    "more": 0
   },
   {
-   "id": "Health indicators-8",
+   "id": "Health indicators-9",
    "group": "Health indicators",
    "level": "note",
    "title": "People needing treatment for neglected tropical diseases: 41 counts are larger than the population of the country",
@@ -256,7 +286,7 @@
    "more": 0
   },
   {
-   "id": "Readiness-12",
+   "id": "Readiness-13",
    "group": "Readiness",
    "level": "note",
    "title": "WHO’s ready-made score for one capacity disagrees with its own questions in 42 countries",
@@ -267,7 +297,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-15",
+   "id": "Surveys and maps-16",
    "group": "Surveys and maps",
    "level": "note",
    "title": "In 9 countries fewer than 7 in 10 survey regions match the map",
@@ -286,7 +316,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-16",
+   "id": "Surveys and maps-17",
    "group": "Surveys and maps",
    "level": "note",
    "title": "The newest survey is more than six years old in 20 countries",
@@ -316,7 +346,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-17",
+   "id": "Surveys and maps-18",
    "group": "Surveys and maps",
    "level": "note",
    "title": "11 countries have no survey results below national level",
@@ -337,7 +367,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-18",
+   "id": "Surveys and maps-19",
    "group": "Surveys and maps",
    "level": "note",
    "title": "1 survey is left out, because a person found that the figures cannot be right",
@@ -348,7 +378,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-19",
+   "id": "Surveys and maps-20",
    "group": "Surveys and maps",
    "level": "note",
    "title": "In 2 surveys the regions add up to more people than were asked",
@@ -360,7 +390,7 @@
    "more": 0
   },
   {
-   "id": "Cross-checks-21",
+   "id": "Cross-checks-22",
    "group": "Cross-checks",
    "level": "note",
    "title": "1 national figure sits outside the range of that country’s own provinces",
@@ -465,7 +495,7 @@
    "more": 0
   },
   {
-   "id": "Health indicators-3",
+   "id": "Health indicators-4",
    "group": "Health indicators",
    "level": "ok",
    "title": "All other values in 48 measures are within their possible range",
@@ -474,7 +504,7 @@
    "more": 0
   },
   {
-   "id": "Health indicators-7",
+   "id": "Health indicators-8",
    "group": "Health indicators",
    "level": "ok",
    "title": "Figures that are only a limit are shown as a limit",
@@ -483,7 +513,7 @@
    "more": 0
   },
   {
-   "id": "Demographics-9",
+   "id": "Demographics-10",
    "group": "Demographics",
    "level": "ok",
    "title": "Population figures are for 2025",
@@ -492,7 +522,7 @@
    "more": 0
   },
   {
-   "id": "Readiness-10",
+   "id": "Readiness-11",
    "group": "Readiness",
    "level": "ok",
    "title": "Readiness scores are for 2025",
@@ -501,7 +531,7 @@
    "more": 0
   },
   {
-   "id": "Readiness-11",
+   "id": "Readiness-12",
    "group": "Readiness",
    "level": "ok",
    "title": "The fifteen capacities add up to WHO’s published score in every country",
@@ -510,7 +540,7 @@
    "more": 0
   },
   {
-   "id": "Outbreak notices-13",
+   "id": "Outbreak notices-14",
    "group": "Outbreak notices",
    "level": "ok",
    "title": "Newest notice is 6 days old",
@@ -519,7 +549,7 @@
    "more": 0
   },
   {
-   "id": "Rainfall-14",
+   "id": "Rainfall-15",
    "group": "Rainfall",
    "level": "ok",
    "title": "All 54 cities have rainfall for the last 30 days and a forecast",
@@ -528,7 +558,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-20",
+   "id": "Surveys and maps-21",
    "group": "Surveys and maps",
    "level": "ok",
    "title": "Survey regions and map areas are in step for 43 countries",
