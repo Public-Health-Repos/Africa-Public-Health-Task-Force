@@ -136,7 +136,7 @@ const data = {
             <div class="ht-src-in">
               <p class="ht-by"><a href={t.sourceUrl} rel="noopener">{t.source}</a>{t.also && <> <a href={t.also.url} rel="noopener">{t.also.text}</a></>}</p>
               {t.quote && <blockquote>“{t.quote}”</blockquote>}
-              {t.note && <p>{t.note}</p>}
+              {(t.means || t.note) && <p>{t.means}{t.means && t.note && ' '}{t.note}</p>}
               <p>“Close” means {closeMeans(t)}.</p>
               {road && <p><a href={u(`/watch/outlook/?m=${t.key}`)}>Where each country is heading<span class="visually-hidden">: {t.short}</span></a></p>}
             </div>

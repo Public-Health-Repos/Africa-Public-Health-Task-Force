@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { groupNotices, eventsNaming, everNamed, laterWords, noticesNaming, isNamed } from '../src/lib/events.ts';
+import { groupNotices, eventsNaming, everNamed, laterWords, noticesNaming, isNamed, opened } from '../src/lib/events.ts';
 
 const n = (date, disease, countries, more = {}) => ({ id: `${disease}-${date}`, title: '', disease, date, url: `u/${date}`, countries, regional: false, summary: '', ...more });
 // Newest first, as WHO's list is stored.
@@ -108,4 +108,13 @@ test('in the published data, every country any notice names is found', () => {
   const events = groupNotices(items);
   const everyone = new Set([...items.flatMap((s) => [...s.countries, ...(s.named ?? [])]), ...wider.flatMap((w) => w.named)]);
   for (const iso of everyone) assert.ok(isNamed(noticesNaming(iso, events, items, wider)), iso);
+});
+
+test('a short name in one of WHO’s sentences is opened once, in square brackets, and every other word stays WHO’s', () => {
+  assert.equal(opened('Nigeria declared the end of its imported BVD outbreak. The BVD response goes on.'), 'Nigeria declared the end of its imported BVD [Bundibugyo virus disease, a kind of Ebola] outbreak. The BVD response goes on.');
+  const own = 'Ebola disease caused by Bundibugyo virus (BVD) goes on. BVD deaths rose.';
+  assert.equal(opened(own), own, 'WHO has written it out itself');
+  const plain = 'As of 4 December, 12 cases of cholera have been reported.';
+  assert.equal(opened(plain), plain);
+  assert.equal(opened('The lifting of the PHEIC and MPXV cases').replace(/ \[[^\]]+\]/g, ''), 'The lifting of the PHEIC and MPXV cases', 'without the brackets it is the sentence of WHO again');
 });

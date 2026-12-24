@@ -40,13 +40,13 @@ const FIRST = {
   malnutrition: '/watch/diseases/child-survival-and-nutrition/', smoking: '/watch/diseases/tobacco-and-air-pollution/', 'car accidents': '/watch/diseases/road-injuries/', suicide: '/watch/diseases/mental-health-and-alcohol/', measles: '/watch/diseases/measles/', 'yellow fever': /\/watch\/(diseases\/yellow-fever|signals\/#e-yellow-fever)/,
   // Outbreaks
   ebola: '/watch/signals/#e-ebola-disease-2026-12-18', cholera: '/watch/signals/#e-cholera-2026-11-02', mpox: '/watch/signals/#wider', 'marburg': '/watch/signals/#e-marburg-virus-disease-2026-01-26',
-  outbreaks: '/watch/signals/', 'outbreaks near me': '/watch/signals/', 'outbreak ghana': '/watch/signals/#all', 'ebola uganda': '/watch/signals/#e-ebola-disease-2026-12-18', 'outbreaks in uganda': '/watch/signals/?country=UGA#all',
+  outbreaks: '/watch/signals/', 'outbreaks near me': '/watch/signals/', 'outbreak ghana': '/watch/signals/?country=GHA#all', 'outbreaks zambia': '/watch/signals/#wider', 'ebola uganda': '/watch/signals/#e-ebola-disease-2026-12-18', 'outbreaks in uganda': '/watch/signals/?country=UGA#all',
   // Other languages
   paludisme: '/watch/diseases/malaria/', rougeole: '/watch/diseases/measles/', sarampo: '/watch/diseases/measles/', surua: '/watch/diseases/measles/', 'kifua kikuu': '/watch/diseases/tuberculosis/', ukimwi: '/watch/diseases/hiv/', 'السل': '/watch/diseases/tuberculosis/', 'الملاريا': '/watch/diseases/malaria/', tuberculose: '/watch/diseases/tuberculosis/',
   // Countries, cities and provinces
   zambia: '/watch/countries/zmb/', lusaka: '/watch/countries/zmb/', copperbelt: '/watch/countries/?c=zmb&a=copperbelt', 'ivory coast': '/watch/countries/civ/', "cote d'ivoire": '/watch/countries/civ/', drc: '/watch/countries/cod/', congo: '/watch/countries/cog/', swaziland: '/watch/countries/swz/', 'sao tome': '/watch/countries/stp/',
   Zambie: '/watch/countries/zmb/', Misri: '/watch/countries/egy/', 'África do Sul': '/watch/countries/zaf/', 'الجزائر': '/watch/countries/dza/', ZMB: '/watch/countries/zmb/', 'south sudan': '/watch/countries/ssd/', kigali: '/watch/countries/rwa/', 'the gambia': '/watch/countries/gmb/',
-  'zambia brief': '/watch/countries/zmb/brief/', 'pdf kenya': '/watch/countries/ken/brief/', 'map of nigeria': '/watch/countries/?c=nga', 'kenya 2030 goals': '/watch/outlook/?c=ken', 'zambia provinces': '/watch/countries/?c=zmb',
+  'zambia brief': '/watch/countries/zmb/brief/', 'pdf kenya': '/watch/countries/ken/brief/', 'map of nigeria': '/watch/countries/?c=nga', 'kenya 2030 goals': '/watch/outlook/?c=ken', 'road to 2030 ghana': '/watch/outlook/?c=gha', 'road to 2030': '/watch/outlook/', 'zambia provinces': '/watch/countries/?c=zmb',
   // Pages
   'compare countries': '/watch/explorer/', 'download data': downloads, dataset: downloads, csv: downloads, excel: downloads, 'IHR readiness': '/watch/readiness/', seir: '/models/', 'run a model': '/models/', contact: '/contact/', 'about us': '/task-force/', partner: '/partners/', donate: '/partners/', volunteer: '/join/', latest: /^\/(watch|new)\/$/,
   quiz: '/watch/guess/', glossary: '/glossary/', 'who are you': '/task-force/', corrections: '/corrections/', 'report a mistake': /^\/(contact|corrections)\/$/, rain: '/watch/climate/', forecast: /^\/watch\/(outlook|climate)\/$/, methodology: '/methods/', 'climate change': '/climate/', 'can i trust these numbers': '/standards/', videos: '/videos/',
@@ -74,7 +74,8 @@ const FIGURES = {
   'how many doctors in kenya': ['doctors', 'KEN'], 'life expectancy nigeria': ['life_expectancy', 'NGA'], 'tb cases ethiopia': ['tb_incidence', 'ETH'], 'hiv rate south africa': ['hiv_prevalence', 'ZAF'], 'maternal mortality sierra leone': ['maternal_mortality', 'SLE'], 'maternal deaths chad': ['maternal_mortality', 'TCD'],
   'infant mortality mali': ['under5_mortality', 'MLI'], 'newborn deaths ghana': ['neonatal_mortality', 'GHA'], 'measles vaccination uganda': ['mcv1', 'UGA'], 'stunting burundi': ['stunting', 'BDI'], 'clean water madagascar': ['water_basic', 'MDG'], 'obesity egypt': ['obesity', 'EGY'], 'road deaths south africa': ['road_deaths', 'ZAF'],
   'paludisme zambie': ['malaria_incidence', 'ZMB'], 'paludisme au mali': ['malaria_incidence', 'MLI'], 'malária em angola': ['malaria_incidence', 'AGO'], 'vih cameroun': ['hiv_prevalence', 'CMR'], 'malaria zam': ['malaria_incidence', 'ZMB'], 'diabetes south sud': ['diabetes', 'SSD'], 'smoking lesotho': ['tobacco', 'LSO'], 'maleria zambia': ['malaria_incidence', 'ZMB'], 'suicide lesotho': ['suicide', 'LSO'],
-  'new hiv infections zambia': ['hiv_incidence', 'ZMB'], 'hiv treatment botswana': ['art_coverage', 'BWA'], 'anemia mali': ['anaemia_women', 'MLI'], 'hiv drc': ['hiv_prevalence', 'COD'], 'high blood pressure ghana': ['hypertension', 'GHA'],
+  'new hiv infections zambia': ['hiv_incidence', 'ZMB'], 'hiv treatment botswana': ['art_coverage', 'BWA'], 'anemia mali': ['anaemia_women', 'MLI'], 'hiv drc': ['hiv_prevalence', 'COD'], 'how many people live with hiv in kenya': ['hiv_prevalence', 'KEN'], 'road ghana': ['road_deaths', 'GHA'], 'how long do people live in nigeria': ['life_expectancy', 'NGA'],
+  'eau potable Niger': ['water_basic', 'NER'], 'água potável Moçambique': ['water_basic', 'MOZ'], 'décès dus au paludisme en RDC': ['malaria_deaths', 'COD'], 'mortes por malária em Moçambique': ['malaria_deaths', 'MOZ'], 'mortalité maternelle au Tchad': ['maternal_mortality', 'TCD'], 'mortalité infantile Mali': ['under5_mortality', 'MLI'], 'mortalidade infantil Angola': ['under5_mortality', 'AGO'], 'espérance de vie Zambie': ['life_expectancy', 'ZMB'], 'médecins Sénégal': ['doctors', 'SEN'], 'high blood pressure ghana': ['hypertension', 'GHA'],
 };
 test('a disease or measure with a country gives the figure itself, and it is the figure in the data', () => {
   const wrong = [];
@@ -94,6 +95,7 @@ test('a disease or measure with a country gives the figure itself, and it is the
 test('people and money are answered too', () => {
   assert.equal(top('population of nigeria').href, '/watch/countries/?c=nga');
   assert.match(top('population of nigeria').figure, /^\d+(\.\d)? million$/);
+  assert.equal(top('how many people live in nigeria').title, 'Population, Nigeria');
   assert.equal(top('gdp kenya').title, 'Income per person, Kenya');
   assert.equal(top('fertility rate niger').title, 'Births per woman, Niger');
 });

@@ -70,7 +70,7 @@ const more = [
     <div class="wrap grid g2">
       <div class="figure">
         <h2 class="h3">Countries named in WHO outbreak notices, last 120 days</h2>
-        <p class="sub">{events.length} {events.length === 1 ? 'event' : 'events'}, in notices naming {named} {named === 1 ? 'country' : 'countries'}.{regional.length > 0 && ` ${regional.length} of them ${regional.length === 1 ? 'is' : 'are'} named only in a notice about the region.`}{saidOver().replace('it has', 'its own outbreak has')}</p>
+        <p class="sub">{events.length} {events.length === 1 ? 'event' : 'events'}, in notices naming {named} {named === 1 ? 'country' : 'countries'}.{regional.length > 0 && ` ${regional.length} of them ${regional.length === 1 ? 'is' : 'are'} named only in a notice about the region.`}{saidOver()}</p>
         <AfricaMap highlight={affected} mention={regional} shown={recentShown()} pulse highlightLabel="Named in a recent notice" label="Map of African countries named in recent WHO Disease Outbreak News" />
         <a class="more" href={u('/watch/signals/#replay')}>Play back two years of notices</a>
         <Stamp source={signals.source} sourceUrl={signals.sourceUrl} fetchedAt={signals.fetchedAt} updated={signals.items[0]?.date} note="Not a complete list of outbreaks" />

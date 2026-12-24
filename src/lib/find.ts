@@ -26,9 +26,9 @@ const stem = (w: string): string => (w.length > 3 && !WHOLE.has(w) && /[a-z]s$/.
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const set = (s: string) => new Set(s.split(' '));
 /** Words that say nothing about what is asked. */
-const STOP = set('a an the of in on at for to and or by with from is are was were be been do does did has have had what which how why when where who whom many much can could should would will i me my we us our you your it its this that these those there near about please find show give tell get see look any some all than as into per vs versus between de la le les du des en au aux et da do dos das em no na e o os ya wa kwa katika africa african afrique');
+const STOP = set('a an the of in on at for to and or by with from is are was were be been do does did has have had what which how why when where who whom many much can could should would will i me my we us our you your it its this that these those there near about please find show give tell get see look any some all than as into per vs versus between de la le les du des en au aux et da do dos das em no na e o os ya wa kwa katika africa african afrique du dus due par pour dans sur un une por para com nos nas ao aos um uma combien quel quelle quantos quantas qual');
 /** Words that help to choose, but whose absence should not hide a result. */
-const SOFT = set('rate rates level levels number numbers total totals percentage percent proportion share statistics statistic stats figure figures data trend trends history over time year years now today current currently country countries people person persons problem problems situation info information disease diseases illness case cases new death deaths dying die dead died killed kill mortality prevalence incidence coverage affected infected patients latest recent province region district county 2030 مرض');
+const SOFT = set('rate rates level levels number numbers total totals percentage percent proportion share statistics statistic stats figure figures data trend trends history over time year years now today current currently country countries people person persons problem problems situation info information disease diseases illness case cases new death deaths dying die dead died killed kill mortality prevalence incidence coverage affected infected patients latest recent province region district county 2030 مرض deces mort morts mortalite morte mortes mortalidade obito obitos cas caso casos taux taxa nombre numero chiffres donnees dados pays paises');
 const FILES = set('csv excel xlsx json download downloads dataset datasets file files spreadsheet');
 const REGIONS: [RegExp, string][] = [[/\bwest(ern)? africa\b/, 'West'], [/\beast(ern)? africa\b/, 'East'], [/\bnorth(ern)? africa\b/, 'North'], [/\b(central|middle) africa\b/, 'Central'], [/\bsouthern africa\b/, 'Southern']];
 /** Short names that are also common words: they count as a country only in capitals or on their own. */
@@ -115,14 +115,21 @@ const fit = (k: Token, list: string[], whole: number, start: number): number => 
 const score = (e: Entry, k: Token): number => Math.max(fit(k, e.t, 10, 6), fit(k, e.a, 8, 4.5), e.x.length && k.w.length > 2 ? fit(k, e.x, 2, k.w.length > 3 ? 1 : 0) : 0);
 
 /** Words that ask about deaths. Then only a measure that counts deaths may answer, and only for the cause that was asked. */
-const DEATH = set('death dying die died dead kill killed mortality fatality');
+const DEATH = set('death dying die died dead kill killed mortality fatality deces mort morts mortalite morte mortes mortalidade obito obitos');
 const countsDeaths = (m: FindMeasure): boolean => /\b(deaths?|dying|mortality)\b/i.test(`${m.label} ${m.unit}`);
 
 /** Words in a measure's name that do not say what it is about: what stands in brackets, and "at birth". */
 const ASIDE = /\(.*?\)|\bat birth\b/g;
 
+/** Three or more typed words that stand in the same order among a measure's other words: "how many people live" asks for Population, not for "how long people live". */
+const sameRun = (typed: string[], words: string): number => {
+  const said = ` ${wordsOf(words).join(' ')} `;
+  for (let n = Math.min(6, typed.length); n > 2; n--) for (let i = 0; i + n <= typed.length; i++) if (said.includes(` ${typed.slice(i, i + n).join(' ')} `)) return n;
+  return 0;
+};
+
 /** The measures a few words can mean, best first. Only words for the measure itself or for its disease count. */
-function measuresFor(f: Finder, tokens: Token[]): FindMeasure[] {
+function measuresFor(f: Finder, tokens: Token[], typed: string[] = []): FindMeasure[] {
   const hard = tokens.some((k) => !k.soft), deaths = tokens.some((k) => DEATH.has(k.s) || DEATH.has(k.w));
   // "How many people die in Kenya?" No measure here counts every death, so the answer is a page and not a number.
   if (deaths && !hard) return [];
@@ -139,7 +146,7 @@ function measuresFor(f: Finder, tokens: Token[]): FindMeasure[] {
       sum += s;
     }
     // A measure whose whole name was typed goes first: "births" is Births, not Births per woman.
-    if (ok && sum) out.push([sum + (t.every((w) => tokens.some((k) => k.s === w)) ? 1 : 0) - (f.order.get(m.key) ?? 1.5) / 10, m]);
+    if (ok && sum) out.push([sum + sameRun(typed, m.words) + (t.every((w) => tokens.some((k) => k.s === w)) ? 1 : 0) - (f.order.get(m.key) ?? 1.5) / 10, m]);
   }
   out.sort((p, q) => q[0] - p[0]);
   return out.filter(([s]) => s >= out[0][0] * (deaths ? 0.85 : 0.72)).map((x) => x[1]);
@@ -157,7 +164,7 @@ function aboutCountry(f: Finder, i: number): (Hit & { words: string })[] {
     { title: `Two-page brief on ${theName(name)}`, kind: 'To print', href: `/watch/countries/${slug}/brief/`, note: 'Ready to print or save as a PDF', words: 'brief print pdf report summary factsheet fact sheet' },
     { title: `${name} on the atlas`, kind: 'Map', href: `/watch/countries/?c=${slug}`, note: 'Survey results inside the country', words: 'map maps atlas province provinces region regions district districts county counties state states subnational' },
     { title: `${name} on the road to 2030`, kind: 'Projection', href: `/watch/outlook/?c=${slug}`, note: 'Will it reach its health goals?', words: 'forecast projection future goal goals target targets 2030 prediction sdg' },
-    { title: `Outbreak notices naming ${theName(name)}`, kind: 'WHO notices', href: own.length ? `/watch/signals/?country=${f.index.countries[i][0]}#all` : mine[0]?.[3] === 'world' ? '/watch/signals/#wider' : '/watch/signals/#all', note: f.index.near[i] ? `${says}. ${f.index.near[i].replace(/\.$/, '')}` : says, words: 'outbreak outbreaks notice notices alert alerts epidemic epidemics emergency' },
+    { title: `Outbreak notices naming ${theName(name)}`, kind: 'WHO notices', href: mine.some((n) => n[3] !== 'world') ? `/watch/signals/?country=${f.index.countries[i][0]}#all` : mine.length ? '/watch/signals/#wider' : '/watch/signals/#all', note: f.index.near[i] ? `${says}. ${f.index.near[i].replace(/\.$/, '')}` : says, words: 'outbreak outbreaks notice notices alert alerts epidemic epidemics emergency' },
   ];
 }
 
@@ -229,6 +236,8 @@ function look(f: Finder, typed: string, { home, most = 10 }: Ask): Found & { who
   const year = all.map(Number).find((y, i) => !used.has(i) && y >= 2000 && y <= newest);
   let rest = all.filter((w, i) => !used.has(i) && Number(w) !== year);
   if (region) rest = rest.filter((w) => !/^(west|east|north|south|central|middle)(ern)?$/.test(w));
+  // "Road to 2030 ghana" is the page of that name, not deaths on the road.
+  if (isos.length && /\broad to 2030\b/.test(spaced)) rest = rest.filter((w) => w !== 'road');
   const file = rest.some((w) => FILES.has(w));
   if (meaning && rest.length > 1) rest = rest.filter((w) => !/^(means?|meaning|define|definition|explain|whats)$/.test(w));
   let tokens = rest.filter((w) => !STOP.has(w)).map(token);
@@ -248,7 +257,7 @@ function look(f: Finder, typed: string, { home, most = 10 }: Ask): Found & { who
   }
 
   const asked = file && tokens.length > 1 ? tokens.filter((k) => !FILES.has(k.w)) : tokens;
-  const measures = asked.length ? measuresFor(f, asked) : [];
+  const measures = asked.length ? measuresFor(f, asked, all) : [];
   const out: Hit[] = [];
   const push = (h: Hit) => { if (!out.some((o) => o.href === h.href)) out.push({ title: h.title, kind: h.kind, href: h.href, ...(h.note && { note: h.note }), ...(h.figure && { figure: h.figure }) }); };
 

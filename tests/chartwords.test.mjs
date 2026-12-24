@@ -10,7 +10,12 @@ const chart = (values, more = {}, from = 2000) => ({ x: years(from, from + value
 
 test('a number that is not zero is never written as zero', () => {
   assert.equal(exact(0.04, 1), 'under 0.1');
-  assert.equal(exact(0.4, 0), 'under 1');
+  // Whole numbers, except under 1.
+  assert.equal(exact(0.4, 0), '0.4');
+  assert.equal(exact(0.69, 0), '0.69');
+  assert.equal(exact(0.12, 0, true), '0.12');
+  assert.equal(exact(0.004, 0), 'under 0.01');
+  assert.equal(exact(1.4, 0), '1');
   assert.equal(exact(0, 1), '0');
   assert.equal(exact(-0, 0), '0');
   assert.equal(exact(1234567.4), '1,234,567');

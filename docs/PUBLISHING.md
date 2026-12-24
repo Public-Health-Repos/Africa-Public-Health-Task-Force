@@ -183,6 +183,14 @@ A push to `main` starts no run when its newest commit carries the words `[skip c
 
 `.github/workflows/watch.yml` looks once more at 04:23 and 16:23 UTC, in case the refresh itself never starts. If GitHub runs nothing at all, no issue can open. Readers then see a bar at the top of every page after three days.
 
+## What only the owner can do
+
+Nothing in this repository can do these. Each needs an account, a payment or a decision.
+
+- **An alarm outside GitHub.** When GitHub runs nothing at all, nobody here is told. A free monitoring service that expects a sign of life every 36 hours closes that gap.
+- **Search engines.** Hand in the sitemap, `https://public-health-repos.github.io/Africa-Public-Health-Task-Force/sitemap-index.xml`, to Google Search Console and Bing Webmaster Tools.
+- **The old address.** The site moved to the organisation's account. Links to its first address lead nowhere until that address forwards to the new one, or the site gets a domain of its own.
+
 ## The last look at the finished pages
 
 After every refresh, `scripts/save-forecasts.mjs` puts new 2030 projections on the record: one file per goal and day in `src/data/generated/forecasts/`. Never edit or delete one. They are what the site is marked on when WHO publishes later figures ([/methods/#on-record](https://public-health-repos.github.io/Africa-Public-Health-Task-Force/methods/#on-record)). If you change how a projection is made, change `METHOD` in `src/lib/forecast.ts` to the day of the change, and the new projections are saved beside the old ones.

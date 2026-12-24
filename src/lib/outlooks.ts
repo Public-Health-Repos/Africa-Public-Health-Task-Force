@@ -8,6 +8,7 @@ import { fit, slim, outlook, chance, reached, jump, reliability, type Model, typ
 import { outlookMeasures, goalInText, aimFor, exactOnly, onlyLimit, whyNone, lineAt, isLow, toneOf, type Gap, type OutlookMeasure } from './aims';
 import { tooClose } from './judge';
 import { levelOf } from './levels';
+import { inWords } from './format';
 
 /** Every country's figures, without those that are only a limit, such as "0.1 or less". */
 const exact = new Map(outlookMeasures.map((m) => [m.key, exactOnly(m, indicators[m.key].series)]));
@@ -80,7 +81,7 @@ export const likelyTests = fitted.flatMap((f) => {
 });
 /** The goals where a high chance came true clearly less often than it said. */
 export const tooSure = likelyTests.filter((t) => t.said - t.happened > 0.05).sort((a, b) => b.said - b.happened - (a.said - a.happened));
-export const tooSureText = (): string => (tooSure.length ? ` At the real goals, high chances came true less often than we said. ${tooSure.map((t) => `For ${goalInText(t.m)} it was ${Math.round(t.happened * 100)} times in 100 where we said ${Math.round(t.said * 100)}.`).join(' ')}` : '');
+export const tooSureText = (): string => (tooSure.length ? ` At ${tooSure.length === likelyTests.length ? 'the goals' : `${inWords(tooSure.length)} of the ${inWords(likelyTests.length)} goals`} that we could test this way, high chances came true less often than we said. ${tooSure.map((t) => `For ${goalInText(t.m)} it was ${Math.round(t.happened * 100)} times in 100 where we said ${Math.round(t.said * 100)}.`).join(' ')}` : '');
 
 /** What the Road to 2030 page loads for one measure. */
 export function payload(f: Fitted) {

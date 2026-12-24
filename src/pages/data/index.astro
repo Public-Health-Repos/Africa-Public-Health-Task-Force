@@ -7,7 +7,7 @@ import Reading from '../../components/Reading.astro';
 import AfricaMap from '../../components/AfricaMap.astro';
 import DatasetMeta from '../../components/DatasetMeta.astro';
 import '../../styles/data.css';
-import { countries } from '../../lib/data';
+import { countries, olderMeasures } from '../../lib/data';
 import { tables, tableOf, measures, topics, summary, cardOf, csvOf, xlsxOf, jsonOf, fileOf, countryCsv, countryXlsx, allCsv, allZip, allRows, packageJson, outbreaksJson, size, bytesOf, full, searchText, placeText, termsText, creditAll, newest, type Table } from '../../lib/opendata';
 import { MEASURE_COLUMNS } from '../../lib/dictionary';
 import { filesHtml, factsHtml, stripHtml, stripText, steady, rowsHtml, rowsNote, newestHtml, mapTitle, mapKey, figureText, examples, citation, COUNTRIES } from '../../lib/datacard';
@@ -163,7 +163,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
 
   <Reading says={[
       `There are ${measures.length + 1} measures here for ${COUNTRIES} countries: ${fmtNum(figures)} figures from the year 2000 on. WHO publishes ${measures.filter((t) => t.source === 'who').length} of them, the World Bank ${measures.filter((t) => t.source === 'bank').length}, and one is worked out from governments’ own reports to WHO.`,
-      `The last time a source changed a figure was ${fmtDate(lastChange)}. We last read all of them on ${fmtDate(newest())}.`,
+      `The last time a source changed a figure was ${fmtDate(lastChange)}. We last read ${olderMeasures() ? 'them' : 'all of them'} on ${fmtDate(newest())}.${olderMeasures() && ` ${olderMeasures()}`}`,
     ]}
     how="Choose a topic, or type the name of a measure and, if you like, a country. The small map shows where there are figures before you take the file. If some years have fewer countries, a row of bars shows that too."
     limits={LIMITS.data} />

@@ -8,7 +8,7 @@ import Assumptions from './Assumptions.astro';
 import Stamp from './Stamp.astro';
 import Share from './Share.astro';
 import { byIso, signals } from '../lib/data';
-import type { OutbreakEvent } from '../lib/events';
+import { opened, type OutbreakEvent } from '../lib/events';
 import { about, between, diedInHundred, sayCount, sayPace, type Running } from '../lib/counts';
 import { niceTicks } from '../lib/linechart';
 import { fmtDate, fmtNum, theName } from '../lib/format';
@@ -76,7 +76,7 @@ const marked = [...new Set([fastest, r.steps.at(-1)!])];
       </div>
     </div>
   </div>
-  <blockquote class="who-quote cn-quote"><p>{last.says}</p><footer><a href={last.url} rel="noopener">WHO, {fmtDate(last.said)}</a></footer></blockquote>
+  <blockquote class="who-quote cn-quote"><p>{opened(last.says)}</p><footer><a href={last.url} rel="noopener">WHO, {fmtDate(last.said)}</a></footer></blockquote>
   <div class="cn-foot">
     <details class="data">
       <summary>Every total, with its notice</summary>

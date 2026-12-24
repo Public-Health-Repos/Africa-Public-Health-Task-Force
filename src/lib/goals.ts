@@ -43,6 +43,8 @@ export interface Target {
   note?: string;
   /** What the figure counts, where the figure alone could be misread: 0% with two doses is not 0% vaccinated. */
   counts?: string;
+  /** What the name stands for, when the name alone does not say it. One sentence. */
+  means?: string;
   decimals: number;
 }
 
@@ -58,7 +60,7 @@ export const targets: Target[] = [
   { id: 'mcv', key: 'mcv2', short: 'Measles vaccine, two doses', counts: 'with two doses', label: 'Measles vaccine, two doses', goal: 'At least 95% of children with two doses', source: 'WHO guidance on measles', sourceUrl: 'https://www.who.int/news/item/28-11-2025-measles-deaths-down-88--since-2000--but-cases-surge', kind: 'min', threshold: 95, decimals: 0,
     quote: 'at least 95% coverage with two measles vaccine doses is required to stop transmission and protect communities from outbreaks',
     note: 'We read it on the second dose, because a child who has had the second dose has had two.' },
-  { id: 'dtp', key: 'dtp3', short: 'DTP3 vaccine', label: 'DTP3 vaccine coverage', goal: 'At least 90% of children by 2030', source: 'Immunization Agenda 2030', sourceUrl: 'https://www.who.int/data/gho/indicator-metadata-registry/imr-details/7791', kind: 'min', threshold: 90, due: 2030, decimals: 0,
+  { id: 'dtp', key: 'dtp3', short: 'DTP3 vaccine', counts: 'with three doses', means: 'Three doses of the vaccine against diphtheria, tetanus and whooping cough.', label: 'DTP3 vaccine coverage', goal: 'At least 90% of children by 2030', source: 'Immunization Agenda 2030', sourceUrl: 'https://www.who.int/data/gho/indicator-metadata-registry/imr-details/7791', kind: 'min', threshold: 90, due: 2030, decimals: 0,
     quote: 'Global level: 90% coverage for all (DTP3, MCV2, PCV3, HPVc) by 2030', note: WORLD },
   { id: 'hbv', key: 'hepb_under5', short: 'Hepatitis B in children', label: 'Hepatitis B in children under 5', goal: 'No more than 0.1% of children by 2030', source: 'WHO goal for hepatitis B', sourceUrl: 'https://www.who.int/news-room/fact-sheets/detail/hepatitis-b', kind: 'max', threshold: 0.1, due: 2030, decimals: 2, note: WORLD },
   { id: 'art', key: 'art_coverage', short: 'HIV treatment', label: 'HIV treatment coverage', goal: 'At least 90% of all people living with HIV on treatment by 2025', source: 'WHO goals for HIV testing and treatment', sourceUrl: HIV, kind: 'min', threshold: 90, due: 2025, decimals: 0,
@@ -74,7 +76,7 @@ export const targets: Target[] = [
   { id: 'mal', key: 'malaria_incidence', short: 'Malaria', label: 'Malaria incidence', goal: '90% lower than in 2015 by 2030', source: 'WHO Global technical strategy for malaria', sourceUrl: 'https://www.who.int/docs/default-source/documents/global-technical-strategy-for-malaria-2016-2030.pdf', kind: 'cut', baseYear: 2015, cut: 0.9, step: { year: 2025, cut: 0.75 }, due: 2030, decimals: 0,
     note: 'Set for the world, with a step on the way: at least 75% lower by 2025. Countries can set other targets of their own.' },
   { id: 'ncd', key: 'ncd_premature', short: 'Early chronic-disease death', label: 'Early death from chronic disease', goal: 'One third lower than in 2015 by 2030', source: 'Sustainable Development Goal 3.4', sourceUrl: 'https://www.who.int/news/item/27-05-2021-world-health-assembly-approves-development-of-implementation-roadmap-for-achieving-sdg-target-on-noncommunicable-diseases', kind: 'cut', baseYear: 2015, cut: 1 / 3, due: 2030, decimals: 1 },
-  { id: 'hwf', key: 'workforce', short: 'Health workers', label: 'Doctors, nurses and midwives', goal: 'At least 44.5 per 10,000 people', source: 'WHO benchmark of 2016', sourceUrl: 'https://doi.org/10.1136/bmjgh-2021-008310', kind: 'min', threshold: 44.5, decimals: 1,
+  { id: 'hwf', key: 'workforce', short: 'Health workers', means: 'Doctors, nurses and midwives together.', label: 'Doctors, nurses and midwives', goal: 'At least 44.5 per 10,000 people', source: 'WHO benchmark of 2016', sourceUrl: 'https://doi.org/10.1136/bmjgh-2021-008310', kind: 'min', threshold: 44.5, decimals: 1,
     note: 'A guide that WHO worked out in 2016. It has no date.' },
 ];
 export const dated = targets.filter((t) => t.due != null);
@@ -92,12 +94,14 @@ export function aimText(t: Target): string {
 
 /** What stands behind the name of a target in a narrow row, so that nobody reads 85 as 85 deaths. */
 const COUNTED: Record<string, string> = { mmr: 'per 100,000 births', u5: 'per 1,000 births', nmr: 'per 1,000 births', hwf: 'per 10,000 people' };
+/** The figure for a closed line on a phone: "85 per 1,000 births in 2023". A share says what it is with its own sign. */
+export const lineOf = (t: Target, r: Reading): string => (COUNTED[t.id] && r.value != null ? r.brief.replace(/ in (\d{4})$/, ` ${COUNTED[t.id]} in $1`) : r.brief);
 /** One country and one target in a row of the printed brief: "Maternal deaths", "per 100,000 births", "85", "in 2023", "140 or less". */
 export function rowOf(t: Target, r: Reading): { name: string; per: string; now: string; when: string; goal: string } {
   // The first year of a cut stands behind the name, so it is not said again: "65% lower than in 2010" is "65% lower".
   const said = (r.status === 'none' && t.kind === 'cut') || r.label.startsWith('No second dose') ? r.label : r.brief.replace(/ (?:than|as) in \d{4}$/, '');
   const [, now, when] = /^(.*?)(?: (in \d{4}))?$/.exec(said)!;
-  return { name: t.short, per: t.baseYear ? `since ${t.baseYear}` : COUNTED[t.id] ?? '', now, when: when ?? '', goal: aimText(t).replace(/^\w+: /, '').replace('one third', 'a third') };
+  return { name: t.short, per: t.baseYear ? `since ${t.baseYear}` : COUNTED[t.id] ?? '', now: now === 'About the same' ? 'No change' : now, when: when ?? '', goal: aimText(t).replace(/^\w+: /, '').replace('one third', 'a third') };
 }
 
 export type Status = 'met' | 'near' | 'far' | 'none';
@@ -214,8 +218,8 @@ export function judge(t: Target, f: Facts, seed = 1): Reading {
     if (edge && !(met && (edge === 'over') === !max)) return only(said);
     const doubt = tooClose(now, line, level);
     const base = { value: now.value, year: now.year, lo: now.lo, hi: now.hi, need: line, brief: inShort, note: `${said}. ${t.due ? 'Target' : 'Benchmark'}: ${withSign(t.key, x(line))} or ${max ? 'less' : 'more'}${by}.` };
-    // WHO gives 0% in every year for a country that has not added the second dose to its programme (see `targets` in methods.ts).
-    if (t.key === 'mcv2' && f.allZero) return { ...base, status: 'far', label: 'No second dose yet', why: 'WHO gives 0% in every year. The second dose is not yet part of the country’s vaccination programme.' };
+    // WHO gives 0% in every year for a country that has not added the second dose to its programme (see `targets` in methods.ts). The zeros are all we hold, so the words say no more than they do.
+    if (t.key === 'mcv2' && f.allZero) return { ...base, status: 'far', label: 'No second dose yet', why: 'WHO gives 0% in every year, so the second dose does not seem to be offered there yet.' };
     if (doubt) return { ...base, status: 'near', label: 'Too close to call', why: range, tooClose: true };
     if (met) return { ...base, status: 'met', label: statusLabel.met, why: `At or ${max ? 'below' : 'above'} ${what}.` };
     if (near) return { ...base, status: 'near', label: statusLabel.near, why: max ? `Above ${what}, by no more than half of it.` : `Below ${what}, but at nine tenths of it or more.` };

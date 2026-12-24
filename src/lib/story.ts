@@ -5,7 +5,7 @@
  */
 import { byIso, latest, demo, noticesOf } from './data';
 import { fmtDate, theName, capital } from './format';
-import { standingOf, extremesOf, HEADLINE } from './standing';
+import { standingOf, extremesOf, noSecondDose, HEADLINE } from './standing';
 import { placeText } from './places.ts';
 import { limitOf } from './atmost.ts';
 import { projectedAside } from './projected.ts';
@@ -86,7 +86,8 @@ export function countryStory(iso: string): string[] {
   const [best, lowest] = Object.values(extremesOf(iso)).map((x) => x.slice(0, 2));
   // One sentence for each measure, because a place can carry a range and the number of countries that share it.
   const named = (x: (typeof best)[number]) => `${spoken(x.key)}${projectedAside(x.survey)}`;
-  const say = (xs: typeof best) => `${named(xs[0])}: ${placeText(xs[0].place!)}.${xs.slice(1).map((x) => ` On ${named(x)} it is ${placeText(x.place!)}.`).join('')}`;
+  const why = (x: (typeof best)[number]) => (noSecondDose(x.key, iso) ? ', because that dose does not seem to be offered there yet' : '');
+  const say = (xs: typeof best) => `${named(xs[0])}: ${placeText(xs[0].place!)}${why(xs[0])}.${xs.slice(1).map((x) => ` On ${named(x)} it is ${placeText(x.place!)}${why(x)}.`).join('')}`;
   if (best.length + lowest.length) {
     // The table further down has every measure, and there a country can stand still higher or lower.
     const lines = [`Among our ${HEADLINE.length} main measures, ${theName(c.name)} ranks ${best.length ? 'best' : 'lowest'} on ${say(best.length ? best : lowest)}`];

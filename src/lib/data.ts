@@ -268,10 +268,10 @@ export function recentRegional(days = 120): string[] {
 export const recentNamed = (days = 120): string[] => [...recentCountries(days), ...recentRegional(days)];
 /** How a map shows those of the last 120 days: with an outbreak of their own that is not over, named in a regional notice, or declared over since. */
 export const recentShown = (): Record<string, Shown> => momentAt(lanesOf(outbreakEvents()), signals.fetchedAt.slice(0, 10)).shown;
-/** " In Nigeria, it has been declared over since." The countries with a recent notice of their own that the map no longer shows as such. */
+/** " The outbreak in Nigeria has since been declared over." The countries with a recent notice of their own that the map no longer shows as such. */
 export function saidOver(): string {
   const now = recentShown(), done = recentCountries().filter((iso) => now[iso] && now[iso] !== 'own').map((iso) => theName(byIso.get(iso)!.name)).sort();
-  return done.length ? ` In ${listed(done)}, it has been declared over since.` : '';
+  return done.length ? ` The ${done.length === 1 ? 'outbreak' : 'outbreaks'} in ${listed(done)} ${done.length === 1 ? 'has' : 'have'} since been declared over.` : '';
 }
 
 // ---- Rainfall ------------------------------------------------------------
@@ -308,7 +308,7 @@ export const sourceStatus = statusRaw as unknown as Record<string, SourceStatus>
  */
 export const refreshedAt = [sourceStatus.signals?.lastSuccess ?? signals.fetchedAt, sourceStatus.indicators?.lastSuccess ?? indicatorsFetchedAt].sort()[0];
 /** A sentence on those of these WHO measures that are older than the date beside them. Empty when there is none. */
-export const olderMeasures = (keys: string[] = Object.keys(indicators)): string => olderAmong(olderOnes(keys));
+export const olderMeasures = (keys: string[] = Object.keys(indicators), most?: number): string => olderAmong(olderOnes(keys), most);
 export const olderOnes = (keys: string[] = Object.keys(indicators)): { name: string; read: string }[] => keys.flatMap((k) => {
   const since = sourceStatus.indicators?.carried?.[k]?.since;
   return indicators[k] && since && since < indicatorsFetchedAt.slice(0, 10) ? [{ name: indicators[k].label, read: since }] : [];

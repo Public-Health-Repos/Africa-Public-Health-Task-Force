@@ -9,7 +9,7 @@ import Replay from '../../components/Replay.astro';
 import Counts from '../../components/Counts.astro';
 import OnThisPage from '../../components/OnThisPage.astro';
 import { grown } from '../../lib/nearby';
-import { endedIn, laterWords } from '../../lib/events';
+import { endedIn, laterWords, opened } from '../../lib/events';
 import { afterWord } from '../../lib/yours';
 import { pageOf } from '../../lib/diseasepage';
 import Stamp from '../../components/Stamp.astro';
@@ -65,7 +65,7 @@ const yearsList = [...new Set(events.map((e) => e.latest.date.slice(0, 4)))];
             <div class="tags"><span class="tag alert">Recent</span>{isOver(e) && <span class="tag">Declared over</span>}{e.notices.length > 1 && <span class="tag">{e.notices.length} notices</span>}</div>
             <h3>{e.disease}</h3>
             <p><strong>{where(e.countries, e.regional)}</strong>{inText(e).length > 0 && <><br /><span class="small muted">Named in the text: {nameList(inText(e))}</span></>}{e.earlier.length > 0 && <><br /><span class="small muted">In the title of earlier notices only: {earlierText(e)}</span></>}</p>
-            {words(e).map((w) => <><blockquote class="who-quote"><p>{w.text}</p><footer>WHO on {theName(byIso.get(w.iso)!.name)}, {fmtDate(w.date)}</footer></blockquote>{afterWord(w, signals.fetchedAt) && <p class="small">{afterWord(w, signals.fetchedAt)}</p>}</>)}
+            {words(e).map((w) => <><blockquote class="who-quote"><p>{opened(w.text)}</p><footer>WHO on {theName(byIso.get(w.iso)!.name)}, {fmtDate(w.date)}</footer></blockquote>{afterWord(w, signals.fetchedAt) && <p class="small">{afterWord(w, signals.fetchedAt)}</p>}</>)}
             <p>{e.latest.summary}</p>
             <div class="foot">
               <span>First notice {fmtDate(e.first)} · latest {fmtDate(e.latest.date)}</span>
@@ -87,7 +87,7 @@ const yearsList = [...new Set(events.map((e) => e.latest.date.slice(0, 4)))];
           {wider.map((e) => (
             <li><details>
               <summary><b>{e.disease.replace(' - ', ', ')}</b> <span>{nameList(e.named)}</span> <small>{e.notices.length === 1 ? '' : `${e.notices.length} notices, the latest of `}{fmtDate(e.latest.date)}</small></summary>
-              {e.latest.quotes.map((q) => <blockquote class="who-quote"><p>{q.text}</p></blockquote>)}
+              {e.latest.quotes.map((q) => <blockquote class="who-quote"><p>{opened(q.text)}</p></blockquote>)}
               <p class="small"><a href={e.latest.url} rel="noopener">{e.latest.title}</a></p>
             </details></li>
           ))}

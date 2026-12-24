@@ -8,6 +8,7 @@ import Base from '../layouts/Base.astro';
 import SignalBoard from '../components/SignalBoard.astro';
 import AfricaMap from '../components/AfricaMap.astro';
 import CountryPick from '../components/CountryPick.astro';
+import OnThisPage from '../components/OnThisPage.astro';
 import Guess from '../components/Guess.astro';
 import DelayModel from '../components/DelayModel.astro';
 import Assumptions from '../components/Assumptions.astro';
@@ -139,7 +140,8 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
     </div>
   </section>
 
-  <section class="section tight">
+  <div class="wrap h-list"><OnThisPage items={[{ id: 'start', label: 'What brings you here?' }, { id: 'play', label: 'Draw the past, play the future' }, { id: 'change', label: 'What has changed since 2000' }, { id: 'delay', label: 'What a late report costs' }, { id: 'climate', label: 'Climate and health' }, { id: 'check', label: 'Check our work' }, { id: 'news', label: 'What is new' }, { id: 'join', label: 'Join us, or ask for help' }]} /></div>
+  <section class="section tight" id="start">
     <div class="wrap">
       <h2>What brings you here?</h2>
       <div class="ways three">
@@ -153,7 +155,7 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
     </div>
   </section>
 
-  <section class="section">
+  <section class="section" id="play">
     <div class="wrap">
       <div class="section-head"><div><h2>Draw the past. Play the future.</h2><p>Two ways into the same figures. Draw what you think has happened, then see which goals are still in reach.</p></div></div>
       <div class="split even h-play">
@@ -181,7 +183,7 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
     </div>
   </section>
 
-  <section class="section">
+  <section class="section" id="change">
     <div class="wrap">
       <div class="section-head"><div><h2>{headline}</h2><p>Each line is the middle African country on that measure.{stalled && ` Malaria fell until about 2010 and has not improved since: ${fmtNum(malaria2010!)} cases for every 1,000 people at risk then, ${fmtNum(malaria.v1)} in ${malaria.y1}.`}</p></div><a class="more" href={u('/watch/explorer/')}>All {catalogue.length} measures</a></div>
       <div class="movers">
@@ -204,7 +206,7 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
     </div>
   </section>
 
-  <section class="section band">
+  <section class="section band" id="delay">
     <div class="wrap h-delay">
       <div>
         <h2>An outbreak does not wait for a report to be read</h2>
@@ -232,7 +234,7 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
     </div>
   </section>
 
-  <section class="section">
+  <section class="section" id="check">
     <div class="wrap split wide-left h-trust">
       <div>
         <h2>Check our work</h2>
@@ -242,7 +244,7 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
         </ul>
         <p class="small muted">Our figures come from the <a href="https://www.who.int/data/gho" rel="noopener">WHO Global Health Observatory</a>, <a href="https://www.who.int/emergencies/disease-outbreak-news" rel="noopener">WHO Disease Outbreak News</a>, <a href="https://extranet.who.int/e-spar/" rel="noopener">WHO’s readiness self-assessments</a>, the <a href="https://data.worldbank.org/" rel="noopener">World Bank</a>, <a href="https://www.dhsprogram.com/" rel="noopener">The DHS Program</a> and <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>, read {READ_OFTEN}.</p>
       </div>
-      <div class="h-new">
+      <div class="h-new" id="news">
         <h2 class="h3">What is new</h2>
         <ul>
           {fresh.map((i) => <li><span>{i.label ?? newsKinds.find((k) => k.id === i.kind)!.one} · <time datetime={i.date}>{fmtDate(i.date)}</time></span><a href={u(i.href)}>{i.title}</a></li>)}
@@ -252,7 +254,7 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
     </div>
   </section>
 
-  <section class="section band">
+  <section class="section band" id="join">
     <div class="wrap h-two">
       <div>
         <h2>{count.seats} open seats across {inWords(groups.length)} working groups</h2>

@@ -20,7 +20,8 @@
 .rp-says time { display: block; font: 500 0.78rem var(--font-mono); color: var(--ink-3); }
 .rp-says [data-p='state'] { color: var(--ink-2); font-size: 0.94rem; }
 .rp-says a { white-space: nowrap; }
-.rp-time { position: relative; }
+/* The months stand under the lanes, however many lines the key below them takes. */
+.rp-board { position: relative; }
 .rp-lanes { list-style: none; margin: 0; padding: 0 0 1.5rem; position: relative; }
 .rp-lanes li { border-top: 1px solid var(--line); }
 .rp-lanes button { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; padding: 0.45rem 0 0.4rem; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -71,7 +72,7 @@
   .rp { --lab: 17rem; }
   .rp-lanes button { grid-template-columns: 17rem minmax(0, 1fr); align-items: center; }
   .rp-name { padding: 0 0.8rem 0 0.3rem; } .rp-track { margin-top: 0; } .rp-track::after { display: none; }
-  .rp-scale { height: auto; position: absolute; inset: 0 0 calc(1.6rem + 0.5rem) 0; }
+  .rp-scale { height: auto; position: absolute; inset: 0; }
   .rp-now { display: block; position: absolute; top: 0; bottom: 1.35rem; left: var(--now); border-left: 1.5px solid var(--ink); margin-left: -0.75px; opacity: 0.75; }
 }
 @media (prefers-reduced-motion: reduce) { .rp-map .now path, .rp-map .now circle { animation: none; stroke: var(--ink); stroke-width: 2.4; } }

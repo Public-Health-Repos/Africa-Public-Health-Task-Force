@@ -365,7 +365,8 @@ function init(root: HTMLElement) {
     const off = t.closest<HTMLElement>('[data-off]')?.dataset.off;
     if (off) pick(off);
     const y = Number(t.closest<HTMLElement>('[data-year]')?.dataset.year);
-    if (y) void go({ ...want, y }, 'push', lead);
+    // The button goes with the old year. The keyboard then stands on the first thing in the box again.
+    if (y) void go({ ...want, y }, 'push', lead).then(() => { if (!els.picked.contains(document.activeElement)) (els.picked.querySelector<HTMLElement>('[data-year]') ?? els.picked.querySelector<HTMLElement>('.ex-go a'))?.focus({ preventScroll: true }); });
   });
   els.home.addEventListener('click', () => { if (home) pick(home); });
 

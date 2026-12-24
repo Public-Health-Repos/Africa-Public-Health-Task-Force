@@ -891,7 +891,8 @@ async function tallSheets(browser, site) {
     await page.emulateMedia({ media: 'print' });
     for (const d of names) {
       await page.goto(`${site.origin}${site.root}watch/countries/${d}/brief/`, { waitUntil: 'load', timeout: WAIT });
-      const over = await page.evaluate(async () => { await document.fonts.ready; return [...document.querySelectorAll('.sheet')].map((s) => s.getBoundingClientRect().height - 297 * 96 / 25.4).filter((x) => x > 0); });
+      // Half a millimetre more than A4 still prints on one sheet.
+      const over = await page.evaluate(async () => { await document.fonts.ready; return [...document.querySelectorAll('.sheet')].map((s) => s.getBoundingClientRect().height - 297 * 96 / 25.4).filter((x) => x > 1.9); });
       if (over.length) tall.push(`${d} (${Math.ceil(Math.max(...over))} px)`);
     }
   } finally { await context.close(); }

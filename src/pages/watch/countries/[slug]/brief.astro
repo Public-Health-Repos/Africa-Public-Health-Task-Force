@@ -14,7 +14,7 @@ import '../../../../styles/brief.css';
 import { countries, seriesOf, sparkPath, median, newMethod, ihr, ihrLatest, noticesOf, isNamed, rainfall, rainSummary, signals, indicatorsFetchedAt, olderMeasures, refreshedAt } from '../../../../lib/data';
 import { forecastDays } from '../../../../lib/ages';
 import { targets, read, kinds, kindOf, kindLabel, kindMark, rowOf } from '../../../../lib/targets';
-import { standingOf, extremesOf, tenYears, tallyOf, HEADLINE, type Standing } from '../../../../lib/standing';
+import { standingOf, extremesOf, noSecondDose, tenYears, tallyOf, HEADLINE, type Standing } from '../../../../lib/standing';
 import { ordinal, spanText, placeText, measuredText, figureText, changeWord, changeTone } from '../../../../lib/places';
 import { peopleStory } from '../../../../lib/story';
 import { capitalOf } from '../../../../lib/gazetteer';
@@ -124,7 +124,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
           <div>
             <h2>{x.title}<small> of {HEADLINE.length} main measures</small></h2>
             {x.list.length > 0
-              ? <ul class={`b-points ${x.tone}`}>{x.list.map((s) => <li><strong>{capital(spoken(s.key))}:</strong> {measuredText(s.key, s.mine!.value, s.ind.decimals)}<small>African median {s.medianText}. {placeText(s.place!)}{s.survey && `. ${projectedShort(s.survey)}`}</small></li>)}</ul>
+              ? <ul class={`b-points ${x.tone}`}>{x.list.map((s) => <li><strong>{capital(spoken(s.key))}:</strong> {measuredText(s.key, s.mine!.value, s.ind.decimals)}<small>{noSecondDose(s.key, c.iso3) && 'It does not seem to be offered yet. '}African median {s.medianText}. {placeText(s.place!)}{s.survey && `. ${projectedShort(s.survey)}`}</small></li>)}</ul>
               : <p class="muted">None of our {HEADLINE.length} main measures is clearly {x.word} than the African median.</p>}
           </div>
         ))}
@@ -171,7 +171,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
       </div>
 
       <div class="b-notes">
-        <p><strong>How to read this.</strong> The African median is the country in the middle, by each country’s latest figure, up to three years old. “Better” and “worse” allow for whether a high number is good or bad. “Too close to call”: WHO’s range leaves the answer open. Without a range, a figure within 5% of the median is “about the same”. A place of 1st is the healthiest, and “could be” gives the places that WHO’s ranges allow. Of all {tally.all} measures in the full profile, {tally.better} {tally.better === 1 ? 'is' : 'are'} better, {tally.worse} worse and {tally.close} too close to call. Most figures are modelled estimates.</p>
+        <p><strong>How to read this.</strong> The African median is the country in the middle, by each country’s latest figure, at most three years older than the newest. “Better” and “worse” allow for whether a high number is good or bad. “Too close to call”: WHO’s range leaves the answer open. Without a range, a figure within 5% of the median is “about the same”. A place of 1st is the healthiest, and “could be” gives the places that WHO’s ranges allow. Of all {tally.all} measures in the full profile, {tally.better} {tally.better === 1 ? 'is' : 'are'} better, {tally.worse} worse and {tally.close} too close to call. Most figures are modelled estimates.</p>
       </div>
       <footer class="sheet-foot"><span>{url}</span><span>Not an official assessment. Not clinical advice.</span></footer>
     </section>
@@ -206,8 +206,8 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
         ))}
       </table>
       <div class="b-notes">
-        <p><strong>Over time</strong> draws every figure that WHO gives since 2000. <strong>Last 10 years</strong> sets the latest figure against the newest one that is at least ten years older. Less than 5% is little change. It is blank where no figure is that old, or where WHO changed its method in between. HIV prevalence is not rated, because it stays high when treatment keeps people alive.</p>
-        <p><strong>Sources.</strong> WHO Global Health Observatory (retrieved {fmtDate(indicatorsFetchedAt)}), WHO Disease Outbreak News (retrieved {fmtDate(signals.fetchedAt)}), WHO State Party Self-Assessment for {ihr.latestYear}, Open-Meteo for rain. {olderMeasures()} Targets and their sources: {new URL(u('/watch/scorecard/'), Astro.site).href} Methods: {new URL(u('/methods/'), Astro.site).href}</p>
+        <p><strong>Over time</strong> draws every figure that WHO gives since 2000. <strong>Last 10 years</strong> sets the latest figure against one 10 to 13 years older. Less than 5% is little change. It is blank without such a figure, where WHO changed its method in between, or where the latest figure is too old to compare. HIV prevalence is not rated, because it stays high when treatment keeps people alive.</p>
+        <p><strong>Sources.</strong> WHO Global Health Observatory (retrieved {fmtDate(indicatorsFetchedAt)}), WHO Disease Outbreak News (retrieved {fmtDate(signals.fetchedAt)}), WHO State Party Self-Assessment for {ihr.latestYear}, Open-Meteo for rain. {/* Two names at most: a longer list would push the foot onto a third sheet. */ olderMeasures(undefined, 2)} Targets and their sources: {new URL(u('/watch/scorecard/'), Astro.site).href} Methods: {new URL(u('/methods/'), Astro.site).href}</p>
         <p><strong>Cite as.</strong> {site.name}. {c.name}: country health brief. Issued {issued}. {url}brief/</p>
       </div>
       <footer class="sheet-foot"><span>Compiled automatically from public sources. No one has edited this brief by hand.</span><span>Our words: CC BY 4.0. Figures: their publishers’ terms.</span></footer>

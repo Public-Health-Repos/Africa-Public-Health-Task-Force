@@ -51,6 +51,7 @@ const ICON = { back: 'M16.5 5v14L6.5 12z', play: 'M7.5 4.6v14.8L19.4 12z', next:
     <p data-p="state">{sayMoment(now, start)}</p>
   </div>
   <div class="rp-time" style="--now:100%">
+    <div class="rp-board">
     <ol class="rp-lanes">
       {lanes.map((l, i) => (
         <li>
@@ -65,6 +66,7 @@ const ICON = { back: 'M16.5 5v14L6.5 12z', play: 'M7.5 4.6v14.8L19.4 12z', next:
       ))}
     </ol>
     <div class="rp-scale" aria-hidden="true">{ticks.map((t) => <span class={x(t.d) < 8 ? 'first' : x(t.d) > 92 ? 'last' : undefined} style={`left:${pct(x(t.d))}`}>{t.label}</span>)}<i class="rp-now"></i></div>
+    </div>
     <p class="rp-key small muted"><span><i class="rp-dot"></i> About named countries</span><span><i class="rp-dot text"></i> About the whole region</span><span data-needs-script>Tap an outbreak to go to its latest notice.</span></p>
   </div>
   <script type="application/json" data-p="data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />

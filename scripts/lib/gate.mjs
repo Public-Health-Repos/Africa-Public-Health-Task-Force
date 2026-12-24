@@ -229,8 +229,9 @@ function twins(series) {
  * Compare two versions of one set of country series, [[year, figure], …] by country.
  *   people  population by country, [[year, people], …], to spot a count larger than the country
  *   name    turns a country code into a name for the messages
+ *   today   the day of the reading: no figure can be about a later year
  */
-export function compareSeries(prev, next, { unit = '', key = '', kind = 'estimate', people = null, name = same } = {}) {
+export function compareSeries(prev, next, { unit = '', key = '', kind = 'estimate', people = null, name = same, today } = {}) {
   const v = verdict();
   const now = values(next);
   const before = new Map(values(prev));
@@ -242,7 +243,7 @@ export function compareSeries(prev, next, { unit = '', key = '', kind = 'estimat
   const [lo, hi] = lim.possible;
   const impossible = now.filter(([, x]) => !Number.isFinite(x) || x < lo - 1e-9 || x > hi + 0.05);
   if (impossible.length) v.refuse(`${n(impossible.length)} impossible ${impossible.length === 1 ? 'figure' : 'figures'} (${impossible.slice(0, 2).map(([k, x]) => `${where(k)}: ${x}`).join(', ')})`);
-  const thisYear = new Date().getUTCFullYear();
+  const thisYear = Number((today ?? new Date().toISOString()).slice(0, 4));
   const wrongYear = now.filter(([k]) => { const y = Number(k.split('|')[1]); return !Number.isInteger(y) || y > thisYear || y < 1900; });
   if (wrongYear.length) v.refuse(`${n(wrongYear.length)} ${wrongYear.length === 1 ? 'figure carries' : 'figures carry'} a year that cannot be right (${where(wrongYear[0][0])})`);
   const twice = Object.entries(next ?? {}).filter(([, s]) => s.some(([y], j) => j && y <= s[j - 1][0]));
@@ -418,19 +419,19 @@ function compareNotes(old, next, name) {
  * range around each of them. `next.outside` lists figures that lie outside that range
  * (scripts/lib/parse.mjs); in 48,000 real figures there was not one.
  */
-export function compareIndicator(prev, next, { people = null, name = same } = {}) {
+export function compareIndicator(prev, next, { people = null, name = same, today } = {}) {
   const { unit, key, kind } = next;
   // When we ourselves read a measure from another table, the old copy is no yardstick.
   const old = prev && prev.code === next.code ? prev : null;
   const v = verdict();
-  v.add(compareSeries(old?.series, next.series, { unit, key, kind, people, name }));
+  v.add(compareSeries(old?.series, next.series, { unit, key, kind, people, name, today }));
   if (next.bySex) {
     const { F = {}, M = {} } = next.bySex;
     // What is already said about everybody is not said again about women and about men.
     const plain = (w) => w.replace(/\(.*\)/, '').replace(/[\d.,]+/g, '#');
     const said = new Set([...v.result().refuse, ...v.result().hold].map(plain));
     for (const [who, now, before] of [['women', F, old?.bySex?.F], ['men', M, old?.bySex?.M]]) {
-      const s = compareSeries(before, now, { unit, key, kind, name });
+      const s = compareSeries(before, now, { unit, key, kind, name, today });
       const fresh = (l = []) => l.filter((w) => !said.has(plain(w)));
       v.add({ refuse: fresh(s.refuse), hold: fresh(s.hold), person: fresh(s.person) }, `${who}: `);
     }
@@ -613,7 +614,7 @@ export function versionOfRain(prev, next) {
 // ------------------------------------------------------------------ Emergency readiness
 
 /** Readiness scores: 0 to 100, no country may lose its history, and they may not all move at once. */
-export function compareReadiness(prev, next, { name = same } = {}) {
+export function compareReadiness(prev, next, { name = same, today } = {}) {
   const v = verdict();
   const all = Object.entries(next.countries ?? {});
   if (all.length < 10) v.refuse(`only ${all.length} countries`);
@@ -621,7 +622,7 @@ export function compareReadiness(prev, next, { name = same } = {}) {
   if (bad.length) v.refuse(`${bad.length} ${bad.length === 1 ? 'country has' : 'countries have'} a score outside 0 to 100`);
   const totals = (d) => Object.fromEntries(Object.entries(d?.countries ?? {}).map(([i, c]) => [i, c.total]));
   if (prev?.countries) {
-    const s = compareSeries(totals(prev), totals(next), { unit: 'average of 15 capacities, 0 to 100', key: 'readiness', kind: 'reported', name });
+    const s = compareSeries(totals(prev), totals(next), { unit: 'average of 15 capacities, 0 to 100', key: 'readiness', kind: 'reported', name, today });
     v.add({ ...s, refuse: s.refuse.filter((w) => !/impossible/.test(w)) });
     if (prev.latestYear && next.latestYear < prev.latestYear && !s.hold.some((w) => /went back/.test(w))) v.ask(`the newest year went back from ${prev.latestYear} to ${next.latestYear}`);
     // The scores for single capacities, all together.

@@ -31,25 +31,30 @@ export const topicWords: Record<string, string> = {
   'health-systems': 'health workers workforce médecins médicos madaktari budget UHC | hospitals clinics insurance',
 };
 
-/** Measures (key in src/data/generated/indicators.json). */
+/**
+ * Measures (key in src/data/generated/indicators.json). A question about deaths is answered only by a measure that has the word
+ * for the disease itself, so "paludisme" stands with the deaths and with the cases: whoever does not ask for deaths gets the cases.
+ */
 export const measureWords: Record<string, string> = {
   leprosy_cases: 'lepra lèpre ukoma', sleeping_sickness: 'trypanosomiasis HAT', ntd_interventions: 'worms treated',
-  malaria_incidence: 'malaria cases', malaria_deaths: 'killed by malaria mortality', tb_incidence: 'TB cases', tb_deaths: 'TB mortality', tb_treatment: 'TB treated',
-  hiv_incidence: 'HIV cases incidence', hiv_prevalence: 'people living with HIV rate', hiv_deaths: 'AIDS deaths mortality', art_coverage: 'HIV treatment treated ARV ART antiretrovirals 95-95-95',
-  hepb3: 'vaccination immunisation immunization', wash_mortality: 'diarrhoea deaths mortality WASH dirty', mcv1: 'measles vaccination immunisation immunization MCV1', mcv2: 'measles vaccination immunisation immunization MCV2',
-  dtp3: 'vaccination childhood immunisation immunization DTP', ncd_premature: 'cancer deaths heart disease deaths NCD mortality', diabetes: 'diabetics sugar', hypertension: 'high blood pressure BP',
-  hypertension_diagnosed: 'high blood pressure BP', hypertension_controlled: 'high blood pressure BP treatment', suicide: 'suicides deaths', obesity: 'overweight obese', tobacco: 'smoke smokes smoker smokers smoking women men', alcohol: 'drinking',
-  air_pollution_deaths: 'dirty air mortality', road_deaths: 'car accidents crashes injuries mortality', water_basic: 'clean water safe water access', sanitation_basic: 'toilets latrines access',
-  maternal_mortality: 'maternal deaths mothers women dying die dies died childbirth giving birth pregnancy', under5_mortality: 'child mortality child deaths children kids dying die dies died under 5 deaths infant mortality', neonatal_mortality: 'newborn mortality newborn deaths infant mortality infant deaths baby deaths babies dying die dies died',
-  stunting: 'malnutrition undernutrition short for age', anaemia_women: 'anemia iron pregnancy', life_expectancy: 'how long people live', uhc_index: 'UHC access to health services', doctors: 'physicians doctor', nurses: 'nurse midwife health workers',
-  population: 'how many people live inhabitants', gdp_per_head: 'GDP per head per capita gross domestic product income economy poverty', fertility: 'fertility rate children per woman babies', under15: 'young children youth age', urban: 'cities towns urban population urbanisation', birth_rate: 'birth rate births',
+  malaria_incidence: 'malaria cases paludisme malária', malaria_deaths: 'killed by malaria mortality paludisme malária', tb_incidence: 'TB cases tuberculose', tb_deaths: 'TB mortality tuberculose', tb_treatment: 'TB treated',
+  hiv_incidence: 'HIV cases incidence VIH SIDA', hiv_prevalence: 'people living with HIV live rate VIH SIDA', hiv_deaths: 'AIDS deaths mortality VIH SIDA', art_coverage: 'HIV treatment treated ARV ART antiretrovirals 95-95-95',
+  hepb3: 'vaccination immunisation immunization vaccin vacina', wash_mortality: 'diarrhoea deaths mortality WASH dirty eau assainissement água saneamento', mcv1: 'measles vaccination immunisation immunization MCV1 vaccin vacina rougeole sarampo', mcv2: 'measles vaccination immunisation immunization MCV2 vaccin vacina rougeole sarampo',
+  dtp3: 'vaccination childhood immunisation immunization DTP vaccin vacina', ncd_premature: 'cancer deaths heart disease deaths NCD mortality', diabetes: 'diabetics sugar', hypertension: 'high blood pressure BP',
+  hypertension_diagnosed: 'high blood pressure BP', hypertension_controlled: 'high blood pressure BP treatment', suicide: 'suicides deaths suicídio', obesity: 'overweight obese obésité obesidade', tobacco: 'smoke smokes smoker smokers smoking women men tabagisme tabagismo fumeurs fumadores', alcohol: 'drinking alcool álcool',
+  air_pollution_deaths: 'dirty air mortality pollution de l’air poluição do ar', road_deaths: 'car accidents crashes injuries mortality accidents de la route acidentes de viação', water_basic: 'clean water safe water access eau potable água potável', sanitation_basic: 'toilets latrines access assainissement saneamento latrinas',
+  maternal_mortality: 'maternal deaths mothers women dying die dies died childbirth giving birth pregnancy maternelle materna mères mães', under5_mortality: 'child mortality child deaths children kids dying die dies died under 5 deaths infant mortality infantile infantil enfants crianças', neonatal_mortality: 'newborn mortality newborn deaths infant mortality infant deaths baby deaths babies dying die dies died néonatale neonatal nouveau-nés recém-nascidos',
+  stunting: 'malnutrition undernutrition short for age retard de croissance desnutrição crónica', anaemia_women: 'anemia iron pregnancy anémie', life_expectancy: 'how long people live espérance de vie esperança de vida', uhc_index: 'UHC access to health services couverture sanitaire universelle cobertura universal de saúde', doctors: 'physicians doctor médecins médicos', nurses: 'nurse midwife health workers infirmiers infirmières enfermeiros enfermeiras',
+  population: 'how many people live inhabitants habitants habitantes população', gdp_per_head: 'GDP per head per capita gross domestic product income economy poverty PIB', fertility: 'fertility rate children per woman babies fécondité fecundidade', under15: 'young children youth age', urban: 'cities towns urban population urbanisation', birth_rate: 'birth rate births',
   health_spending: 'health budget expenditure money', out_of_pocket: 'fees cost of care paying',
 };
 
-/** Countries (code in src/data/countries.json): short names that are neither in that file nor among the Unicode names. */
+/** Countries (code in src/data/countries.json): short names, old names and the long ones that other publishers write, when they are neither in that file nor among the Unicode names. */
 export const countryWords: Record<string, string[]> = {
-  COD: ['DR Congo', 'Congo-Kinshasa', 'RD Congo', 'RDC', 'Zaire'], COG: ['Congo-Brazzaville', 'Congo Republic'],
-  CAF: ['CAR', 'Centrafrique'], ZAF: ['RSA'], BFA: ['Upper Volta'],
+  COD: ['DR Congo', 'Congo-Kinshasa', 'RD Congo', 'RDC', 'Zaire', 'République démocratique du Congo'], COG: ['Congo-Brazzaville', 'Congo Republic'],
+  CAF: ['CAR', 'RCA', 'Centrafrique'], ZAF: ['RSA'], BFA: ['Upper Volta'],
+  EGY: ['Arab Republic of Egypt', 'Egipto'], DJI: ['Djibuti'], SWZ: ['Suazilândia'], LBY: ['Libyan Arab Jamahiriya'], COM: ['Union of the Comoros'],
+  SOM: ['Federal Republic of Somalia'], MUS: ['Île Maurice', 'Maurício'],
 };
 
 /** Pages in the menu (address in src/site.ts). */

@@ -42,6 +42,7 @@ import { countryStory } from '../../../lib/story';
 import { coverageOf, atlasHref } from '../../../lib/coverage';
 import { NEXT_DOOR, afterWord, titleLine, weekMark } from '../../../lib/yours';
 import { noticeNote } from '../../../lib/spoken';
+import { opened } from '../../../lib/events';
 import { adviceFor, grownIn, nextDoorLinks } from '../../../lib/nearby';
 import { sayCount, sayPace } from '../../../lib/counts';
 
@@ -260,7 +261,7 @@ const parts = [
               {board.slice(0, 8).map((e) => (
                 <div class="board-row">
                   <time datetime={e.date}>{fmtDate(e.date)}</time>
-                  <div><strong><a href={e.url} rel="noopener">{e.disease}</a></strong><span class="where">{e.text}</span>{e.quote && <blockquote class="pr-quote">{e.quote}{e.from && <footer>WHO, <a href={e.from.url} rel="noopener">{fmtDate(e.from.date)}</a></footer>}</blockquote>}{e.after && <span class="where">{e.after}</span>}</div>
+                  <div><strong><a href={e.url} rel="noopener">{e.disease}</a></strong><span class="where">{e.text}</span>{e.quote && <blockquote class="pr-quote">{opened(e.quote)}{e.from && <footer>WHO, <a href={e.from.url} rel="noopener">{fmtDate(e.from.date)}</a></footer>}</blockquote>}{e.after && <span class="where">{e.after}</span>}</div>
                 </div>
               ))}
               <div class="board-foot">Source: WHO Disease Outbreak News, retrieved {fmtDate(signals.fetchedAt)}.</div>
@@ -275,7 +276,7 @@ const parts = [
               <p class="small muted">Notices about several parts of the world. They are not counted above. WHO’s own words:</p>
               {mentions.map((w) => (
                 <blockquote class="who-quote">
-                  {w.quote && <p>{w.quote.text}</p>}
+                  {w.quote && <p>{opened(w.quote.text)}</p>}
                   <footer><a href={w.url} rel="noopener">{w.title}</a> · {fmtDate(w.date)}</footer>
                 </blockquote>
               ))}
@@ -285,7 +286,7 @@ const parts = [
         </div>
         <aside class="pr-next">
           <h3>What measles would do in one school</h3>
-          <p>{doses.one && doses.two ? `${fmtNum(doses.one.value)}% of the children in ${the} who were due a first dose of measles vaccine in ${doses.one.year} had it. ${noSecond ? 'The second dose is not part of the vaccination programme.' : `Of the older children due a second dose${doses.one.year === doses.two.year ? '' : ` in ${doses.two.year}`}, ${fmtNum(doses.two.value)}% had it.`} ` : ''}See a simulated outbreak in a school with the same share of vaccinated pupils. Then see what changes when more of them are vaccinated.</p>
+          <p>{doses.one && doses.two ? `${fmtNum(doses.one.value)}% of the children in ${the} who were due a first dose of measles vaccine in ${doses.one.year} had it. ${noSecond ? 'WHO gives 0% for the second dose in every year, so it does not seem to be offered there yet.' : `Of the older children due a second dose${doses.one.year === doses.two.year ? '' : ` in ${doses.two.year}`}, ${fmtNum(doses.two.value)}% had it.`} ` : ''}See a simulated outbreak in a school with the same share of vaccinated pupils. Then see what changes when more of them are vaccinated.</p>
           <a href={u(`/models/measles-school/?c=${c.slug}${doses.one && doses.two ? `&d=${Math.round(doses.one.value)}-${Math.round(doses.two.value)}` : ''}`)}>Measles in one school</a>
         </aside>
       </div>
@@ -317,7 +318,7 @@ const parts = [
 
   <section class="section tight" id="indicators">
     <div class="wrap" data-filter data-short={main}>
-      <div class="section-head"><div><h2>All {all.length} measures</h2><p>{all.filter((a) => a.mine).length} have a figure for {the}. “Better” and “worse” already allow for whether a high number is good or bad. A place of 1st is the healthiest. The African median here is the middle of each country’s latest figure, which can be up to three years old. In a chart it is the middle of one year, so the two can differ a little.</p></div></div>
+      <div class="section-head"><div><h2>All {all.length} measures</h2><p>{all.filter((a) => a.mine).length} have a figure for {the}. “Better” and “worse” already allow for whether a high number is good or bad. A place of 1st is the healthiest. The African median here is the middle of each country’s latest figure, leaving out any that is more than three years older than the newest. In a chart it is the middle of one year, so the two can differ a little.</p></div></div>
       <div class="filterbar">
         <label class="fgroup wide"><span class="flabel">Search</span><input type="search" data-f-search placeholder="Try HIV, vaccine, mortality" /></label>
         <div class="fgroup grow"><span class="flabel">Topic</span>
@@ -394,7 +395,7 @@ const parts = [
             {rain.days.map(([d, v]) => <i class:list={[d >= rainfall.today && 'fc', v == null && 'gap']} style={`height:${Math.max(1, ((v ?? 0) / rainScale) * 100).toFixed(0)}%`} data-tip={v == null ? `${fmtDate(d)}|no figure from the weather service` : `${fmtDate(d)}|${fmtNum(v, 1)} mm|${d >= rainfall.today ? 'forecast' : 'estimate'}`}></i>)}
           </div>
           <p class="pr-days" aria-hidden="true" style={`--today:${((rain.days.filter(([d]) => d < rainfall.today).length / rain.days.length) * 100).toFixed(1)}%`}><span>{fmtDate(rain.days[0][0])}</span><span>Forecast</span></p>
-          <Assumptions id="rain" line={`From a weather model at one point in ${rain.city}, not from a rain gauge.`} />
+          <Assumptions id="rain" line={`From a weather model at one point in ${rain.city}, not from a rain gauge. We have none for the rest of the country.`} />
           <Stamp source={rainfall.source} sourceUrl={rainfall.sourceUrl} fetchedAt={rainfall.fetchedAt} period="Last 30 days and next 7" note="Pale bars are weather-model estimates for past days, solid bars the forecast" />
         </div>
       </div>

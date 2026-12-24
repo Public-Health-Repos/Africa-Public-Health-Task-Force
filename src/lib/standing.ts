@@ -146,5 +146,8 @@ export function extremesOf(iso: string, n = 3): { best: Standing[]; lowest: Stan
   return { best: pick('good', 1), lowest: pick('bad', -1) };
 }
 
+/** The second measles dose does not seem to be offered yet: WHO gives 0% in every year. Its last place then says nothing about how well the vaccine reaches children. */
+export const noSecondDose = (key: string, iso: string): boolean => key === 'mcv2' && seriesOf(key, iso).length > 0 && seriesOf(key, iso).every(([, v]) => v === 0);
+
 export const isoList = countries.map((c) => c.iso3);
 export const nameOf = (iso: string): string => byIso.get(iso)?.name ?? iso;

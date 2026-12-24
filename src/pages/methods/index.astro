@@ -19,6 +19,7 @@ import { fitted, pastForecasts, separateChecks, tooSureText } from '../../lib/ou
 import { weights, SETTINGS } from '../../lib/forecast';
 import versions from '../../data/projection-versions.json';
 import { pc, missText } from '../../lib/outlookview';
+import { goalInText } from '../../lib/aims';
 import { indicators, countries, latestMap, median } from '../../lib/data';
 import { mean, rankRanges } from '../../lib/stats';
 import { listed, theName, fmtNum, fmtDate, ordinal } from '../../lib/format';
@@ -29,7 +30,8 @@ import { u } from '../../lib/paths';
 const methods = every.map((m) => ({ ...m, used: m.used.filter((x) => isOpen(x.href)) })).filter((m) => m.used.length);
 const lab = (await getCollection('models')).sort((a, b) => (a.data.order ?? 9) - (b.data.order ?? 9));
 // Every automatic test in the repository. deploy.yml runs them first and stops if one fails.
-const testFiles = import.meta.glob('/tests/**/*.test.mjs', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+// Those in tests/today only warn. A test inside a loop counts once here and runs many times, so the page says "more than".
+const testFiles = import.meta.glob('/tests/*.test.mjs', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const tests = Object.values(testFiles).reduce((n, t) => n + (t.match(/^test\(/gm)?.length ?? 0), 0);
 const assumptions = methods.reduce((n, m) => n + m.assumes.length, 0) + lab.reduce((n, m) => n + m.data.assumptions.length, 0);
 const lower = (s: string) => s.replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase());
@@ -37,8 +39,8 @@ const lower = (s: string) => s.replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase()
 // ---- The forecasting record
 const record = fitted.map((f) => ({ f, t: f.model.track, name: f.m.short }));
 const better = record.filter((r) => r.t.ratio <= 0.98);
-const noBetter = record.filter((r) => r.t.ratio > 0.98).map((r) => lower(r.name));
-const narrow = record.filter((r) => r.t.caught < 0.7).map((r) => lower(r.name));
+const noBetter = record.filter((r) => r.t.ratio > 0.98).map((r) => goalInText({ short: r.name }));
+const narrow = record.filter((r) => r.t.caught < 0.7).map((r) => goalInText({ short: r.name }));
 const n = record.reduce((s, r) => s + r.t.n, 0);
 const horizons = record.map((r) => r.t.horizon);
 const ahead = Math.min(...horizons) === Math.max(...horizons) ? String(horizons[0]) : `${Math.min(...horizons)} to ${Math.max(...horizons)}`;
@@ -93,7 +95,7 @@ const sectionsHere = [
     <div class="numbers">
       <div><b>{methods.length + lab.length}</b><span>methods and models, each written up in plain words</span></div>
       <div><b>{assumptions}</b><span>assumptions, stated one by one</span></div>
-      <div><b>{tests}</b><span>automatic tests run first. If one fails, nothing new is published</span></div>
+      <div><b>{Math.floor(tests / 50) * 50}+</b><span>automatic tests run first. If one fails, nothing new is published</span></div>
       <div><b>{n.toLocaleString('en-GB')}</b><span>test forecasts of past years, <a href="#track-record">compared with what happened</a></span></div>
     </div>
   </PageHero>
@@ -269,7 +271,7 @@ const sectionsHere = [
       </details>
       <details class="data mt1" id="versions">
         <summary>We tried nine versions of this method. See how each one did</summary>
-        <p class="small mt1">We wrote down how we would choose before we saw any result. A version is out if its futures lie further from what happened than those of version 1, the simplest. Next we look at how often its ranges held and how good its chances at the real goals were. An independent reviewer had found two faults. Only one blend was used although others did about as well, and “likely” came true too rarely at the vaccine goals. Of the versions left, we use the simplest one that eases both. That is version {versions.versions.indexOf(inUse) + 1}. No version is best at everything.</p>
+        <p class="small mt1">We wrote down how we would choose before we saw any result. A version is out if its futures lie further from what happened than those of version 1, the simplest. Next we look at how often its ranges held and how good its chances at the real goals were. A second check of our own had found two faults. Only one blend was used although others did about as well, and “likely” came true too rarely at the vaccine goals. Of the versions left, we use the simplest one that eases both. That is version {versions.versions.indexOf(inUse) + 1}. No version is best at everything.</p>
         <div class="table-wrap">
           <table class="proof pairs">
             <caption class="visually-hidden">Nine versions of the projection method, tested on past years</caption>

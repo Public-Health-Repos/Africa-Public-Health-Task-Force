@@ -12,7 +12,7 @@ import Assumptions from '../../../components/Assumptions.astro';
 import Stamp from '../../../components/Stamp.astro';
 import { LIMITS } from '../../../lib/limits';
 import { factSheet, topics } from '../../../lib/topics';
-import { byIso, countries, demographics, familyOf, gaps, regions, placeText } from '../../../lib/data';
+import { byIso, countries, demographics, familyOf, gaps, regions, placeText, seriesOf } from '../../../lib/data';
 import { listGaps } from '../../../lib/secondview';
 import { fitted } from '../../../lib/outlooks';
 import { rangeName } from '../../../lib/levels';
@@ -32,9 +32,12 @@ const fam = familyOf(t.family);
 const siblings = topics.filter((x) => x.family === t.family);
 const measures = measuresOf(t);
 /** Countries that WHO gives no figure for. They stay in the table: a reader who looks for one should learn that, and not find it left out. */
-const without = countries.filter((c) => !measures.some((m) => m.views[0].values[c.iso3])).map((c) => theName(c.name));
+const empty = countries.filter((c) => !measures.some((m) => m.views[0].values[c.iso3]));
+const without = empty.map((c) => theName(c.name));
+/** "No figure" for one year is not "no figure at all": a country may have stopped reporting. */
+const never = empty.every((c) => !measures.some((m) => seriesOf(m.key, c.iso3).length));
 const noFigures = without.length
-  ? ` WHO publishes no figure here for ${without.length > 6 ? `${without.length} countries` : names(without)}.${t.slug === 'malaria' ? ' For malaria this usually means that it is not passed on in the country.' : ''}`
+  ? ` ${never ? 'WHO publishes no figure here for' : 'For that year WHO gives no figure for'} ${without.length > 6 ? `${without.length} countries` : names(without)}.${t.slug === 'malaria' ? ' For malaria this usually means that it is not passed on in the country.' : ''}`
   : '';
 const notice = noticesFor(t.slug);
 const counts = measures.some((m) => m.count);

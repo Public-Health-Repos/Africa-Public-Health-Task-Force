@@ -115,6 +115,14 @@ export function isOver(e: OutbreakEvent): boolean {
 }
 
 /** WHO's latest words on a country, in a notice that no longer has it in the headline. */
+/** Short names that WHO's sentences use without saying what they mean. */
+const SHORT_NAMES: [string, string][] = [
+  ['BVD', 'Bundibugyo virus disease, a kind of Ebola'], ['SVD', 'Sudan virus disease, a kind of Ebola'], ['EVD', 'Ebola virus disease'], ['MVD', 'Marburg virus disease'],
+  ['MPXV', 'the virus that causes mpox'], ['PHEIC', 'WHO’s highest level of alarm, a public health emergency of international concern'],
+];
+/** One of WHO's sentences on a page of ours: the first of each short name is opened in square brackets, every other word stays WHO's. Not where WHO has written it out itself: "Bundibugyo virus (BVD)". */
+export const opened = (said: string): string => SHORT_NAMES.reduce((t, [k, v]) => (t.includes(`(${k})`) ? t : t.replace(new RegExp(`\\b${k}\\b`), `${k} [${v}]`)), said);
+
 export interface LaterWord { iso: string; text: string; date: string; url: string; /** No notice about this outbreak is newer. */ newest?: boolean }
 /** For one outbreak: what WHO wrote about each country after the last headline that named it. */
 export function laterWords(e: OutbreakEvent): LaterWord[] {

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { targets, dated, benchmarks, judge, aimText, rowOf, changeText, statusLabel, MAX_AGE } from '../src/lib/goals.ts';
+import { targets, dated, benchmarks, judge, aimText, rowOf, lineOf, changeText, statusLabel, MAX_AGE } from '../src/lib/goals.ts';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url)));
 const { indicators } = read('../src/data/generated/indicators.json');
@@ -50,7 +50,8 @@ test('a second measles dose that a country does not offer is told as that, not a
   const never = judge(T('mcv'), facts(0, { allZero: true }));
   assert.equal(never.status, 'far');
   assert.equal(never.label, 'No second dose yet');
-  assert.match(never.why, /not yet part of the country’s vaccination programme/);
+  // The zeros are all we hold, so the words do not state what is in a country's programme.
+  assert.match(never.why, /^WHO gives 0% in every year, so the second dose does not seem to be offered there yet\.$/);
   assert.equal(judge(T('mcv'), facts(0)).label, statusLabel.far, 'a single year of 0% is a figure like any other');
   assert.equal(judge(T('u5'), facts(0, { allZero: true })).status, 'met', 'and zeros mean something else for other targets');
 });
@@ -63,10 +64,20 @@ test('a row of the printed brief: what is counted, the figure, its year, and wha
   assert.equal(row('mcv', 0, { allZero: true }), 'Measles vaccine, two doses |  | No second dose yet |  | 95% or more');
   assert.equal(row('hwf', 18.3), 'Health workers | per 10,000 people | 18.3 | in 2025 | 44.5 or more');
   assert.equal(row('hiv', 3.5, { first: { value: 10, year: 2010 } }), 'New HIV infections | since 2010 | 65% lower |  | 90% lower');
+  assert.equal(row('tbi', 10.02, { first: { value: 10, year: 2015 } }), 'New TB cases | since 2015 | No change |  | 80% lower', 'one line in a narrow column');
   assert.equal(row('ncd', 25, { first: { value: 10, year: 2015 } }), 'Early chronic-disease death | since 2015 | 2.5 times as high |  | a third lower');
   assert.equal(row('mal', 0, { first: { value: 0, year: 2015 }, allZero: true }), 'Malaria | since 2015 | No malaria |  | 90% lower');
   // Whatever a country's figures are, every row says something in its name, its figure and its goal.
   for (const t of targets) for (const r of [judge(t, facts(1)), judge(t, { newest: 2025, level: 95 }), judge(t, { ...facts(1), newest: 2032 })]) { const x = rowOf(t, r); for (const said of [x.name, x.now, x.goal]) assert.match(said, /[a-z0-9]/i); }
+});
+test('a closed line on a phone says what is counted', () => {
+  const line = (id, now, more = {}) => { const t = T(id); return lineOf(t, judge(t, facts(now, more))); };
+  assert.equal(line('u5', 85), '85 per 1,000 births in 2025');
+  assert.equal(line('mmr', 85), '85 per 100,000 births in 2025');
+  assert.equal(line('hwf', 18.3), '18.3 per 10,000 people in 2025');
+  assert.equal(line('mcv', 91), '91% in 2025', 'a share has its sign already');
+  assert.match(line('hiv', 3.5, { first: { value: 10, year: 2010 } }), /^65% lower than in 2010$/);
+  for (const t of targets) assert.match(lineOf(t, judge(t, { newest: 2025, level: 95 })), /[a-z]/i, `${t.id} without a figure`);
 });
 test('a limit is met at the line, close up to half above it, and far beyond', () => {
   assert.equal(judge(T('u5'), facts(25)).status, 'met');

@@ -14,8 +14,10 @@ import { inWords, theName } from './format.ts';
 /**
  * A number written out in full. A value above zero that would round to 0 says so, because
  * "0" would claim that there is nothing. `fixed` keeps the zeros at the end, for columns.
+ * A measure that is shown in whole numbers keeps two decimals under 1: 0.69 cases are not 1, and the country lists say 0.69 too.
  */
 export function exact(v: number, decimals = 0, fixed = false): string {
+  if (!decimals && v > 0 && v < 1) return exact(v, 2);
   if (v > 0 && v < 0.5 / 10 ** decimals) return `under ${(1 / 10 ** decimals).toFixed(decimals)}`;
   return (Object.is(v, -0) ? 0 : v).toLocaleString('en-GB', { minimumFractionDigits: fixed ? decimals : 0, maximumFractionDigits: decimals });
 }
@@ -24,7 +26,7 @@ export function exact(v: number, decimals = 0, fixed = false): string {
  * The number that a reader sees, for sums with it: 47.55 with one decimal is 47.6, as above. `toFixed` would make it
  * 47.5, because a computer stores most decimals a little too small or too large.
  */
-export const asPrinted = (v: number, decimals = 0): number => Number(v.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: decimals }));
+export const asPrinted = (v: number, decimals = 0): number => Number(v.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: !decimals && v > 0 && v < 1 ? 2 : decimals }));
 
 /** The same number inside a sentence: from a million up in words, "529 million", because nobody reads nine digits. */
 export function inText(v: number, decimals = 0): string {

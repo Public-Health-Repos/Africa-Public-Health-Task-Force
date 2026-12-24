@@ -51,7 +51,7 @@ for (const m of outlookMeasures) {
       if (v.ownWeight >= 0.05 && Number.isFinite(v.own)) assert.match(V.mixText(v), /own recent pace \(.+\) with that of the middle African country \(.+\)\. It then allows for how much past forecasts missed\./, where);
       // And the pace that the line under the chart ends with leads from today's figure to the end of the middle path.
       // A share of people treated can pass 100%, and then there is no gap that could shrink.
-      if (Number.isFinite(V.midPace(v))) assert.match(V.mixText(v), / That makes (no change|(getting worse by )?[\d.]+% a year)\.$/, where);
+      if (Number.isFinite(V.midPace(v))) assert.match(V.mixText(v), / That makes (no change|(it worse by )?[\d.]+% a year)\. Each speed is the yearly fall in the [^.]+\.$/, where);
       const led = V.fmtV(goal, v.goal.scale === 'log' ? v.o.base.value * (1 - V.midPace(v)) ** v.years : 100 - (100 - v.o.base.value) * (1 - V.midPace(v)) ** v.years);
       if (Number.isFinite(V.midPace(v))) assert.equal(led, V.fmtV(goal, v.o.middle.at(-1)), `${where}: the pace of the middle path`);
       const small = V.smallChart(v, d, v.africa);

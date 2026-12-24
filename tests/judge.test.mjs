@@ -61,7 +61,8 @@ test('a country is found under the names people type', () => {
   const one = { cote: 'CIV', ivory: 'CIV', 'cote d’ivoire': 'CIV', "côte d'ivoire": 'CIV', drc: 'COD', swaziland: 'SWZ', 'cape verde': 'CPV', 'sao tome': 'STP', lusaka: 'ZMB', zmb: 'ZMB', bissau: 'GNB', 'Burkina': 'BFA' };
   for (const [q, iso] of Object.entries(one)) assert.deepEqual(find(q), [iso], q);
   // Short names, former names, names as they stand in other people's lists, and names in French and Portuguese.
-  const more = { CAR: 'CAF', Centrafrique: 'CAF', RSA: 'ZAF', 'Afrique du Sud': 'ZAF', RDC: 'COD', Zaire: 'COD', 'Congo, Dem. Rep.': 'COD', 'Congo-Kinshasa': 'COD', 'Congo (Brazzaville)': 'COG', 'Gambia, The': 'GMB', 'Tanzania, United Republic of': 'TZA', Tchad: 'TCD', Cameroun: 'CMR', Maroc: 'MAR', Moçambique: 'MOZ', 'Guiné-Bissau': 'GNB', 'Soudan du Sud': 'SSD', 'Costa do Marfim': 'CIV' };
+  const more = { CAR: 'CAF', Centrafrique: 'CAF', RSA: 'ZAF', 'Afrique du Sud': 'ZAF', RDC: 'COD', Zaire: 'COD', 'Congo, Dem. Rep.': 'COD', 'Congo-Kinshasa': 'COD', 'Congo (Brazzaville)': 'COG', 'Gambia, The': 'GMB', 'Tanzania, United Republic of': 'TZA', Tchad: 'TCD', Cameroun: 'CMR', Maroc: 'MAR', Moçambique: 'MOZ', 'Guiné-Bissau': 'GNB', 'Soudan du Sud': 'SSD', 'Costa do Marfim': 'CIV',
+    'République démocratique du Congo': 'COD', RCA: 'CAF', 'Egypt, Arab Rep.': 'EGY', 'Somalia, Fed. Rep.': 'SOM', 'Sao Tome & Principe': 'STP', 'Libyan Arab Jamahiriya': 'LBY', 'Île Maurice': 'MUS', Suazilândia: 'SWZ', Djibuti: 'DJI', 'Union of the Comoros': 'COM' };
   for (const [q, iso] of Object.entries(more)) assert.deepEqual(find(q), [iso], q);
   assert.deepEqual(find('D.R. Congo').sort(), ['COD', 'COG']);
   for (const c of countries) for (const q of [c.name, names[c.iso3].fr, names[c.iso3].pt, c.iso3]) assert.ok(find(q).includes(c.iso3), `${q} finds ${c.iso3}`);

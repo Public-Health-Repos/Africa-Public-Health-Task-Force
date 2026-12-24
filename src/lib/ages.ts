@@ -39,11 +39,11 @@ export function whyOlder({ since, tried, kind }: Older, who = 'WHO'): string | n
  * read on 20 December 2026: “Measles vaccine coverage (first dose)”." Empty when there is none. On paper nobody can look the names up, so
  * up to six are named.
  */
-export function olderAmong(old: { name: string; read: string }[]): string {
+export function olderAmong(old: { name: string; read: string }[], most = 6): string {
   const days = [...new Set(old.map((m) => day(m.read)))].sort();
   if (!old.length) return '';
   const copy = days.length === 1 ? `an earlier copy, read on ${longDate(days[0])}` : `earlier copies, the oldest read on ${longDate(days[0])}`;
-  return `${old.length === 1 ? 'One measure is' : `${old.length} measures are`} from ${copy}${old.length < 7 ? `: ${old.map((m) => `“${m.name}”`).join(', ').replace(/, (?=“[^”]*”$)/, ' and ')}` : ''}.`;
+  return `${old.length === 1 ? 'One measure is' : `${old.length} measures are`} from ${copy}${old.length <= most ? `: ${old.map((m) => `“${m.name}”`).join(', ').replace(/, (?=“[^”]*”$)/, ' and ')}.` : '. The page “Today’s data check” names them.'}`;
 }
 
 /**

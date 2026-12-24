@@ -132,7 +132,7 @@ export function mixText(v: View): string {
   return `${ownCounts(v)
     ? `The middle path mixes ${possessive(v.who)} own recent pace (${yearly(v.own)}) with that of the middle African country (${yearly(v.africa)})`
     : `The middle path follows the pace of the middle African country (${yearly(v.africa)})${Number.isFinite(v.own) ? `, not ${possessive(v.who)} own (${yearly(v.own)})` : ''}`
-  }. It then allows for how much past forecasts missed.${Number.isFinite(made) ? ` That makes ${yearly(made)}.` : ''}`;
+  }. It then allows for how much past forecasts missed.${Number.isFinite(made) ? ` That makes ${pc(made) !== '0%' && made < 0 ? `it worse by ${pc(made)} a year` : yearly(made)}.` : ''} Each speed is the yearly fall in ${v.goal.gap}.`;
 }
 /** Why a country can be moving fast and still have a small chance: how much its own pace counts in our line. It stands above the buttons for both paces. */
 export const paceNote = (v: View): string =>

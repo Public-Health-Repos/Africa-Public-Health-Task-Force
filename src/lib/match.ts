@@ -40,8 +40,8 @@ export const countryText = (c: Named): string => norm([c.name, c.iso ?? c.iso3 ?
 /** The same with more names, such as those in French and what people say for short. Each name stands there once. */
 export const everyName = (c: Named, more: (string | undefined)[]): string =>
   countryText({ ...c, aliases: [...new Set([...(c.aliases ?? []), ...more])].filter((x): x is string => !!x && x !== c.name) });
-/** What was typed, without the signs of a list: "Congo, Dem. Rep." is "congo dem rep", "Gambia, The" is "gambia the". */
-const words = (typed: string): string => norm(norm(typed).replace(/[.,;:()/]+/g, ' '));
+/** What was typed, without the signs of a list: "Congo, Dem. Rep." is "congo dem rep", "Gambia, The" is "gambia the", and "&" is "and". */
+const words = (typed: string): string => norm(norm(typed).replace(/&/g, ' and ').replace(/[.,;:()/]+/g, ' '));
 /** Does what was typed fit this country? Every typed word has to start a word in one of its names. */
 export function fits(typed: string, text: string): boolean {
   const q = words(typed);

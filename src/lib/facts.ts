@@ -33,6 +33,8 @@ export async function facts() {
     models: models.length,
     /** Simulations that stand beside the Model Lab: Road to 2030 and Measles in one school. */
     simulations: simulations.length,
+    /** Tools that set two measures side by side: Compare two measures. */
+    comparisons: Object.values(tools).filter((t) => t.kind === 'Comparison').length,
     /** Ways to find outbreaks, on /breakthroughs/. */
     methods: methods.length,
     seats: seats.length,

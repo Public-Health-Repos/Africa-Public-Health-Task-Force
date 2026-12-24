@@ -19,6 +19,9 @@ const events = recent.length ? recent : recentEvents(120);
 // Only countries named in a notice inside the window, not every country the outbreak ever named.
 const named = recentNamed(window);
 const ownNotice = recentCountries(window).length;
+/** What the notices of the window that name a country are about: rain has nothing to do with some outbreaks. */
+const opens = new Date(Date.parse(signals.fetchedAt.slice(0, 10)) - window * 86_400_000).toISOString().slice(0, 10);
+const namedFor = (iso: string) => listed([...new Set(events.filter((e) => e.notices.some((n) => n.date.slice(0, 10) >= opens && [...n.countries, ...(n.named ?? [])].includes(iso))).map((e) => inSentence(e.disease)))]);
 const totals = events.flatMap((e) => { const r = running(e); return r ? [{ e, r }] : []; });
 const names = (isos: string[]) => isos.map((i) => byIso.get(i)?.name ?? i);
 
@@ -105,7 +108,7 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
               {wetAhead.map((r) => (
                 <tr>
                   <td><strong>{r.city}</strong></td>
-                  <td><a href={u(`/watch/countries/${r.country.slug}/`)}>{r.country.name}</a>{named.includes(r.iso3) && <small class="muted"> also in an outbreak notice</small>}</td>
+                  <td><a href={u(`/watch/countries/${r.country.slug}/`)}>{r.country.name}</a>{named.includes(r.iso3) && <small class="muted"> also named in a notice about {namedFor(r.iso3)}</small>}</td>
                   <td class="num"><strong>{fmtNum(r.next7)}</strong></td>
                   <td class="num">{fmtNum(r.last7)}</td>
                   <td class="num">{fmtNum(r.past30)}</td>

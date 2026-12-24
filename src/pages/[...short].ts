@@ -20,6 +20,6 @@ export const GET: APIRoute<Shortcut> = ({ props, site }) => {
 <html lang="en"><head><meta charset="utf-8"><title>${name}</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width">
 <link rel="canonical" href="${new URL(to, site)}"><meta http-equiv="refresh" content="0;url=${to}">
 <script>location.replace(${JSON.stringify(to)}.replace(/(#.*)?$/, function (h) { return location.search + (location.hash || h); }))</script></head>
-<body><p>${name} is at <a href="${to}">${new URL(to, site)}</a></p></body></html>
+<body><p>${name}: this page is at <a href="${to}">${new URL(to, site)}</a></p></body></html>
 `, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 };

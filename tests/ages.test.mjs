@@ -25,7 +25,9 @@ test('one date over many measures names those that are older', () => {
   assert.equal(olderAmong([m('Measles vaccine coverage (first dose)', '2026-12-20')]), 'One measure is from an earlier copy, read on 20 December 2026: “Measles vaccine coverage (first dose)”.');
   assert.equal(olderAmong([m('Obesity', '2026-12-20T04:00:00Z'), m('Diabetes', '2026-12-20T05:00:00Z')]), '2 measures are from an earlier copy, read on 20 December 2026: “Obesity” and “Diabetes”.');
   assert.equal(olderAmong([m('A', '2026-12-21'), m('B', '2026-12-18'), m('C and D', '2026-12-21')]), '3 measures are from earlier copies, the oldest read on 18 December 2026: “A”, “B” and “C and D”.');
-  assert.equal(olderAmong([...'ABCDEFG'].map((x) => m(x, '2026-12-18'))), '7 measures are from an earlier copy, read on 18 December 2026.');
+  assert.equal(olderAmong([...'ABCDEFG'].map((x) => m(x, '2026-12-18'))), '7 measures are from an earlier copy, read on 18 December 2026. The page “Today’s data check” names them.');
+  // A printed page has room for two names.
+  assert.equal(olderAmong([m('A', '2026-12-21'), m('B', '2026-12-18'), m('C', '2026-12-21')], 2), '3 measures are from earlier copies, the oldest read on 18 December 2026. The page “Today’s data check” names them.');
 });
 
 test('dates are printed in the time of the data, not of the computer', () => {

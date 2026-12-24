@@ -5,7 +5,7 @@
  * (Fold.astro). The rules are in src/lib/goals.ts, the look in src/styles/targets.css.
  */
 import Fold from './Fold.astro';
-import { targets, read, kindOf, kindMark, stripOf } from '../lib/targets';
+import { targets, read, kindOf, kindMark, stripOf, lineOf } from '../lib/targets';
 import { chances } from '../lib/outlooks';
 import { theName, inWords } from '../lib/format';
 import { byIso } from '../lib/data';
@@ -24,7 +24,7 @@ const p = (v: number) => `${(v * 100).toFixed(1)}%`;
         <i class={`sc ${k}`} aria-hidden="true">{kindMark[k]}</i>
         <h3>{t.short}</h3>
         <span class="tcard-is">{r.label}</span>
-        <span class="tcard-short" aria-hidden="true">{r.brief}</span>
+        <span class="tcard-short" aria-hidden="true">{lineOf(t, r)}</span>
       </summary>
       <div class="tcard-in">
         {strip && (
@@ -36,7 +36,7 @@ const p = (v: number) => `${(v * 100).toFixed(1)}%`;
             <i class="ts-now" style={`left:${p(strip.now)}`}></i>
           </div>
         )}
-        <p>{t.key === 'workforce' && 'Doctors, nurses and midwives together. '}{r.note}{r.status !== 'none' && ` ${r.why}`}</p>
+        <p>{t.means && `${t.means} `}{r.note}{r.status !== 'none' && ` ${r.why}`}</p>
         {chances[iso]?.[t.key] && r.status !== 'none' && <a href={u(`/watch/outlook/?c=${iso.toLowerCase()}&m=${t.key}`)}>Where it is heading<span class="visually-hidden">: {t.label}</span></a>}
       </div>
     </details>
