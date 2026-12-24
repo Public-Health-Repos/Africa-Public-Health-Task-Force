@@ -153,9 +153,20 @@ test('the range of places holds the published place, and is the same every time'
     }
   }
 });
-test('women or men alone have no range from WHO, so their places stand alone', () => {
+test('women or men alone have no range in our files, so their places stand alone and no side is taken', () => {
   assert.equal(X.placesQuestion(look('obesity', { sex: 'F' }), 'high'), null);
   assert.ok(X.placesQuestion(look('obesity'), 'high'));
+  for (const m of all.filter((x) => x.sex && x.range))
+    for (const sex of ['F', 'M']) {
+      const v = look(m.key, { sex });
+      for (const p of places) {
+        const r = v.of.get(p.iso);
+        if (!r || r.edge || v.middleEdge) continue;
+        const text = X.aboutCountry(v, p, 'high').join(' ');
+        assert.doesNotMatch(text, /That is (higher|lower|about the same)|too wide/, `${m.key} ${sex} ${p.iso}`);
+        assert.match(text, /We do not have WHO’s range for (women|men|girls|boys)[a-z ]* here, so we cannot say which of the two is higher\./, `${m.key} ${sex} ${p.iso}`);
+      }
+    }
 });
 
 test('a change is given only between estimates made with one method', () => {
@@ -369,10 +380,14 @@ test('the CSV of rates has a line for every figure', () => {
   assert.deepEqual(at('ZMB', 2020), ['', '', '']);
 });
 
-test('the line under the title names the same people as the sentence', () => {
-  assert.match(X.underTitle(look('obesity', { sex: 'F' })), /, women$/);
-  assert.match(X.underTitle(look('ncd_premature', { sex: 'M' })), /, men$/);
-  assert.match(X.underTitle(look('stunting', { sex: 'F' })), /, girls$/);
-  assert.match(X.underTitle(look('life_expectancy', { sex: 'F' })), /, women and girls$/);
-  for (const m of all.filter((x) => x.sex)) assert.doesNotMatch(X.underTitle(look(m.key)), /women|girls/, m.key);
+test('with one sex chosen, the title, the unit and the chart name the same people as the sentence', () => {
+  assert.equal(X.titleOf(look('obesity', { sex: 'F' })), `${indicators.obesity.label}, women`);
+  assert.match(X.titleOf(look('ncd_premature', { sex: 'M' })), /, men$/);
+  assert.match(X.titleOf(look('stunting', { sex: 'F' })), /, girls$/);
+  assert.match(X.titleOf(look('life_expectancy', { sex: 'F' })), /, women and girls$/);
+  for (const m of all.filter((x) => x.sex)) {
+    const texts = (v) => [X.titleOf(v), X.unitLine(v), X.trend(v, [], places).yLabel];
+    for (const t of [...texts(look(m.key)), X.underTitle(look(m.key))]) assert.doesNotMatch(t, /, (women|girls|men|boys)/, m.key);
+    for (const t of texts(look(m.key, { sex: 'M' }))) assert.match(t, /, (men|boys|men and boys)$/, m.key);
+  }
 });

@@ -14,6 +14,7 @@ import { levelOf, rangeName } from './levels.ts';
 import { inWords, theName } from './format.ts';
 import { amount, cell, figure, fill, fine, listed, ordinal, rounded, tiny } from './say.ts';
 import { nameInText, unitInText, words } from './measures.ts';
+import { ageUnit, isAdjusted, WHY_ADJUSTED } from './adjusted.ts';
 import type { ChartSpec } from './linechart.ts';
 
 export type Pt = [number, number];
@@ -106,7 +107,8 @@ function ready(m: Measure, sex: Sex, unit: Unit, population: SeriesMap | null): 
   const at = new Map<string, Map<number, Cell>>();
   const n = new Map<number, number>();
   for (const [iso, s] of Object.entries(series)) {
-    // WHO gives its range for both sexes together only.
+    // Our files hold WHO's range for both sexes together. WHO publishes one for women and one for men as well, and until
+    // those are here too, nothing is called higher or lower for one sex alone (againstMiddle).
     const range = new Map(sex === 'B' ? (m.range?.[iso] ?? []).map(([y, lo, hi]) => [y, [lo, hi]] as const) : []);
     const pop = rate ? new Map(population![iso] ?? []) : null;
     const mine = new Map<number, Cell>();
@@ -301,10 +303,14 @@ const w = (v: View) => words[v.m.key];
 const count = (v: View) => w(v).count!;
 const who = (v: View) => w(v)?.who?.[v.sex === 'B' ? 0 : v.sex === 'F' ? 1 : 2] ?? '';
 /** The same people in a line that is not a sentence: "women", "girls", "men and boys". */
-const sexName = (v: View): string => {
+export const sexName = (v: View): string => {
   const x = who(v);
   return x === 'woman' ? 'women' : x === 'man' ? 'men' : x && !x.startsWith('baby') ? x : v.sex === 'F' ? 'women and girls' : 'men and boys';
 };
+/** ", men" after a name or a unit. Nothing for everyone together. */
+const forSex = (v: View): string => (v.sex === 'B' ? '' : `, ${sexName(v)}`);
+/** WHO has a range for these figures, and our files do not have it: only one sex is shown. */
+export const rangeWanting = (v: View): boolean => v.sex !== 'B' && !!v.m.range && Object.keys(v.m.range).length > 0;
 /** A capital at the start, also behind a bold mark. */
 const capital = (text: string) => text.replace(/^\**\p{L}/u, (c) => c.toUpperCase());
 /** "under 500", "0.1 or less", "over 98": the words of sayLimit() in atmost.ts, for a rate and a total as well. */
@@ -330,8 +336,10 @@ export const shown = (v: View, c: Said): string => bound(cell(c.v, digits(v, c.v
 const inPercent = (v: View) => w(v)?.unit === '%';
 /** The same with the sign, for a place where no unit stands beside it: "45.0%", "0.1% or less". */
 export const brief = (v: View, c: Said): string => (inPercent(v) ? shown(v, c).replace(/[\d.,]*\d/, '$&%') : shown(v, c));
-/** The line above a list of figures: what they count. */
-export const unitLine = (v: View): string => capital(v.rate ? 'per 100,000 people' : v.counts ? v.m.unit : unitInText(v.m.unit));
+/** The unit of the measure in plain words: "% of adults, adjusted for age". */
+const unitText = (v: View): string => unitInText(ageUnit(v.m.key, v.m.unit));
+/** The line above a list of figures: what they count, and for whom. */
+export const unitLine = (v: View): string => `${capital(v.rate ? 'per 100,000 people' : v.counts ? v.m.unit : unitText(v))}${forSex(v)}`;
 /** The unit that follows a figure of a list, for those who hear the list. A percentage carries its sign already. */
 export const unitAfter = (v: View, c: Said): string =>
   inPercent(v) ? '' : v.counts && !v.rate ? ` ${count(v).unit[c.v === 1 ? 0 : 1]}` : (w(v)?.unit ?? '');
@@ -350,11 +358,11 @@ function spanText(v: View, x: Cell, whole = false, after = w(v)?.unit ?? ''): st
   return `${low(lo.edge) && whole ? 'from ' : ''}${f(lo, x.nlo)} to ${f(hi, x.nhi)}${unit}`;
 }
 
-/** The measure as a title. Counts per 100,000 people say so. */
-export const titleOf = (v: View): string => (v.rate ? `${v.m.label}${v.m.unit === 'people' ? ',' : ''} per 100,000 people` : v.m.label);
-/** The line under the title: where, when, what is counted and for whom. */
+/** The measure as a title: "Obesity, men". Counts per 100,000 people say so. The tab, the map and the citation use it too, so it says whose figures they are. */
+export const titleOf = (v: View): string => `${v.rate ? `${v.m.label}${v.m.unit === 'people' ? ',' : ''} per 100,000 people` : v.m.label}${forSex(v)}`;
+/** The line under the title: where, when and what is counted. */
 export const underTitle = (v: View): string =>
-  `${regionName(v.region)}, ${v.year} · ${v.counts ? { 'reported cases': 'cases that countries reported', 'estimated deaths': 'estimated deaths', people: 'number of people' }[v.m.unit] : unitInText(v.m.unit)}${v.sex === 'B' ? '' : `, ${sexName(v)}`}`;
+  `${regionName(v.region)}, ${v.year} · ${v.counts ? { 'reported cases': 'cases that countries reported', 'estimated deaths': 'estimated deaths', people: 'number of people' }[v.m.unit] : unitText(v)}`;
 
 const mid = (region: string) => (region ? `the middle country of ${region} Africa` : 'the middle African country');
 /** One figure in its own sentence, without the place: "there were **192** malaria cases for every 1,000 people at risk in 2025". */
@@ -478,7 +486,7 @@ export function answer(v: View): Answer {
     v.m.kind === 'estimate' ? 'These are estimates, worked out by WHO and its partners from the records and surveys each country has.'
     : v.m.unit === 'reported cases' ? 'These are the cases that countries found and reported. A country that tests more finds more.'
     : 'Countries reported these figures themselves. Some report late, and some do not report at all.',
-    /age-standardised/.test(v.m.unit) ? '“Age-standardised” means adjusted for age, so that countries with younger and older people can be compared.' : '',
+    isAdjusted(v.m.key) ? WHY_ADJUSTED : '',
   ];
   return { lead, more: more.filter(Boolean), notes: notes.filter(Boolean) };
 }
@@ -533,11 +541,15 @@ function againstMiddle(v: View, r: Row): string {
     const way = r.v < m.v && r.edge !== 'over' && !low(m.edge) ? 'lower' : r.v > m.v && !low(r.edge) && m.edge !== 'over' ? 'higher' : '';
     return way ? `That is ${way} than in ${middle}.` : `That is too rough to compare with ${middle}.`;
   }
+  // In six of ten such cases WHO's range for that sex holds the middle figure, so without it no side is taken.
+  if (rangeWanting(v)) return `In ${mid(v.region)} it was ${withUnit(v, m)}. We do not have WHO’s range for ${sexName(v)} here, so we cannot say which of the two is higher.`;
   const a = verdict({ value: r.v, lo: r.lo, hi: r.hi }, v.middle!, 'neutral');
   if (a.side !== 'same') return `That is ${a.side === 'above' ? 'higher' : 'lower'} than in ${middle}.`;
   return a.by === 'range' ? `WHO’s range is too wide to say whether that is higher or lower than in ${middle}.` : `That is about the same as in ${middle}.`;
 }
 
+/** Said after a figure in a read-out, which is often seen without its heading. */
+export const AGE_NOTE = 'Adjusted for age';
 /** The read-out for one country on the map or in the ranking: name, figure, place. Its parts are separated by |. */
 export function tipOf(v: View, p: Place, from: End, sure?: [number, number]): string {
   const x = v.at.get(p.iso)?.get(v.year);
@@ -547,6 +559,7 @@ export function tipOf(v: View, p: Place, from: End, sure?: [number, number]): st
   return [
     p.name,
     `${withUnit(v, x)}${span ? ` (${rangeName(v.m.key)}: ${span})` : ''}`,
+    isAdjusted(v.m.key) ? AGE_NOTE : '',
     v.rate ? `${bound(`${people(v, x.n!)} ${count(v).unit[x.n === 1 ? 0 : 1]}`, x.edge, 'fewer')} in all` : '',
     r?.over ? 'More than its whole population' : '',
     r?.high && v.ranked > 1 && !(v.counts && r.v === 0) ? `${capital(placeText(v, r, from))}${sure && sure[0] !== sure[1] ? `, could be ${placesText(sure)}` : ''}` : '',
@@ -640,7 +653,7 @@ export function trend(v: View, chosen: (string | null)[], places: Place[]): Tren
   for (const c of [...picked.flatMap(({ iso }) => cells(iso)), ...(all ? middle : [])])
     if (c && (c.edge || tiny(c.v, decimals))) limits[c.v] = shown(v, c);
   return {
-    x, xFmt: 'year', yLabel: v.rate ? titleOf(v) : `${v.m.label}, ${v.m.unit}`, decimals, series, bands, ghosts, breakAt: v.m.newMethod?.from, limits,
+    x, xFmt: 'year', yLabel: v.rate ? titleOf(v) : `${v.m.label}, ${ageUnit(v.m.key, v.m.unit)}${forSex(v)}`, decimals, series, bands, ghosts, breakAt: v.m.newMethod?.from, limits,
     // Whole numbers of cases need an axis of whole numbers. The ranges of several countries must not flatten their lines.
     ...(drawn.length ? { yMax: v.counts && !v.rate ? Math.max(4, top) : top || 1 } : {}),
     marks: x.length > 1 ? [{ x: v.year, label: String(v.year) }] : [],

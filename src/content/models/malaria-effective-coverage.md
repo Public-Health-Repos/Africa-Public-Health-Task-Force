@@ -5,7 +5,7 @@ engine: malaria-nets
 disease: Malaria
 status: On trial
 version: "0.2"
-updated: 2026-12-23
+updated: 2026-12-24
 authors: [moses-chisunka]
 question: "What happens to malaria when most people sleep under a net but half the nets are torn?"
 assumptions:
@@ -38,4 +38,4 @@ A [review of malaria models](https://doi.org/10.1186/1475-2875-10-202) (Mandal, 
 
 What nets did in trials: [Pryce and others, 2018](https://doi.org/10.1002/14651858.CD000363.pub3).
 
-*Updated on 23 December 2026. The three fixed values are now named. The model speaks of people who carry the parasite, and no longer of infectious people. An assumption says that a torn net still gives some protection.*
+*Updated on 24 December 2026. The three fixed values are now named. The model speaks of people who carry the parasite, and no longer of infectious people. An assumption says that a torn net still gives some protection.*

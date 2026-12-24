@@ -67,7 +67,7 @@ export const corrections: Correction[] = [
     where: [{ label: 'Country profiles and briefs', href: '/watch/countries/' }],
   },
   {
-    id: 'mixed-regions', fixed: '2026-12-23', origin: 'source', wrongFrom: '2026-12-09', wrongTo: '2026-12-23',
+    id: 'mixed-regions', fixed: '2026-12-24', origin: 'source', wrongFrom: '2026-12-09', wrongTo: '2026-12-24',
     title: 'In a survey of Sierra Leone, regions had each other’s figures',
     wrong: 'We copy survey results from the survey programme’s data service. There, the regions of Sierra Leone’s 2013 survey have each other’s names. The figures of the capital’s area stand under two other districts, Bo and Bonthe. So in Bonthe, a rural district, electricity at home seemed to fall from 67% of people in 2013 to 5% in 2016. On the Countries page, 133 changes in Sierra Leone rested on this survey.',
     found: 'In December 2026, by holding each survey against the other surveys of its country. A study that used another copy of the same survey gives the regions their right figures (doi 10.1186/s12939-020-01212-5).',
@@ -75,7 +75,7 @@ export const corrections: Correction[] = [
     where: [{ label: 'Countries', href: '/watch/countries/?c=sle' }],
   },
   {
-    id: 'explorer-places', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',
+    id: 'explorer-places', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-24',
     title: 'The data explorer gave each country a place of its own, also where several were equal',
     wrong: 'The data explorer put countries in order by their figure alone. For yellow fever in 2025 it named Egypt as the lowest, though 24 countries had reported no case. For measles vaccine Seychelles stood 1st and Morocco 2nd, both with 98% of children vaccinated. For malaria Burkina Faso stood 1st, and nothing said that by WHO’s own ranges it could stand anywhere from 1st to 15th.',
     found: 'In December 2026, while we rebuilt the data explorer.',
@@ -83,7 +83,7 @@ export const corrections: Correction[] = [
     where: [{ label: 'Data explorer', href: '/watch/explorer/' }],
   },
   {
-    id: 'hiv-limits', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',
+    id: 'hiv-limits', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-24',
     title: 'Some HIV figures were only limits, and we gave them as exact',
     wrong: 'For very small HIV figures WHO publishes only a limit, such as “<100”. We left the sign out and kept the number. So Comoros seemed to have 100 deaths from HIV in 2025, where WHO says fewer than 100. This was so for 1,152 figures of four measures in 21 countries. Rates, places in a list and changes were worked out from these numbers too. On the health targets page, 13 countries were rated on such a figure: nine “Off track”, three “Close” and Somalia “Target met”.',
     found: 'In our audit of December 2026, by comparing our files with the figures as WHO writes them.',
@@ -92,7 +92,7 @@ export const corrections: Correction[] = [
     examples: { caption: 'Deaths from HIV in 2025', head: ['Country', 'We showed', 'WHO writes'], rows: [['Comoros', '100', '<100'], ['Libya', '200', '<200'], ['Algeria', '500', '<500']] },
   },
   {
-    id: 'cholera-model', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',
+    id: 'cholera-model', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-24',
     title: 'The cholera model called every infection a case, and made a late vaccine campaign look better than it is',
     wrong: 'The page showed “total cases”, but the model counts everyone who is infected. Many people infected with cholera have no symptoms, so clinics would see fewer people than the page said. The vaccine also did too much when it came late. The model protected the same share of all people on every day of the campaign, even when many of them had already been infected. With 60% of people given the vaccine from day 100, it seemed to prevent about twice as many infections as it should.',
     found: 'In our audit of December 2026, by working out again who could still be protected on each day of the campaign.',
@@ -101,7 +101,7 @@ export const corrections: Correction[] = [
     examples: { caption: 'People infected in a year when 60% of people are given the vaccine and spread through water is cut by half', head: ['The campaign starts on', 'We showed', 'Correct'], rows: [['Day 60', '27,700', '29,500'], ['Day 80', '69,600', '78,400'], ['Day 100', '125,000', '139,000'], ['Day 120', '163,000', '167,000']] },
   },
   {
-    id: 'model-counts', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',
+    id: 'model-counts', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-24',
     title: 'Small faults in three models: a week too many, values without a name, and “0%” for 1,789 people',
     wrong: 'In the detection sandbox an outbreak of eight weeks counted as nine. The page also said that its false alarms came from 95 ordinary weeks, but no alert was possible in the first nine. It did not say that the rule never takes ordinary weeks to vary by less than 0.5 cases. With its slider at the lowest end there was no outbreak, yet the page could still say that it was found. The malaria net model used three fixed values without naming them, and called mosquitoes infectious when it meant infected. The outbreak model wrote “0% of the population” for 1,789 of 500,000 people.',
     found: 'In our audit of December 2026, by comparing each model with the equations on its own page.',
@@ -110,7 +110,7 @@ export const corrections: Correction[] = [
     examples: { caption: 'What the pages showed, and what is right', head: ['What', 'We showed', 'Correct'], rows: [['Weeks in an outbreak of eight weeks', '9', '8'], ['Ordinary weeks in which an alert was possible', '95', '87'], ['1,789 people infected among 500,000', '0%', 'Fewer than 1 in 100']] },
   },
   {
-    id: 'survey-changes', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-09', wrongTo: '2026-12-23',
+    id: 'survey-changes', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-09', wrongTo: '2026-12-24',
     title: 'Changes between two surveys were called better or worse when they could be chance, or could not be compared',
     wrong: 'The Countries page shows survey results for provinces, counties and states. It coloured each change since the survey before as better or worse, however small it was. A survey asks only some homes, so a small change can be chance. Other changes should not have been compared at all. Fever and bed nets follow the seasons, and some surveys were done in other months. Surveys differ in which latrines they count as improved. Some regions kept their name but not their borders. Child deaths by province were also shown with a single year. They are averages over ten years.',
     found: 'In our audit of December 2026, by comparing each coloured change with the range that the survey itself gives. We also laid the maps of different surveys over each other.',
@@ -119,7 +119,7 @@ export const corrections: Correction[] = [
     examples: { caption: 'Three changes that we had coloured', head: ['Area and measure', 'We showed', 'What the surveys say'], rows: [['Kwilu, Democratic Republic of the Congo: people with improved sanitation', 'Worse, from 56.5% to 4.5%', 'Not to be compared: surveys differ in which latrines they count'], ['Taita Taveta, Kenya: deaths before age five for every 1,000 births', 'Worse, from 29 to 46', '15 to 44, then 20 to 72'], ['North-Western, Zambia: adults with HIV', 'Worse, from 6.1% to 6.2%', '4.3% to 7.9%, then 4.5% to 7.8%']] },
   },
   {
-    id: 'maps-of-numbers', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',
+    id: 'maps-of-numbers', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-24',
     title: 'Maps of cases and deaths mostly showed which countries have more people',
     wrong: 'Our maps of cases and deaths shaded each country by its number, so large countries looked worst. South Africa has the most deaths from HIV, but eight countries have more for every 100,000 people. Some maps also used only the palest shades. On the diphtheria map Nigeria, with 15,273 cases in 2025, had the same shade as South Africa, with 314. Sudan, with 186, had the same shade as 23 countries that reported none.',
     found: 'In our audit of December 2026, by working out the rate for each country and reading the key of each map.',
@@ -127,7 +127,7 @@ export const corrections: Correction[] = [
     where: [{ label: 'Diphtheria and tetanus', href: '/watch/diseases/diphtheria-and-tetanus/' }, { label: 'HIV', href: '/watch/diseases/hiv/' }, { label: 'Malaria', href: '/watch/diseases/malaria/' }, { label: 'Measles', href: '/watch/diseases/measles/' }, { label: 'Yellow fever', href: '/watch/diseases/yellow-fever/' }, { label: 'Neglected tropical diseases', href: '/watch/diseases/neglected-tropical-diseases/' }, { label: 'Data explorer', href: '/watch/explorer/' }],
   },
   {
-    id: 'no-data-colour', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',
+    id: 'no-data-colour', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-24',
     title: 'On our maps, “No data” looked almost the same as the lowest figures',
     wrong: 'Countries without a figure had nearly the same colour as the countries with the lowest figures. On the malaria map Libya, Tunisia and Lesotho have no figure. They looked like Algeria and Egypt, where WHO’s estimate is zero. A reader could take missing data for good health.',
     found: 'In our audit of December 2026, by measuring the contrast between the colours of each map.',
@@ -135,7 +135,7 @@ export const corrections: Correction[] = [
     where: [{ label: 'Diseases', href: '/watch/diseases/' }, { label: 'Data explorer', href: '/watch/explorer/' }, { label: 'Emergency readiness', href: '/watch/readiness/' }, { label: 'Countries', href: '/watch/countries/' }],
   },
   {
-    id: 'fixed-sentences', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',
+    id: 'fixed-sentences', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-24',
     title: 'Some sentences on the disease pages did not match the figures beside them',
     wrong: 'These sentences were written once and did not follow the data. The table shows three of them. Another one stood on every disease page from 9 December. It said that the list shows the ten highest countries. On four pages the first list showed the ten lowest.',
     found: 'In our audit of December 2026, by reading the fixed text of each page beside its figures.',
@@ -263,7 +263,7 @@ export const corrections: Correction[] = [
     title: 'Counties and states were ranked together with the larger regions that contain them',
     wrong: 'Some surveys give figures for small areas and also for the larger regions around them. The Countries page ranked both in one list. Laikipia was called 9th lowest of “54 areas surveyed in Kenya” for children sleeping under a bed net. Kenya has 47 counties, and Laikipia is 8th lowest among them.',
     found: 'In our audit of December 2026, by comparing each sentence in the atlas with the survey figures behind it.',
-    fix: 'Areas are now ranked only against the other areas on the same map. Larger survey regions are listed apart, without a rank.',
+    fix: 'Areas are now ranked only against the other areas on the same map. From 24 December 2026 we also keep only one level of regions from each survey. In seven surveys the larger regions had stood in our lists and downloads beside the areas inside them. They are left out now.',
     where: [{ label: 'Countries', href: '/watch/countries/' }],
   },
   {

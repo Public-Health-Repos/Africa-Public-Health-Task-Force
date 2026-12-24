@@ -19,6 +19,7 @@ import { peopleStory } from '../../../../lib/story';
 import { capitalOf } from '../../../../lib/gazetteer';
 import { areasAt, areasListed, pointsInWords } from '../../../../lib/readiness';
 import { spoken } from '../../../../lib/spoken';
+import { ageUnit } from '../../../../lib/adjusted';
 import { fmtNum, fmtDate, theName, capital, inSentence, inWords } from '../../../../lib/format';
 import { site } from '../../../../site';
 import { titleShort } from '../../../../lib/yours';
@@ -34,7 +35,7 @@ const issued = fmtDate(refreshedAt);
 const short = (unit: string) => unit.replace(/^% chance of dying.*/, '% chance, ages 30 to 70').replace(/, age-standardised.*$/, '').replace(/^(% of children) by .*/, '$1').replace('index, 0 to 100', 'index from 0 to 100');
 /** Names that would take two lines where they stand. */
 const NAMES: Record<string, string> = { uhc_index: 'Health service coverage', ncd_premature: 'Early death from chronic disease', art_coverage: 'HIV treatment coverage', mcv1: 'Measles vaccine, first dose', mcv2: 'Measles vaccine, second dose' };
-const unitAndYear = (s: Standing) => `${short(s.ind.unit)}${s.mine ? `, ${s.mine.year}` : ''}`;
+const unitAndYear = (s: Standing) => `${short(ageUnit(s.key, s.ind.unit))}${s.mine ? `, ${s.mine.year}` : ''}`;
 const line = (key: string) => ({ key, s: standingOf(key, c.iso3), series: seriesOf(key, c.iso3), ten: tenYears(key, c.iso3) });
 
 const facts = ['life_expectancy', 'under5_mortality', 'maternal_mortality', 'uhc_index'].map(line);

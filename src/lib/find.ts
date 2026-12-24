@@ -5,6 +5,7 @@
  *
  * No data in here. The index is built by src/lib/findindex.ts; tests/find.test.mjs asks it about 150 questions.
  */
+import { ageUnit } from './adjusted.ts';
 import { limitOf, sayLimit } from './atmost.ts';
 import { fmtDate, fmtNum, inSentence, listed, theName } from './format.ts';
 import { mayslip, norm, slips } from './match.ts';
@@ -79,7 +80,7 @@ export function prepare(index: FindIndex): Finder {
   return { index, entries, phrases, names, vocabulary, order, topicOf };
 }
 
-const unitOf = (m: FindMeasure): string => m.unit.replace('index, 0 to 100', 'on a scale from 0 to 100');
+const unitOf = (m: FindMeasure): string => ageUnit(m.key, m.unit).replace('index, 0 to 100', 'on a scale from 0 to 100');
 const num = (v: number, m: FindMeasure): string => (m.key === 'population' && v >= 1e6 ? `${fmtNum(v / 1e6, 1)} million` : v > 0 && Number(v.toFixed(m.decimals)) === 0 ? `<${fmtNum(10 ** -m.decimals, m.decimals)}` : fmtNum(v, m.decimals));
 
 /** One figure as a search result. */

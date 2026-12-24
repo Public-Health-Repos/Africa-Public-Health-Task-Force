@@ -155,10 +155,12 @@ const quiet = { say: false } as object;
           <div data-assume="totals" hidden={!v.counts}><Assumptions id="totals" /></div>
         </div>
 
-        <div class="figure ex-trend" data-x="trend">
-          <h3>Over time</h3>
-          <p class="ex-notes" data-x="trend-note">{trendNote(v, 0)}</p>
-          <LineChart spec={trend(v, none, places) as any} {...quiet} />
+        <div class="ex-beside">
+          <div class="figure ex-trend" data-x="trend">
+            <h3>Over time</h3>
+            <p class="ex-notes" data-x="trend-note">{trendNote(v, 0)}</p>
+            <LineChart spec={trend(v, none, places) as any} {...quiet} />
+          </div>
         </div>
 
         <div class="figure ex-take">

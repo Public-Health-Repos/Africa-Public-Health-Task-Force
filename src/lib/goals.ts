@@ -169,7 +169,7 @@ export function judge(t: Target, f: Facts, seed = 1): Reading {
   const measured = (v: number) => measuredText(t.key, v, t.decimals);
   const by = t.due ? ` by ${t.due}` : '';
   const none = (label: string, note: string, brief: string, more: Partial<Reading> = {}): Reading => ({ status: 'none', label, note, why: 'Not rated.', brief, value: now?.value, year: now?.year, lo: now?.lo, hi: now?.hi, ...more });
-  if (!now) return none('No data', t.key === 'malaria_incidence' ? 'WHO publishes no estimate. For malaria this usually means that it is not passed on in the country.' : 'WHO publishes no figure for this country.', 'No figure');
+  if (!now) return none('No figure', t.key === 'malaria_incidence' ? 'WHO publishes no estimate. For malaria this usually means that it is not passed on in the country.' : 'WHO publishes no figure for this country.', 'No figure');
   const said = cap(`${measured(now.value)} in ${now.year}`);
   const inShort = cap(`${signed(now.value)} in ${now.year}`);
   if (newest - now.year > MAX_AGE) return none('Old figure', `${said}. That is too old to say whether the target is met today.`, inShort, { old: true });

@@ -5,7 +5,7 @@ engine: cholera
 disease: Cholera
 status: On trial
 version: "0.2"
-updated: 2026-12-23
+updated: 2026-12-24
 authors: [moses-chisunka]
 question: "Does it matter whether safer water and vaccines arrive before a flood or after it?"
 assumptions:
@@ -44,4 +44,4 @@ This is the simplest version of an idea we care about. If rain and river levels 
 - People without symptoms, and how much less they spread: [Nelson and others, 2009](https://doi.org/10.1038/nrmicro2204).
 - How well the oral vaccine protects: [Bi and others, 2017](https://doi.org/10.1016/S1473-3099(17)30359-6).
 
-*Updated on 23 December 2026. The old version called every infection a case, and it made a vaccine given late look better than it is. [What we corrected](/corrections/).*
+*Updated on 24 December 2026. The old version called every infection a case, and it made a vaccine given late look better than it is. [What we corrected](/corrections/).*

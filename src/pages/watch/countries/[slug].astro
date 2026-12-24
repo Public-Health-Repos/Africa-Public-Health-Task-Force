@@ -22,6 +22,7 @@ import '../../../styles/targets.css';
 import '../../../styles/profile.css';
 import { countries, indicators, families, familyOf, sparkPath, indicatorsFetchedAt, latest, seriesOf, continental, rangeOf, ihr, ihrLatest, noticesOf, isNamed, newMethod, rainSummary, rainfall, median, signals, byIso, areas, subnational } from '../../../lib/data';
 import { topicFor } from '../../../lib/topics';
+import { ageUnit } from '../../../lib/adjusted';
 import { fmtNum, fmtDate, theName, possessive, capital, inWords } from '../../../lib/format';
 import { u } from '../../../lib/paths';
 import { forecastDays } from '../../../lib/ages';
@@ -107,7 +108,7 @@ const chart = (key: string): ChartSpec | null => {
   const middle = new Map(continental(key, 'median'));
   const ranges = x.map((y) => (mine.has(y) ? rangeOf(key, c.iso3, y) : null));
   return {
-    x, xFmt: 'year', key, yLabel: `${ind.label}, ${ind.unit}`, decimals: ind.decimals, height: 230, breakAt: newMethod(key)?.from,
+    x, xFmt: 'year', key, yLabel: `${ind.label}, ${ageUnit(key, ind.unit)}`, decimals: ind.decimals, height: 230, breakAt: newMethod(key)?.from,
     series: [
       { name: c.name, values: x.map((y) => mine.get(y) ?? null), slot: 1 },
       { name: 'African median', values: x.map((y) => middle.get(y) ?? null), slot: 'muted', dashed: true },
@@ -281,7 +282,7 @@ const parts = [
           <details class="figure" open data-keep={i === 0 ? '' : undefined}>
             <summary>
               <h3>{p.ind.label}</h3>
-              <span class="sub">{p.ind.unit}{p.s.mine && `. ${p.s.text} in ${p.s.mine.year}`}{p.s.word && ` (${besideMedian(p.s)})`}</span>
+              <span class="sub">{ageUnit(p.s.key, p.ind.unit)}{p.s.mine && `. ${p.s.text} in ${p.s.mine.year}`}{p.s.word && ` (${besideMedian(p.s)})`}</span>
               {p.line.length > 2 && <svg class="spark" viewBox="0 0 90 24" aria-hidden="true"><path d={sparkPath(p.line, 90, 24, newMethod(p.key)?.from)} /></svg>}
             </summary>
             {p.spec ? <LineChart spec={p.spec} /> : <p class="callout">WHO publishes no figures for {the}. {p.key === 'malaria_incidence' && 'For malaria this usually means that it is not passed on in the country.'}</p>}
@@ -322,7 +323,7 @@ const parts = [
                 <tr role="row" data-f-item data-main={MAIN.has(s.key) ? '' : undefined} data-family={s.ind.group} data-verdict={kind} data-text={`${s.ind.label} ${s.ind.unit} ${s.ind.group} ${topicFor(s.key)?.name ?? ''}`}>
                   <td role="cell">
                     <a href={u(`/watch/explorer/?i=${s.key}&c=${c.iso3}`)}><i class={`fam f${familyOf(s.ind.group).slot}`}></i> {s.ind.label}</a>
-                    <small class="muted">{s.ind.unit}{s.mine && <span class="pr-near">, {s.mine.year}</span>}</small>
+                    <small class="muted">{ageUnit(s.key, s.ind.unit)}{s.mine && <span class="pr-near">, {s.mine.year}</span>}</small>
                     {(s.medianText || place) && s.mine && <small class="muted pr-near">{[s.medianText && `African median ${s.medianText}`, place && `${place}${aside ? ` (${aside})` : ''}`].filter(Boolean).join('. ')}</small>}
                   </td>
                   <td role="cell" class="num" data-v={s.mine?.value ?? ''}><strong class:list={[s.old && 'pr-old']}>{s.text}</strong></td>

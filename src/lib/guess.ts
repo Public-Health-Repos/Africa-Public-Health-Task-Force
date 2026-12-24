@@ -29,7 +29,7 @@ export const questions: Question[] = [
   { key: 'obesity', ask: 'How many adults live with obesity?', of: 'of every 100 adults, adjusted for age', suffix: '%', top: 50, up: false },
   { key: 'malaria_incidence', ask: 'How many malaria cases are there in a year?', of: 'for every 1,000 people at risk', suffix: '', away: 'cases per 1,000 people', up: false },
   { key: 'mcv1', ask: 'How many babies get a measles vaccine?', of: 'of every 100 one-year-olds, first dose', suffix: '%', top: 100, up: true },
-  { key: 'hypertension_controlled', ask: 'High blood pressure: how many have it under control?', of: 'of every 100 adults aged 30 to 79 who have it', suffix: '%', top: 60, up: true },
+  { key: 'hypertension_controlled', ask: 'High blood pressure: how many have it under control?', of: 'of every 100 adults aged 30 to 79 who have it, adjusted for age', suffix: '%', top: 60, up: true },
   { key: 'sanitation_basic', ask: 'How many people have a basic toilet at home?', of: 'of every 100 people: an improved toilet, not shared with other households', suffix: '%', top: 100, up: true },
   { key: 'life_expectancy', ask: 'How long can a newborn expect to live?', of: 'years, if death rates stay as they are that year', suffix: ' years', top: 100, up: true },
 ];

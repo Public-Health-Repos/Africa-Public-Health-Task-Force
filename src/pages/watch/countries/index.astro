@@ -47,8 +47,8 @@ const cols = [
                 <tr data-f-item data-region={c.region} data-signal={recent.has(c.iso3) || mentioned.has(c.iso3) ? 'recent' : ''} data-text={`${c.name} ${c.city} ${c.aliases.join(' ')}`}>
                   <td><a href={u(`/watch/countries/${c.slug}/`)}><strong>{c.name}</strong></a>{recent.has(c.iso3) ? <> <span class="tag alert">Recent notice</span></> : mentioned.has(c.iso3) && <> <span class="tag">In a regional notice</span></>}</td>
                   <td class="col-region">{c.region}</td>
-                  <td class="num" data-v={ready[c.iso3]?.value ?? ''}>{ready[c.iso3] ? fmtNum(ready[c.iso3].value) : 'No data'}{ready[c.iso3] && ready[c.iso3].year < ihr.latestYear && <><br /><small class="muted">in {ready[c.iso3].year}</small></>}</td>
-                  {cols.map((col) => <td class="num" data-v={col.at[c.iso3]?.value ?? ''}>{col.at[c.iso3] ? sayLimit(col.key, col.at[c.iso3].value, fmtNum(col.at[c.iso3].value, col.d)) : 'No data'}</td>)}
+                  <td class="num" data-v={ready[c.iso3]?.value ?? ''}>{ready[c.iso3] ? fmtNum(ready[c.iso3].value) : 'No figure'}{ready[c.iso3] && ready[c.iso3].year < ihr.latestYear && <><br /><small class="muted">in {ready[c.iso3].year}</small></>}</td>
+                  {cols.map((col) => <td class="num" data-v={col.at[c.iso3]?.value ?? ''}>{col.at[c.iso3] ? sayLimit(col.key, col.at[c.iso3].value, fmtNum(col.at[c.iso3].value, col.d)) : 'No figure'}</td>)}
                   <td class="num" data-v={own.length}>{own.length}{regional.length > 0 && <><br /><small class="muted">and {regional.length} regional</small></>}</td>
                 </tr>
               );

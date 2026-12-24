@@ -5,7 +5,7 @@ engine: seir
 disease: Infections that pass from person to person
 status: On trial
 version: "0.3"
-updated: 2026-12-23
+updated: 2026-12-24
 authors: [moses-chisunka]
 question: "How many infections and deaths does an earlier response prevent?"
 assumptions:
@@ -37,4 +37,4 @@ The dashed line is the outbreak with no response. The solid line is the outbreak
 
 *Show the doubt* runs the model 200 times. Each run draws its inputs at random from stated ranges. On any day, 9 runs in 10 lie inside the shaded band.
 
-*Updated on 23 December 2026. The sliders and the ready-made settings have plainer names. A new picture shows every start day and strength at once.*
+*Updated on 24 December 2026. The sliders and the ready-made settings have plainer names. A new picture shows every start day and strength at once.*

@@ -57,8 +57,8 @@ export const WORDS: Words[] = [
   { key: 'ncd_premature', name: 'Early death from chronic disease', unit: '% chance between ages 30 and 70', more: 'a higher risk of early death from chronic disease', less: 'a lower risk of early death from chronic disease', good: 'low' },
   { key: 'diabetes', name: 'Diabetes', unit: '% of adults, adjusted for age', more: 'more diabetes', less: 'less diabetes', good: 'low' },
   { key: 'hypertension', name: 'Hypertension', unit: '% of adults aged 30 to 79, adjusted for age', more: 'more hypertension', less: 'less hypertension', good: 'low' },
-  { key: 'hypertension_diagnosed', name: 'Hypertension diagnosed', inside: 'the share of hypertension diagnosed', unit: '% of adults with hypertension', more: 'a higher share of hypertension diagnosed', less: 'a lower share of hypertension diagnosed', good: 'high' },
-  { key: 'hypertension_controlled', name: 'Hypertension under control', inside: 'the share of hypertension under control', unit: '% of adults with hypertension', more: 'a higher share of hypertension under control', less: 'a lower share of hypertension under control', good: 'high' },
+  { key: 'hypertension_diagnosed', name: 'Hypertension diagnosed', inside: 'the share of hypertension diagnosed', unit: '% of adults with hypertension, adjusted for age', more: 'a higher share of hypertension diagnosed', less: 'a lower share of hypertension diagnosed', good: 'high' },
+  { key: 'hypertension_controlled', name: 'Hypertension under control', inside: 'the share of hypertension under control', unit: '% of adults with hypertension, adjusted for age', more: 'a higher share of hypertension under control', less: 'a lower share of hypertension under control', good: 'high' },
   { key: 'suicide', name: 'Suicide', unit: PER, more: 'a higher suicide rate', less: 'a lower suicide rate', good: 'low' },
   // Risk factors and environment
   { key: 'obesity', name: 'Obesity', unit: '% of adults, adjusted for age', more: 'more obesity', less: 'less obesity', good: 'low' },

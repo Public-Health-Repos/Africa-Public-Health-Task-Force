@@ -15,10 +15,11 @@ import { factSheet, topics } from '../../../lib/topics';
 import { countries, demographics, familyOf, regions } from '../../../lib/data';
 import { fitted } from '../../../lib/outlooks';
 import { rangeName } from '../../../lib/levels';
-import { measuresOf, howTo, noticesFor, type As } from '../../../lib/diseasepage';
+import { measuresOf, howTo, noticesFor, type As, type Measure, type View } from '../../../lib/diseasepage';
 import { columnUnit, bigSay, counted, named, printed } from '../../../lib/diseasewords';
 import { NUMBER, PER_PEOPLE } from '../../../lib/percapita';
-import { fmtDate, inSentence } from '../../../lib/format';
+import { ageUnit, isAdjusted, WHY_ADJUSTED } from '../../../lib/adjusted';
+import { capital, fmtDate, inSentence } from '../../../lib/format';
 import { u } from '../../../lib/paths';
 
 export function getStaticPaths() {
@@ -54,6 +55,9 @@ const items = [
   { id: 'further', label: 'Go further' },
   { id: 'countries', label: 'All countries' },
 ];
+const plain = [...measures.map((m) => m.lead), ...(measures.some((m) => isAdjusted(m.key)) ? [WHY_ADJUSTED] : [])];
+/** What the figures of a list are: "Diabetes prevalence, % (adjusted for age)". The name of a count says it already. */
+const listed = (m: Measure, v: View) => (v.as ? v.title : named(v.title, `${v.unit}${v.unit === '%' && isAdjusted(m.key) ? ' (adjusted for age)' : ''}`));
 /** Both views of a count are in the page. The rate is shown first and the switch swaps them. */
 const off = (as: As) => as === 'number';
 ---
@@ -74,7 +78,7 @@ const off = (as: As) => as === 'number';
       </p>
     )}
   </div>
-  <div id="words"><Reading says={measures.map((m) => m.lead)} how={howTo(measures)} limits={{ ...LIMITS.diseases, limits: warn }} /></div>
+  <div id="words"><Reading says={plain} how={howTo(measures)} limits={{ ...LIMITS.diseases, limits: warn }} /></div>
 
   <section class="section tight" id="figures">
     <div class="wrap">
@@ -94,12 +98,12 @@ const off = (as: As) => as === 'number';
           <div class="x-head dz-head">
             <div>
               <h2>{m.ind.label}</h2>
-              <p class="muted mb0">{m.ind.unit[0].toUpperCase() + m.ind.unit.slice(1)} · {m.year}</p>
+              <p class="muted mb0">{capital(ageUnit(m.key, m.ind.unit))}&nbsp;· {m.year}</p>
             </div>
             <div class="tags">
               <span class="tag">{m.estimate ? 'Modelled estimate' : 'Reported by countries'}</span>
               {m.neutral ? <span class="tag">Neither better nor worse</span> : !m.count && <span class={`tag ${m.worse ? 'warn' : 'brand'}`}>{m.worse ? 'Higher is worse' : 'Higher is better'}</span>}
-              <a class="tag link" href={u(`/watch/explorer/?i=${m.key}`)}>Other years, regions and sexes in the explorer</a>
+              <a class="tag link" href={u(`/watch/explorer/?i=${m.key}`)} data-explorer>{m.ind.bySex ? 'Other years, regions and sexes' : 'Other years and regions'} in the explorer</a>
             </div>
           </div>
           {m.count && (
@@ -118,7 +122,7 @@ const off = (as: As) => as === 'number';
                 <div class="figure">
                   <h3>{v.title}, {m.year}</h3>
                   <p class="sub">Select a country to open its profile.</p>
-                  <AfricaMap values={v.values} ramp={m.worse ? 'burden' : 'cover'} unit={v.unit} say={v.say} counts={v.whole} label={`Map of Africa: ${v.title}, ${m.year}`} />
+                  <AfricaMap values={v.values} ramp={m.worse ? 'burden' : 'cover'} unit={v.unit} note={v.unit === '%' && isAdjusted(m.key) ? 'Adjusted for age' : undefined} say={v.say} counts={v.whole} label={`Map of Africa: ${v.title}, ${m.year}`} />
                   {v.mapNote && <p class="sub dz-mapnote">{v.mapNote}</p>}
                   <Stamp indicator={m.key} />
                   {v.as === 'rate' && <p class="stamp"><span><b>Population</b> <a href={demographics.sourceUrl} rel="noopener">{demographics.source}</a>, {m.year}</span></p>}
@@ -126,12 +130,12 @@ const off = (as: As) => as === 'number';
                 <div class="stack">
                   <div class="figure">
                     <h3>{v.topTitle}</h3>
-                    <p class="sub">{v.title}{v.unit === '%' && ', %'}</p>
+                    <p class="sub">{listed(m, v)}</p>
                     <Bars rows={v.top} ramp={m.worse ? 'burden' : 'cover'} say={v.say} />
                   </div>
                   <div class="figure">
                     <h3>{v.regionTitle}</h3>
-                    <p class="sub">{v.title}{v.unit === '%' && ', %'}</p>
+                    <p class="sub">{listed(m, v)}</p>
                     <Bars rows={v.regions} ramp={m.worse ? 'burden' : 'cover'} say={v.say} />
                   </div>
                 </div>
@@ -165,7 +169,7 @@ const off = (as: As) => as === 'number';
             <div class="dz-picks" data-picks></div>
             {m.views.map((v) => (
               <div data-as={v.as || undefined} hidden={off(v.as)}>
-                <p class="sub">{v.as === '' ? named(v.title, m.ind.unit) : v.title}.</p>
+                <p class="sub">{v.as === '' ? named(v.title, ageUnit(m.key, m.ind.unit)) : v.title}.</p>
                 <LineChart spec={v.spec} />
               </div>
             ))}
@@ -186,7 +190,10 @@ const off = (as: As) => as === 'number';
       </div>
       <div class="card flat">
         <h2 class="dz-h">How to read them</h2>
-        <ul class="checks">{t.reading.map((r) => <li>{r}</li>)}</ul>
+        <ul class="checks">
+          {t.reading.map((r) => <li>{r}</li>)}
+          {t.beside && <li>{t.beside.text} (<a href={t.beside.href} rel="noopener">{t.beside.source}</a>, read on {fmtDate(t.beside.read)}.)</li>}
+        </ul>
       </div>
       {sheets.length > 0 && <p class="dz-facts">These notes were checked against WHO’s fact {sheets.length === 1 ? 'sheet' : 'sheets'}: {sheets.map((f, i) => <>{i > 0 && (i === sheets.length - 1 ? ' and ' : ', ')}<a href={f.href} rel="noopener">{f.name}</a></>)}.</p>}
     </div>
@@ -201,7 +208,7 @@ const off = (as: As) => as === 'number';
         {t.model && <li><a href={u(`/models/${t.model.slug}/`)}><b>Model Lab: {t.model.label}</b><span>A model you can run yourself. It is on trial.</span></a></li>}
         {notice && <li><a href={noticesHref}><b>Outbreak notices: {notice.disease}</b><span>The last one from WHO: {lastNotice}.</span></a></li>}
         <li><a href={u('/watch/countries/')}><b>Countries</b><span>These figures beside every other one we have for a country.</span></a></li>
-        <li><a href={u(`/watch/explorer/?i=${measures[0].key}`)}><b>Data explorer</b><span>Every year on the map, and a file to download.</span></a></li>
+        <li><a href={u(`/watch/explorer/?i=${measures[0].key}`)} data-explorer><b>Data explorer</b><span>Every year on the map, and a file to download.</span></a></li>
       </ul>
     </div>
   </section>
@@ -218,14 +225,14 @@ const off = (as: As) => as === 'number';
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th data-sort="text">Country</th><th data-sort="text" class="col-region">Region</th>{measures.flatMap((m) => m.views.map((v) => <th class="num" data-sort="num">{v.as ? v.title : named(v.title, columnUnit(m.ind.unit, v.unit))}, {m.year}</th>))}</tr></thead>
+          <thead><tr><th data-sort="text">Country</th><th data-sort="text" class="col-region">Region</th>{measures.flatMap((m) => m.views.map((v) => <th class="num" data-sort="num">{v.as ? v.title : named(v.title, `${columnUnit(m.ind.unit, v.unit)}${v.unit === '%' && isAdjusted(m.key) ? ' (adjusted for age)' : ''}`)}, {m.year}</th>))}</tr></thead>
           <tbody>
             {table.map((c) => (
               <tr data-f-item data-iso={c.iso3} data-region={c.region} data-text={c.name}>
                 <th scope="row"><a href={u(`/watch/countries/${c.slug}/`)}>{c.name}</a></th><td class="col-region">{c.region}</td>
                 {measures.flatMap((m) => m.views.map((v) => {
                   const x = v.values[c.iso3];
-                  return <td class="num" data-v={x?.value ?? ''}>{x ? printed(x, v.say) : <span class="muted">no data</span>}</td>;
+                  return <td class="num" data-v={x?.value ?? ''}>{x ? printed(x, v.say) : <span class="muted">No figure</span>}</td>;
                 }))}
               </tr>
             ))}
