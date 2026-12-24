@@ -37,7 +37,7 @@ test('a source that is behind for more than two days, and a single measure that 
   const behind = { ...good.status, rainfall: { lastSuccess: at(49), ok: false, error: 'HTTP 503' } };
   const [p] = problems({ ...good, status: behind });
   assert.equal(p.key, 'source-rainfall');
-  assert.match(p.text, /Open-Meteo \(rainfall for each capital\) is more than two days behind: our copy is from 21 December 2026\. The program wrote down: HTTP 503/);
+  assert.match(p.text, /Open-Meteo \(rainfall for one city in each country\) is more than two days behind: our copy is from 21 December 2026\. The program wrote down: HTTP 503/);
   assert.deepEqual(keys({ status: { ...good.status, rainfall: { lastSuccess: at(47), ok: false, error: 'x' } } }), []);
   const part = (since, kind = 'no-answer') => ({ ...good.status, indicators: { lastSuccess: at(1), ok: true, carried: { dtp3: { since, kind, why: 'HTTP 503' } } } });
   assert.deepEqual(keys({ status: part('2026-12-19') }), ['parts-indicators']);

@@ -535,7 +535,8 @@ export function aboutCountry(v: View, p: Place, from: End, sure?: [number, numbe
   const r = v.of.get(p.iso);
   if (!r) out.push(`${Name} is in ${regionName(p.region)}, so it has no place in the list for ${regionName(v.region)}.`);
   else if (v.ranked > 1) {
-    out.push(standing(v, r, from, sure));
+    // Smoking alone is not what the other countries count, so there is no place for it, as on the country's profile.
+    if (!smokingOnly(v.m, p.iso)) out.push(standing(v, r, from, sure));
     if (!v.counts && v.ranked > 2) out.push(againstMiddle(v, r));
   }
   out.push(...sayProjected(v.m, p.iso, v.year));
@@ -575,7 +576,7 @@ export function tipOf(v: View, p: Place, from: End, sure?: [number, number]): st
     smokingOnly(v.m, p.iso) ? 'Smoking only, without other tobacco' : '',
     v.rate ? `${bound(`${people(v, x.n!)} ${count(v).unit[x.n === 1 ? 0 : 1]}`, x.edge, 'fewer')} in all` : '',
     r?.over ? 'More than its whole population' : '',
-    r?.high && v.ranked > 1 && !(v.counts && r.v === 0) ? `${capital(placeText(v, r, from))}${sure && sure[0] !== sure[1] ? `, could be ${placesText(sure)}` : ''}` : '',
+    r?.high && v.ranked > 1 && !(v.counts && r.v === 0) && !smokingOnly(v.m, p.iso) ? `${capital(placeText(v, r, from))}${sure && sure[0] !== sure[1] ? `, could be ${placesText(sure)}` : ''}` : '',
   ].filter(Boolean).join('|');
 }
 

@@ -23,7 +23,7 @@ export const judgeReadiness = (prev, next, c = {}) => settle(compareReadiness(pr
 /** One measure from the World Bank. */
 export const judgeMeasure = (prev, next, c = {}) => settle(compareSeries(prev?.series, next.series, { ...c, unit: next.unit, key: next.key, people: null }), next.series, c);
 
-/** The rain in the capitals. `cities` is how many capitals there must be. */
+/** The rain in one city of each country. `cities` is how many there must be. */
 export const judgeRain = (prev, next, c = {}) => settle(compareRain(prev, next, c.cities, c.today), versionOfRain(prev, next), c);
 
 /** One country's survey results. `rules` is false when we read the surveys in a new way since the old copy. */

@@ -29,6 +29,11 @@ test('the measles target is for two doses', () => {
   assert.equal(judge(T('mcv'), facts(86)).status, 'near');
   assert.equal(judge(T('mcv'), facts(85)).status, 'far');
 });
+test('0% with two doses is never told as 0% vaccinated', () => {
+  const none = judge(T('mcv'), facts(0));
+  assert.equal(none.note, '0% of children with two doses in 2025. Benchmark: 95% or more.');
+  assert.match(T('mcv').short, /two doses/);
+});
 test('a limit is met at the line, close up to half above it, and far beyond', () => {
   assert.equal(judge(T('u5'), facts(25)).status, 'met');
   assert.equal(judge(T('u5'), facts(25.4)).status, 'near');

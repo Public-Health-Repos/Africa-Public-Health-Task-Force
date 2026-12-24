@@ -431,7 +431,7 @@ export const missingNotices = (d) => [...(d?.items ?? []), ...(d?.wider ?? [])].
 
 // ------------------------------------------------------------------ Rainfall
 
-/** Rainfall: every capital, a full past month, a forecast, and believable amounts. */
+/** Rainfall: every city, a full past month, a forecast, and believable amounts. */
 export function checkRain(next, cities) {
   const v = verdict();
   if (next.cities.length < cities) v.refuse(`${cities - next.cities.length} ${cities - next.cities.length === 1 ? 'city is' : 'cities are'} missing`);
@@ -444,7 +444,7 @@ export function checkRain(next, cities) {
   return v.result();
 }
 
-/** Rain that has already fallen does not change, the days run on without a gap, and capitals differ. */
+/** Rain that has already fallen does not change, the days run on without a gap, and cities differ. */
 export function compareRain(prev, next, cities, today) {
   const v = verdict();
   v.add(checkRain(next, cities));
@@ -453,7 +453,7 @@ export function compareRain(prev, next, cities, today) {
   if (gap) v.refuse('the days do not follow each other');
   if (today && days.some((l) => !l.includes(today))) v.refuse(`today, ${today}, is not among the days`);
   const wet = next.cities.filter((c) => c.days.some(([, x]) => x > 0));
-  if (wet.length >= 10 && new Set(wet.map((c) => JSON.stringify(c.days))).size === 1) v.refuse('every capital has the same rain');
+  if (wet.length >= 10 && new Set(wet.map((c) => JSON.stringify(c.days))).size === 1) v.refuse('every city has the same rain');
   if (prev?.cities?.length) {
     const old = new Map(prev.cities.map((c) => [c.iso3, new Map(c.days)]));
     // Only days that were over when we took the old copy: anything later was a forecast.
@@ -462,7 +462,7 @@ export function compareRain(prev, next, cities, today) {
     const r = pairs.filter((l) => sum(l, 0) >= 5).map((l) => (sum(l, 1) + 0.01) / sum(l, 0));
     const rainy = pairs.flat().filter(([a, b]) => a > 0.2 || b > 0.2);
     const changed = rainy.filter(([a, b]) => abs(a - b) > 0.2).length / (rainy.length || 1);
-    if (r.length >= 10 && (mid(r) > 1.5 || mid(r) < 1 / 1.5)) v.ask(`rain that fell on past days is now ${times(mid(r))} what it was in the middle capital`);
+    if (r.length >= 10 && (mid(r) > 1.5 || mid(r) < 1 / 1.5)) v.ask(`rain that fell on past days is now ${times(mid(r))} what it was in the middle city`);
     // In 46 versions kept in December 2026 not one past day changed.
     else if (rainy.length >= 50 && changed > 0.5) v.ask(`${pct(changed)} of past rainy days now have another amount`);
   }

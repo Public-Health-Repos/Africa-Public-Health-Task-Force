@@ -17,7 +17,7 @@ export const SOURCES = {
   indicators: { publisher: 'WHO Global Health Observatory', who: 'WHO', what: 'Health indicators for every country' },
   ihr: { publisher: 'WHO e-SPAR', who: 'WHO', what: 'Emergency readiness scores' },
   signals: { publisher: 'WHO Disease Outbreak News', who: 'WHO', what: 'Outbreak notices' },
-  rainfall: { publisher: 'Open-Meteo', who: 'The weather service', what: 'Rainfall for each capital' },
+  rainfall: { publisher: 'Open-Meteo', who: 'The weather service', what: 'Rainfall for one city in each country' },
   demographics: { publisher: 'World Bank, World Development Indicators', who: 'The World Bank', what: 'Population and age structure' },
   subnational: { publisher: 'The DHS Program', who: 'The survey programme', what: 'Survey results by province or county' },
 };

@@ -90,7 +90,7 @@ function kit(now) {
   return { now, c, isos, names, people, year, units, measure, steady, judge, rows, read, bank, surveys, ready, rain, drops };
 }
 
-const WHO = 'WHO’s yearly figures', SHAPE = 'Broken answers and files', BANK = 'Population and income', SURVEY = 'Survey results by province', READY = 'Emergency readiness', NOTICE = 'Outbreak notices', RAIN = 'Rain in the capitals';
+const WHO = 'WHO’s yearly figures', SHAPE = 'Broken answers and files', BANK = 'Population and income', SURVEY = 'Survey results by province', READY = 'Emergency readiness', NOTICE = 'Outbreak notices', RAIN = 'Rain in the 54 cities';
 
 /** One value of every country moved to the wrong scale, in the newest year only. */
 const EASTERN = ['DJI', 'EGY', 'LBY', 'MAR', 'SOM', 'SDN', 'TUN'];
@@ -229,11 +229,11 @@ export const FAULTS = [
   } },
 
   // ---------------------------------------------------------------- Rain
-  { id: 'capital-gone', group: RAIN, name: 'One capital missing', run: (k) => k.rain((d) => { d.cities.pop(); }) },
+  { id: 'capital-gone', group: RAIN, name: 'One city missing', run: (k) => k.rain((d) => { d.cities.pop(); }) },
   { id: 'inches', group: RAIN, all: true, name: 'Rain in inches', run: (k) => reading(() => { const c = k.now.countries[0]; readCity({ latitude: c.lat, longitude: c.lon, daily_units: { precipitation_sum: 'inch' }, daily: { time: [], precipitation_sum: [] } }, { ...c, city: c.capital ?? c.name }); }) },
   { id: 'inches-unsaid', group: RAIN, all: true, name: 'Rain in inches, without saying so', run: (k) => k.rain((d) => { for (const c of d.cities) c.days = c.days.map(([t, v]) => [t, v == null ? v : v / 25.4]); }) },
   { id: 'elsewhere', group: RAIN, name: 'Rain for a place in another country', run: (k) => reading(() => { const c = k.now.countries[0]; readCity({ latitude: c.lat + 9, longitude: c.lon, daily_units: { precipitation_sum: 'mm' }, daily: { time: [], precipitation_sum: [] } }, { ...c, city: c.capital ?? c.name }); }) },
-  { id: 'same-rain', group: RAIN, all: true, name: 'The same rain in every capital', run: (k) => k.rain((d) => { const wet = d.cities.find((c) => c.days.some(([, v]) => v > 0)).days; for (const c of d.cities) c.days = wet; }) },
+  { id: 'same-rain', group: RAIN, all: true, name: 'The same rain in every city', run: (k) => k.rain((d) => { const wet = d.cities.find((c) => c.days.some(([, v]) => v > 0)).days; for (const c of d.cities) c.days = wet; }) },
   { id: 'day-moved', group: RAIN, all: true, name: 'Every day’s rain under the next day’s date', run: (k) => k.rain((d) => { for (const c of d.cities) c.days = c.days.map(([t], i) => [t, c.days[Math.max(0, i - 1)][1]]); }) },
   { id: 'old-forecast', group: RAIN, all: true, name: 'A forecast from ten days ago', run: (k) => k.rain((d) => { for (const c of d.cities) c.days = c.days.map(([t, v]) => [plus(t, -10), v]); }) },
   { id: 'no-amounts', group: RAIN, all: true, name: 'Days without an amount', run: (k) => k.rain((d) => { for (const c of d.cities) c.days = c.days.map(([t, v], i) => [t, i % 2 ? null : v]); }) },

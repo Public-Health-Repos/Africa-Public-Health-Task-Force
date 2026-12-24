@@ -41,6 +41,8 @@ export interface Target {
   quote?: string;
   /** What a reader has to know before holding one country to it. */
   note?: string;
+  /** What the figure counts, where the figure alone could be misread: 0% with two doses is not 0% vaccinated. */
+  counts?: string;
   decimals: number;
 }
 
@@ -53,7 +55,7 @@ export const targets: Target[] = [
     note: 'The goal for the world is below 70, with no country above twice the world average. Twice 70 is 140.' },
   { id: 'u5', key: 'under5_mortality', short: 'Under-five deaths', label: 'Under-five mortality', goal: 'No more than 25 deaths per 1,000 live births by 2030', source: 'Sustainable Development Goal 3.2', sourceUrl: CHILD, kind: 'max', threshold: 25, due: 2030, decimals: 0 },
   { id: 'nmr', key: 'neonatal_mortality', short: 'Newborn deaths', label: 'Newborn mortality', goal: 'No more than 12 deaths per 1,000 live births by 2030', source: 'Sustainable Development Goal 3.2', sourceUrl: CHILD, kind: 'max', threshold: 12, due: 2030, decimals: 0 },
-  { id: 'mcv', key: 'mcv2', short: 'Measles vaccine', label: 'Measles vaccine, two doses', goal: 'At least 95% of children with two doses', source: 'WHO guidance on measles', sourceUrl: 'https://www.who.int/news/item/28-11-2025-measles-deaths-down-88--since-2000--but-cases-surge', kind: 'min', threshold: 95, decimals: 0,
+  { id: 'mcv', key: 'mcv2', short: 'Measles vaccine, two doses', counts: 'with two doses', label: 'Measles vaccine, two doses', goal: 'At least 95% of children with two doses', source: 'WHO guidance on measles', sourceUrl: 'https://www.who.int/news/item/28-11-2025-measles-deaths-down-88--since-2000--but-cases-surge', kind: 'min', threshold: 95, decimals: 0,
     quote: 'at least 95% coverage with two measles vaccine doses is required to stop transmission and protect communities from outbreaks',
     note: 'We read it on the second dose, because a child who has had the second dose has had two.' },
   { id: 'dtp', key: 'dtp3', short: 'DTP3 vaccine', label: 'DTP3 vaccine coverage', goal: 'At least 90% of children by 2030', source: 'Immunization Agenda 2030', sourceUrl: 'https://www.who.int/data/gho/indicator-metadata-registry/imr-details/7791', kind: 'min', threshold: 90, due: 2030, decimals: 0,
@@ -78,9 +80,9 @@ export const targets: Target[] = [
 export const dated = targets.filter((t) => t.due != null);
 export const benchmarks = targets.filter((t) => t.due == null);
 /** How a target is written in an address: "measles-vaccine". */
-export const slugOf = (t: Target): string => t.short.toLowerCase().replace(/ /g, '-');
+export const slugOf = (t: Target): string => t.short.toLowerCase().replace(/,.*$/, '').replace(/ /g, '-');
 /** A name that fits over a narrow column. */
-export const colOf = (t: Target): string => ({ hbv: 'Hepatitis B', ncd: 'Chronic disease' })[t.id] ?? t.short;
+export const colOf = (t: Target): string => ({ mcv: 'Measles vaccine', hbv: 'Hepatitis B', ncd: 'Chronic disease' })[t.id] ?? t.short;
 
 export type Status = 'met' | 'near' | 'far' | 'none';
 export interface Reading {
@@ -170,7 +172,7 @@ export function judge(t: Target, f: Facts, seed = 1): Reading {
   const by = t.due ? ` by ${t.due}` : '';
   const none = (label: string, note: string, brief: string, more: Partial<Reading> = {}): Reading => ({ status: 'none', label, note, why: 'Not rated.', brief, value: now?.value, year: now?.year, lo: now?.lo, hi: now?.hi, ...more });
   if (!now) return none('No figure', t.key === 'malaria_incidence' ? 'WHO publishes no estimate. For malaria this usually means that it is not passed on in the country.' : 'WHO publishes no figure for this country.', 'No figure');
-  const said = cap(`${measured(now.value)} in ${now.year}`);
+  const said = cap(`${measured(now.value)}${t.counts ? ` ${t.counts}` : ''} in ${now.year}`);
   const inShort = cap(`${signed(now.value)} in ${now.year}`);
   if (newest - now.year > MAX_AGE) return none('Old figure', `${said}. That is too old to say whether the target is met today.`, inShort, { old: true });
   // What WHO says when a figure is too small, or too close to 100%, to be given: "0.1 or less", "over 98%".

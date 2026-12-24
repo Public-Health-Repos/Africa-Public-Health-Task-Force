@@ -236,13 +236,13 @@ test('an empty list of notices is refused, and a date in the future does not cou
 
 const rain = (today, f = (i, k) => ((i * 7 + k * 5) % 11 > 6 ? (i + k) % 23 : 0)) => ({ today, cities: isos.map((iso3, i) => ({ iso3, city: iso3, days: Array.from({ length: 37 }, (_, k) => { const d = day(k - 30, today); return [d, f(i, Math.round(Date.parse(d) / 86_400_000) % 400)]; }) })) });
 
-test('rain: past days do not change, days follow each other and capitals differ', () => {
+test('rain: past days do not change, days follow each other and cities differ', () => {
   const a = rain('2026-12-22'), c = { today: '2026-12-23', cities: 50 };
   assert.equal(judgeRain(a, rain('2026-12-23'), c).action, 'accept');
   const wet = (i, k) => ((i * 7 + k * 5) % 11 > 6 ? (i + k) % 23 : 0);
   says(judgeRain(a, rain('2026-12-23', (i, k) => wet(i, k) * 25.4), c), 'hold', /rain that fell on past days is now 25 times what it was/, true);
   says(judgeRain(a, rain('2026-12-23', (i, k) => wet(i + 1, k + 3)), c), 'hold', /past rainy days now have another amount/, true);
-  assert.match(judgeRain(a, rain('2026-12-23', (_, k) => k % 9), c).reasons.join(), /every capital has the same rain/);
+  assert.match(judgeRain(a, rain('2026-12-23', (_, k) => k % 9), c).reasons.join(), /every city has the same rain/);
   assert.match(judgeRain(a, rain('2026-10-01'), c).reasons.join(), /today, 2026-12-23, is not among the days/);
   const gap = rain('2026-12-23');
   gap.cities[3].days.splice(10, 1);

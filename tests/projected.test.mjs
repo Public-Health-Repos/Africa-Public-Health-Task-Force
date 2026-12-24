@@ -55,10 +55,15 @@ test('the explorer says it for the list, for one country and in the read-out, an
   assert.ok(answer(now).notes.includes('For Chad WHO counts only smoking, and not other tobacco.'));
   assert.ok(aboutCountry(now, at('ZMB'), 'high').some((s) => /projection.*2018/.test(s)));
   assert.match(tipOf(now, at('ZMB'), 'high'), /\|WHO’s projection, last survey 2018\|/);
-  assert.match(tipOf(now, at('TCD'), 'high'), /\|Smoking only, without other tobacco\|/);
+  assert.match(tipOf(now, at('TCD'), 'high'), /\|Smoking only, without other tobacco$/);
   const chad = aboutCountry(now, at('TCD'), 'high').join(' ');
   assert.doesNotMatch(chad, /lower than in/);
   assert.match(chad, /full figure could be higher/);
+  // Nor does it get a place among countries that count tobacco of every kind.
+  const placed = /lowest|highest|\d(st|nd|rd|th) of/;
+  assert.doesNotMatch(`${chad} ${tipOf(now, at('TCD'), 'high')}`, placed);
+  const flagless = view({ lastSurvey: m.lastSurvey });
+  for (const says of [aboutCountry(flagless, at('TCD'), 'high').join(' '), tipOf(flagless, at('TCD'), 'high')]) assert.match(says, placed);
   // The same figures without that flag are lower, and are called so.
   assert.match(aboutCountry(view({ lastSurvey: m.lastSurvey }), at('TCD'), 'high').join(' '), /lower than in/);
   // In 2015 Zambia's survey of 2018 was still to come: nothing is a projection there.

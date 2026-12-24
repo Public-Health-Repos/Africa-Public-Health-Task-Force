@@ -157,7 +157,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
       </div>
 
       <div class="b-notes">
-        <p><strong>How to read this.</strong> The African median is the figure of the country in the middle. “Better” and “worse” allow for whether a high number is good or bad. “Too close to call” means that WHO’s range leaves the answer open. Where WHO gives no range, a figure within 5% of the median is “about the same”. A place of 1st is the healthiest. “Could be” gives the places that WHO’s ranges allow. Of all {tally.all} measures in the full profile, {tally.better} are better, {tally.worse} worse and {tally.close} too close to call. Most figures are modelled estimates, and the latest year differs between measures.</p>
+        <p><strong>How to read this.</strong> The African median is the figure of the country in the middle. “Better” and “worse” allow for whether a high number is good or bad. “Too close to call” means that WHO’s range leaves the answer open. Where WHO gives no range, a figure within 5% of the median is “about the same”. A place of 1st is the healthiest. “Could be” gives the places that WHO’s ranges allow. Of all {tally.all} measures in the full profile, {tally.better} {tally.better === 1 ? 'is' : 'are'} better, {tally.worse} worse and {tally.close} too close to call. Most figures are modelled estimates, and the latest year differs between measures.</p>
       </div>
       <footer class="sheet-foot"><span>{url}</span><span>Not an official assessment. Not clinical advice.</span></footer>
     </section>

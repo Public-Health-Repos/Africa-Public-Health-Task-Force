@@ -519,8 +519,8 @@ const TOOLS = [
       await t.press('[data-r-region] button', '“All”');
       if (await t.page.locator('[data-r-more]').isVisible()) await t.press('[data-r-more]', '“Show all”');
       const rows = await t.page.locator('[data-r-rows] > li:visible').count();
-      t.expect(rows === 54, `“Show all” shows ${rows} capitals, not 54`);
-      await t.look('with all capitals');
+      t.expect(rows === 54, `“Show all” shows ${rows} cities, not 54`);
+      await t.look('with all cities');
     },
   },
   {

@@ -566,7 +566,7 @@ input, select, textarea { font: inherit; font-size: 1rem; color: var(--ink); bac
 textarea { min-height: 7.5rem; resize: vertical; }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand); outline-offset: 0; border-color: var(--brand); }
 /* A hint that is too long ends in dots. On a narrow phone "doctors Nigeria" was cut to "doctors Niger", another country. */
-input:placeholder-shown { text-overflow: ellipsis; }
+input:placeholder-shown, select { text-overflow: ellipsis; }
 input[type='range'] { padding: 0; border: 0; background: none; accent-color: var(--brand); height: 1.6rem; }
 input[type='checkbox'] { width: auto; accent-color: var(--brand); }
 

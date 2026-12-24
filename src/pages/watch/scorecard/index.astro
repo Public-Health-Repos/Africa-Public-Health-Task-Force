@@ -129,7 +129,7 @@ const data = {
 
   <section class="section tight" id="sources">
     <div class="wrap">
-      <div class="section-head"><div><h2>The targets and their sources</h2><p>{capital(inWords(dated.length))} have a date. {capital(listed(benchmarks.map((t) => t.short.toLowerCase())))} are benchmarks: levels that WHO works with, without a date.</p></div></div>
+      <div class="section-head"><div><h2>The targets and their sources</h2><p>{capital(inWords(dated.length))} have a date. {capital(listed(benchmarks.map((t) => t.short.toLowerCase().replace(/^(.+), (.+)$/, '$2 of $1'))))} are benchmarks: levels that WHO works with, without a date.</p></div></div>
       <Fold class="ht-src">
         {list.map(({ t, slug, road }) => (
           <details id={`t-${slug}`} open>
