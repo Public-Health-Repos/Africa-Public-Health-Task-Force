@@ -19,7 +19,7 @@ const LOOK = {
   paper: { bg: '#f6f3ec', ink: '#14211c', soft: '#4c5952', accent: '#8a5006', land: '#dcd6c8', edge: '#f6f3ec', figure: '#0e5a48' },
   deep: { bg: '#0f2a23', ink: '#eef0ea', soft: '#a9b8b0', accent: '#e0a03c', land: '#24564a', edge: '#0f2a23', figure: '#eef0ea' },
 };
-const RAMP = { burden: ['#f6dcc9', '#edb794', '#dc8a5e', '#c25c36', '#96361a'], cover: ['#d6ece3', '#a3d5c3', '#63b69d', '#2a8f76', '#0b5f4c'] };
+const RAMP = { burden: ['#f6dcc9', '#edb794', '#dc8a5e', '#c25c36', '#96361a'], cover: ['#d6ece3', '#a3d5c3', '#63b69d', '#2a8f76', '#0b5f4c'], neutral: ['#e0e9f3', '#b4cdea', '#84aee0', '#538fd7', '#2370cd'] };
 
 type Face = ReturnType<typeof opentype.parse>;
 const open = (path: string): Face => { const b = readFileSync(join(process.cwd(), path)); return opentype.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };

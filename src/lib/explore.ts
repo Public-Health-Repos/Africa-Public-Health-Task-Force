@@ -7,16 +7,20 @@
  * is in src/lib/methods.ts (`typical`, `totals`, `ranks`).
  */
 import { classes, keyLabels, keySteps, type Classes } from './breaks.ts';
-import { median, rankRanges, seedOf, type Ranged, type RankRange } from './stats.ts';
+import { median, seedOf, type Ranged } from './stats.ts';
+import { sharedPlaces, type Place as Held } from './places.ts';
 import { MARGIN, extremes, verdict } from './judge.ts';
-import { limitOf, type Limit } from './atmost.ts';
+import { bare, limitOf, type Limit } from './atmost.ts';
 import { levelOf, rangeName } from './levels.ts';
 import { inWords, theName } from './format.ts';
+import { exact, outwards, rangeText } from './chartwords.ts';
+import { rateDecimals } from './percapita.ts';
 import { gapOf, sayGap, shortGap, type Gap } from './secondview.ts';
-import { amount, cell, figure, fill, fine, listed, ordinal, rounded, tiny } from './say.ts';
+import { amount, cell, figure, fill, fine, listed, ordinal, rounded } from './say.ts';
 import { nameInText, unitInText, words } from './measures.ts';
+import { COUNTS, estimated, fileKind, NOT_RATED, ORIGIN, type FileKind } from './conditions.ts';
 import { ageUnit, isAdjusted, WHY_ADJUSTED } from './adjusted.ts';
-import { PROJECTION, projectedFrom, projectedShort, sayListProjected, sayProjected, smokingOnly } from './projected.ts';
+import { CAUTION_SHORT, PROJECTION, cautionFor, projectedFrom, projectedShort, sayCautions, sayListProjected, sayProjected, smokingOnly, standsApart } from './projected.ts';
 import type { ChartSpec } from './linechart.ts';
 
 export type Pt = [number, number];
@@ -31,7 +35,7 @@ export type End = 'high' | 'low';
 
 /** One measure as /data/<key>.json gives it. */
 export interface Measure {
-  key: string; label: string; unit: string; group: string; dir: 'worse' | 'better'; kind: 'estimate' | 'reported';
+  key: string; label: string; unit: string; group: string; /** 'neutral': a high figure is neither good nor bad. */ dir: 'worse' | 'better' | 'neutral'; /** Our word for a page, or the word in the measure's file (conditions.ts). */ kind: 'reported' | FileKind;
   decimals: number; sex: boolean; code: string; sourceUpdated?: string; fetchedAt?: string;
   /** WHO's own page about this measure, and the address its figures are read from. A copy from before 24 December 2026 lacks the first. */
   whoPage?: string; api?: string;
@@ -43,8 +47,12 @@ export interface Measure {
   series: SeriesMap; bySex?: { F: SeriesMap; M: SeriesMap };
   /** The range around a figure for both sexes, and those for women and for men. A copy from before December 2026 lacks the second. */
   range?: Ranges; rangeBySex?: { F: Ranges; M: Ranges };
+  /** Ranges whose two ends are the same, such as “<100 to <100”. They are not drawn (figures.ts). */
+  flat?: Ranges;
   /** For tobacco: the year of each country's last survey, and the countries where only smoking is counted (projected.ts). */
   lastSurvey?: Record<string, number>; smokingOnly?: string[];
+  /** WHO's own warning beside a country's figures, in its words (projected.ts). */
+  caution?: Record<string, string>;
   /** The World Bank's figure for the same country and year, where it is far from WHO's (secondview.ts). */
   bank?: Gap[];
 }
@@ -55,7 +63,7 @@ export interface Cell {
   v: number;
   lo?: number;
   hi?: number;
-  /** The figure is only a limit (atmost.ts): the truth lies under it, over it, or at most at it. */
+  /** The figure is only a limit (atmost.ts): the truth lies under it or over it. */
   edge?: Limit;
   /** When `v` is a rate we worked out: the number it came from, WHO's range around that number, and the population. */
   n?: number; nlo?: number; nhi?: number; pop?: number;
@@ -102,14 +110,14 @@ const kept = new WeakMap<Measure, Map<string, Ready>>();
 const rangesOf = (m: Measure, sex: Sex): Ranges | undefined => (sex === 'B' ? m.range : m.rangeBySex?.[sex]);
 const some = (r?: Ranges): boolean => !!r && Object.keys(r).length > 0;
 
-/** The truth lies at or below this figure. */
-const low = (edge?: Limit) => edge === 'under' || edge === 'or less';
+/** The truth lies below this figure. */
+const low = (edge?: Limit) => edge === 'under';
 /**
  * How many decimals a figure needs. A small one never looks like nothing: 0.12, not 0 (the rule of targets.ts).
  * A rate that we worked out has two below 1, one below 100 and none above.
  */
 export const digits = (r: Pick<Ready, 'counts' | 'rate' | 'decimals'>, x: number): number =>
-  r.rate ? (x === 0 || x >= 100 ? 0 : x >= 1 ? 1 : 2) : r.counts ? 0 : fine(x, r.decimals);
+  r.rate ? rateDecimals(x) : r.counts ? 0 : fine(x, r.decimals);
 
 function ready(m: Measure, sex: Sex, unit: Unit, population: SeriesMap | null): Ready {
   const counts = isCount(m.unit);
@@ -128,13 +136,13 @@ function ready(m: Measure, sex: Sex, unit: Unit, population: SeriesMap | null): 
     const mine = new Map<number, Cell>();
     for (const [y, x] of s) {
       const r = range.get(y);
-      const edge = limitOf(m.key, x);
+      const edge = limitOf(x);
       let c: Cell = r ? { v: x, lo: r[0], hi: r[1] } : { v: x };
       if (pop) {
         const p = pop.get(y);
         if (!p) continue;
-        const per = (q: number) => (q / p) * 100_000;
-        c = { v: per(x), n: x, pop: p, ...(r && { lo: per(r[0]), hi: per(r[1]), nlo: r[0], nhi: r[1] }) };
+        const per = (q: number) => (bare(q) / p) * 100_000;
+        c = { v: per(x), n: bare(x), pop: p, ...(r && { lo: per(r[0]), hi: per(r[1]), nlo: r[0], nhi: r[1] }) };
       }
       if (edge) c.edge = edge;
       mine.set(y, c);
@@ -171,8 +179,9 @@ function middleCell(cells: Cell[]): Said {
   const s = [...cells].sort((a, b) => a.v - b.v);
   const k = s.length >> 1;
   const made = s.length % 2 ? [s[k]] : [s[k - 1], s[k]];
-  const edge = made.some((c) => c.edge === 'over') ? 'over' : !made.some((c) => c.edge) ? undefined : made.every((c) => c.edge === 'under') ? 'under' : 'or less';
-  return { v: median(cells.map((c) => c.v)), ...(edge && { edge }) };
+  // The middle of "<0.1" and 0.2 is under 0.15.
+  const edge = made.find((c) => c.edge)?.edge;
+  return { v: median(cells.map((c) => bare(c.v))), ...(edge && { edge }) };
 }
 
 // ------------------------------------------------------------------ One view of it
@@ -208,19 +217,19 @@ function together(r: Ready, isos: string[], year: number): (Said & { total: numb
   const cells = isos.flatMap((iso) => r.at.get(iso)?.get(year) ?? []);
   if (!cells.length) return null;
   if (!r.counts) return { ...middleCell(cells), total: null, per: null };
-  const sum = (of: Cell[]) => of.reduce((t, c) => t + (c.n ?? c.v), 0);
+  const sum = (of: Cell[]) => of.reduce((t, c) => t + (c.n ?? bare(c.v)), 0);
   const total = sum(cells);
   const people = cells.reduce((t, c) => t + (c.pop ?? 0), 0);
   const per = people ? (total / people) * 100_000 : null;
   // Each limit is counted in full. That hardly moves a large total. A small one becomes a limit itself.
   const open = sum(cells.filter((c) => c.edge)) > MARGIN * total;
-  return { v: r.rate ? per! : total, total, per, ...(open && { edge: 'or less' as const }) };
+  return { v: r.rate ? per! : total, total, per, ...(open && { edge: 'under' as const }) };
 }
 /** Years in which this group of countries is complete enough to be summed up in one figure. */
 function goodYears(r: Ready, m: Measure, isos: string[]): number[] {
   const n = (y: number) => isos.filter((iso) => r.at.get(iso)?.has(y)).length;
   const best = Math.max(...r.years.map(n));
-  return r.years.filter((y) => n(y) > 0 && ((!r.counts && m.kind === 'estimate') || n(y) >= best * 0.8));
+  return r.years.filter((y) => n(y) > 0 && ((!r.counts && estimated(m)) || n(y) >= best * 0.8));
 }
 
 export function look(m: Measure, population: SeriesMap | null, places: Place[], c: Choice): View {
@@ -256,7 +265,7 @@ export function look(m: Measure, population: SeriesMap | null, places: Place[], 
   const b = now;
   let change: Change | null = null;
   // Only between estimates made with one method. Reported figures jump from year to year, and so does the list of countries that report.
-  if (a && b && from < year && m.kind === 'estimate' && !crosses) {
+  if (a && b && from < year && estimated(m) && !crosses) {
     // Worked out from the figures as they are printed, so that a reader who subtracts one from the other gets the same.
     const diff = rounded(b.v, digits(r, b.v)) - rounded(a.v, digits(r, a.v));
     const share = a.v > 0 ? (b.v - a.v) / a.v : null;
@@ -268,7 +277,7 @@ export function look(m: Measure, population: SeriesMap | null, places: Place[], 
     const sure = way === 'up' ? a.edge !== 'over' && !low(b.edge) : way === 'down' ? !low(a.edge) && b.edge !== 'over' : false;
     change = { from, a: { v: a.v, edge: a.edge }, b: { v: b.v, edge: b.edge }, diff, share, open, way: open && !sure ? 'unknown' : way };
   }
-  const before: Pt[] = r.counts && m.kind === 'reported' ? good.filter((y) => y < year && y >= year - 10).map((y) => [y, together(r, isos, y)!.v]) : [];
+  const before: Pt[] = r.counts && !estimated(m) ? good.filter((y) => y < year && y >= year - 10).map((y) => [y, together(r, isos, y)!.v]) : [];
   const swing = before.length > 2 ? { lo: before.reduce((p, q) => (q[1] < p[1] ? q : p)), hi: before.reduce((p, q) => (q[1] > p[1] ? q : p)) } : null;
   const of = new Map(rows.map((x) => [x.iso, x]));
   return {
@@ -279,7 +288,11 @@ export function look(m: Measure, population: SeriesMap | null, places: Place[], 
 
 // ------------------------------------------------------------------ Range of places
 
-export interface Question { id: string; items: Ranged[]; from: End; level: number; seed: number }
+export interface Question {
+  id: string; items: Ranged[]; from: End; level: number; seed: number;
+  /** Countries whose figure is only a limit. They share a place with every other figure that low, and a range of places beside them would claim to know more. */
+  open: string[];
+}
 /**
  * What has to be simulated to say how sure the places are, or null when there is nothing to simulate: WHO gives no
  * range, or the figures are counts of cases or deaths, which are not a league table.
@@ -287,28 +300,22 @@ export interface Question { id: string; items: Ranged[]; from: End; level: numbe
 export function placesQuestion(v: View, from: End): Question | null {
   if (v.counts || !v.ranged || v.rows.length < 2) return null;
   const at = level(v.rows);
-  // A country whose figure is only a limit shares its place with every other figure that low. A range of places beside it
-  // would claim to know more.
-  const end = (r: Row, x?: number) => (x == null || r.edge ? undefined : at({ v: x }));
-  // In the order of the data and with the seed of the measure, as the country profiles do. So the same view gives the same
-  // answer to everyone, and the two pages cannot disagree.
-  const items = [...v.at.keys()].flatMap((iso) => { const r = v.of.get(iso); return r ? [{ id: iso, value: at(r), lo: end(r, r.lo), hi: end(r, r.hi) }] : []; });
-  return { id: [v.m.key, v.sex, v.year, v.region, from].join(' '), items, from, level: levelOf(v.m.key), seed: seedOf(v.m.key) };
+  const end = (x?: number) => (x == null ? undefined : at({ v: x }));
+  // In the order of the data and with the seed of the measure, as the country profiles do (standing.ts). A range that WHO
+  // gives beside a limit takes part there too. So the same view gives the same answer to everyone, on both pages.
+  const items = [...v.at.keys()].flatMap((iso) => { const r = v.of.get(iso); return r ? [{ id: iso, value: at(r), lo: end(r.lo), hi: end(r.hi) }] : []; });
+  return { id: [v.m.key, v.sex, v.year, v.region, from].join(' '), items, from, level: levelOf(v.m.key), seed: seedOf(v.m.key), open: v.rows.filter((r) => r.edge).map((r) => r.iso) };
 }
 /** For each country, the middle 90% of the places it takes in 1,000 simulated lists: the lowest and the highest of them. */
 export type Places = Map<string, [number, number]>;
-export const simulate = (q: Question): RankRange[] => rankRanges(q.items, q.from, q.level, 1000, q.seed);
+export const simulate = (q: Question): Map<string, Held> => sharedPlaces(q.items, q.from, q.level, q.seed);
 /**
  * The answer, ready to print. A range always holds the place that the published figures give. A country for which WHO
  * gives no range gets none here: nothing is known about how sure its place is.
  */
-export function placesFrom(q: Question, answer: RankRange[]): Places {
-  const of = new Map(answer.map((x) => [x.id, x]));
-  return new Map(q.items.filter((it) => it.lo != null && it.hi != null).map((it) => {
-    const place = 1 + q.items.filter((o) => (q.from === 'high' ? o.value > it.value : o.value < it.value)).length;
-    const r = of.get(it.id)!;
-    return [it.id, [Math.min(place, r.lo), Math.max(place, r.hi)]];
-  }));
+export function placesFrom(q: Question, answer: Map<string, Held>): Places {
+  const known = q.items.filter((it) => it.lo != null && it.hi != null && !q.open.includes(it.id));
+  return new Map(known.map((it) => { const p = answer.get(it.id)!; return [it.id, [p.lo!, p.hi!]]; }));
 }
 
 // ------------------------------------------------------------------ Words
@@ -327,28 +334,31 @@ const forSex = (v: View): string => (v.sex === 'B' ? '' : `, ${sexName(v)}`);
 export const rangeWanting = (v: View): boolean => v.sex !== 'B' && some(v.m.range) && !some(rangesOf(v.m, v.sex));
 /** A capital at the start, also behind a bold mark. */
 const capital = (text: string) => text.replace(/^\**\p{L}/u, (c) => c.toUpperCase());
-/** "under 500", "0.1 or less", "over 98": the words of sayLimit() in atmost.ts, for a rate and a total as well. */
-const bound = (text: string, edge?: Limit, less = 'less') => (!edge ? text : edge === 'or less' ? `${text} or ${less}` : `${edge} ${text}`);
-/** Bold marks around the figure a sentence is about: **192**, **45%**, **0.1% or less**. */
-const strong = (text: string, edge?: Limit, less?: string) => text.replace(/\{v\}%?/, (x) => `**${bound(x, edge, less)}**`);
+/** "under 500", "over 98": the words of sayLimit() in atmost.ts, for a rate and a total as well. */
+const bound = (text: string, edge?: Limit) => (edge ? `${edge} ${text}` : text);
+/** Bold marks around the figure a sentence is about: **192**, **45%**, **under 0.1%**. */
+const strong = (text: string, edge?: Limit) => text.replace(/\{v\}%?/, (x) => `**${bound(x, edge)}**`);
+/** A sentence about a number of people. "An estimated under 500" is no English. */
+const strongCount = (text: string, edge?: Limit) => strong(edge ? text.replace('an estimated ', '') : text, edge);
 /** Counts that are really made are given in full. Estimates of people are rounded to three figures. */
-const people = (v: View, n: number, edge?: Limit) => bound(amount(n, v.m.kind === 'estimate' || v.m.unit === 'people'), edge, 'fewer');
+const people = (v: View, n: number, edge?: Limit) => bound(amount(n, estimated(v.m) || v.m.unit === 'people'), edge);
 /** A figure in a sentence. The last digits of a rate in the thousands mean nothing. */
-const num = (v: View, x: number) => (v.rate && x >= 1000 ? amount(x, true) : figure(x, digits(v, x)));
+const num = (v: View, x: number, edge?: Limit) => (v.rate && x >= 1000 ? amount(x, true) : figure(outwards(x, digits(v, x), edge), digits(v, x)));
 const middleOf = (v: View): Said => ({ v: v.middle!, edge: v.middleEdge });
 
 /** "192 per 1,000", "45%", "1,253 cases", "31 per 100,000": a figure of this view with its unit, for a sentence. */
 export function withUnit(v: View, c: Said): string {
-  if (v.counts && !v.rate) { const n = people(v, c.v); return bound(`${n} ${count(v).unit[n === '1' ? 0 : 1]}`, c.edge, 'fewer'); }
-  const x = num(v, c.v);
+  if (v.counts && !v.rate) { const n = people(v, c.v); return bound(`${n} ${count(v).unit[n === '1' ? 0 : 1]}`, c.edge); }
+  const x = num(v, c.v, c.edge);
   const unit = w(v)?.unit ?? '';
   return bound(`${x}${x === '1' ? unit.replace(/^ (litre|year)s$/, ' $1') : unit}`, c.edge);
 }
-/** The same for a table, a map or a list: "186", "<0.01", "under 500". */
-export const shown = (v: View, c: Said): string => bound(cell(c.v, digits(v, c.v), v.rate ? undefined : v.decimals), c.edge);
+/** The same for a table, a map or a list: "186", "<0.01", "under 500". A limit has as many digits as WHO gives it: "under 0.1", not "under 0.10". */
+export const shown = (v: View, c: Said): string =>
+  bound(c.edge && !v.counts ? bare(c.v).toLocaleString('en-GB', { maximumFractionDigits: 4 }) : cell(outwards(c.v, digits(v, c.v), c.edge), digits(v, c.v), v.rate ? undefined : v.decimals), c.edge);
 /** Measured in percent, so that a figure on its own can carry the sign. */
 const inPercent = (v: View) => w(v)?.unit === '%';
-/** The same with the sign, for a place where no unit stands beside it: "45.0%", "0.1% or less". */
+/** The same with the sign, for a place where no unit stands beside it: "45.0%", "under 0.1%". */
 export const brief = (v: View, c: Said): string => (inPercent(v) ? shown(v, c).replace(/[\d.,]*\d/, '$&%') : shown(v, c));
 /** The unit of the measure in plain words: "% of adults, adjusted for age". */
 const unitText = (v: View): string => unitInText(ageUnit(v.m.key, v.m.unit));
@@ -363,9 +373,9 @@ export const rangeOf = (v: View, x: Cell): string => spanText(v, x, false, '');
 function spanText(v: View, x: Cell, whole = false, after = w(v)?.unit ?? ''): string {
   if (x.lo == null || x.hi == null) return '';
   // The limits are limits of the number, so for a rate we look at the number it came from.
-  const [lo, hi] = [{ v: x.lo, edge: limitOf(v.m.key, x.nlo ?? x.lo) }, { v: x.hi, edge: limitOf(v.m.key, x.nhi ?? x.hi) }];
+  const [lo, hi] = [{ v: x.lo, edge: limitOf(x.nlo ?? x.lo) }, { v: x.hi, edge: limitOf(x.nhi ?? x.hi) }];
   const percent = inPercent(v);
-  const f = (c: Said, n?: number) => (whole && v.counts ? people(v, n ?? c.v, c.edge) : bound(`${num(v, c.v)}${percent ? '%' : ''}`, c.edge));
+  const f = (c: Said, n?: number) => (whole && v.counts ? people(v, n ?? c.v, c.edge) : bound(`${num(v, c.v, c.edge)}${percent ? '%' : ''}`, c.edge));
   const unit = whole || percent ? '' : after;
   // Between two upper limits only the larger one says anything, and the figure itself may already have said it.
   if (low(x.edge) || (low(lo.edge) && low(hi.edge))) return x.hi > x.v ? `${low(hi.edge) ? '' : 'up to '}${f(hi, x.nhi)}${unit}` : '';
@@ -381,17 +391,16 @@ export const underTitle = (v: View): string =>
 const mid = (region: string) => (region ? `the middle country of ${region} Africa` : 'the middle African country');
 /** One figure in its own sentence, without the place: "there were **192** malaria cases for every 1,000 people at risk in 2025". */
 const saysFigure = (v: View, c: Said) =>
-  fill(strong(w(v)?.says ?? 'the figure was {v} in {y}', c.edge, w(v)?.unit === '%' ? 'less' : 'fewer'), { v: num(v, c.v), y: String(v.year), who: who(v) });
+  fill(strong(w(v)?.says ?? 'the figure was {v} in {y}', c.edge), { v: num(v, c.v), y: String(v.year), who: who(v) });
 /** "Malaria killed an estimated **8,440** people in Zambia in 2025." or "In Zambia, there were **268** malaria cases …" */
 function countryFigure(v: View, c: Cell, name: string): string {
   if (!v.counts) return `In ${theName(name)}, ${saysFigure(v, c)}.`;
   const n = c.n ?? c.v;
-  const text = strong(n === 0 ? count(v).none : count(v).one, c.edge, 'fewer');
-  return `${capital(fill(c.edge ? text.replace('an estimated ', '') : text, { v: people(v, n), y: String(v.year), place: theName(name) }))}.`;
+  return `${capital(fill(strongCount(n === 0 ? count(v).none : count(v).one, c.edge), { v: people(v, n), y: String(v.year), place: theName(name) }))}.`;
 }
 /** "That is **41** for every 100,000 people." Very common things are also given out of 100. */
 const perText = (v: View, per: number, edge?: Limit) => {
-  if (per < 1000) return `That is **${bound(figure(per, digits({ counts: true, rate: true, decimals: 0 }, per)), edge, 'fewer')}** for every 100,000 people.`;
+  if (per < 1000) return `That is **${bound(figure(outwards(per, rateDecimals(per), edge), rateDecimals(per)), edge)}** for every 100,000 people.`;
   return `That is **${amount(per, true)}** for every 100,000 people, ${per > 100_000 ? 'which is more than one each' : `or about ${figure(per / 1000)} in every 100`}.`;
 };
 const changeText = (v: View): string => {
@@ -420,8 +429,16 @@ const swingText = (v: View): string => {
 const someOf = (rows: Row[]) => (rows.length > 3 ? `${inWords(rows.length)} countries` : listed(rows.map((r) => theName(r.name))));
 /** Who is highest and lowest. A tie is a tie: nobody wins by alphabet. */
 function endsText(v: View): string {
-  const rows = v.rows.slice(0, v.ranked);
+  // Where WHO counts only smoking, or asks for caution, a figure is not called the highest or the lowest of all.
+  const [out, rows] = [true, false].map((is) => v.rows.slice(0, v.ranked).filter((r) => standsApart(v.m, r.iso) === is));
   if (rows.length < 2) return '';
+  const text = endsOf(v, rows);
+  // Egypt's 25% is only smoking, and it stands first in the list for North Africa. So the sentence says whom it leaves out.
+  const beyond = out.filter((r) => r.v >= rows[0].v || r.v <= rows.at(-1)!.v);
+  if (!text || !beyond.length) return text;
+  return `${beyond.every((r) => smokingOnly(v.m, r.iso)) ? 'Among countries where WHO counts every kind of tobacco' : `Leaving out ${someOf(beyond)}, where WHO asks for caution`}, ${text[0].toLowerCase()}${text.slice(1)}`;
+}
+function endsOf(v: View, rows: Row[]): string {
   const top = rows[0];
   const end = rows.at(-1)!;
   const hi = extremes(rows, (r) => r.high, 'low');
@@ -448,19 +465,17 @@ export function overText(v: View): string {
   if (over.length === 1) return `The number given for ${theName(over[0].name)} (${amount(over[0].n!, true)}) is larger than its whole population (${amount(over[0].pop!, true)}), so it is marked with †. ${both}`;
   return `For ${someOf(over)} the number given is larger than the whole population. They are marked with †. ${both}`;
 }
-/** Some small figures are given only as "under 500". */
+/** Some small figures are given only as "under 500", and a very high one as "over 98%". */
 export function limitText(v: View): string {
   const rows = v.rows.filter((r) => r.edge);
   if (!rows.length) return '';
   const widest = rows.reduce((a, b) => ((b.n ?? b.v) > (a.n ?? a.v) ? b : a));
-  const example = v.counts ? bound(`${people(v, widest.n ?? widest.v)} ${count(v).unit[1]}`, widest.edge, 'fewer') : withUnit(v, widest);
+  const example = v.counts ? bound(`${people(v, widest.n ?? widest.v)} ${count(v).unit[1]}`, widest.edge) : withUnit(v, widest);
   const one = rows.length === 1;
-  // “0.1 or less” stands for “<0.1” in most of WHO’s rows and for a plain 0.1 in a few. “Under 500” is always a limit.
-  const limit = widest.edge !== 'or less';
   // Said already, where it is true of every country in the list.
   if (!v.counts && v.rows[0].tied === v.rows.length) return '';
   return [
-    `For ${one ? theName(rows[0].name) : `${inWords(rows.length)} countries`} ${!limit ? 'the figure is' : one ? 'WHO gives only a limit,' : 'WHO gives only a limit, such as'} “${example}”.`,
+    `For ${one ? theName(rows[0].name) : `${inWords(rows.length)} countries`} ${one ? 'WHO gives only a limit,' : 'WHO gives only a limit, such as'} “${example}”.`,
     v.counts && v.rows.length > 1 ? `The total counts ${one ? 'it' : 'each of them'} at that limit, so it can be a little too high.` : '',
     v.rate ? `${one ? 'It has' : 'They have'} no place in the list, because ${one ? 'its rate' : 'their rates'} could be anywhere below the limit.` : '',
   ].filter(Boolean).join(' ');
@@ -486,9 +501,10 @@ export function answer(v: View): Answer {
   if (only) lead = countryFigure(v, only, only.name);
   else if (!v.counts) lead = `In ${mid(v.region)}, ${saysFigure(v, middleOf(v))}.`;
   else if (v.total === 0) lead = `${capital(fill(count(v).zero, { places: groupText(v) }))} for ${v.year}.`;
-  else lead = `${capital(fill(strong(count(v).all, v.middleEdge, 'fewer'), { v: people(v, v.total!), y: String(v.year), where: `in ${groupText(v)}`, group: africanCountries(v, v.rows.length) }))}.`;
+  else lead = `${capital(fill(strongCount(count(v).all, v.middleEdge), { v: people(v, v.total!), y: String(v.year), where: `in ${groupText(v)}`, group: africanCountries(v, v.rows.length) }))}.`;
   if (v.total && v.perPeople != null) more.push(perText(v, v.perPeople, v.middleEdge));
-  more.push(changeText(v), v.crosses ? v.m.newMethod!.note : '', endsText(v), swingText(v));
+  // What the figure takes as given comes right after it, before anything is made of it.
+  more.push(COUNTS[v.m.key] ?? '', changeText(v), v.crosses ? v.m.newMethod!.note : '', endsText(v), swingText(v));
 
   const have = v.missing.length
     ? `${v.rows.length} of the ${v.scope.length} countries${v.region ? ` of ${v.region} Africa` : ''} ${v.rows.length === 1 ? 'has' : 'have'} a figure for ${v.year}.`
@@ -497,17 +513,22 @@ export function answer(v: View): Answer {
     overText(v), limitText(v),
     w(v)?.over && v.rows.some((r) => (r.hi ?? r.v) > 100) ? w(v).over! : '',
     have,
-    v.m.kind === 'estimate' ? 'These are estimates, worked out by WHO and its partners from the records and surveys each country has.'
+    ORIGIN[v.m.key] ? ORIGIN[v.m.key].says
+    : estimated(v.m) ? 'These are estimates, worked out by WHO and its partners from the records and surveys each country has.'
     : v.m.unit === 'reported cases' ? 'These are the cases that countries found and reported. A country that tests more finds more.'
     : 'Countries reported these figures themselves. Some report late, and some do not report at all.',
     ...sayListProjected(v.m, v.rows.map((r) => r.iso), v.year, (isos) => listed(isos.map((iso) => v.of.get(iso)!.name).sort().map(theName))),
+    sayCautions(v.m, (iso) => theName(v.of.get(iso)!.name), v.rows.map((r) => r.iso)),
     isAdjusted(v.m.key) ? WHY_ADJUSTED : '',
+    NOT_RATED[v.m.key] ?? '',
   ];
   return { lead, more: more.filter(Boolean), notes: notes.filter(Boolean) };
 }
 
 /** "12th highest of 49", "joint 12th lowest of 49", "highest of 49". Elsewhere on the site a place of 1st is the healthiest, so here the end is always said. */
 export const placeText = (v: View, r: Row, from: End): string => `${r.tied > 1 ? 'joint ' : ''}${r[from] === 1 ? '' : `${ordinal(r[from])} `}${from === 'high' ? 'highest' : 'lowest'} of ${v.ranked}`;
+/** The place to print beside a country, or 0. A figure that is not put in an order (projected.ts) has none, although the other places count it. */
+export const placeOf = (v: View, r: Row, from: End): number => (standsApart(v.m, r.iso) ? 0 : r[from]);
 /** "8th to 17th", "3rd or 4th" */
 export const placesText = ([lo, hi]: [number, number]): string => (lo === hi ? ordinal(lo) : `${ordinal(lo)} ${hi - lo === 1 ? 'or' : 'to'} ${ordinal(hi)}`);
 /** Where a country stands in the list, and how sure that is. */
@@ -528,7 +549,7 @@ function standing(v: View, r: Row, from: End, sure?: [number, number]): string {
   return `${place} Allowing for doubt in the estimates, it ${lo === hi ? `stays ${ordinal(lo)}` : hi - lo === 1 ? `could be ${ordinal(lo)} or ${ordinal(hi)}` : `could be anywhere from ${ordinal(lo)} to ${ordinal(hi)}`}.`;
 }
 /** The World Bank's figure beside the one that is shown. It is for both sexes, and for the measure as WHO counts it. */
-const bankOf = (v: View, iso: string, x: Cell): Gap | null => (v.sex === 'B' && !v.rate ? gapOf(v.m.bank ?? [], v.m.key, iso, { value: x.v, year: v.year }) : null);
+const bankOf = (v: View, iso: string, x: Cell): Gap | null => (v.sex === 'B' && !v.rate ? gapOf(v.m.bank ?? [], v.m.key, iso, { value: bare(x.v), year: v.year }) : null);
 /** Everything there is to say about one chosen country, a sentence at a time. */
 export function aboutCountry(v: View, p: Place, from: End, sure?: [number, number]): string[] {
   const Name = capital(theName(p.name));
@@ -546,8 +567,8 @@ export function aboutCountry(v: View, p: Place, from: End, sure?: [number, numbe
   const r = v.of.get(p.iso);
   if (!r) out.push(`${Name} is in ${regionName(p.region)}, so it has no place in the list for ${regionName(v.region)}.`);
   else if (v.ranked > 1) {
-    // Smoking alone is not what the other countries count, so there is no place for it, as on the country's profile.
-    if (!smokingOnly(v.m, p.iso)) out.push(standing(v, r, from, sure));
+    // Smoking alone is not what the other countries count, and beside some figures WHO asks for caution. There is no place for either, as on the country's profile.
+    if (!standsApart(v.m, p.iso)) out.push(standing(v, r, from, sure));
     if (!v.counts && v.ranked > 2) out.push(againstMiddle(v, r));
   }
   out.push(...sayProjected(v.m, p.iso, v.year));
@@ -557,6 +578,8 @@ export function aboutCountry(v: View, p: Place, from: End, sure?: [number, numbe
 function againstMiddle(v: View, r: Row): string {
   const m = middleOf(v);
   const middle = `${mid(v.region)} (${withUnit(v, m)})`;
+  // Side by side, and neither is called higher: WHO's own warning follows.
+  if (cautionFor(v.m, r.iso)) return `In ${mid(v.region)} it was ${withUnit(v, m)}.`;
   if (r.edge || m.edge) {
     // Under 1 is lower than 2, whatever it is. Under 3 is not.
     const way = r.v < m.v && r.edge !== 'over' && !low(m.edge) ? 'lower' : r.v > m.v && !low(r.edge) && m.edge !== 'over' ? 'higher' : '';
@@ -578,17 +601,18 @@ export function tipOf(v: View, p: Place, from: End, sure?: [number, number]): st
   const x = v.at.get(p.iso)?.get(v.year);
   if (!x) return `${p.name}|No figure for ${v.year}`;
   const r = v.of.get(p.iso);
-  const span = spanText(v, x);
+  const span = spanText(v, x, v.counts && !v.rate);
   return [
     p.name,
     `${withUnit(v, x)}${span ? ` (${rangeName(v.m.key)}: ${span})` : ''}`,
     isAdjusted(v.m.key) ? AGE_NOTE : '',
     projectedFrom(v.m, p.iso, v.year) ? projectedShort(projectedFrom(v.m, p.iso, v.year)!) : '',
     smokingOnly(v.m, p.iso) ? 'Smoking only, without other tobacco' : '',
+    cautionFor(v.m, p.iso) ? CAUTION_SHORT : '',
     bankOf(v, p.iso, x) ? shortGap(bankOf(v, p.iso, x)!, v.m.decimals) : '',
-    v.rate ? `${bound(`${people(v, x.n!)} ${count(v).unit[x.n === 1 ? 0 : 1]}`, x.edge, 'fewer')} in all` : '',
+    v.rate ? `${bound(`${people(v, x.n!)} ${count(v).unit[x.n === 1 ? 0 : 1]}`, x.edge)} in all` : '',
     r?.over ? 'More than its whole population' : '',
-    r?.high && v.ranked > 1 && !(v.counts && r.v === 0) && !smokingOnly(v.m, p.iso) ? `${capital(placeText(v, r, from))}${sure && sure[0] !== sure[1] ? `, could be ${placesText(sure)}` : ''}` : '',
+    r?.high && v.ranked > 1 && !(v.counts && r.v === 0) && !standsApart(v.m, p.iso) ? `${capital(placeText(v, r, from))}${sure && sure[0] !== sure[1] ? `, could be ${placesText(sure)}` : ''}` : '',
   ].filter(Boolean).join('|');
 }
 
@@ -599,8 +623,6 @@ export function keyOf(v: View): { step: number; label: string }[] {
   const labels = keyLabels(c, (x, d) => (x >= 1e6 ? amount(x) : x > 0 && x < 1 ? x.toLocaleString('en-GB', { maximumSignificantDigits: 2 }) : figure(x, d)));
   // A rate can be above zero and still smaller than the smallest one of the newest year.
   if (v.rate && c.floor && c.min === 0 && labels.length > 2) labels[1] = `under ${labels[2].split(' ')[0]}`;
-  // The lowest figure can be only a limit: "0.1 or less".
-  if (c.floor && c.min > 0) labels[0] = bound(labels[0], limitOf(v.m.key, c.min));
   return keySteps(c).map((step, i) => ({ step, label: labels[i] }));
 }
 /**
@@ -623,39 +645,39 @@ export const colourNote = (v: View): string => (v.counts || v.m.rated === false 
 /** The name of the grey line that stands for all the countries. */
 export const middleName = (v: View): string => (v.counts ? (v.rate ? `${regionName(v.region)} as a whole` : v.region ? `${v.region} Africa, total` : 'African total') : v.region ? `${v.region} Africa median` : 'African median');
 
-/**
- * The chart, with what the newer drawing of the charts (lib/chartwords.ts) reads from it: whose figures these are (`key`),
- * which points are only a limit (`limits` of a line), and how its numbers may be said.
- */
+/** The chart, with what its words (chartwords.ts) read from it: which points are only a limit (`limits` of a line), and how its numbers may be said. */
 export type Line = ChartSpec['series'][number] & { limits?: (Limit | null)[] };
 export type Band = NonNullable<ChartSpec['bands']>[number] & { limits?: { lo: (Limit | null)[]; hi: (Limit | null)[] } };
-export type Trend = Omit<ChartSpec, 'series' | 'bands'> & { series: Line[]; bands: Band[]; key?: string; rounded?: boolean; jumps?: boolean };
+export type Trend = Omit<ChartSpec, 'series' | 'bands'> & { series: Line[]; bands: Band[]; rounded?: boolean; jumps?: boolean };
 
 /** The chart for the chosen countries. `chosen` has one entry for each colour, in order. */
 export function trend(v: View, chosen: (string | null)[], places: Place[]): Trend {
-  const first = v.years[0];
-  const last = v.years.at(-1)!;
-  const x = Array.from({ length: last - first + 1 }, (_, i) => first + i);
   const isos = v.scope.map((p) => p.iso);
   const picked = chosen.flatMap((iso, k) => (iso ? [{ iso, slot: (k + 1) as 1 | 2 | 3 | 4 }] : []));
+  // The slider leaves out years that few countries have. A chosen country is drawn with every year it has.
+  const own = picked.flatMap(({ iso }) => [...(v.at.get(iso)?.keys() ?? [])]);
+  const first = Math.min(v.years[0], ...own);
+  const last = Math.max(v.years.at(-1)!, ...own);
+  const x = Array.from({ length: last - first + 1 }, (_, i) => first + i);
   const nameOf = (iso: string) => places.find((p) => p.iso === iso)!.name;
   const cells = (iso: string) => x.map((y) => v.at.get(iso)?.get(y) ?? null);
-  const line = (at: (Said | null)[]) => ({ values: at.map((c) => c?.v ?? null), ...(v.rate && at.some((c) => c?.edge) && { limits: at.map((c) => c?.edge ?? null) }) });
+  const line = (at: (Said | null)[]) => ({ values: at.map((c) => c?.v ?? null), ...(at.some((c) => c?.edge) && { limits: at.map((c) => c?.edge ?? null) }) });
   const series: Line[] = picked.map(({ iso, slot }) => ({ name: nameOf(iso), slot, ...line(cells(iso)) }));
   const good = new Set(goodYears(v, v.m, isos));
   const middle = x.map((y) => (good.has(y) ? together(v, isos, y) : null));
+  const part = isos.some((iso) => [...(v.at.get(iso)?.keys() ?? [])].some((y) => !good.has(y)));
   // A total dwarfs single countries, so it goes once countries are compared by number.
   const all = !(v.counts && !v.rate && picked.length);
-  if (all) series.push({ name: middleName(v), slot: 'muted', dashed: picked.length > 0, ...line(middle) });
+  if (all) series.push({ name: middleName(v), slot: 'muted', dashed: picked.length > 0, ...(part && { part }), ...line(middle) });
   // One country: its range is drawn. Several: the page hides the bands (explorer.css), and the ranges stand in the read-out.
   // Around a figure that is only a limit there is nothing to draw a range around.
   const bands: Band[] = picked.flatMap(({ iso, slot }) => {
     const c = cells(iso).map((q) => (q?.lo == null || q.hi == null || q.edge ? null : q));
     if (!c.some(Boolean)) return [];
     const name = picked.length > 1 ? `${nameOf(iso)}, ${rangeName(v.m.key).replace('WHO’s ', '')}` : rangeName(v.m.key);
-    // For WHO's own figures the chart finds the ends that are only a limit by itself. For a rate it has to be told.
-    const limits = v.rate && { lo: c.map((q) => (q && limitOf(v.m.key, q.nlo!)) ?? null), hi: c.map((q) => (q && limitOf(v.m.key, q.nhi!)) ?? null) };
-    return [{ name, slot, lo: c.map((q) => q?.lo ?? null), hi: c.map((q) => q?.hi ?? null), ...(limits && { limits }) }];
+    // The limits are limits of the number, so for a rate we look at the number it came from.
+    const limits = { lo: c.map((q) => (q && limitOf(q.nlo ?? q.lo!)) ?? null), hi: c.map((q) => (q && limitOf(q.nhi ?? q.hi!)) ?? null) };
+    return [{ name, slot, lo: c.map((q) => q?.lo ?? null), hi: c.map((q) => q?.hi ?? null), limits }];
   });
   // With a region chosen, every one of its countries is there as a thin line.
   const ghosts: NonNullable<ChartSpec['ghosts']> = v.region
@@ -676,17 +698,18 @@ export function trend(v: View, chosen: (string | null)[], places: Place[]): Tren
   const drawn = real([...series.flatMap((s) => s.values), ...ghosts.flatMap((g) => g.values), ...(picked.length === 1 ? bands.flatMap((b) => b.hi) : [])]);
   const top = Math.max(0, ...drawn);
   const decimals = v.rate ? (top >= 100 ? 0 : top >= 10 ? 1 : 2) : digits(v, top);
-  // The words for a figure that is only a limit, and for one so small that the read-out would print 0.
-  const limits: Record<string, string> = {};
-  for (const c of [...picked.flatMap(({ iso }) => cells(iso)), ...(all ? middle : [])])
-    if (c && (c.edge || tiny(c.v, decimals))) limits[c.v] = shown(v, c);
+  // Where the figure itself is only a limit, its range is told in the table and not drawn: "<500 [<500 - 780]".
+  picked.filter(({ iso }) => cells(iso).some((q) => q?.lo != null && q.hi != null && !q.edge)).forEach(({ iso }, i) => {
+    bands[i].said = cells(iso).map((q) => (q?.edge && q.lo != null && q.hi != null
+      ? rangeText({ lo: [q.lo], hi: [q.hi], limits: { lo: [limitOf(q.nlo ?? q.lo) ?? null], hi: [limitOf(q.nhi ?? q.hi) ?? null] } }, 0, (n, is) => exact(outwards(n, decimals, is), decimals)) : null));
+  });
   return {
-    x, xFmt: 'year', yLabel: v.rate ? titleOf(v) : `${v.m.label}, ${ageUnit(v.m.key, v.m.unit)}${forSex(v)}`, decimals, series, bands, ghosts, breakAt: v.m.newMethod?.from, limits,
+    x, xFmt: 'year', yLabel: v.rate ? titleOf(v) : `${v.m.label}, ${ageUnit(v.m.key, v.m.unit)}${forSex(v)}`, decimals, series, bands, ghosts, breakAt: v.m.newMethod?.from,
     // Whole numbers of cases need an axis of whole numbers. The ranges of several countries must not flatten their lines.
     ...(drawn.length ? { yMax: v.counts && !v.rate ? Math.max(4, top) : top || 1 } : {}),
     marks: x.length > 1 ? [{ x: v.year, label: String(v.year) }] : [],
     ...(survey && { projected: { after: survey, name: `${PROJECTION}, after the last survey (${survey})` } }),
-    ...(v.rate ? {} : { key: v.m.key }), ...(v.counts && v.m.kind === 'reported' && { jumps: true }), ...(v.counts && !v.rate && v.m.kind === 'estimate' && { rounded: true }),
+    ...(v.counts && !estimated(v.m) && { jumps: true }), ...(v.counts && !v.rate && estimated(v.m) && { rounded: true }),
   };
 }
 
@@ -717,12 +740,18 @@ export function rateCsv(v: View, read = ''): string {
   const q = (s: string) => `"${s.replace(/"/g, '""')}"`;
   const short = (x?: number) => (x == null ? '' : Number(x.toPrecision(6)));
   // The same words as in the site's other files: for the figure, and for the two ends of its range.
-  const is = { under: 'less than', 'or less': 'this or less', over: 'more than' };
-  const end = (n?: number) => { const l = n == null ? undefined : limitOf(v.m.key, n); return !l ? '' : l === 'over' ? 'this or more' : 'this or less'; };
+  const is = { under: 'less than', over: 'more than' };
+  const end = (n?: number) => { const l = n == null ? undefined : limitOf(n); return l ? is[l] : ''; };
   const lines = ['iso3,country,year,number,population,per_100000_people,low_per_100000,high_per_100000,value_is,low_is,high_is,title,who_gho_code,region,kind,source,source_url,retrieved,population_source,rate_worked_out_by'];
-  const from = [v.m.kind === 'estimate' ? 'estimate' : 'country report', 'WHO', v.m.api ?? '', (v.m.fetchedAt ?? read).slice(0, 10), q('World Bank, https://data.worldbank.org/indicator/SP.POP.TOTL'), q('Africa Public Health Task Force: number divided by population')];
-  for (const p of v.scope)
-    for (const [y, c] of [...(v.at.get(p.iso) ?? [])].sort((a, b) => a[0] - b[0]))
-      lines.push([p.iso, q(p.name), y, c.n, c.pop, short(c.v), short(c.lo), short(c.hi), c.edge ? is[c.edge] : '', end(c.nlo), end(c.nhi), q(titleOf(v)), v.m.code, q(regionName(p.region)), ...from].join(','));
+  const from = [fileKind(v.m), 'WHO', v.m.api ?? '', (v.m.fetchedAt ?? read).slice(0, 10), q('World Bank, https://data.worldbank.org/indicator/SP.POP.TOTL'), q('Africa Public Health Task Force: number divided by population')];
+  for (const p of v.scope) {
+    for (const [y, c] of [...(v.at.get(p.iso) ?? [])].sort((a, b) => a[0] - b[0])) {
+      // A range whose two ends are the same is not drawn, and it stands in the file all the same.
+      const flat = c.lo == null && v.sex === 'B' ? v.m.flat?.[p.iso]?.find(([x]) => x === y) : undefined;
+      const per = (n?: number) => (n == null || !c.pop ? undefined : (bare(n) / c.pop) * 100_000);
+      const [lo, hi, nlo, nhi] = flat ? [per(flat[1]), per(flat[2]), flat[1], flat[2]] : [c.lo, c.hi, c.nlo, c.nhi];
+      lines.push([p.iso, q(p.name), y, c.n, c.pop, short(c.v), short(lo), short(hi), c.edge ? is[c.edge] : '', end(nlo), end(nhi), q(titleOf(v)), v.m.code, q(regionName(p.region)), ...from].join(','));
+    }
+  }
   return `\ufeff${lines.join('\r\n')}\r\n`;
 }

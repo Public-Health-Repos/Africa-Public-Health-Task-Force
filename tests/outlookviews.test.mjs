@@ -42,6 +42,15 @@ for (const m of outlookMeasures) {
       if (!v) continue;
       opened++;
       const where = `${c.name}, ${m.short}`;
+      // "Since 2019 it fell" names where the count begins. Where WHO's figure of that year alone says something else, that is told too.
+      const need = V.needText(v), way = (x) => (V.pc(x) === '0%' ? 0 : Math.sign(x));
+      assert.ok(V.mixText(v).endsWith(` since ${v.since}, counted from the middle figure of ${v.since - 1} to ${v.since + 1}.`), `${where}: a speed has a beginning`);
+      if (Number.isFinite(v.own)) {
+        assert.equal(/counted from the middle figure of/.test(need), v.alone != null, `${where}: ${need}`);
+        const other = v.alone != null && way(v.own) !== way(v.alone);
+        assert.equal(/Counted from \d{4} alone, it /.test(need), other && Number.isFinite(v.alone), `${where}: ${need}`);
+        assert.equal(/ In \d{4} itself it was zero\./.test(need), other && !Number.isFinite(v.alone), `${where}: ${need}`);
+      }
       for (const s of sentences(v, d)) {
         assert.doesNotMatch(s, /NaN|undefined|Infinity|null|\[object|-0(?![.\d])|\s{2}| 1 points/, `${where}: “${s}”`);
         // A goal of a third of almost nothing is still a number: never "0 or less".
@@ -71,3 +80,19 @@ for (const m of outlookMeasures) {
     assert.ok(opened > 0, 'at least one country has a projection');
   });
 }
+
+test('a year in which nobody was missed is no start for a pace, and the page says so', () => {
+  const m = outlookMeasures.find((x) => x.key === 'dtp3'), ind = indicators.dtp3;
+  const series = { ...exactOnly(m, ind.series) }, last = series.TUN.at(-1)[0];
+  const model = fit(series, m.scale, { line: lineAt(m), low: isLow(m) });
+  const told = (figures) => {
+    series.TUN = Object.entries(figures).map(([y, v]) => [Number(y), v]);
+    const { n, typicalMiss, caught, ratio } = model.track;
+    return V.needText(V.viewOf({ ...m, label: ind.label, unit: ind.unit }, { iso: 'TUN', name: 'Tunisia', births: 2e5, population: 12e6 }, { model: slim(fit(series, m.scale, { line: lineAt(m), low: isLow(m) })), series, range: {}, level: levelOf(m.key), jumps: {}, track: { n, typicalMiss, caught, ratio } }));
+  };
+  const rest = Object.fromEntries(Array.from({ length: last - 2020 }, (_, i) => [2021 + i, 97]));
+  const before = Object.fromEntries(Array.from({ length: 18 }, (_, i) => [2000 + i, 95]));
+  assert.match(told({ ...before, 2018: 98, 2019: 100, 2020: 96, ...rest }), / counted from the middle figure of 2018 to 2020\. In 2019 itself it was zero\.$/);
+  assert.match(told({ ...before, 2018: 90, 2019: 98, 2020: 91, ...rest }), /fell .* a year, counted from the middle figure of 2018 to 2020\. Counted from 2019 alone, it rose .* a year\.$/);
+  assert.doesNotMatch(told({ ...before, 2018: 90, 2019: 90, 2020: 91, ...rest }), /counted from/i);
+});

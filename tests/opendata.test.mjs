@@ -9,10 +9,15 @@ import { inflateRawSync } from 'node:zlib';
 import { toCsv, BOM } from '../src/lib/csv.ts';
 import { zip, crc32 } from '../src/lib/zip.ts';
 import { xlsx, letters } from '../src/lib/xlsx.ts';
-import { MEANINGS, MEASURE_COLUMNS, READINESS, SHELVES, SOURCES, TABLES, latestColumns, whoPage } from '../src/lib/dictionary.ts';
+import { FILE_CHANGES, JSON_MARKS, MEANINGS, MEASURE_COLUMNS, READINESS, SHELVES, SOURCES, TABLES, WOMEN_ONLY, latestColumns, termsOf, whoPage } from '../src/lib/dictionary.ts';
 import { datapackage, catalogue, longText, WORDS } from '../src/lib/describe.ts';
+import { changed, changedAll } from '../src/lib/changed.ts';
+import { citeMeasure } from '../src/lib/credit.ts';
 import { noticeList, noticeRows, noticeFeed, aboutNotice, listed } from '../src/lib/feed.ts';
-import { chanceOf, leavesOpen, places, trim, valueIs, endIs, valueSign, endSign, limitFields, sayEnd } from '../src/lib/signs.ts';
+import { chanceOf, inWords, leavesOpen, places, signOf, trim } from '../src/lib/signs.ts';
+import { signed } from '../src/lib/atmost.ts';
+import { byRow } from '../src/lib/figures.ts';
+import { INDICATORS } from '../scripts/lib/catalogue.mjs';
 
 const load = (p) => JSON.parse(readFileSync(new URL(`../src/data/${p}`, import.meta.url), 'utf8'));
 const indicators = load('generated/indicators.json');
@@ -87,7 +92,7 @@ test('an Excel file keeps numbers, dates, accents and empty cells', () => {
 const every = [...Object.values(TABLES), READINESS];
 test('the first eight columns of a measure stay where they always were', () => {
   assert.deepEqual(MEASURE_COLUMNS.slice(0, 8).map((c) => c.name), ['iso3', 'country', 'year', 'sex', 'value', 'indicator', 'unit', 'who_gho_code']);
-  assert.deepEqual(MEASURE_COLUMNS.slice(8).map((c) => c.name), ['region', 'kind', 'low', 'high', 'range_level', 'year_method_changed', 'source_url', 'retrieved', 'measure', 'source', 'value_is', 'low_is', 'high_is']);
+  assert.deepEqual(MEASURE_COLUMNS.slice(8).map((c) => c.name), ['region', 'kind', 'low', 'high', 'range_level', 'year_method_changed', 'source_url', 'retrieved', 'measure', 'source', 'value_is', 'low_is', 'high_is', 'remark']);
   assert.deepEqual(READINESS.columns.slice(0, 4).map((c) => c.name), ['iso3', 'country', 'year', 'ihr_spar_average_score']);
   assert.deepEqual(TABLES.outbreak_signals.columns.slice(0, 7).map((c) => c.name), ['date', 'disease', 'countries_iso3', 'title', 'url', 'regional', 'named_in_text_iso3']);
 });
@@ -124,6 +129,14 @@ test('every table stands on a shelf that exists and names a source that exists',
   const shelves = new Set(SHELVES.map((s) => s.id));
   for (const t of every) assert.ok(shelves.has(t.topic) && SOURCES[t.source], t.id);
 });
+test('a table of our own names whose figures are inside it, and their terms', () => {
+  const mixed = every.filter((t) => t.source === 'own' && t.inside);
+  assert.ok(mixed.length >= 3, 'the lists that hold WHO’s or the World Bank’s figures beside our own work');
+  for (const t of mixed) assert.match(termsOf(t).label, { who: /^WHO’s terms for its figures, and CC BY 4\.0 for our own work$/, bank: /World Bank’s figures$/ }[t.inside], t.id);
+  for (const t of mixed.filter((x) => x.inside === 'who')) assert.equal(termsOf(t).href, SOURCES.who.termsUrl, t.id);
+  // A row that someone takes out of the file still says that WHO did not make it.
+  for (const t of every.filter((x) => x.source === 'own' && x.basis?.startsWith('worked out from WHO'))) assert.equal(t.columns.at(-1).name, 'made_by', t.id);
+});
 test('WHO’s figures are never given a Creative Commons licence', () => {
   for (const id of ['who', 'espar', 'news']) {
     assert.doesNotMatch(`${SOURCES[id].terms} ${SOURCES[id].termsUrl}`, /creative|cc by/i);
@@ -144,28 +157,70 @@ test('one row of latest.csv has two columns for each measure', () => {
 });
 
 // ---------------------------------------------------------------- Figures that are only a limit
-test('“<100” in WHO’s text is never handed on as exactly 100', () => {
-  assert.equal(valueIs('hiv_deaths', 100), 'less than');
-  assert.equal(valueIs('hiv_deaths', 101), null);
-  assert.equal(valueIs('hiv_incidence', 0.1), 'this or less');
-  assert.equal(valueIs('art_coverage', 98), 'more than');
-  assert.equal(valueIs('tb_deaths', 100), null, 'only the measures for which WHO does this');
-  assert.equal(valueIs('hiv_deaths', null), null);
+test('WHO’s sign is handed on in words, and a plain number has none', () => {
+  assert.deepEqual(['<', '>', '', undefined, null].map(inWords), ['less than', 'more than', null, null, null]);
+  assert.deepEqual([signed(100, '<'), signed(98, '>'), 100, 0.1, null, undefined].map(signOf), ['<', '>', '', '', '', '']);
 });
-test('the words for the ends of a range are true in the few rows where WHO means the number itself', () => {
-  assert.equal(endIs('hiv_deaths', 500), 'this or less');
-  assert.equal(endIs('art_coverage', 98), 'this or more');
-  assert.equal(endIs('art_coverage', undefined), null);
-  assert.equal(sayEnd('art_coverage', 98, '98'), '98 or more');
-  assert.equal(sayEnd('hiv_deaths', 500, '500'), 'under 500');
+test('every sign in our copy of WHO’s figures has a word in the files, and every measure that has one says so', () => {
+  let rows = 0;
+  for (const [key, m] of Object.entries(indicators.indicators)) {
+    const signs = [byRow(m).signs, m.signsBySex?.F, m.signsBySex?.M].flatMap((s) => Object.values(s ?? {}).flat());
+    for (const [, ...three] of signs) { rows++; for (const [i, column] of ['value_is', 'low_is', 'high_is'].entries()) if (three[i]) assert.ok(WORDS[column].includes(inWords(three[i])), `${key}: ${three[i]}`); }
+    // What the dictionary says about limits stands beside exactly those measures that have some.
+    if (signs.length) assert.ok(MEANINGS[key].limits, `${key} has figures that are only a limit, and its explanation does not say so`);
+  }
+  assert.ok(rows > 100, `${rows} rows with a sign`);
 });
-test('a JSON file lists the numbers that are only limits, and lists nothing where there are none', () => {
-  assert.deepEqual(limitFields('hiv_deaths', [500, 100, 101, 100]), { atMost: [100, 500] });
-  assert.deepEqual(limitFields('art_coverage', [98, 97]), { atLeast: [98] });
-  assert.deepEqual(limitFields('malaria_incidence', [100, 0.1]), {});
+test('a JSON file explains every field that it can have', () => {
+  const explained = JSON_MARKS.map((m) => m.name);
+  assert.equal(new Set(explained).size, explained.length);
+  for (const m of JSON_MARKS) assert.match(m.text, /[.”)]$/, m.name);
+  // src/pages/data/[key].json.ts hands on the measure as it is in our copy, and adds a few fields of its own.
+  const own = new Set(Object.values(indicators.indicators).flatMap((m) => Object.keys(m)));
+  assert.ok(own.size > 10);
+  for (const k of own) assert.ok(explained.includes(k), `${k} is in our copy of WHO’s figures, and no file says what it is`);
+  const route = readFileSync(new URL('../src/pages/data/[key].json.ts', import.meta.url), 'utf8');
+  for (const k of ['terms', 'credit', 'whatWeChanged']) assert.ok(explained.includes(k) && route.includes(k), k);
+});
+test('a new column goes to the end of the newest-figures file, and what WHO says about a figure is one', () => {
+  const some = [{ id: 'tobacco', title: 'Tobacco', unit: '%' }, { id: 'stunting', title: 'Stunting', unit: '%' }, { id: 'obesity', title: 'Obesity', unit: '%' }];
+  assert.deepEqual(latestColumns(some).slice(-8).map((c) => c.name), ['tobacco', 'tobacco_year', 'stunting', 'stunting_year', 'obesity', 'obesity_year', 'tobacco_remark', 'stunting_remark']);
+});
+test('what is new in the files is dated and told in whole sentences', () => {
+  assert.ok(FILE_CHANGES.length);
+  for (const { day, what } of FILE_CHANGES) {
+    assert.match(day, /^\d{4}-\d\d-\d\d$/);
+    for (const s of what) { assert.match(s, /^[A-Z].*\.$/); for (const one of s.split(/(?<=\.)\s+/)) assert.ok(one.split(/\s+/).length <= 25, one); }
+  }
+  assert.deepEqual(FILE_CHANGES.map((c) => c.day), FILE_CHANGES.map((c) => c.day).sort().reverse(), 'the newest first');
+});
+test('every table with a publisher’s figures inside says what we did to them', () => {
+  for (const t of every) {
+    const said = changed(t.id, t.source, { C15: 42 });
+    if (t.inside || ['who', 'bank', 'espar', 'mixed'].includes(t.source)) assert.match(said, /as (WHO|the World Bank|WHO or the World Bank) publish|worked out from WHO’s questions/, t.id);
+  }
+  // Three of our own tables show WHO’s figures between columns that are ours, and name the columns.
+  for (const [id, column] of [['health_targets', 'start_value'], ['outlook_2030', 'latest_value'], ['forecasts', 'from_value']]) {
+    assert.ok(changed(id, 'own').includes(column), id);
+    assert.ok(TABLES[id].columns.some((c) => c.name === column), `${id} has a column ${column}`);
+    assert.match(changed(id, 'own'), /All the rest is our own work\.$/, id);
+  }
+  // The average scores for readiness are ours, and every row says so.
+  assert.equal(TABLES.readiness_capacities.columns.at(-1).name, 'made_by');
+  assert.match(changed('readiness_capacities', 'espar', { C15: 42 }), /averages that we worked out from WHO’s questions.* in 42 of 54 countries/);
+});
+test('the credit names the publisher, the measure, the year, the day and the countries', () => {
+  const x = { source: 'who', official: 'Estimated malaria incidence', updated: '2026-12-09T10:00:00Z', retrieved: '2026-12-24', by: 'Africa Public Health Task Force', page: 'https://example.org/data/' };
+  assert.equal(citeMeasure(x), 'WHO, Estimated malaria incidence, 2026, accessed 24 Dec 2026. Underlying data provided by the countries shown. Table: Africa Public Health Task Force, https://example.org/data/');
+  assert.match(citeMeasure({ ...x, partner: 'UNAIDS' }), /^WHO, with UNAIDS, Estimated/);
+  const bank = citeMeasure({ ...x, source: 'bank', official: 'GDP per capita (current US$)' });
+  assert.match(bank, /^World Bank, World Development Indicators, GDP per capita \(current US\$\), CC BY 4\.0, accessed 24 Dec 2026\./);
+  assert.doesNotMatch(bank, /WHO/);
+});
+test('a measure that WHO gives for women only is labelled so', () => {
+  assert.deepEqual(INDICATORS.filter((i) => i.pin?.Dim1 === 'SEX_FMLE').map((i) => i.key).sort(), [...WOMEN_ONLY].sort());
 });
 test('an Excel cell shows the sign and keeps the plain number', () => {
-  assert.deepEqual([valueSign('hiv_deaths', 200), endSign('hiv_deaths', 200), valueSign('art_coverage', 98), endSign('art_coverage', 98), valueSign('hiv_prevalence', 0.1), valueSign('hiv_deaths', 7)], ['<', '≤', '>', '≥', '≤', '']);
   const book = unzip(xlsx([{ name: 'One', columns: [{ title: 'Deaths', format: 'whole' }], rows: [[{ value: 100, format: '<whole' }], [120]] }], { title: 'T', author: 'A', when: new Date('2026-12-23T00:00:00Z') }));
   const sheet = book.get('xl/worksheets/sheet1.xml').toString();
   const styles = book.get('xl/styles.xml').toString();
@@ -174,23 +229,24 @@ test('an Excel cell shows the sign and keeps the plain number', () => {
   assert.match(styles.match(new RegExp(`<numFmt numFmtId="${formats[+style]}" formatCode="([^"]+)"`))[1], /&lt;.*#,##0/);
 });
 test('a reading stays open when a limit leaves the answer open, and only then', () => {
-  const hiv = (status, value, base) => leavesOpen('hiv_incidence', { status, value, base });
-  assert.equal(hiv('far', 0.1, 0.43), true, 'from 0.43 to 0.1 or less: the true fall may be large enough');
-  assert.equal(hiv('met', 0.01, 0.43), false, 'from 0.43 to 0.01 or less: the true fall is at least that large');
-  assert.equal(hiv('far', 0.14, 0.1), false, 'from 0.1 or less to 0.14: it has not fallen');
-  assert.equal(hiv('met', 0.01, 0.1), true, 'both are limits');
-  assert.equal(hiv('far', 0.1, 0.1), true, 'both are limits');
+  const few = signed(0.1, '<'), less = signed(0.01, '<');
+  const hiv = (status, value, base) => leavesOpen({ status, value, base });
+  assert.equal(hiv('far', few, 0.43), true, 'from 0.43 to under 0.1: the true fall may be large enough');
+  assert.equal(hiv('met', less, 0.43), false, 'from 0.43 to under 0.01: the true fall is at least that large');
+  assert.equal(hiv('far', 0.14, few), false, 'from under 0.1 to 0.14: it has not fallen');
+  assert.equal(hiv('met', less, few), true, 'both are limits');
+  assert.equal(hiv('far', few, few), true, 'both are limits');
   assert.equal(hiv('far', 0.14, 0.43), false, 'neither is a limit');
-  assert.equal(hiv('none', 0.1, 0.1), false, 'not rated before, and not rated now: the page has said why');
-  assert.equal(leavesOpen('art_coverage', { status: 'met', value: 98 }), false, 'more than 98% is above the goal of 90%');
-  assert.equal(leavesOpen('tb_incidence', { status: 'far', value: 0.1, base: 100 }), false, 'only the four HIV measures have limits');
+  assert.equal(hiv('far', 0.1, 0.43), false, 'a plain 0.1 is a figure');
+  assert.equal(hiv('none', few, few), false, 'not rated before, and not rated now: the page has said why');
+  assert.equal(leavesOpen({ status: 'met', value: signed(98, '>') }), false, 'more than 98% is above the goal of 90%');
 });
 test('the lists that repeat such a figure repeat the word for it', () => {
   assert.deepEqual(latestColumns([{ id: 'hiv_deaths', title: 'HIV deaths', unit: 'estimated deaths' }]).slice(-3).map((c) => c.name), ['hiv_deaths', 'hiv_deaths_year', 'hiv_deaths_is']);
   const at = (t) => TABLES[t].columns.map((c) => c.name);
   assert.equal(at('health_targets')[at('health_targets').indexOf('latest_value') + 1], 'latest_value_is');
   assert.equal(at('health_targets')[at('health_targets').indexOf('start_value') + 1], 'start_value_is');
-  assert.deepEqual(at('outlook_2030').slice(-2), ['latest_value_is', 'chance_is']);
+  assert.deepEqual(at('outlook_2030').slice(-3), ['latest_value_is', 'chance_is', 'made_by']);
 });
 test('a chance is a whole number from 5 to 95, and the file says when it is only a limit', () => {
   const said = [0, 0.044, 0.046, 0.05, 0.5, 0.946, 0.95, 0.954, 0.956, 1].map((p) => { const c = chanceOf(p); return [c.value, c.is]; });
@@ -232,12 +288,6 @@ test('a column of fixed words says which words, and the figures and notices use 
   assert.deepEqual(field('malaria_incidence', 'sex').constraints, { enum: ['both', 'female', 'male'] });
   assert.deepEqual(field('outbreak_signals', 'scope').constraints, { enum: ['country', 'region', 'wider'] });
   assert.equal(field('malaria_incidence', 'value').constraints, undefined);
-  for (const [key, ind] of Object.entries(indicators.indicators ?? indicators)) {
-    for (const row of Object.values(ind?.series ?? {}).flat()) {
-      const [v, low, high] = row.slice(1);
-      for (const [column, word] of [['value_is', valueIs(key, v)], ['low_is', endIs(key, low)], ['high_is', endIs(key, high)]]) if (word) assert.ok(WORDS[column].includes(word), `${key}: ${column} ${word}`);
-    }
-  }
   const head = TABLES.outbreak_signals.columns.map((c) => c.name);
   for (const r of noticeRows(noticeList(signals.items, signals.wider), 'x')) for (const c of ['scope', 'regional']) assert.ok(WORDS[c].includes(r[head.indexOf(c)]), `${r[head.indexOf('id')]}: ${c}`);
   // Every word that is allowed is also explained in words, so the dictionary and the list cannot part ways.
@@ -310,4 +360,35 @@ test('the feed keeps the same id for a notice for ever, and dates it as feeds ex
   assert.ok(xml.includes('<lastBuildDate>Wed, 23 Dec 2026 09:34:35 GMT</lastBuildDate>'));
   assert.ok(xml.includes('rel="self" type="application/rss+xml"'));
   assert.equal(noticeFeed(noticeList([notice({})], []), facts), noticeFeed(noticeList([notice({})], []), facts));
+});
+
+// ---------------------------------------------------------------- What we changed
+test('every file that holds a publisher\u2019s figures says what we changed in them', () => {
+  const ours = new Set();
+  for (const t of [READINESS, ...Object.values(TABLES)]) if (!changed(t.id, t.source)) ours.add(t.source);
+  // Only tables that are our own work have no such text. What they rest on is said beside them.
+  assert.deepEqual([...ours], ['own']);
+  for (const key of Object.keys(indicators.indicators)) assert.match(changed(key, 'who'), /^Every figure is exactly as WHO publishes it, to the last digit\. We kept the 54 African countries/, key);
+  for (const key of Object.keys(demographics.measures)) assert.match(changed(key, 'bank'), /^Every figure is exactly as the World Bank publishes it/, key);
+  assert.equal(countries.length, 54);
+});
+test('the text on tobacco says that projections for later years were left out, and no other text does', () => {
+  const says = Object.keys(indicators.indicators).filter((k) => /WHO’s projections of tobacco use for the years after 2024/.test(changed(k, 'who')));
+  assert.deepEqual(says, ['tobacco']);
+});
+test('the text on readiness counts the countries from the data', () => {
+  assert.match(changed('readiness_capacities', 'espar', { C15: 42 }), /averages that we worked out from WHO’s questions.*is the same, except for radiation emergencies in 42 of 54 countries\. There it differs/);
+  assert.match(changed('readiness_capacities', 'espar', {}), /WHO’s own score for an area is the same\. Both are in the file\./);
+  assert.match(changed('readiness_capacities', 'espar', { C04: 1, C15: 42 }), /except for laboratories in 1 of 54 countries and radiation emergencies in 42 of 54 countries/);
+  assert.match(changed('ihr_spar', 'espar'), /^Every score is exactly as WHO publishes it/);
+});
+test('the text for all files together leaves nothing out that a single file says', () => {
+  const all = changedAll({ C15: 42 }).join(' ');
+  for (const part of [/exactly as published, to the last digit/, /54 African countries/, /from 2000 on/, /age groups or towns/, /projections of tobacco use/, /prints only a limit/, /labels of our own/, /in our own words/, /15 areas are averages/]) assert.match(all, part);
+  // Short sentences, for readers and for the screen reader.
+  for (const s of all.split(/(?<=\.) /)) assert.ok(s.split(' ').length <= 28, s);
+});
+test('the years start in 2000, as the texts say', () => {
+  const first = (series) => Math.min(...Object.values(series).flatMap((s) => s.map(([y]) => y)));
+  for (const [k, m] of [...Object.entries(indicators.indicators), ...Object.entries(demographics.measures)]) assert.ok(first(m.series) >= 2000, k);
 });

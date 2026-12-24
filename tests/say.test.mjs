@@ -16,12 +16,14 @@ test('large numbers are said in words, estimates to three figures, counts in ful
 });
 test('a figure above zero is never written as zero', () => {
   assert.equal(figure(0, 1), '0');
-  assert.equal(figure(0.04, 1), 'less than 0.1');
+  // It keeps the second decimal that tells it from nothing: 0.04, not "less than 0.1".
+  assert.deepEqual([figure(0.04, 1), cell(0.04, 1), cell(0.04, 1, 0)], ['0.04', '0.04', '0.04']);
+  assert.equal(figure(0.004, 1), 'less than 0.01');
   assert.equal(figure(0.3), 'less than 1');
   assert.equal(cell(0.004, 2), '<0.01');
   assert.equal(cell(0, 2), '0');
   assert.equal(figure(8, 1), '8');
-  assert.equal(cell(8, 1), '8.0');
+  assert.deepEqual([8, 7.96].map((v) => cell(v, 1)), ['8', '8.0'], 'a zero at the end only where it was rounded to');
   assert.equal(figure(1234.5, 1), '1,234.5');
   assert.equal(tiny(0.05, 1), false);
 });

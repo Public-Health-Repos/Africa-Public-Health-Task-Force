@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fit, slim, sampleFutures, outlook, chance, back, forward, gapOf, yearlyCut, whatIf, precedent, reliability, recentCuts, jump, nearest, paceFrom } from '../src/lib/forecast.ts';
+import { signed } from '../src/lib/atmost.ts';
 import { aimFor, outlookMeasures, chanceText, chanceShort, chanceWord, cellColour, futuresText, inHundred, toneOf, exactOnly, peopleOf, whyNone, gapText, zeroSince } from '../src/lib/aims.ts';
 
 const load = (f) => JSON.parse(readFileSync(new URL(`./fixtures/${f}.json`, import.meta.url)));
@@ -171,7 +172,7 @@ test('a chance has one number, and every word and colour follows it', () => {
 
 test('a country whose every figure is only a limit is left out, not kept with an empty line', () => {
   const hiv = outlookMeasures.find((m) => m.key === 'hiv_incidence');
-  assert.deepEqual(exactOnly(hiv, { DZA: [[2024, 0.1], [2025, 0.1]], ZMB: [[2025, 2.1]] }), { ZMB: [[2025, 2.1]] });
+  assert.deepEqual(exactOnly(hiv, { DZA: [[2024, signed(0.1, '<')], [2025, signed(0.1, '<')]], ZMB: [[2025, 2.1]], ERI: [[2025, 0.1]] }), { ZMB: [[2025, 2.1]], ERI: [[2025, 0.1]] });
 });
 
 test('aims and chances are worded with care', () => {

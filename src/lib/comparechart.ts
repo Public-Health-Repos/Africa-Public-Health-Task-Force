@@ -354,7 +354,7 @@ export function crossSvg(v: Pick<View, 'x' | 'y'>, p: Point, l: Layout): string 
     if (off) { const d = across ? off : -off; return across ? `<path class="tip" d="M${n1(q - d * 5)},${n1(y - 4)}L${n1(q)},${n1(y)}L${n1(q - d * 5)},${n1(y + 4)}"/>` : `<path class="tip" d="M${n1(x - 4)},${n1(q - d * 5)}L${n1(x)},${n1(q)}L${n1(x + 4)},${n1(q - d * 5)}"/>`; }
     return across ? `<line x1="${n1(q)}" x2="${n1(q)}" y1="${n1(y - 4)}" y2="${n1(y + 4)}"/>` : `<line x1="${n1(x - 4)}" x2="${n1(x + 4)}" y1="${n1(q)}" y2="${n1(q)}"/>`;
   };
-  const spot = (s: Side, f: Figure, to: (v: number) => Spot, part: 1 | 2): Spot => { const at = to((part === 1 ? f.lo : f.hi)!); return { p: at.p, off: at.off || wayOf(limitOf(s.d.key, f.who[part]!)) }; };
+  const spot = (s: Side, f: Figure, to: (v: number) => Spot, part: 1 | 2): Spot => { const at = to((part === 1 ? f.lo : f.hi)!); return { p: at.p, off: at.off || wayOf(limitOf(f.who[part]!)) }; };
   if (p.x.lo != null && p.x.hi != null) { const a = spot(v.x, p.x, l.sx, 1); const b = spot(v.x, p.x, l.sx, 2); out += `<line x1="${n1(a.p)}" x2="${n1(b.p)}" y1="${n1(y)}" y2="${n1(y)}"/>${end(a, true)}${end(b, true)}`; }
   if (p.y.lo != null && p.y.hi != null) { const a = spot(v.y, p.y, l.sy, 1); const b = spot(v.y, p.y, l.sy, 2); out += `<line x1="${n1(x)}" x2="${n1(x)}" y1="${n1(a.p)}" y2="${n1(b.p)}"/>${end(a, false)}${end(b, false)}`; }
   return out;

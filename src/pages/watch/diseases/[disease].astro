@@ -19,8 +19,10 @@ import { rangeName } from '../../../lib/levels';
 import { measuresOf, howTo, noticesFor, type As, type Measure, type View } from '../../../lib/diseasepage';
 import { columnUnit, bigSay, counted, named, printed } from '../../../lib/diseasewords';
 import { NUMBER, PER_PEOPLE } from '../../../lib/percapita';
+import { kindWords, REGIONS_ARE } from '../../../lib/conditions';
 import { ageUnit, isAdjusted, WHY_ADJUSTED } from '../../../lib/adjusted';
-import { sayListProjected } from '../../../lib/projected';
+import { SMOKING, sayCaution, sayCautions, sayListProjected, smokingOnly, standsApart } from '../../../lib/projected';
+import { signed } from '../../../lib/atmost';
 import { capital, fmtDate, inSentence, listed as names, theName } from '../../../lib/format';
 import { u } from '../../../lib/paths';
 
@@ -42,10 +44,15 @@ const noFigures = without.length
 const notice = noticesFor(t.slug);
 const counts = measures.some((m) => m.count);
 // Reported numbers and estimates have different weak points. A page only warns of the ones it has.
-const warn = LIMITS.diseases.limits.filter((l) => (/^Reported cases/.test(l) ? measures.some((m) => !m.estimate) : /^Estimated figures/.test(l) ? measures.some((m) => m.estimate) : /African median/.test(l) ? measures.some((m) => !m.count) : true));
+const warn = LIMITS.diseases.limits.filter((l) => (/^Reported cases/.test(l) ? measures.some((m) => !m.estimate) : /^Most estimates/.test(l) ? measures.some((m) => m.modelled) : /African median/.test(l) ? measures.some((m) => !m.count) : true));
 const goals = measures.filter((m) => fitted.some((f) => f.m.key === m.key));
 const sheets = t.facts.map(factSheet);
 /** The columns of the table at the end, in order: the script finds the figure of the reader's own country there. */
+/** Countries whose figure is not set beside the others, and why. WHO counts something else there, or asks for caution. */
+const apartOf = (ind: (typeof measures)[number]['ind']) => {
+  const list = countries.filter((c) => standsApart(ind, c.iso3)).map((c) => [c.iso3, smokingOnly(ind, c.iso3) ? SMOKING : sayCaution(ind, c.iso3)]);
+  return list.length ? JSON.stringify(Object.fromEntries(list)) : undefined;
+};
 const column = new Map(measures.flatMap((m) => m.views).map((v, i) => [v, i]));
 const noticesHref = notice ? u(`/watch/signals/?disease=${encodeURIComponent(notice.disease)}#all`) : '';
 const lastNotice = notice ? `${fmtDate(notice.events[0].latest.date)}${notice.named ? `, naming ${notice.named}` : ''}` : '';
@@ -66,11 +73,13 @@ const items = [
 ];
 /** Figures that WHO projects from an older survey, where a measure has them. */
 const projected = measures.flatMap((m) => sayListProjected(m.ind, Object.keys(m.views[0].values), m.year, (isos) => names(isos.map((iso) => byIso.get(iso)!.name).sort().map((name) => theName(name))), `the figure on ${inSentence(m.ind.label)}`));
+/** WHO's own warnings beside the figures of a country. */
+const cautions = measures.map((m) => sayCautions(m.ind, (iso) => theName(byIso.get(iso)!.name), Object.keys(m.views[0].values), `the figure on ${inSentence(m.ind.label)}`)).filter(Boolean);
 /** Where the World Bank gives very different figures for the same measure. */
 const second = measures.map((m) => listGaps(gaps, m.ind, (iso) => byIso.get(iso)!.name)).filter(Boolean);
 /** Which number to print, and with what beside it. */
 const quoting = `Name WHO as the source, and give the year${measures.some((m) => m.ranged) ? ' and WHO’s range' : ''} with the figure.${second.length ? ' Where the World Bank’s is far away, give both.' : ''}`;
-const plain = [...measures.map((m) => m.lead), ...projected, ...(measures.some((m) => isAdjusted(m.key)) ? [WHY_ADJUSTED] : [])];
+const plain = [...measures.map((m) => m.lead), ...projected, ...cautions, ...(measures.some((m) => isAdjusted(m.key)) ? [WHY_ADJUSTED] : [])];
 /** What the figures of a list are: "Diabetes prevalence, % (adjusted for age)". The name of a count says it already. */
 const listed = (m: Measure, v: View) => (v.as ? v.title : named(v.title, `${v.unit}${v.unit === '%' && isAdjusted(m.key) ? ' (adjusted for age)' : ''}`));
 /** Both views of a count are in the page. The rate is shown first and the switch swaps them. */
@@ -116,7 +125,7 @@ const off = (as: As) => as === 'number';
               <p class="muted mb0">{capital(ageUnit(m.key, m.ind.unit))}&nbsp;· {m.year}</p>
             </div>
             <div class="tags">
-              <span class="tag">{m.estimate ? 'Modelled estimate' : 'Reported by countries'}</span>
+              <span class="tag">{kindWords(m.ind)}</span>
               {m.neutral ? <span class="tag">Neither better nor worse</span> : !m.count && <span class={`tag ${m.worse ? 'warn' : 'brand'}`}>{m.worse ? 'Higher is worse' : 'Higher is better'}</span>}
               <a class="tag link" href={u(`/watch/explorer/?i=${m.key}`)} data-explorer>{m.ind.bySex ? 'Other years, regions and sexes' : 'Other years and regions'} in the explorer</a>
             </div>
@@ -131,13 +140,13 @@ const off = (as: As) => as === 'number';
               <div class="stats">
                 {v.tiles.map((x) => <div class:list={['stat', x.tone]}><div class="label">{x.label}</div><div class:list={['value', x.value.length > 9 && 'sm']}>{x.value}</div><div class="note">{x.note}</div></div>)}
               </div>
-              <p class="dz-own" data-own={column.get(v)} data-year={m.year} data-unit={v.unit} hidden></p>
+              <p class="dz-own" data-own={column.get(v)} data-year={m.year} data-unit={v.unit} data-apart={apartOf(m.ind)} hidden></p>
               <div class="dz-detail">{v.detail.map((s) => <p>{s}</p>)}</div>
               <div class="grid x-main mt1">
                 <div class="figure">
                   <h3>{v.title}, {m.year}</h3>
                   <p class="sub">Select a country to open its profile.</p>
-                  <AfricaMap values={v.values} ramp={m.worse ? 'burden' : 'cover'} unit={v.unit} note={v.unit === '%' && isAdjusted(m.key) ? 'Adjusted for age' : undefined} say={v.say} counts={v.whole} label={`Map of Africa: ${v.title}, ${m.year}`} />
+                  <AfricaMap values={v.values} ramp={m.ramp} unit={v.unit} note={v.unit === '%' && isAdjusted(m.key) ? 'Adjusted for age' : undefined} say={v.say} counts={v.whole} label={`Map of Africa: ${v.title}, ${m.year}`} />
                   {v.mapNote && <p class="sub dz-mapnote">{v.mapNote}</p>}
                   <Stamp indicator={m.key} />
                   {v.as === 'rate' && <p class="stamp"><span><b>Population</b> <a href={demographics.sourceUrl} rel="noopener">{demographics.source}</a>, {m.year}</span></p>}
@@ -146,12 +155,12 @@ const off = (as: As) => as === 'number';
                   <div class="figure">
                     <h3>{v.topTitle}</h3>
                     <p class="sub">{listed(m, v)}</p>
-                    <Bars rows={v.top} ramp={m.worse ? 'burden' : 'cover'} say={v.say} />
+                    <Bars rows={v.top} ramp={m.ramp} say={v.say} />
                   </div>
                   <div class="figure">
                     <h3>{v.regionTitle}</h3>
                     <p class="sub">{listed(m, v)}</p>
-                    <Bars rows={v.regions} ramp={m.worse ? 'burden' : 'cover'} say={v.say} />
+                    <Bars rows={v.regions} ramp={m.ramp} say={v.say} />
                   </div>
                 </div>
               </div>
@@ -221,7 +230,7 @@ const off = (as: As) => as === 'number';
         {t.slug === 'measles' && <li><a href={u('/models/measles-school/')}><b>Measles in one school</b><span>Watch one case spread, with your country’s vaccine coverage.</span></a></li>}
         {goals.map((m) => <li><a href={u(`/watch/outlook/?m=${m.key}`)}><b>Road to 2030: {fitted.find((f) => f.m.key === m.key)!.label}</b><span>Will a country reach its goal? Play 100 possible futures.</span></a></li>)}
         {t.model && <li><a href={u(`/models/${t.model.slug}/`)}><b>Model Lab: {t.model.label}</b><span>A model you can run yourself. It is on trial.</span></a></li>}
-        {notice && <li><a href={noticesHref}><b>Outbreak notices: {notice.disease}</b><span>The last one from WHO: {lastNotice}.</span></a></li>}
+        {notice && <li><a href={noticesHref}><b>Outbreak notices: {notice.disease}</b><span>{notice.wider ? <>The last one with a country in its title: {lastNotice}. A wider one came on {fmtDate(notice.wider)}.</> : <>The last one from WHO: {lastNotice}.</>}</span></a></li>}
         <li><a href={u('/watch/countries/')}><b>Countries</b><span>These figures beside every other one we have for a country.</span></a></li>
         <li><a href={u(`/watch/explorer/?i=${measures[0].key}`)} data-explorer><b>Data explorer</b><span>Every year on the map, and a file to download.</span></a></li>
       </ul>
@@ -230,7 +239,7 @@ const off = (as: As) => as === 'number';
 
   <section class="section tight" id="countries">
     <div class="wrap" data-filter="t">
-      <div class="section-head"><div><h2>All countries</h2><p>The last year with figures from most countries, for each measure. Select a column heading to sort.{noFigures}</p></div></div>
+      <div class="section-head"><div><h2>All countries</h2><p>The last year with figures from most countries, for each measure. Select a column heading to sort.{noFigures} {REGIONS_ARE}</p></div></div>
       <div class="filterbar">
         <label class="fgroup wide"><span class="flabel">Find a country</span><input type="search" data-f-search="names" placeholder="Type a country name" /></label>
         <div class="fgroup"><span class="flabel">Region</span>
@@ -247,7 +256,7 @@ const off = (as: As) => as === 'number';
                 <th scope="row"><a href={u(`/watch/countries/${c.slug}/`)}>{c.name}</a></th><td class="col-region">{c.region}</td>
                 {measures.flatMap((m) => m.views.map((v) => {
                   const x = v.values[c.iso3];
-                  return <td class="num" data-v={x?.value ?? ''}>{x ? printed(x, v.say) : <span class="muted">No figure</span>}</td>;
+                  return <td class="num" data-v={x ? (x.under ? signed(x.value, '<') : x.value) : ''}>{x ? printed(x, v.say) : <span class="muted">No figure</span>}</td>;
                 }))}
               </tr>
             ))}

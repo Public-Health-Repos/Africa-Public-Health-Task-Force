@@ -15,13 +15,13 @@ import { countries, seriesOf, sparkPath, median, newMethod, ihr, ihrLatest, noti
 import { forecastDays } from '../../../../lib/ages';
 import { targets, read, kinds, kindOf, kindLabel, kindMark, rowOf } from '../../../../lib/targets';
 import { standingOf, extremesOf, noSecondDose, tenYears, tallyOf, HEADLINE, type Standing } from '../../../../lib/standing';
-import { ordinal, spanText, placeText, measuredText, figureText, changeWord, changeTone } from '../../../../lib/places';
+import { ordinal, spanText, placeText, underText, measuredText, figureText, changeWord, changeTone } from '../../../../lib/places';
 import { peopleStory } from '../../../../lib/story';
 import { capitalOf } from '../../../../lib/gazetteer';
-import { areasAt, areasListed, pointsInWords } from '../../../../lib/readiness';
+import { areasAt, areasListed, otherScore, pointsInWords } from '../../../../lib/readiness';
 import { spoken } from '../../../../lib/spoken';
+import { placeOutside } from '../../../../lib/events';
 import { ageUnit } from '../../../../lib/adjusted';
-import { SMOKING_SHORT, projectedShort } from '../../../../lib/projected';
 import { shortGap } from '../../../../lib/secondview';
 import { fmtNum, fmtDate, theName, capital, inSentence, inWords } from '../../../../lib/format';
 import { site } from '../../../../site';
@@ -76,8 +76,8 @@ const first = myIhr?.total[0];
 const caps = myIhr ? Object.keys(ihr.capacities).map((id) => ({ id, value: myIhr.caps[id] })).filter((r) => r.value != null) : [];
 const low = caps.length ? areasAt(caps, 'low') : null;
 const high = caps.length ? areasAt(caps, 'high') : null;
-/** "chemical events", "coordination and health services", "seven of the 15 areas". */
-const areasText = (ids: string[]) => (ids.length > 5 ? `${inWords(ids.length)} of the ${caps.length} areas` : areasListed(ids));
+/** "chemical events", "coordination and radiation emergencies (WHO’s data also give 20)", "seven of the 15 areas". */
+const areasText = (ids: string[]) => (ids.length > 5 ? `${inWords(ids.length)} of the ${caps.length} areas` : areasListed(ids, (id) => otherScore(ihr, c.iso3, id)));
 const rain = rainSummary().find((r) => r.iso3 === c.iso3);
 const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
 ---
@@ -124,7 +124,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
           <div>
             <h2>{x.title}<small> of {HEADLINE.length} main measures</small></h2>
             {x.list.length > 0
-              ? <ul class={`b-points ${x.tone}`}>{x.list.map((s) => <li><strong>{capital(spoken(s.key))}:</strong> {measuredText(s.key, s.mine!.value, s.ind.decimals)}<small>{noSecondDose(s.key, c.iso3) && 'It does not seem to be offered yet. '}African median {s.medianText}. {placeText(s.place!)}{s.survey && `. ${projectedShort(s.survey)}`}</small></li>)}</ul>
+              ? <ul class={`b-points ${x.tone}`}>{x.list.map((s) => <li><strong>{capital(spoken(s.key))}:</strong> {measuredText(s.key, s.mine!.value, s.ind.decimals)}<small>{underText(s.mine!.year, s.survey, s.medianText, s.place!, noSecondDose(s.key, c.iso3) ? 'It does not seem to be offered yet' : '')}</small></li>)}</ul>
               : <p class="muted">None of our {HEADLINE.length} main measures is clearly {x.word} than the African median.</p>}
           </div>
         ))}
@@ -154,7 +154,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
               {outbreaks.length > shown.length && <li><small>{outbreaks.length - shown.length} more since {since} {outbreaks.length - shown.length === 1 ? 'is' : 'are'} in the full profile.</small></li>}
             </ul>
           ) : isNamed(notices) ? (
-            <p class="muted">WHO has published no outbreak notice about {the} alone since {since}. {notices.wider.length === 1 ? 'One notice' : `${capital(inWords(notices.wider.length))} notices`} about several parts of the world {notices.wider.length === 1 ? 'mentions' : 'mention'} it, {notices.wider.length > 1 && 'the latest '}on {fmtDate(lastWider.date)} ({inSentence(lastWider.disease)}).</p>
+            <p class="muted">WHO has published no outbreak notice about {the} alone since {since}. {notices.wider.length === 1 ? 'One wider notice names' : `${capital(inWords(notices.wider.length))} wider notices name`} it in the text, {notices.wider.length > 1 && 'the latest '}on {fmtDate(lastWider.date)} ({inSentence(lastWider.disease)}{placeOutside(lastWider.title) && ` in ${placeOutside(lastWider.title)}`}).</p>
           ) : <p class="muted">WHO has published no outbreak notice about {the} since {since}. Most outbreaks are managed nationally and never appear in that feed.</p>}
           {near && <p class="b-near-by">{near}</p>}
         </div>
@@ -196,7 +196,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
                 </td>
                 <td role="cell" class="num"><b>{s.text}</b>{s.other && <small>{shortGap(s.other, s.ind.decimals)}</small>}</td>
                 <td role="cell" class="num b-far">{s.medianText}</td>
-                <td role="cell">{s.word && <span class={`cmp ${s.tone}`}>{s.word}</span>}{s.old && <small>Too old to compare</small>}{s.smoking && <small>{SMOKING_SHORT}</small>}</td>
+                <td role="cell">{s.word && <span class={`cmp ${s.tone}`}>{s.word}</span>}{s.old && <small>Too old to compare</small>}{s.apart && <small>{s.apart}</small>}</td>
                 <td role="cell" class="b-far">{s.place && <>{ordinal(s.place.rank)} of {s.place.of}<small>{[spanText(s.place).replace('could be ', ''), s.place.sharing > 1 && `shared by ${s.place.sharing}`].filter(Boolean).join(', ')}</small></>}</td>
                 <td role="cell" class="b-far">{series.length > 2 && <svg class="spark" viewBox="0 0 120 30" aria-hidden="true"><path d={sparkPath(series, 120, 30, newMethod(key)?.from)} /></svg>}</td>
                 <td role="cell" class="b-far">{ten && <span class={`cmp ${changeTone[ten.change]}`}>{changeWord[ten.change]}</span>}</td>

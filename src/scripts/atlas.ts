@@ -8,7 +8,7 @@
  * The view lives in the address bar (?c=zmb&a=copperbelt&m=hiv&v=change&t=inside), so any view can be shared,
  * bookmarked or linked to from a briefing. Every choice is one step for the Back button.
  */
-import { sayLimit } from '../lib/atmost.ts';
+import { bare, sayLimit } from '../lib/atmost.ts';
 import { exact } from '../lib/chartwords.ts';
 import { capital, inWords, listed, theName } from '../lib/format.ts';
 import { closeTo, placeOf, ranked, regionId, shades, told, tone, unpack, unpackNation, type Found, type Nation, type SurveyResults, type Told, type Why } from '../lib/survey.ts';
@@ -17,14 +17,15 @@ import { arrows } from './maparrows';
 import { asksFor } from '../lib/match';
 import { mine } from './mine';
 
-interface Figure { key: string; label: string; unit: string; v: string; y: number; range?: string; words: string; tone: string; reported?: true; from?: string; s: [number, number][] }
+/** `cond`: what the figure counts or takes as given, or why it is not rated (conditions.ts). */
+interface Figure { key: string; label: string; unit: string; v: string; y: number; range?: string; words: string; tone: string; cond?: string; reported?: true; from?: string; s: [number, number][] }
 interface People { key: string; label: string; unit: string; d: number; v: number; y: number; s?: [number, number][] }
 interface Writing { t: string; h: string; date: string; kind: string; by: string; areas: string[]; names: string[] }
 interface CountryData {
   iso3: string; slug: string; name: string; region: string; profile: string; brief: string;
-  story: string[]; hundred: { key: string; n: number; exact: number; of: string; text: string; tone: string; year: number }[];
+  story: string[]; hundred: { key: string; n: number; exact: number; of: string; text: string; tone: string; year: number; note?: string }[];
   demog: People[]; figures: { group: string; items: Figure[] }[];
-  notices: { disease: string; date: string; first: string; n: number; url: string; shared: boolean; scope: 'country' | 'region' | 'world'; over?: true }[];
+  notices: { disease: string; date: string; first: string; n: number; url: string; shared: boolean; scope: 'country' | 'region' | 'world'; about?: string; over?: true }[];
   writing: Writing[]; africaWide: number; limits: string[]; sub: SurveyResults | null; sources: Record<string, string>;
 }
 interface Area { id: string; name: string; type: string; d: string; c: [number, number]; box: number[]; km2: number }
@@ -72,16 +73,16 @@ function init(el: HTMLElement) {
   const big = (v: number) => (v >= 1e9 ? `${num(v / 1e9, 2)} billion` : v >= 1e6 ? `${num(v / 1e6, 1)} million` : num(v));
   const day = (iso: string) => new Date(iso + (iso.length === 10 ? 'T00:00:00Z' : '')).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   const soften = (l: string) => (/^[A-Z][a-z]/.test(l) ? l[0].toLowerCase() + l.slice(1) : l);
-  const spark = (s: [number, number][] | undefined, key: string) => {
+  const spark = (s: [number, number][] | undefined) => {
     if (!s || s.length < 3) return '';
-    const xs = s.map((q) => q[0]), ys = s.map((q) => q[1]);
+    const xs = s.map((q) => q[0]), ys = s.map((q) => bare(q[1]));
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     const px = (x: number) => (((x - x0) / (x1 - x0 || 1)) * 116 + 2).toFixed(1);
     const py = (y: number) => (26 - ((y - y0) / (y1 - y0 || 1)) * 22).toFixed(1);
     const [first, last] = [s[0], s.at(-1)!];
-    // "0.1 or less" is read out as WHO writes it.
-    const said = ([x, v]: [number, number]) => `${sayLimit(key, v, exact(v, 1))} in ${x}`;
-    return `<svg class="spark" viewBox="0 0 120 30" preserveAspectRatio="none" role="img" aria-label="${said(first)}, ${said(last)}"><path d="M${s.map((q) => `${px(q[0])} ${py(q[1])}`).join('L')}"/><circle cx="${px(last[0])}" cy="${py(last[1])}" r="2.4"/></svg><span class="atlas-years">${x0} to ${x1}</span>`;
+    // WHO's "<0.1" is read out as "under 0.1".
+    const said = ([x, v]: [number, number]) => `${sayLimit(v, exact(v, 1))} in ${x}`;
+    return `<svg class="spark" viewBox="0 0 120 30" preserveAspectRatio="none" role="img" aria-label="${said(first)}, ${said(last)}"><path d="M${s.map((q, i) => `${px(q[0])} ${py(ys[i])}`).join('L')}"/><circle cx="${px(last[0])}" cy="${py(ys.at(-1)!)}" r="2.4"/></svg><span class="atlas-years">${x0} to ${x1}</span>`;
   };
   /** Change something above an element and keep the element where the reader touched it. */
   const steady = (at: Element | null | undefined, act: () => void) => {
@@ -386,23 +387,24 @@ function init(el: HTMLElement) {
     <li>
       <div><b>${esc(f.label)}</b><small>${esc(f.unit)}</small></div>
       <div class="val"><strong>${esc(f.v)}</strong>${f.range ? `<small>${esc(f.range)}</small>` : ''}</div>
-      <div class="tr">${spark(f.s, f.key)}</div>
+      <div class="tr">${spark(f.s)}</div>
       <div class="vs"><span class="cmp ${f.tone}">${esc(f.words)}</span><small>${f.y}, ${f.from ? esc(f.from) : f.reported ? 'reported' : 'estimate'}${new Date().getFullYear() - f.y >= 5 ? ', five years old or more' : ''}</small></div>
+      ${f.cond ? `<small class="cond">${esc(f.cond)}</small>` : ''}
     </li>`;
   const dots = (n: number) => `<div class="dots" aria-hidden="true">${Array.from({ length: 100 }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</div>`;
   const hundredTile = (h: CountryData['hundred'][number]) => `
-    <figure class="hund ${h.tone}">${dots(h.n)}<figcaption><b>${h.exact > 0 && h.n === 0 ? 'Fewer than 1' : h.exact < 100 && h.n === 100 ? 'More than 99' : h.n}</b> of every 100 ${esc(h.of)} <span>${esc(h.text)}</span><small>${h.year}</small></figcaption></figure>`;
+    <figure class="hund ${h.tone}">${dots(h.n)}<figcaption><b>${h.exact > 0 && h.n === 0 ? 'Fewer than 1' : h.exact < 100 && h.n === 100 ? 'More than 99' : h.n}</b> of every 100 ${esc(h.of)} <span>${esc(h.text)}</span><small>${h.year}${h.note ? `. ${esc(h.note)}` : ''}</small></figcaption></figure>`;
 
   const overview = (d: CountryData) => `
     <div class="atlas-story"><p class="kicker">In plain words</p>${d.story.map((t) => p(t)).join('')}</div>
     ${d.hundred.length ? `<h3 class="atlas-h">Out of every 100</h3><div class="hunds">${d.hundred.map(hundredTile).join('')}</div><p class="small muted">Each picture has its own group of 100, named beneath it. Rounded to whole people. Diabetes, high blood pressure and tobacco are not drawn here. WHO adjusts those shares for age, so they are not shares of real people. You find them in the lists.</p>` : ''}
     <h3 class="atlas-h">People</h3>
     <dl class="atlas-demo">${d.demog.map((f) => `
-      <div><dt>${esc(f.label)}</dt><dd>${f.key === 'population' ? big(f.v) : f.key === 'gdp_per_head' ? `$${num(f.v)}` : num(f.v, f.d)}<small>${f.key === 'population' ? `${f.y}` : `${esc(f.unit)}, ${f.y}`}</small>${f.key === 'population' ? spark(f.s, f.key) : ''}</dd></div>`).join('')}
+      <div><dt>${esc(f.label)}</dt><dd>${f.key === 'population' ? big(f.v) : f.key === 'gdp_per_head' ? `$${num(f.v)}` : num(f.v, f.d)}<small>${f.key === 'population' ? `${f.y}` : `${esc(f.unit)}, ${f.y}`}</small>${f.key === 'population' ? spark(f.s) : ''}</dd></div>`).join('')}
     </dl>
     <h3 class="atlas-h">Its health figures</h3>
     ${d.figures.map((g, i) => `<details class="atlas-group" ${i === 0 ? 'open' : ''}><summary>${esc(g.group)}<span>${g.items.length} figures</span></summary><ul class="atlas-figs">${g.items.map(figureRow).join('')}</ul></details>`).join('')}
-    <p class="small muted">The small numbers under a figure are WHO’s range: the true figure probably lies between them. An estimate comes from a model built on surveys and records. A reported figure is counted by the country itself, so it depends on how much is tested and reported.</p>
+    <p class="small muted">The small numbers under a figure are WHO’s range: the true figure probably lies between them. An estimate is worked out from surveys, records or models. The number of doctors is worked out from country reports: some count everyone who is registered, others only those who are working.</p>
     <div data-put="as-figures"></div>
     <p class="small muted">Sources: ${esc(d.sources.figures)}; ${esc(d.sources.demog)}.</p>`;
 
@@ -521,7 +523,7 @@ function init(el: HTMLElement) {
     const items = a ? d.writing.filter((w) => w.areas.includes(a.id)) : d.writing;
     return `
       <h3 class="atlas-h">WHO outbreak notices naming ${esc(theName(d.name))}</h3>
-      ${d.notices.length ? `<ul class="atlas-list">${d.notices.map((n) => `<li><a href="${esc(n.url)}" rel="noopener">${esc(n.disease)}</a><span>${n.n > 1 ? `${n.n} notices, ${day(n.first)} to ${day(n.date)}` : day(n.date)}${n.scope === 'region' ? ' · named in a notice about the African Region' : n.scope === 'world' ? ' · named in a notice about several parts of the world' : n.shared ? ' · with other countries' : ''}${n.over ? ' · declared over since' : ''}</span></li>`).join('')}</ul>` : `<p class="small muted">We found no WHO outbreak notice about ${esc(theName(d.name))} in the last two years. That is not the same as no outbreaks.</p>`}
+      ${d.notices.length ? `<ul class="atlas-list">${d.notices.map((n) => `<li><a href="${esc(n.url)}" rel="noopener">${esc(n.disease)}</a><span>${n.n > 1 ? `${n.n} notices, ${day(n.first)} to ${day(n.date)}` : day(n.date)}${n.scope === 'region' ? ' · named in a notice about the African Region' : n.scope === 'world' ? ` · named in a wider notice${n.about ? ` about ${esc(n.about)}` : ''}` : n.shared ? ' · with other countries' : ''}${n.over ? ' · declared over since' : ''}</span></li>`).join('')}</ul>` : `<p class="small muted">We found no WHO outbreak notice about ${esc(theName(d.name))} in the last two years. That is not the same as no outbreaks.</p>`}
       <p class="small"><a href="${cfg.root}watch/signals/">All outbreak notices, on a map and week by week</a></p>
       <h3 class="atlas-h">Our writing about ${esc(a ? `${a.name}, ${d.name}` : theName(d.name))}</h3>
       ${writingList(items) || `<p class="small muted">No briefing or member note is tagged to ${esc(a ? a.name : theName(d.name))} yet.</p>`}

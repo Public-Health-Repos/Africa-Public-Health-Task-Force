@@ -10,7 +10,7 @@ import { tooClose } from './judge';
 import { levelOf } from './levels';
 import { inWords } from './format';
 
-/** Every country's figures, without those that are only a limit, such as "0.1 or less". */
+/** Every country's figures, without those that are only a limit, such as "<0.1". */
 const exact = new Map(outlookMeasures.map((m) => [m.key, exactOnly(m, indicators[m.key].series)]));
 
 export interface Fitted { m: OutlookMeasure; label: string; unit: string; model: Model; light: Slim }
@@ -87,7 +87,7 @@ export const tooSureText = (): string => (tooSure.length ? ` At ${tooSure.length
 export function payload(f: Fitted) {
   const ind = indicators[f.m.key];
   const jumps = Object.fromEntries(countries.flatMap((c) => { const j = jump(f.model, c.iso3); return j ? [[c.iso3, [j.before, j.now]]] : []; }));
-  const limits = Object.fromEntries(Object.entries(ind.series).flatMap(([iso, s]) => { const x = s.findLast(([, v]) => onlyLimit(f.m, v)); return x && !chances[iso]?.[f.m.key] ? [[iso, x]] : []; }));
+  const limits = Object.fromEntries(Object.entries(ind.series).flatMap(([iso, s]) => { const x = s.findLast(([, v]) => onlyLimit(f.m, v)), last = s.at(-1)!; return x && !chances[iso]?.[f.m.key] ? [[iso, x === last ? [x] : [x, last]]] : []; }));
   return { key: f.m.key, model: f.light, series: exact.get(f.m.key)!, limits, range: ind.range ?? {}, level: levelOf(f.m.key), jumps, track: { n: f.model.track.n, typicalMiss: f.model.track.typicalMiss, caught: f.model.track.caught, ratio: f.model.track.ratio } };
 }
 export type Payload = ReturnType<typeof payload>;

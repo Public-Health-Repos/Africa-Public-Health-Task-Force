@@ -14,9 +14,8 @@ import Assumptions from '../../components/Assumptions.astro';
 import { LIMITS } from '../../lib/limits';
 import { capital, fmtDate, inSentence, inWords, listed } from '../../lib/format';
 import { longDate } from '../../lib/ages';
-import { limitOf } from '../../lib/atmost';
 import { CELLS, answers, calendar, changesByDay, dayWords, forReaders, gapDays, keptBack, olderWords, recordWords, type Gap, type Run, type Status } from '../../lib/datacheck';
-import { indicators, refreshedAt } from '../../lib/data';
+import { demographics as bank, indicators, refreshedAt } from '../../lib/data';
 import { READ_OFTEN } from '../../lib/facts';
 import { u } from '../../lib/paths';
 import { corrections } from '../../data/corrections';
@@ -55,11 +54,11 @@ const rows = Object.keys(NAMES).map((k) => {
 });
 
 // ---- What is not the newest, and why
-const label = (source: string, part: string) => (part === 'all' ? SOURCES[source as Source].what : source === 'indicators' ? indicators[part]?.label : source === 'demographics' ? (demographics.measures as Record<string, { label: string }>)[part]?.label : source === 'subnational' ? `Surveys of ${countries.find((c) => c.iso3 === part)?.name}` : undefined) ?? part;
+const label = (source: string, part: string) => (part === 'all' ? SOURCES[source as Source].what : source === 'indicators' ? indicators[part]?.label : source === 'demographics' ? bank.measures[part]?.label : source === 'subnational' ? `Surveys of ${countries.find((c) => c.iso3 === part)?.name}` : undefined) ?? part;
 const kept = keptBack(status, label, (k) => SOURCES[k as Source].who);
 
 // ---- The drill, run again here
-const copies = { countries, areas, indicators: indicatorsRaw, demographics, ihr, rainfall, signals, subnational, limitOf };
+const copies = { countries, areas, indicators: indicatorsRaw, demographics, ihr, rainfall, signals, subnational };
 const result = drill(copies);
 const groups = [...new Set(result.faults.map((f) => f.group))].map((name) => ({ name, faults: result.faults.filter((f) => f.group === name) }));
 const EXAMPLES = ['rate-hundred', 'decimal-point', 'half-gone', 'old-as-new', 'cut-in-half', 'notice-gone'];

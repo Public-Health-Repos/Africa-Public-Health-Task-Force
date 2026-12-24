@@ -9,15 +9,19 @@ import { figureOf } from './targets';
 import { verdict, type Good, type Verdict } from './judge.ts';
 import { sharedPlaces, shareOf, byRank, changeOver, figureText, ordering, verdictWord, verdictTone, type Change, type Place, type Tone } from './places.ts';
 import { limitOf } from './atmost.ts';
+import { NOT_COMPARED } from './conditions.ts';
 import { levelOf } from './levels.ts';
-import { projectedFrom, smokingOnly } from './projected.ts';
+import { apartShort, cautionFor, projectedFrom, smokingOnly, standsApart } from './projected.ts';
 import { seedOf } from './stats.ts';
 import { gapOf, type Gap } from './secondview.ts';
 
-/** Which end of a measure is the healthy one. HIV prevalence has none. */
+/** Which end of a measure is the healthy one. HIV prevalence and health spending have none. */
 export const goodOf = (ind: Indicator): Good => (notRated.has(ind.key) ? 'neutral' : ind.dir === 'better' ? 'high' : 'low');
-/** Counts of cases, deaths and people are never compared with the median or ranked: large countries have more of everything. */
-export const isRated = (key: string): boolean => !isCount(key) && !notRated.has(key);
+/**
+ * Counts of cases, deaths and people are never compared with the median or ranked: large countries have more of everything.
+ * Nor are suicide and hepatitis B in children, for the reasons in conditions.ts.
+ */
+export const isRated = (key: string): boolean => !isCount(key) && !notRated.has(key) && !NOT_COMPARED[key];
 
 interface Measure { median: number; n: number; newest: number; places: Map<string, Place> }
 const measures = new Map<string, Measure>();
@@ -29,12 +33,12 @@ export function measureOf(key: string): Measure {
     const list = Object.entries(values);
     m = { median: median(list.map(([, v]) => v.value)), n: list.length, newest: year, places: new Map() };
     if (isRated(key)) {
-      const by = ordering(key, list.map(([, v]) => v.value));
+      const by = ordering(list.map(([, v]) => v.value));
       const end = (v?: number) => (v == null ? undefined : by(v));
       const items = list.map(([id, v]) => { const f = figureOf(key, id, v.year)!; return { id, value: by(f.value), lo: end(f.lo), hi: end(f.hi) }; });
       m.places = sharedPlaces(items, goodOf(indicators[key]) === 'high' ? 'high' : 'low', levelOf(key), seedOf(key));
-      // "0.1 or less" shares its place with every other figure that low. A range of places beside it would claim to know more.
-      for (const [id, v] of list) if (limitOf(key, v.value)) { const p = m.places.get(id)!; delete p.lo; delete p.hi; }
+      // "Under 0.1" shares its place with every other figure that low. A range of places beside it would claim to know more.
+      for (const [id, v] of list) if (limitOf(v.value)) { const p = m.places.get(id)!; delete p.lo; delete p.hi; }
     }
     measures.set(key, m);
   }
@@ -45,7 +49,7 @@ export interface Standing {
   key: string;
   ind: Indicator;
   mine: { value: number; year: number; lo?: number; hi?: number } | null;
-  /** The figure as it is printed: "44", "0.1 or less". */
+  /** The figure as it is printed: "44", "under 0.1". */
   text: string;
   /** The African median, and as it is printed. Empty for a count. */
   median: number;
@@ -57,8 +61,12 @@ export interface Standing {
   old: boolean;
   /** The year of the country's last survey, when WHO calls this figure a projection from it. */
   survey: number | null;
-  /** WHO counts only smoking here and not other tobacco. The full figure could be higher, so it is not called better and has no place. */
-  smoking: boolean;
+  /**
+   * Why this figure is not put in an order, in the words of the small print, or ''. "Smoking only": WHO counts no other
+   * tobacco here, so the full figure could be higher, and it is not called better. "WHO asks for caution": WHO says so
+   * beside the figure itself, and it is compared with nothing. "Not adjusted for age": true of the whole measure.
+   */
+  apart: string;
   /** The World Bank's figure for the same year, where it is far from WHO's. */
   other: Gap | null;
   verdict: Verdict | null;
@@ -77,13 +85,12 @@ export function standingOf(key: string, iso: string): Standing {
     const mine = figureOf(key, iso) ?? null;
     const count = isCount(key);
     const old = mine != null && !latestMap(key).values[iso];
-    const smoking = mine != null && smokingOnly(ind, iso);
-    const all = mine && !count && !old ? verdict(mine, m.median, goodOf(ind)) : null;
-    const v = smoking && all?.is !== 'worse' ? null : all;
+    const all = mine && !count && !old && !NOT_COMPARED[key] && !cautionFor(ind, iso) ? verdict(mine, m.median, goodOf(ind)) : null;
+    const v = smokingOnly(ind, iso) && all?.is !== 'worse' ? null : all;
     s = {
-      key, ind, mine, count, old, smoking, other: gapOf(gaps, key, iso, mine), survey: mine && projectedFrom(ind, iso, mine.year), n: m.n, median: m.median, verdict: v?.is === 'unrated' ? null : v,
-      text: figureText(key, mine?.value, ind.decimals), medianText: count ? '' : figureText(key, m.median, ind.decimals),
-      word: verdictWord(v), tone: verdictTone(v), place: (!smoking && m.places.get(iso)) || null,
+      key, ind, mine, count, old, apart: mine ? apartShort(ind, iso) || (old ? '' : NOT_COMPARED[key] ?? '') : '', other: gapOf(gaps, key, iso, mine), survey: mine && projectedFrom(ind, iso, mine.year), n: m.n, median: m.median, verdict: v?.is === 'unrated' ? null : v,
+      text: figureText(mine?.value, ind.decimals), medianText: count ? '' : figureText(m.median, ind.decimals),
+      word: verdictWord(v), tone: verdictTone(v), place: (!standsApart(ind, iso) && m.places.get(iso)) || null,
     };
     standings.set(id, s);
   }
@@ -105,16 +112,16 @@ export interface TenYears { change: Change; from: number; to: number }
 /**
  * The latest figure against the newest one that is at least ten years older, when both were made
  * the same way. Null when no figure is that old, when the older one is more than 13 years back,
- * or for a measure that is never called better or worse.
+ * or for a measure that is never called better or worse. Null also where WHO asks for caution with the figures.
  */
 export function tenYears(key: string, iso: string): TenYears | null {
-  if (!isRated(key)) return null;
+  if (!isRated(key) || cautionFor(indicators[key], iso)) return null;
   const s = seriesOf(key, iso);
   const end = s.at(-1);
   const start = end && s.findLast(([y]) => y <= end[0] - 10);
   if (!end || !start || end[0] - start[0] > 13 || !comparable(key, start[0], end[0]) || standingOf(key, iso).old) return null;
   const good = goodOf(indicators[key]) as 'low' | 'high';
-  return { change: changeOver(figureOf(key, iso, start[0])!, figureOf(key, iso, end[0])!, good, levelOf(key), seedOf(`${key}|${iso}`), key), from: start[0], to: end[0] };
+  return { change: changeOver(figureOf(key, iso, start[0])!, figureOf(key, iso, end[0])!, good, levelOf(key), seedOf(`${key}|${iso}`)), from: start[0], to: end[0] };
 }
 
 /**

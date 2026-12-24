@@ -7,11 +7,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as C from '../../src/lib/compare.ts';
+import { allForPages } from '../../src/lib/figures.ts';
 import { WORDS, LEFT_OUT, QUESTIONS, START, wordsOf } from '../../src/lib/comparewords.ts';
 import { axesSvg, figuresOf, labelsFor, layout, middle, mostPeople, nameOrder } from '../../src/lib/comparechart.ts';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../../src/data/${f}`, import.meta.url), 'utf8'));
-const { indicators } = read('generated/indicators.json');
+const indicators = allForPages(read('generated/indicators.json').indicators);
 const { measures } = read('generated/demographics.json');
 const breaks = read('method-changes.json');
 const countries = read('countries.json');

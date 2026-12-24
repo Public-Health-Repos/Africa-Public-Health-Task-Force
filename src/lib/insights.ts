@@ -8,9 +8,9 @@ import { forecastDays } from './ages';
 import { targets, dated, benchmarks, scorecard } from './targets';
 import { fmtNum, fmtDate, theName, inSentence, inWords, capital } from './format';
 import { running, sayCount } from './counts';
-import { oneIn } from './story';
+import { bigNumber, oneIn } from './story';
 import { extremes } from './judge.ts';
-import { spoken } from './spoken.ts';
+import { sayPeople, spoken } from './spoken.ts';
 import { areasAt, areasListed } from './readiness.ts';
 
 const list = (names: string[]) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
@@ -37,8 +37,9 @@ export function sayContinent(): string[] {
   const lives = latestMap('life_expectancy'), life = median(Object.values(lives.values).map((v) => v.value));
   const recent = recentEvents(120);
   const named = recentNamed(120);
+  const people = africaPopulation();
   return [
-    `Africa is home to about ${fmtNum(africaPopulation() / 1e9, 2)} billion people in ${countries.length} countries.`,
+    sayPeople(`the ${countries.length} countries of Africa`, bigNumber(people.value), people.year),
     `In the middle African country, a baby born in ${lives.year} could expect to live about ${fmtNum(life, 0)} years.`,
     recent.length
       ? `In the last 120 days WHO has published notices on ${recent.length} outbreak ${recent.length === 1 ? 'event' : 'events'}${named.length ? `, naming ${named.length} ${named.length === 1 ? 'country' : 'countries'}` : ''}. The latest, of ${fmtDate(recent[0].latest.date)}, ${newest(recent).length === 1 ? 'is' : 'are'} about ${list(shortFirst(newest(recent).map((e) => inSentence(e.disease))))}.`

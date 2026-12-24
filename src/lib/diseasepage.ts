@@ -6,17 +6,19 @@
  * so they cannot disagree. How a figure is put into words is in diseasewords.ts.
  */
 import {
-  atYear, byIso, comparable, continental, countries, demographics, fullYear, fullYears, indicators, isCount, median, newMethod, notRated, outbreakEvents, rangeOf, regions, signals,
+  anyYears, atYear, byIso, comparable, continental, countries, demographics, fullYear, fullYears, indicators, isCount, median, newMethod, notRated, outbreakEvents, rangeOf, regions, signals,
   type Indicator, type OutbreakEvent,
 } from './data';
 import type { ChartSpec, Series } from './linechart';
 import { topics, type Topic } from './topics';
 import { verdict } from './judge';
-import { exact } from './chartwords';
+import { exact, outwards, rangeText } from './chartwords';
+import { conditionOf, modelled, NOT_RATED, rampOf, type Ramp } from './conditions';
 import { ageUnit, isAdjusted } from './adjusted';
-import { limitOf, sayLimit } from './atmost';
+import { bare, limitOf, limitText, sayLimit, type Limit } from './atmost';
 import { per100k, rateDecimals, rateText, sayRate, together, NUMBER, PER_PEOPLE, type Points } from './percapita';
-import { bigSay, change, counted, countName, ends, hiding, figure, isPercent, list, moved, named, printed, sayEnds, sayMiddle, sayMissing, saySwing, sayTotal, type Move, type Place, type Unit } from './diseasewords';
+import { bigSay, change, counted, countName, ends, hiding, figure, isPercent, list, moved, named, printed, sayEnds, sayLeftOut, sayMiddle, sayMissing, sayNewer, saySwing, sayTotal, yearRuns, type Move, type Place, type Unit } from './diseasewords';
+import { apartShort } from './projected';
 import { capital, fmtCompact, inSentence, inWords, theName } from './format';
 
 export type As = '' | 'rate' | 'number';
@@ -27,14 +29,14 @@ export interface View {
   title: string;
   /** What the figures are in, in a few words, for read-outs and tiles. "%" stands alone; what it is a percentage of is in the unit of the measure. */
   unit: string;
-  values: Record<string, { year: number; value: number; range?: [number, number]; under?: boolean; atMost?: boolean }>;
+  values: Record<string, { year: number; value: number; range?: [number, number]; /** WHO's range in words, where one of its ends is only a limit: "under 500 to 780". */ span?: string; under?: boolean; atMost?: boolean }>;
   say: (v: number) => string;
   /** Whole numbers of cases, for the classes of the map. */
   whole: boolean;
   tiles: Tile[];
   /** The sentences beside the figures. */
   detail: string[];
-  top: { name: string; value: number; href: string; note?: string }[];
+  top: { name: string; value: number; href: string; note?: string; aside?: string }[];
   topTitle: string;
   regions: { name: string; value: number; note: string }[];
   regionTitle: string;
@@ -43,6 +45,8 @@ export interface View {
   spec: ChartSpec;
   /** The widest years the line covers. */
   first: number;
+  /** Years in which some countries have a figure, but too few for the line for Africa. */
+  left: number[];
 }
 export interface Measure {
   key: string;
@@ -50,9 +54,12 @@ export interface Measure {
   year: number;
   count: boolean;
   estimate: boolean;
+  /** A model stands behind the figures (conditions.ts). */
+  modelled: boolean;
   neutral: boolean;
   worse: boolean;
-  /** The sentence at the top of the page: one for each measure. */
+  ramp: Ramp;
+  /** The sentence at the top of the page: one for each measure, with what its name leaves out (conditions.ts). */
   lead: string;
   views: View[];
   /** The first and the last figure for the middle country, where they may be compared. */
@@ -89,7 +96,7 @@ const tone = (was: number, now: number, ind: Indicator, neutral: boolean): Tile[
   return is === 'better' ? 'good' : is === 'worse' ? 'bad' : undefined;
 };
 /** Who holds an end, for a tile: up to two names, or how many share it. */
-const who = (xs: Place[]) => (xs.length <= 2 ? list(xs.map((x) => x.name)) : `${xs.length} countries`);
+const who = (xs: Place[]) => [xs.length <= 2 ? list(xs.map((x) => x.name)) : `${xs.length} countries`, ...new Set(xs.flatMap((x) => (x.apart ? [x.apart] : [])))].join('. ');
 
 function endTiles(items: Place[], say: (v: number) => string, short: (v: number) => string): Tile[] {
   const { high, low } = ends(items, say);
@@ -98,7 +105,7 @@ function endTiles(items: Place[], say: (v: number) => string, short: (v: number)
     { label: 'Highest', value: printed(high[0], short), note: who(high) },
     // Who is lowest is not known when another country has only an upper limit.
     hiding(items, say).length
-      ? { label: 'Lowest', value: low[0].under || low[0].atMost ? lowest : `${lowest} or less`, note: 'WHO gives only a limit' }
+      ? { label: 'Lowest', value: low[0].under || low[0].said ? lowest : `${lowest} or less`, note: 'WHO gives only a limit' }
       : { label: 'Lowest', value: lowest, note: who(low) },
   ];
 }
@@ -117,18 +124,18 @@ function plainView(key: string, ind: Indicator, year: number, neutral: boolean):
   const u: Unit = { decimals: ind.decimals, unit: ind.unit };
   const pc = isPercent(u) ? '%' : '';
   const short = `${shortUnit(ind.unit)}${isAdjusted(key) && !pc ? ' (adjusted for age)' : ''}`;
-  // A limit is written as WHO writes it: "0.1 or less", without a zero behind it.
-  const say = (v: number) => sayLimit(key, v, exact(v, ind.decimals, !limitOf(key, v)));
-  const saying = (v: number) => sayLimit(key, v, figure(v, u));
+  // A limit is written with WHO's own digits: "under 0.1", without a zero behind it.
+  const say = (v: number) => (limitOf(v) ? limitText(v) : exact(v, ind.decimals, true));
+  const saying = (v: number) => sayLimit(v, figure(v, u));
   const values = Object.fromEntries(Object.entries(atYear(key, year)).map(([iso, v]) => {
     const r = rangeOf(key, iso, year);
-    const is = limitOf(key, v.value);
-    return [iso, { ...v, range: r ? ([r.lo, r.hi] as [number, number]) : undefined, atMost: is && is !== 'over' ? true : undefined }];
+    return [iso, { ...v, range: r ? ([r.lo, r.hi] as [number, number]) : undefined }];
   }));
-  const items = Object.entries(values).map(([iso, v]) => ({ iso, name: place(iso).name, value: v.value, atMost: v.atMost }));
+  const items = Object.entries(values).map(([iso, v]) => ({ iso, name: place(iso).name, value: v.value, said: limitOf(v.value) === 'under', apart: apartShort(ind, iso) }));
   const full = new Set(fullYears(key));
   const cont = continental(key, 'median', 20).filter(([y]) => ind.kind === 'estimate' || full.has(y));
   const now = cont.find(([y]) => y === year)?.[1] ?? median(items.map((x) => x.value));
+  const left = anyYears(key).filter((y) => !cont.some(([q]) => q === y));
   const method = newMethod(key);
   const start = cont.find(([y]) => comparable(key, y, year));
   // Reported figures come from a different set of countries each year, so their first and last years are not set side by side.
@@ -140,10 +147,11 @@ function plainView(key: string, ind: Indicator, year: number, neutral: boolean):
         { name: 'African median, earlier method', values: line.map((v, i) => (x[i] < method.from ? v : null)), slot: 'muted', says: '' },
         { name: `African median, method used since ${method.from}`, values: line.map((v, i) => (x[i] >= method.from ? v : null)), slot: 4, says: 'With the new method, the African median' },
       ]
-    : [{ name: 'African median', values: line, slot: 'muted' }];
-  const limited = Object.values(ind.series).some((s) => s.some(([, v]) => limitOf(key, v)));
+    : [{ name: 'African median', values: line, slot: 'muted', part: left.length > 0 || undefined }];
   const worse = ind.dir === 'worse';
-  const top = items.slice().sort((a, b) => (worse ? b.value - a.value : a.value - b.value) || a.name.localeCompare(b.name)).slice(0, 10);
+  // The end with most to gain, or the highest where neither end is better.
+  const highest = neutral || worse;
+  const top = items.slice().sort((a, b) => (highest ? b.value - a.value : a.value - b.value) || a.name.localeCompare(b.name)).slice(0, 10);
   const byRegion = regions.flatMap((r) => {
     const v = items.filter((x) => place(x.iso).region === r).map((x) => x.value);
     return v.length ? [{ name: `${r} Africa`, value: median(v), note: `${v.length} ${v.length === 1 ? 'country' : 'countries'}` }] : [];
@@ -154,16 +162,16 @@ function plainView(key: string, ind: Indicator, year: number, neutral: boolean):
     view: {
       as: '', title: ind.label, unit: short, values, say, whole: false,
       tiles: [
-        { label: 'African median', value: figure(now, u), note: `${pc ? 'The middle country' : short} · ${year}` },
+        { label: 'African median', value: saying(now), note: `${pc ? 'The middle country' : short} · ${year}` },
         ...endTiles(items, say, saying),
         ...(ind.kind === 'estimate' ? moveTiles(cont, year, u, 'Median', (v) => figure(v, u), ind, key, neutral) : []),
         { label: 'Countries with a figure', value: String(items.length), note: `of ${countries.length}, for ${year}` },
       ],
-      detail: [sayEnds(items, saying, pc ? '' : short)],
-      top: top.map((x) => ({ name: x.name, value: x.value, href: href(x.iso), note: String(year) })),
-      topTitle: `${worse ? 'Highest' : 'Lowest'} ten countries, ${year}`,
+      detail: [sayEnds(items, saying, pc ? '' : short)], left,
+      top: top.map((x) => ({ name: x.name, value: x.value, href: href(x.iso), note: String(year), aside: x.apart })),
+      topTitle: `${highest ? 'Highest' : 'Lowest'} ten countries, ${year}`,
       regions: byRegion, regionTitle: `Median of each region, ${year}`,
-      spec: { x, xFmt: 'year', yLabel: `${ind.label}, ${ageUnit(key, ind.unit)}`, decimals: ind.decimals, height: 300, breakAt: method?.from, jumps: ind.kind === 'reported' || undefined, key: limited ? key : undefined, series },
+      spec: { x, xFmt: 'year', yLabel: `${ind.label}, ${ageUnit(key, ind.unit)}`, decimals: ind.decimals, height: 300, breakAt: method?.from, jumps: ind.kind === 'reported' || undefined, series },
       first: x[0] ?? year,
     },
   };
@@ -177,16 +185,19 @@ function countViews(key: string, ind: Indicator, year: number): { views: View[];
   const of = counted(key);
   const estimate = ind.kind === 'estimate';
   const full = shownYears(key);
-  const totals = full.map((y) => ({ y, ...together(Object.entries(atYear(key, y)).map(([iso, v]) => ({ n: v.value, people: peopleIn(iso, y) }))) }));
+  // The newest year can wait for the World Bank's count of people, which has a note of its own.
+  const whole = new Set(fullYears(key)), left = anyYears(key).filter((y) => !whole.has(y));
+  const totals = full.map((y) => ({ y, ...together(Object.entries(atYear(key, y)).map(([iso, v]) => ({ n: bare(v.value), people: peopleIn(iso, y) }))) }));
   const now = totals.find((x) => x.y === year)!;
   const was = estimate ? totals[0] : null;
-  const recent = totals.filter((x) => x.y < year && x.y >= year - 10);
+  const before = (y: number) => y < year && y >= year - 10;
+  const recent = totals.filter((x) => before(x.y)), gaps = left.filter(before);
   const pick = (f: (x: (typeof totals)[number]) => number, low: boolean) => recent.reduce((a, b) => ((low ? f(b) < f(a) : f(b) > f(a)) ? b : a));
   const items = Object.entries(atYear(key, year)).map(([iso, v]) => {
     const r = rangeOf(key, iso, year);
     const pop = peopleIn(iso, year);
-    const known = r && !limitOf(key, r.lo) && !limitOf(key, r.hi);
-    return { iso, name: place(iso).name, n: v.value, lo: known ? r.lo : undefined, hi: known ? r.hi : undefined, pop, rate: per100k(v.value, pop), under: limitOf(key, v.value) === 'under' };
+    const known = r && !limitOf(r.lo) && !limitOf(r.hi), n = bare(v.value);
+    return { iso, name: place(iso).name, n, open: r && !known ? r : undefined, lo: known ? r.lo : undefined, hi: known ? r.hi : undefined, pop, rate: per100k(n, pop), under: limitOf(v.value) === 'under' };
   });
   const limited = items.filter((x) => x.under);
   const none = items.filter((x) => x.n === 0).length;
@@ -196,11 +207,18 @@ function countViews(key: string, ind: Indicator, year: number): { views: View[];
 
   const build = (as: 'rate' | 'number'): View => {
     const rate = as === 'rate';
-    const val = (x: (typeof items)[number]) => (rate ? x.rate : x.n);
+    // "Under 500 deaths" is under 42.227 for every 100,000 people in Djibouti, so it is told as "under 42.3".
+    const out = (v: number, is?: Limit | null) => (rate ? outwards(v, rateDecimals(v), is) : v);
+    const val = (x: (typeof items)[number]) => (rate ? x.rate && out(x.rate, x.under ? 'under' : null) : x.n);
     const scale = (v: number, pop?: number) => (rate ? per100k(v, pop)! : v);
     const say = rate ? sayRate : (v: number) => exact(v, 0);
     const short = rate ? sayRate : (v: number) => (v >= 1e6 ? fmtCompact(v) : exact(v, 0));
     const here = items.filter((x) => val(x) != null);
+    const spanOf = (c: (typeof items)[number]) => {
+      if (!c.open) return undefined;
+      const text = rangeText({ lo: [scale(c.open.lo, c.pop)], hi: [scale(c.open.hi, c.pop)], limits: { lo: [limitOf(c.open.lo) ?? null], hi: [limitOf(c.open.hi) ?? null] } }, 0, (v, is) => say(out(v, is)));
+      return / to /.test(text) ? text : undefined;
+    };
     const places: Place[] = here.map((x) => ({ name: x.name, value: val(x)!, under: x.under }));
     const cont: Points = totals.flatMap((x) => { const v = rate ? x.rate : x.n; return v == null ? [] : [[x.y, v] as [number, number]]; });
     const x = yearsOf(cont);
@@ -216,22 +234,23 @@ function countViews(key: string, ind: Indicator, year: number): { views: View[];
     return {
       as, unit, say, whole: !rate,
       title: rate ? `${ind.label} per 100,000 people` : `${ind.label}, number`,
-      values: Object.fromEntries(here.map((c) => [c.iso, { year, value: val(c)!, under: c.under || undefined, range: c.lo != null && c.hi != null ? ([scale(c.lo, c.pop), scale(c.hi, c.pop)] as [number, number]) : undefined }])),
+      values: Object.fromEntries(here.map((c) => [c.iso, { year, value: val(c)!, under: c.under || undefined, span: spanOf(c), range: c.lo != null && c.hi != null ? ([scale(c.lo, c.pop), scale(c.hi, c.pop)] as [number, number]) : undefined }])),
       tiles: [
         { label: rate ? 'Africa together' : 'African total', value: rate ? short(v(now)) : totalText(now.n), note: `${unit} · ${year}` },
         ...tilesOfEnds,
         // A number of people grows with the population, so only the rate is called better or worse.
         ...(estimate ? moveTiles(cont, year, { decimals: 0, unit: '' }, rate ? 'Africa' : 'Total', rate ? sayRate : (n) => bigSay(n, true), ind, key, !rate) : []),
-        ...(lo && hi ? [{ label: 'Ten years before', value: `${short(v(lo))} to ${short(v(hi))}`, note: `Lowest in ${lo.y}, highest in ${hi.y}` }] : []),
+        ...(lo && hi ? [{ label: 'Ten years before', value: `${short(v(lo))} to ${short(v(hi))}`, note: `Lowest in ${lo.y}, highest in ${hi.y}${gaps.length ? `, leaving out ${yearRuns(gaps)}` : ''}` }] : []),
         { label: 'Countries with a figure', value: String(items.length), note: `of ${countries.length}, for ${year}` },
       ],
       detail: [
         sayEnds(places, rate ? rateText : (n) => bigSay(n), rate ? `${of} per 100,000 people` : of, limited.length ? { such: `fewer than ${exact(Math.max(...limited.map((x) => x.n)))} ${of}`, what: rate ? 'rate' : 'number' } : undefined),
-        ...(lo && hi && !rate ? [saySwing([lo.y, lo.n], [hi.y, hi.n], of)] : []),
+        ...(lo && hi && !rate ? [saySwing([lo.y, lo.n], [hi.y, hi.n], of, gaps)] : []),
         ...(!rate && zeros && ends(places, say).low.length !== none ? [zeros] : []),
         ...(over.length ? [`In ${list(over.map((c) => theName(c.name)))} the number is larger than the population (${over.map((c) => `${bigSay(c.n)} against ${bigSay(c.pop!)}`).join('; ')}). ${key === 'ntd_interventions' ? SAME_PERSON : 'At least one of the two figures is off, or some people were counted twice.'}`] : []),
       ],
       top: top.map((c) => ({ name: c.name, value: val(c)!, href: href(c.iso), note: rate && over.includes(c) ? 'more than the population' : undefined })),
+      left,
       topTitle: top.length < 10 ? `The ${top.length} ${top.length === 1 ? 'country' : 'countries'} above zero, ${year}` : `Highest ten countries, ${year}`,
       regions: regions.flatMap((r) => {
         const them = items.filter((c) => place(c.iso).region === r);
@@ -243,8 +262,8 @@ function countViews(key: string, ind: Indicator, year: number): { views: View[];
       regionTitle: rate ? `Each region taken together, ${year}` : `Total of each region, ${year}`,
       mapNote: rate ? undefined : `Large countries have more ${of} because more people live there. Switch to “${PER_PEOPLE}” to compare countries.`,
       spec: {
-        x, xFmt: 'year', yLabel: rate ? `${ind.label} per 100,000 people` : countName(ind.label, ind.unit), decimals: rate ? Math.max(rateDecimals(Math.max(...cont.map(([, n]) => n))), rateDecimals(cont.at(-1)![1])) : 0, height: 300, jumps: !estimate || undefined, rounded: estimate || undefined, key: !rate && limited.length ? key : undefined,
-        series: [{ name: rate ? 'Africa together' : 'African total', values: onto(x, cont), slot: 'muted', says: rate ? 'The rate for Africa as a whole' : 'The African total' }],
+        x, xFmt: 'year', yLabel: rate ? `${ind.label} per 100,000 people` : countName(ind.label, ind.unit), decimals: rate ? Math.max(rateDecimals(Math.max(...cont.map(([, n]) => n))), rateDecimals(cont.at(-1)![1])) : 0, height: 300, jumps: !estimate || undefined, rounded: estimate || undefined,
+        series: [{ name: rate ? 'Africa together' : 'African total', values: onto(x, cont), slot: 'muted', says: rate ? 'The rate for Africa as a whole' : 'The African total', part: left.length > 0 || undefined }],
       },
       first: x[0] ?? year,
     };
@@ -257,7 +276,7 @@ function countViews(key: string, ind: Indicator, year: number): { views: View[];
 }
 
 export function measuresOf(t: Topic): Measure[] {
-  return t.indicators.map((key) => {
+  return t.indicators.map((key, i) => {
     const ind = indicators[key];
     const year = shownYears(key).at(-1)!, newest = fullYear(key);
     const count = isCount(key);
@@ -271,10 +290,14 @@ export function measuresOf(t: Topic): Measure[] {
     for (const v of views) {
       v.detail.push(sayMissing(missing, countries.length, year));
       if (newest > year) v.detail.push(`WHO’s figures for ${newest} are out. This page moves on when the population for that year is known, because a rate needs both.`);
+      const newer = Object.values(ind.series).filter((s) => s.at(-1)![0] > newest).length;
+      v.detail.push(...[sayNewer(newer, newest), sayLeftOut(v.left)].filter(Boolean));
       if (method) v.detail.push(method.note);
-      if (neutral) v.detail.push('A higher figure is not simply worse: it stays high where treatment keeps people alive.');
+      if (neutral) v.detail.push(NOT_RATED[key]);
     }
-    return { key, ind, year, count, estimate: ind.kind === 'estimate', neutral, worse: ind.dir === 'worse', lead: made?.lead ?? plain!.lead, views, move: plain?.move ?? null, missing, method, ranged: !!ind.range && Object.keys(ind.range).length > 0, limits: made?.limits ?? null };
+    // Doctors and nurses have the same note, so it stands once, after the second.
+    const told = conditionOf(key) === conditionOf(t.indicators[i + 1] ?? '') ? '' : conditionOf(key);
+    return { key, ind, year, count, estimate: ind.kind === 'estimate', modelled: modelled(ind), neutral, worse: ind.dir === 'worse', ramp: rampOf(ind), lead: [made?.lead ?? plain!.lead, told].filter(Boolean).join(' '), views, move: plain?.move ?? null, missing, method, ranged: !!ind.range && Object.keys(ind.range).length > 0, limits: made?.limits ?? null };
   });
 }
 
@@ -331,12 +354,12 @@ export function sayHeadlines(hs: Headline[]): string {
 export function howTo(ms: Measure[]): string {
   const counts = ms.some((m) => m.count);
   const high = ms.every((m) => m.worse);
-  const low = ms.every((m) => !m.worse);
+  const low = ms.every((m) => !m.worse && !m.neutral);
   const firsts = [...new Set(ms.flatMap((m) => m.views.map((v) => v.first)))].sort();
   return [
     ms.length > 1 ? 'Choose a measure first.' : '',
     'The key under the map says what each colour means. Stripes mean no figure.',
-    high ? 'The list shows the ten highest countries.' : low ? 'The list shows the ten lowest countries, where there is most to gain.' : 'The list shows the ten countries with most to gain: the highest where less is better, the lowest where more is better.',
+    high ? 'The list shows the ten highest countries.' : low ? 'The list shows the ten lowest countries, where there is most to gain.' : `The list shows the ten countries with most to gain: the highest where less is better, the lowest where more is better.${ms.some((m) => m.neutral) ? ' Where neither is better, it shows the ten highest.' : ''}`,
     `The line starts in ${firsts.length === 1 ? firsts[0] : 'the first year with figures from most countries'}.`,
     counts ? `Cases and deaths come first for every 100,000 people, so that a large country does not look worst because it is large. “${NUMBER}” shows how many there were.` : '',
   ].filter(Boolean).join(' ');
@@ -355,12 +378,14 @@ export function pageOf(disease: string): { slug: string; name: string } | undefi
   const slug = Object.keys(NOTICES).find((s) => NOTICES[s].test(disease));
   return topics.find((t) => t.slug === slug);
 }
-export function noticesFor(slug: string): { disease: string; events: OutbreakEvent[]; named: string; recent: boolean } | null {
+/** `wider`: the day of a newer notice on the same disease that names no African country in its title, and only mentions some. */
+export function noticesFor(slug: string): { disease: string; events: OutbreakEvent[]; named: string; recent: boolean; wider?: string } | null {
   const re = NOTICES[slug];
   const events = re ? outbreakEvents().filter((e) => re.test(e.disease)) : [];
   if (!events.length) return null;
   const e = events[0];
   const at = [...new Set([...e.countries, ...(e.latest.named ?? [])])];
   const named = at.length > 3 ? `${at.length} African countries` : list(at.map((iso) => theName(place(iso).name)));
-  return { disease: e.disease, events, named, recent: (new Date(signals.fetchedAt).getTime() - new Date(e.latest.date).getTime()) / 86_400_000 <= 120 };
+  const wider = signals.wider.find((w) => re!.test(w.disease) && w.date > e.latest.date)?.date;
+  return { disease: e.disease, events, named, ...(wider && { wider }), recent: (new Date(signals.fetchedAt).getTime() - new Date(e.latest.date).getTime()) / 86_400_000 <= 120 };
 }

@@ -10,6 +10,7 @@ import { QUESTIONS, START, inText, wordsOf } from '../lib/comparewords';
 import { esc } from '../lib/linechart';
 import { asksFor, fits } from '../lib/match';
 import { mine as remembered } from './mine';
+import { forPages } from '../lib/figures';
 import { sentenceOf } from '../lib/passon';
 import { shareButton } from './share';
 
@@ -69,7 +70,7 @@ function init(root: HTMLElement) {
     let f = files.get(key);
     if (!f) {
       // A phone that has lost its connection can wait for minutes. After half a minute the reader is told.
-      f = fetch(`${cfg.data}${key}.json`, { signal: AbortSignal.timeout?.(30_000) }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Data>; });
+      f = fetch(`${cfg.data}${key}.json`, { signal: AbortSignal.timeout?.(30_000) }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Data>; }).then(forPages);
       f.then(() => fileIn.add(key), () => files.delete(key));
       files.set(key, f);
     }
@@ -263,7 +264,7 @@ function init(root: HTMLElement) {
     const fine = Number.isFinite(view.link.rho);
     $('pairs').innerHTML = fine ? hundredHtml(pairsInHundred(view, view.link.rho < 0)) : '';
     set($('pairs-says'), pairsText(view) || 'No number was worked out for this pair and year.');
-    set($('income-says'), incomeText(view, given) || (fine ? 'Too few countries have an income figure to check this.' : 'There is no link to check.'));
+    set($('income-says'), incomeText(view, given) || (fine ? 'Too few countries have a figure for GDP per person to check this.' : 'There is no link to check.'));
     $('within').innerHTML = withinHtml(within, view.link);
     set($('within-says'), withinText(view, within) || 'Too few countries have figures for enough years to check this.');
     set($('gaps'), view.stops.length > 1 ? `Years with both measures in 25 countries or more: ${yearList(view.stops)}.` : `Only ${view.stops[0]} has both measures in 25 countries or more, so there are no years to play.`);

@@ -6,9 +6,10 @@ import { bandOf, sayScores } from '../lib/readiness.ts';
 import { median } from '../lib/stats.ts';
 import { chooser, el, headButton, type Chooser, type Line, type Sorted } from './chooser.ts';
 
-interface Area { slug: string; name: string; say: string; who: string; mid: number; low: boolean }
-interface Own { iso: string; v: number; d: string | null; a: (number | null)[]; out?: [url: string, text: string] }
-interface Data { base: string; year: number; since: number; areas: Area[]; lowest: number; mid: number; rows: Record<string, Own> }
+/** `two`: a sentence for where WHO’s data give two scores (sayTwoScores in lib/readiness.ts), or nothing. */
+interface Area { slug: string; name: string; say: string; who: string; mid: number; low: boolean; two: string }
+interface Own { iso: string; v: number; d: string | null; a: (number | null)[]; two: string; out?: [url: string, text: string] }
+interface Data { base: string; year: number; since: number; twice: { href: string; text: string }; areas: Area[]; lowest: number; mid: number; rows: Record<string, Own> }
 /** Somalia is drawn as two shapes, so a country has a list of them. */
 interface Scores extends Line { own: Own; shapes: Element[] }
 
@@ -22,6 +23,7 @@ if (root) {
   const scoreOf = (l: Scores, i: number) => (i < 0 ? l.own.v : l.own.a[i]);
   const gain = (l: Scores) => Number((l.own.d ?? '0').replace('−', '-'));
   const set = (e: Element | null, v: number) => e?.setAttribute('style', `width:${v}%`);
+  const explain = () => el('a', { href: data.twice.href, textContent: data.twice.text });
 
   let was: number | null = null;
   function show(i: number) {
@@ -29,7 +31,7 @@ if (root) {
     was = i;
     const a = areas[i], mid = a ? a.mid : data.mid;
     $('[data-h-title]').textContent = a ? a.name : $<HTMLSelectElement>('[data-h-t]').options[0].dataset.title!;
-    if (a) about.replaceChildren(el('p', { textContent: `Scores for ${data.year}. WHO calls this area “${a.who}”.${a.low && data.lowest > 1 ? ` It is one of ${NUMBERS[data.lowest] ?? data.lowest} areas that share the lowest African median.` : a.low ? ' It has the lowest African median of all areas.' : ''}` }));
+    if (a) about.replaceChildren(el('p', {}, `Scores for ${data.year}. WHO calls this area “${a.who}”.${a.low && data.lowest > 1 ? ` It is one of ${NUMBERS[data.lowest] ?? data.lowest} areas that share the lowest African median.` : a.low ? ' It has the lowest African median of all areas.' : ''}`, ...(a.two ? [` ${a.two} `, explain()] : [])));
     else about.replaceChildren(...aboutAll);
     // A change is known for the average only, so the last column of an area gives the average for comparison.
     order.replaceChildren(...[...order.options].filter((o) => !gains.includes(o)), ...(a ? [] : gains));
@@ -65,6 +67,7 @@ if (root) {
     return [
       el('ul', { className: 'rd-all' }, ...scores.map(({ a, v }) => { const bar = el('i'); set(bar, v ?? 0); const track = el('span', { className: 'rd-track' }, bar); track.setAttribute('aria-hidden', 'true'); track.style.setProperty('--m', `${a.mid}%`); return el('li', {}, el('span', { textContent: a.name }), track, el('b', { textContent: v == null ? 'No score' : String(v) })); })),
       el('p', { textContent: `The line in each bar is the African median for that area.${out ? '' : ' WHO lists no report by outside experts for this country.'}` }),
+      ...(l.own.two ? [el('p', {}, `${l.own.two} `, explain())] : []),
       more,
     ];
   }

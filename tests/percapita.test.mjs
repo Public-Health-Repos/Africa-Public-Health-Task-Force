@@ -13,9 +13,9 @@ test('a rate needs the population of the same year', () => {
 });
 
 test('small rates keep their digits, and none is written as zero unless it is', () => {
-  assert.deepEqual([214.4, 8, 0.04, 0.004, 0].map(sayRate), ['214', '8.0', '0.04', 'under 0.01', '0']);
-  assert.deepEqual([214.4, 8, 0.04, 0.004, 0].map(rateText), ['214', '8', '0.04', 'under 0.01', '0']);
-  assert.deepEqual([0, 0.5, 1, 99.9, 100].map(rateDecimals), [0, 2, 1, 1, 0]);
+  assert.deepEqual([214.4, 8, 0.04, 0.004, 0].map(sayRate), ['214', '8', '0.04', '0.004', '0']);
+  assert.deepEqual([214.4, 8, 0.04, 0.004, 0].map(rateText), ['214', '8', '0.04', '0.004', '0']);
+  assert.deepEqual([0, 0.0004, 0.002, 0.5, 1, 99.9, 100].map(rateDecimals), [0, 4, 3, 2, 1, 1, 0]);
 });
 
 test('several countries together are all cases over all people, and never the average of the rates', () => {

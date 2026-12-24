@@ -14,7 +14,7 @@ export type Points = [number, number][];
 export const per100k = (n: number, people: number | null | undefined): number | null => (people && people > 0 ? (n * 100_000) / people : null);
 
 /** Decimals that suit the size of a rate: two below 1, one below 100, none above. */
-export const rateDecimals = (v: number): number => (v === 0 || v >= 100 ? 0 : v >= 1 ? 1 : 2);
+export const rateDecimals = (v: number): number => (v === 0 || v >= 100 ? 0 : v >= 1 ? 1 : v >= 0.01 ? 2 : v >= 0.001 ? 3 : 4);
 /** A rate in a column or a read-out: "214", "8.0", "0.04", "under 0.01", "0". */
 export const sayRate = (v: number): string => exact(v, rateDecimals(v), true);
 /** The same in a sentence, without a zero at the end: "8". */

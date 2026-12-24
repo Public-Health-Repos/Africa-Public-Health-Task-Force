@@ -122,6 +122,8 @@ export function diseaseReader(countries) {
       .replace(/[\s,\-–—:(&]+$/u, '')
       .replace(/\s+(in|in the|the|the republic of|united republic of)$/i, '')
       .replace(/[\s,\-–—:(&]+$/u, '')
+      // A place outside Africa is not in our list: "Avian Influenza A(H9N2) - Italy". It stands behind a dash of its own.
+      .replace(/\s[-–—]\s\p{Lu}[\p{L}\s,.'’-]*$/u, '')
       .trim();
     return diseaseName(head || title);
   };
@@ -319,8 +321,31 @@ export function readNotices(rows, countries, now = Date.now()) {
 // ------------------------------------------------------------------ WHO indicators
 
 const SEXES = { SEX_BTSX: 'B', SEX_FMLE: 'F', SEX_MLE: 'M' };
-/** The sign in front of a figure in WHO's own text. "<100" is not 100, and the number beside it has lost the sign. */
-export const signOf = (text) => ({ '<': '<', '&lt;': '<', '≤': '<', '>': '>', '&gt;': '>', '≥': '>' })[/^\s*(&[lg]t;|[<>≤≥])/.exec(String(text ?? ''))?.[1]] ?? '';
+/**
+ * A figure as WHO prints it: "12.3", "12.3 [10.1 - 14.5]" or "<0.1 [<0.1 - 0.2]". The numbers beside this text have lost
+ * their signs, so "<100" would look like exactly 100. The first, third and fifth part are what stands in front of a number.
+ */
+const PRINTED = /^([^\d\s[]*)\s*(\d[\d\s.,]*?)(?:\s*\[\s*([^\d\s]*)\s*(\d[\d\s.,]*?)\s*[-–]\s*([^\d\s]*)\s*(\d[\d\s.,]*?)\s*\])?$/;
+const SIGNS = { '': '', '<': '<', '&lt;': '<', '>': '>', '&gt;': '>' };
+/**
+ * The signs in front of the figure and of the two ends of its range: each '', '<' or '>'. Null for a text with a sign
+ * that our pages have no words for, such as "~1000" or "≤100": a person has to look at it. `numbers` are the figure and
+ * the ends as WHO gives them as numbers. A sign beside another number than its own is not understood either, nor one
+ * beside a number with more than four digits that count, which a limit never has (src/lib/atmost.ts).
+ */
+export function signsIn(text, numbers = []) {
+  const says = String(text ?? '').trim();
+  if (!says) return ['', '', ''];
+  const m = PRINTED.exec(says);
+  // Written in another way, but without any sign.
+  if (!m) return /^\d[^<>≤≥~≈±&]*$/.test(says) ? ['', '', ''] : null;
+  const signs = [1, 3, 5].map((k) => SIGNS[m[k] ?? '']);
+  const known = signs.every((sign, k) => {
+    const printed = Number(m[2 + 2 * k]?.replace(/[\s,]/g, ''));
+    return sign === '' || (sign && printed === (numbers[k] ?? printed) && printed === Number(printed.toPrecision(4)));
+  });
+  return known ? signs : null;
+}
 
 const NAMED_SEX = { SEX_FMLE: 'women', SEX_MLE: 'men' };
 
@@ -343,16 +368,22 @@ export function surveyYear(comment) {
  * the same country, year and sex. The last one means that the figures are split by something
  * else (an age group, a place of residence) and we have not asked for the total.
  *
- * `outside` lists the figures that lie outside WHO's own lower and upper bound. `lastSurvey` gives
- * the year of each country's last survey, and `smokingOnly` the countries where smoking stands in
- * for tobacco of every kind. Both are told in WHO's comments.
+ * What WHO writes beside a figure is kept row by row, because the number alone can say something else than WHO does:
+ *   signs    what stands in front of the figure and of the ends of its range, for the rows that have a sign
+ *   remarks  WHO's own remark: [text, { country: [years] }]
+ *   caution  countries whose figures WHO asks us to read with care, with its own words
+ * `lastSurvey` gives the year of each country's last survey, and `smokingOnly` the countries where smoking stands in for
+ * tobacco of every kind. Both are told in WHO's remarks.
+ *
+ * Every range is kept as well. `outside` lists the figures that lie outside their own range, and `strange` the texts
+ * that this program cannot read. For both a person is asked (gate.mjs).
  */
 export function readIndicator(rows, ind, isos) {
-  const out = { B: {}, F: {}, M: {} };
-  const range = { B: {}, F: {}, M: {} };
+  const kinds = () => ({ B: {}, F: {}, M: {} });
+  const out = kinds(), range = kinds(), signs = kinds(), remarks = kinds();
   const clash = [];
   const outside = [];
-  const signed = new Map();
+  const strange = [];
   const lastSurvey = {};
   const smokingOnly = new Set();
   let sourceUpdated = '';
@@ -361,7 +392,7 @@ export function readIndicator(rows, ind, isos) {
     if (typeof r.NumericValue !== 'number' || !Number.isFinite(r.NumericValue) || !Number.isInteger(r.TimeDim)) throw new Error(`${ind.code}: a figure or a year is not a number (${r.SpatialDim} ${r.TimeDim}: ${String(r.NumericValue).slice(0, 20)})`);
     for (const [dim, value] of Object.entries(ind.pin ?? {})) if (r[dim] !== value) throw new Error(`${ind.code}: we asked for ${value} and got ${r[dim]}`);
     if (!ind.sex && !ind.pin?.Dim1 && NAMED_SEX[r.Dim1]) throw new Error(`${ind.code}: the figures are for ${NAMED_SEX[r.Dim1]} only`);
-    // The comment stands beside projections, so it is read before those are left out.
+    // The remark stands beside projections, so it is read before those are left out.
     const survey = ind.lastSurvey ? surveyYear(r.Comments) : null;
     if (survey) lastSurvey[r.SpatialDim] = Math.max(survey, lastSurvey[r.SpatialDim] ?? 0);
     if (ind.maxYear && r.TimeDim > ind.maxYear) continue;
@@ -369,55 +400,92 @@ export function readIndicator(rows, ind, isos) {
     const s = ind.sex ? SEXES[r.Dim1] : 'B';
     if (!s) continue;
     const years = (out[s][r.SpatialDim] ??= new Map());
-    const value = round(r.NumericValue, 2);
+    // To the last digit, as WHO gives it. A page rounds it once, when it prints it (src/lib/figures.ts).
+    const value = r.NumericValue;
     if (years.has(r.TimeDim) && Math.abs(years.get(r.TimeDim) - value) > 0.011) clash.push(`${r.SpatialDim} ${r.TimeDim}`);
     years.set(r.TimeDim, value);
-    const of = signed.get(value) ?? signed.set(value, { '<': 0, '>': 0, all: 0 }).get(value);
-    of.all++;
-    if (signOf(r.Value)) of[signOf(r.Value)]++;
-    if (r.Low != null && r.High != null) {
-      // A little room: WHO rounds some bounds to whole numbers.
-      const room = Math.max(0.51, Math.abs(r.NumericValue) * 0.005);
-      if (r.NumericValue < r.Low - room || r.NumericValue > r.High + room) outside.push(`${r.SpatialDim} ${r.TimeDim}`);
-      else if (r.Low <= r.NumericValue + 1e-9 && r.High >= r.NumericValue - 1e-9 && r.High > r.Low) (range[s][r.SpatialDim] ??= new Map()).set(r.TimeDim, [round(r.Low, 2), round(r.High, 2)]);
-    }
+    // What belongs to this row replaces what an earlier row for the same year had.
+    const keep = (kind, has) => (has ? (kind[s][r.SpatialDim] ??= new Map()).set(r.TimeDim, has) : kind[s][r.SpatialDim]?.delete(r.TimeDim));
+    const ends = r.Low != null && r.High != null ? [r.Low, r.High] : null;
+    const sign = signsIn(r.Value, [value, r.Low, r.High]);
+    if (!sign) strange.push(`${r.SpatialDim} ${r.TimeDim}: ${String(r.Value).slice(0, 40)}`);
+    keep(range, ends);
+    keep(signs, sign?.some(Boolean) && sign);
+    // In WHO's own words. Only runs of spaces become one.
+    keep(remarks, String(r.Comments ?? '').replace(/\s+/g, ' ').trim());
+    // A little room: WHO rounds some bounds to whole numbers.
+    const room = Math.max(0.51, Math.abs(value) * 0.005);
+    if (ends && (value < ends[0] - room || value > ends[1] + room)) outside.push(`${r.SpatialDim} ${r.TimeDim}`);
     // WHO stamps each value with the date it last changed; keep the newest.
     const changed = r.Date ? new Date(r.Date).toISOString().slice(0, 10) : '';
     if (changed > sourceUpdated) sourceUpdated = changed;
   }
   if (clash.length) throw new Error(`${ind.code}: several different values for the same country and year (${clash.slice(0, 3).join(', ')}${clash.length > 3 ? ` and ${clash.length - 3} more` : ''}); a breakdown is not fixed`);
-  const tidy = (m) => Object.fromEntries(Object.entries(m).map(([iso, ys]) => [iso, [...ys.entries()].sort((a, b) => a[0] - b[0])]));
-  const ranges = (of) => Object.fromEntries(Object.entries(of).map(([iso, ys]) => [iso, [...ys.entries()].sort((a, b) => a[0] - b[0]).map(([y, [lo, hi]]) => [y, lo, hi])]));
-  const signs = [...signed].flatMap(([v, of]) => ['<', '>'].filter((k) => of[k]).map((k) => [v, k, of[k], of.all])).sort((a, b) => a[0] - b[0]);
-  return { series: tidy(out.B), F: tidy(out.F), M: tidy(out.M), range: ranges(range.B), rangeF: ranges(range.F), rangeM: ranges(range.M), outside: [...new Set(outside)], signs, lastSurvey, smokingOnly: [...smokingOnly].sort(), sourceUpdated };
+  // [year, …] for each country, oldest first. A country without a row is left out.
+  const tidy = (m) => Object.fromEntries(Object.entries(m).filter(([, ys]) => ys.size).map(([iso, ys]) => [iso, [...ys].sort((a, b) => a[0] - b[0]).map(([y, has]) => [y, ...[has].flat()])]));
+  const bySex = (kind) => ({ B: tidy(kind.B), F: tidy(kind.F), M: tidy(kind.M) });
+  const said = Object.fromEntries(Object.entries(bySex(remarks)).map(([s, by]) => [s, byText(by)]));
+  return { series: bySex(out), range: bySex(range), signs: bySex(signs), remarks: said, caution: cautionIn(said.B), outside: [...new Set(outside)], strange: [...new Set(strange)], lastSurvey, smokingOnly: [...smokingOnly].sort(), sourceUpdated };
+}
+
+/** Remarks by their text: [["This is a projection.", { ZMB: [2019, 2020] }], …]. The same few texts stand beside thousands of figures. */
+function byText(by) {
+  const texts = new Map();
+  for (const iso of Object.keys(by).sort()) for (const [year, text] of by[iso]) {
+    const of = texts.get(text) ?? texts.set(text, {}).get(text);
+    (of[iso] ??= []).push(year);
+  }
+  return [...texts].sort(([a], [b]) => (a < b ? -1 : 1));
+}
+/**
+ * "Most recent input data is before 2000, interpret with caution": WHO's own warning beside a country's figures. WHO
+ * writes it behind the words that stand beside every figure of the measure, so those are taken off.
+ */
+function cautionIn(remarks) {
+  const found = {};
+  for (const [text, by] of remarks) {
+    if (!/\bcaution\b/i.test(text)) continue;
+    const usual = remarks.map(([other]) => other).filter((other) => other !== text && text.startsWith(other)).sort((a, b) => b.length - a.length)[0] ?? '';
+    for (const iso of Object.keys(by)) found[iso] = text.slice(usual.length).replace(/^[\s.,;:–-]+/, '');
+  }
+  return found;
 }
 
 /** The same, as it is kept in indicators.json. It also stops when hardly any country came back. */
 export function indicatorRecord(rows, ind, isos) {
-  const { series, F, M, range, rangeF, rangeM, outside, signs, lastSurvey, smokingOnly, sourceUpdated } = readIndicator(rows, ind, isos);
-  const n = Object.keys(series).length;
+  const { series, range, signs, remarks, caution, outside, strange, lastSurvey, smokingOnly, sourceUpdated } = readIndicator(rows, ind, isos);
+  const n = Object.keys(series.B).length;
   if (n < 10) throw new Error(`${ind.code}: only ${n} ${n === 1 ? 'country' : 'countries'} returned`);
+  const some = (x) => Object.keys(x).length > 0;
+  const sexes = (kind) => (some(kind.F) || some(kind.M)) && { F: kind.F, M: kind.M };
+  // Women's and men's rows have the same remarks as those for everyone. Only others are kept a second time.
+  const other = ['F', 'M'].some((s) => JSON.stringify(remarks[s]) !== JSON.stringify(remarks.B)) && sexes(remarks);
   return {
     sourceUpdated,
-    series,
-    ...(ind.sex && { bySex: { F, M } }),
+    series: series.B,
+    ...(ind.sex && { bySex: { F: series.F, M: series.M } }),
     // WHO's own lower and upper bounds, for the measures that have them.
-    ...(Object.keys(range).length && { range }),
+    ...(some(range.B) && { range: range.B }),
     // The same for women and for men. WHO gives them for nearly every measure that it splits.
-    ...(Object.keys(rangeF).length + Object.keys(rangeM).length && { rangeBySex: { F: rangeF, M: rangeM } }),
+    ...(sexes(range) && { rangeBySex: sexes(range) }),
     ...(outside.length && { outside }),
+    ...(strange.length && { strange }),
+    // Rows that WHO prints with a sign: [year, sign of the figure, of the low end, of the high end]. Empty when there are none.
+    signs: signs.B,
+    ...(sexes(signs) && { signsBySex: sexes(signs) }),
+    ...(remarks.B.length && { remarks: remarks.B }),
+    ...(ind.sex && other && { remarksBySex: other }),
+    ...(some(caution) && { caution }),
     // Figures for years after a country's last survey are projections (catalogue.mjs).
-    ...(Object.keys(lastSurvey).length && { lastSurvey }),
+    ...(some(lastSurvey) && { lastSurvey }),
     ...(smokingOnly.length && { smokingOnly }),
-    // The figures that WHO gives only as a limit: [figure, sign, how many times with the sign, how many times in all].
-    signs,
   };
 }
 
 // ------------------------------------------------------------------ World Bank
 
 /** One World Bank measure. It stops when the answer is cut off, is about another measure or gives a country and year two values. */
-export function readWorldBank(answer, { code, decimals }, isos) {
+export function readWorldBank(answer, { code }, isos) {
   if (!Array.isArray(answer) || !Array.isArray(answer[1])) throw new Error(`World Bank ${code}: unexpected reply`);
   const [head, rows] = answer;
   if (head.pages > 1) throw new Error(`World Bank ${code}: only page 1 of ${head.pages} came back`);
@@ -425,7 +493,7 @@ export function readWorldBank(answer, { code, decimals }, isos) {
   for (const r of rows) {
     if (r.indicator?.id && r.indicator.id !== code) throw new Error(`World Bank ${code}: the answer is about ${r.indicator.id}`);
     if (!isos.has(r.countryiso3code) || r.value == null) continue;
-    const [year, value] = [Number(r.date), Number(Number(r.value).toFixed(decimals + 1))];
+    const [year, value] = [Number(r.date), Number(r.value)];
     if (!Number.isInteger(year) || !Number.isFinite(value)) throw new Error(`World Bank ${code}: a figure or a year is not a number (${r.countryiso3code} ${r.date})`);
     const years = (by[r.countryiso3code] ??= new Map());
     if (years.has(year) && years.get(year) !== value) throw new Error(`World Bank ${code}: two values for ${r.countryiso3code} ${year}`);
@@ -477,7 +545,8 @@ export function readReadiness(rows, isos) {
     }
     const caps = Object.keys(years[last].parts).length ? capsOf(last) : years[last].row;
     for (const [c, v] of Object.entries(caps)) if (years[last].row[c] == null || Math.abs(years[last].row[c] - v) > 1) corrected[c] = (corrected[c] ?? 0) + 1;
-    countries[iso] = { total: scored.map((y) => [y, years[y].total]), capYear: last, caps };
+    // `who` are WHO's ready-made scores, as they are. The files give them beside ours.
+    countries[iso] = { total: scored.map((y) => [y, years[y].total]), capYear: last, caps, who: Object.fromEntries(Object.entries(years[last].row).sort()) };
   }
   return { countries, latestYear, corrected, offTotal };
 }

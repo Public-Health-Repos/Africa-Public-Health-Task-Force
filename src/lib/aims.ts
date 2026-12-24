@@ -7,7 +7,7 @@
  * the page, the browser and the tests.
  */
 import type { Aim, Scale } from './forecast.ts';
-import { limitOf, sayLimit } from './atmost.ts';
+import { limitOf, limitText } from './atmost.ts';
 import { soften } from './format.ts';
 
 export interface OutlookMeasure {
@@ -93,10 +93,10 @@ export const outlookMeasures: OutlookMeasure[] = [
 ];
 
 /**
- * Where WHO gives only a limit for a small rate, such as "0.1 or less", the true figure could be half of that or a
+ * Where WHO gives only a limit for a small rate, such as "<0.1", the true figure could be half of that or a
  * tenth. A projection counts percentage changes, so it cannot use one. For coverage "over 98%" is close enough to 98%.
  */
-export const onlyLimit = (m: OutlookMeasure, v: number | undefined): boolean => m.scale === 'log' && v != null && limitOf(m.key, v) != null;
+export const onlyLimit = (m: OutlookMeasure, v: number | undefined): boolean => m.scale === 'log' && v != null && limitOf(v) != null;
 /** Every country's figures without those limits. A country with nothing left is left out. */
 export const exactOnly = (m: OutlookMeasure, series: Record<string, [number, number][]>): Record<string, [number, number][]> =>
   Object.fromEntries(Object.entries(series).map(([iso, s]) => [iso, s.filter(([, v]) => !onlyLimit(m, v))] as const).filter(([, s]) => s.length));
@@ -123,13 +123,13 @@ export const isLow = (m: OutlookMeasure): boolean => m.aim.type !== 'min';
 /**
  * Why a country has no projection. 'free': the figure was zero in the baseline year and is zero now, or WHO lists the
  * country as free of the disease, so there is nothing to reduce. 'few': it has been zero in some years, or next to nothing in the baseline year, so a percentage change means nothing.
- * 'limit': WHO gives only a limit, such as "0.1 or less". 'none': no figure is published.
+ * 'limit': WHO gives only a limit, such as "<0.1", for the newest year, the baseline year or a year between, so there is no pace to go by. 'none': no figure is published.
  */
 export type Gap = 'free' | 'few' | 'limit' | 'none';
 export function whyNone(m: OutlookMeasure, series: [number, number][] | undefined, iso = ''): Gap {
   if (!series?.length) return m.freeOf?.[iso] ? 'free' : 'none';
   const base = m.aim.type === 'cut' ? series.find(([y]) => y === (m.aim as { from: number }).from)?.[1] : undefined;
-  if (onlyLimit(m, series.at(-1)![1]) || onlyLimit(m, base)) return 'limit';
+  if (onlyLimit(m, base) || series.slice(-10).some(([, v]) => onlyLimit(m, v))) return 'limit';
   if (tinyStart(m, base)) return 'few';
   if (m.scale !== 'log' || !series.some(([, v]) => v === 0)) return 'none';
   return base === 0 && series.at(-1)![1] === 0 ? 'free' : 'few';
@@ -142,7 +142,7 @@ export function zeroSince(series: [number, number][]): number {
 }
 /** Under a goal's name: the chance, and whether the country is there now. `at`: 1 there, 2 so near that WHO's range allows both answers. */
 export const cellText = (p: number, at: number): string => `${chanceShort(p)} in 100${at === 1 ? ', there now' : at === 2 ? ', at the line' : ''}`;
-export const gapShort: Record<Gap, string> = { free: 'none to reduce', few: 'too few cases', limit: 'too low to measure', none: 'no recent figure' };
+export const gapShort: Record<Gap, string> = { free: 'none to reduce', few: 'too few cases', limit: 'only a limit known', none: 'no recent figure' };
 /** The same in a sentence. `who` is the country as it reads in a sentence. */
 export function gapText(m: OutlookMeasure, who: string, unit: string, series: [number, number][] | undefined, iso = ''): string {
   const Who = who.charAt(0).toUpperCase() + who.slice(1);
@@ -156,8 +156,10 @@ export function gapText(m: OutlookMeasure, who: string, unit: string, series: [n
   }
   if (why === 'few') return `${Who} has too few cases to project. WHO’s figure has been 0 in some years and was ${series!.at(-1)![1].toLocaleString('en-GB', { maximumFractionDigits: 2 })} ${unit.replace(/ population at risk$/, ' people at risk')} in ${series!.at(-1)![0]}, so a yearly percentage means little.`;
   if (why === 'limit') {
-    const [year, v] = series!.findLast(([, x]) => onlyLimit(m, x))!;
-    return `WHO’s figure for ${who} was ${sayLimit(m.key, v, String(v))} ${unit.replace(/ population$/, ' people')} in ${year}. That is among the lowest rates in Africa, but too rough to say how far there is still to go.`;
+    const [year, v] = series!.findLast(([, x]) => onlyLimit(m, x))!, [last, now] = series!.at(-1)!, per = unit.replace(/ population$/, ' people');
+    // Eritrea: "<0.1" in 2023 and 2024, and 0.1 in 2025. One exact figure after many limits says nothing about the pace.
+    if (last > year && series!.slice(-10).some(([, x]) => onlyLimit(m, x))) return `WHO’s figure for ${who} was ${limitText(now)} ${per} in ${last}. For ${year} and other recent years WHO gives only a limit, “${limitText(v)}”. So nobody can say how fast it is changing, and there is no projection.`;
+    return `WHO’s figure for ${who} was ${limitText(v)} ${per} in ${year}. That is among the lowest rates in Africa, but too rough to say how far there is still to go.`;
   }
   return `WHO publishes no recent figure for ${who} on this goal, so there is nothing to project.`;
 }

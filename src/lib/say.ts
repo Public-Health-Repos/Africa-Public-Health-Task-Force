@@ -24,17 +24,25 @@ export const rounded = (v: number, decimals = 0): number => Number(v.toLocaleStr
 export const tiny = (v: number, decimals: number): boolean => v > 0 && v < 1 && rounded(v, decimals) === 0;
 /** Enough decimals to tell a small figure from nothing: two below 1, one below 10. The rule of targets.ts. */
 export const fine = (v: number, decimals = 0): number => (v === 0 ? decimals : Math.max(decimals, v < 1 ? 2 : v < 10 ? 1 : 0));
-/** One figure in a sentence. Nothing at all is "0". A figure too small to show is "less than 0.1", never "0.0". */
+/**
+ * A figure that would print as 0.0 gets its second decimal. WHO gives 0.03 deaths from tuberculosis for every 100,000
+ * people in Egypt, and "under 0.1" would hide that number. Used wherever a page prints a figure with one decimal.
+ */
+export const enough = (v: number, decimals: number): number => (decimals === 1 && v > 0 && v < 0.05 ? 2 : decimals);
+/** One figure in a sentence. Nothing at all is "0". A figure too small to show is "less than 0.01", never "0.00". */
 export function figure(v: number, decimals = 0): string {
   if (v === 0) return '0';
-  return tiny(v, decimals) ? `less than ${en(10 ** -decimals, decimals)}` : trim(en(v, decimals));
+  const d = enough(v, decimals);
+  return tiny(v, d) ? `less than ${en(10 ** -d, d)}` : trim(en(v, d));
 }
-/** The same for a table, a map label or a list. It keeps at least `least` decimals, so that figures line up. */
+/** The same for a table, a map label or a list. It keeps a zero that it was rounded to, up to `least` decimals. */
 export function cell(v: number, decimals = 0, least = decimals): string {
   if (v === 0) return '0';
-  return tiny(v, decimals) ? `<${en(10 ** -decimals, decimals)}` : v.toLocaleString('en-GB', { minimumFractionDigits: Math.min(least, decimals), maximumFractionDigits: decimals });
+  const d = enough(v, decimals);
+  return tiny(v, d) ? `<${en(10 ** -d, d)}` : v.toLocaleString('en-GB', { minimumFractionDigits: Math.min(least, d, decimalsIn(v)), maximumFractionDigits: d });
 }
 
+import { decimalsIn } from './format.ts';
 export { ordinal, listed } from './format.ts';
 /** "a" or "an" before a number: "an 8% chance", "an 11% chance", "a 110% rise". */
 export const article = (v: string): string => (/^(8|11(?!\d)|18(?!\d))/.test(v) ? 'an' : 'a');

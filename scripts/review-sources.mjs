@@ -24,8 +24,10 @@ import { fileURLToPath } from 'node:url';
 import { INDICATORS } from './lib/catalogue.mjs';
 import { readCopy, writeCopy } from './lib/files.mjs';
 import { sharedJumps } from './lib/jumps.mjs';
+import { hasSigns } from './lib/signs.mjs';
+import { rounded } from '../src/lib/figures.ts';
 import { asker, date, limitChecks, noticeChecks, peopleChecks, sourceChecks, sourceStates, summary, surveyChecks } from './lib/review.mjs';
-import { limitOf } from '../src/lib/atmost.ts';
+import { places } from '../src/lib/signs.ts';
 import { bankPage, whoPage } from '../src/lib/dictionary.ts';
 import { RULES as SECOND, compare, keepGaps } from '../src/lib/secondview.ts';
 
@@ -69,7 +71,8 @@ const checks = [];
 const curly = (s) => s.replace(/'/g, '’');
 const add = (group, level, title, detail, items = [], more = {}) => checks.push({ id: `${group}-${checks.length + 1}`, group, level, title: curly(title), detail: curly(detail), items: items.slice(0, 2000), more: Math.max(0, items.length - 2000), ...Object.fromEntries(Object.entries(more).filter(([, v]) => v?.length)) });
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
-const fig = (v) => v.toLocaleString('en-GB', { maximumFractionDigits: 3 });
+/** As the country's page prints it, so that a reader finds the same figure there. */
+const fig = (v, decimals) => { const d = places(v, decimals); return v.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }); };
 const getJson = asker(async (url) => {
   const r = await fetch(url, { headers: { 'user-agent': 'open-data-check/1.0' }, signal: AbortSignal.timeout(60000) });
   if (!r.ok) throw new Error(`${r.status} ${url}`);
@@ -101,13 +104,13 @@ for (const k of keys) {
   const isPct = /^%/.test(ind.unit);
   for (const iso of isos) {
     for (const [y, v] of series[iso]) {
-      if (v < 0 || (isPct && v > 100.5) || (k === 'life_expectancy' && (v < 30 || v > 90))) odd.push(`${ind.label}, ${name[iso]}, ${y}: ${fig(v)}`);
+      if (v < 0 || (isPct && v > 100.5) || (k === 'life_expectancy' && (v < 30 || v > 90))) odd.push(`${ind.label}, ${name[iso]}, ${y}: ${fig(v, ind.decimals)}`);
     }
     // A sudden move between the last two published years, however far apart, is usually a revision or a real shock; either way worth a look.
     const s = series[iso];
     if (ind.kind === 'estimate' && s.length >= 2) {
       const [y1, a] = s.at(-2), [y2, b] = s.at(-1);
-      if (a > 0 && Math.abs(b - a) / a > 0.5 && Math.abs(b - a) > (isPct ? 5 : 0)) jumps.push(`${ind.label}, ${name[iso]}: ${fig(a)} in ${y1} to ${fig(b)} in ${y2}`);
+      if (a > 0 && Math.abs(b - a) / a > 0.5 && Math.abs(b - a) > (isPct ? 5 : 0)) jumps.push(`${ind.label}, ${name[iso]}: ${fig(a, ind.decimals)} in ${y1} to ${fig(b, ind.decimals)} in ${y2}`);
     }
   }
   for (const j of sharedJumps(ind)) {
@@ -132,7 +135,7 @@ if (everywhere.length) add('Health indicators', 'flag', `${everywhere.length} ${
 if (knownChange.length) add('Health indicators', 'note', `${knownChange.length} ${knownChange.length === 1 ? 'estimate has' : 'estimates have'} changed method, and the site does not compare the years on either side`, 'Pages that show the measure say so.', knownChange);
 if (settled.length) add('Health indicators', 'flag', `${settled.length} ${settled.length === 1 ? 'measure is' : 'measures are'} listed as having changed method, but no jump is left in the figures`, 'WHO has probably recalculated the earlier years, and they can be compared again. A person looks this up first.', settled, { todo: ['If WHO recalculated the earlier years, take the measure off src/data/method-changes.json, so that the site compares its years again.'] });
 if (jumps.length) add('Health indicators', 'note', `${jumps.length} ${jumps.length === 1 ? 'figure' : 'figures'} moved by more than half between the last two published years`, 'Often a revision of the method rather than a change on the ground. Check before quoting.', jumps);
-put(limitChecks(indicators, limitOf));
+put(limitChecks(indicators, (iso) => name[iso] ?? iso));
 put(peopleChecks(indicators, demographics.measures?.population?.series, (iso) => name[iso] ?? iso));
 
 // ----------------------------------------------------------- 3. Demographics
@@ -151,7 +154,7 @@ add('Readiness', YEAR - (ihr.latestYear ?? 0) >= 2 ? 'note' : 'ok', `Readiness s
 const mismatch = Object.values(ihr.corrected ?? {}).reduce((t, n) => t + n, 0);
 if (ihr.offTotal?.length) add('Readiness', 'flag', `The fifteen capacities do not add up to the published score in ${ihr.offTotal.length} ${ihr.offTotal.length === 1 ? 'country' : 'countries'}`, 'WHO publishes a total and its parts. When they disagree, one of them is wrong.', ihr.offTotal.map((i) => name[i] ?? i));
 else if (ihr.offTotal) add('Readiness', 'ok', 'The fifteen capacities add up to WHO\'s published score in every country', 'Checked for each country\'s latest year.');
-if (mismatch) add('Readiness', 'note', `WHO\'s ready-made score for one capacity disagrees with its own questions in ${mismatch} ${mismatch === 1 ? 'country' : 'countries'}`, 'We work the score out from the questions, which add up to WHO\'s total. The ready-made score does not.', Object.entries(ihr.corrected).map(([c, n]) => `${ihr.capacities?.[c] ?? c}: ${n} ${n === 1 ? 'country' : 'countries'}`));
+if (mismatch) add('Readiness', 'note', `WHO\'s ready-made score for one capacity disagrees with its own questions, or is missing, in ${mismatch} ${mismatch === 1 ? 'country' : 'countries'}`, 'We work the score out from the questions, which add up to WHO\'s total. The ready-made score does not.', Object.entries(ihr.corrected).map(([c, n]) => `${ihr.capacities?.[c] ?? c}: ${n} ${n === 1 ? 'country' : 'countries'}`));
 
 // ------------------------------------------------------------ 5. Outbreak feed
 const newestNotice = signals.items?.[0]?.date;
@@ -214,7 +217,7 @@ for (const [sub, nat] of PAIRS) {
     if (!run || !point || run.rows.length < 3) continue;
     const vals = run.rows.map((r) => r[1]);
     const lo = Math.min(...vals), hi = Math.max(...vals), slack = Math.max((hi - lo) * 0.25, hi * 0.1);
-    if (point[1] < lo - slack || point[1] > hi + slack) apart.push(`${ind.label}, ${c.name}, ${yr}: national figure ${point[1]}, but provinces range from ${lo} to ${hi}`);
+    if (point[1] < lo - slack || point[1] > hi + slack) apart.push(`${ind.label}, ${c.name}, ${yr}: national figure ${rounded(point[1], 1)}, but provinces range from ${lo} to ${hi}`);
   }
 }
 if (apart.length) add('Cross-checks', 'note', `${apart.length} national ${apart.length === 1 ? 'figure sits' : 'figures sit'} outside the range of that country's own provinces`, 'The national figure is a WHO estimate and the province figures are from a household survey in the same year. They measure slightly different things, but a wide gap deserves a look before either is quoted.', apart);
@@ -234,7 +237,9 @@ if (FULL) {
   const night = Math.floor(now.getTime() / 864e5);
   const tonight = INDICATORS.filter((_, i) => i % 6 === night % 6);
   const wrong = [], unread = [];
-  let same = 0;
+  let same = 0, signs = 0;
+  /** The signs in "<0.1 [<0.1 - 0.2]", read in another way than the refresh does. */
+  const signsOf = (text) => String(text ?? '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').split(/\[|(?<=\d)\s*[-–]/).map((part) => /[<>]/.exec(part)?.[0] ?? '');
   for (const ind of tonight) {
     try {
       let url = `https://ghoapi.azureedge.net/api/${ind.code}`;
@@ -246,22 +251,26 @@ if (FULL) {
           if (ind.sex && r.Dim1 && r.Dim1 !== 'SEX_BTSX') continue;
           if (Object.entries(ind.pin ?? {}).some(([d, v]) => r[d] !== v)) continue;
           const id = `${r.SpatialDim}|${r.TimeDim}`;
-          (seen.get(id) ?? seen.set(id, new Set()).get(id)).add(Number(r.NumericValue));
+          (seen.get(id) ?? seen.set(id, new Map()).get(id)).set(Number(r.NumericValue), r.Value);
         }
         url = page['@odata.nextLink'] ?? null;
       }
-      const label = indicators[ind.key]?.label ?? ind.key;
+      const label = indicators[ind.key]?.label ?? ind.key, kept = hasSigns(indicators[ind.key]) && indicators[ind.key].signs;
       for (const [iso, s] of Object.entries(indicators[ind.key]?.series ?? {})) for (const [y, v] of s) {
-        const theirs = [...(seen.get(`${iso}|${y}`) ?? [])];
-        const slack = Math.max(0.5 * 10 ** -(ind.decimals ?? 0), 0.005) + 1e-9;
-        if (theirs.length && theirs.every((t) => Math.abs(t - v) <= slack)) same++;
-        else wrong.push(`${label}, ${name[iso]}, ${y}: we show ${v}, WHO gives ${theirs.length ? theirs.slice(0, 4).join(' and ') : 'nothing'}`);
+        const texts = seen.get(`${iso}|${y}`), theirs = [...(texts?.keys() ?? [])];
+        // The number may be right and its sign missing: "<100" is not 100.
+        const has = (kept?.[iso]?.find((r) => r[0] === y) ?? []).slice(1), says = kept && signsOf(texts?.get(v));
+        // To the last digit. With any slack here, a figure that we had rounded ourselves would pass.
+        if (theirs.length && theirs.every((t) => t === v)) {
+          if (kept && [0, 1, 2].some((i) => (has[i] ?? '') !== (says[i] ?? ''))) wrong.push(`${label}, ${name[iso]}, ${y}: WHO prints ${texts.get(v)}, and we have ${has.some(Boolean) ? `the signs ${has.map((x) => x || 'none').join(', ')}` : 'no sign'}`);
+          else { same++; if (has.some(Boolean)) signs++; }
+        } else wrong.push(`${label}, ${name[iso]}, ${y}: we show ${v}, WHO gives ${theirs.length ? theirs.slice(0, 4).join(' and ') : 'nothing'}`);
       }
     } catch (err) { unread.push([ind.label, err.message]); }
   }
   const n = (v) => v.toLocaleString('en-GB');
   if (wrong.length) add('Cross-checks', 'flag', `${n(wrong.length)} of ${n(same + wrong.length)} figures read again tonight do not match WHO`, 'Tonight\'s share of our figures was read again from WHO with separate code. A difference means WHO changed the figure in the last few hours, or that we are reading it wrongly.', wrong);
-  else if (same) add('Cross-checks', 'ok', `${n(same)} figures read again from WHO, and all match`, `Tonight’s share is ${tonight.length} of ${INDICATORS.length} measures, read by a separate program. Every measure has its turn every six days.`);
+  else if (same) add('Cross-checks', 'ok', `${n(same)} figures read again from WHO, and all match to the last digit`, `Tonight’s share is ${tonight.length} of ${INDICATORS.length} measures, read by a separate program.${signs ? ` In ${n(signs)} rows WHO prints a sign for a limit, such as “<100”, and we have the same.` : ''} Every measure has its turn every six days.`);
   if (unread.length) add('Cross-checks', 'note', `${unread.length} ${unread.length === 1 ? 'measure' : 'measures'} could not be read again tonight`, 'WHO did not answer our second program. It tries again in six days.', unread.map(([what]) => what), { tech: unread.map((x) => x.join(': ')) });
 
   // Where the World Bank gives a very different figure for the same country and year, our pages name both (src/lib/secondview.ts).
@@ -279,7 +288,7 @@ if (FULL) {
       gaps.push(...found.gaps);
     } catch (err) { silent.push(rule.key); console.warn(`  World Bank ${rule.code}: ${err.message}`); }
   }
-  const both = (g) => `${indicators[g.key]?.label ?? g.key}, ${name[g.iso]}, ${g.year}: WHO ${g.who}, World Bank ${Math.round(g.bank * 10) / 10}`;
+  const both = (g) => `${indicators[g.key]?.label ?? g.key}, ${name[g.iso]}, ${g.year}: WHO ${rounded(g.who, 1)}, World Bank ${rounded(g.bank, 1)}`;
   const disagree = gaps.map(both);
   if (silent.length) {
     const old = keepGaps((previous?.checks ?? []).flatMap((c) => c.gaps ?? []), silent), all = silent.length === SECOND.length;

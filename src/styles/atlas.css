@@ -34,15 +34,6 @@
 .map g.map-ring .sel { stroke: var(--ink); stroke-width: 3; }
 .map g.map-ring .foc { stroke: var(--brand); stroke-width: 4; }
 
-/* A measure that is neither good nor bad when it is high, such as births per woman. */
-.atlas-map.neutral .q1, .atlas .legend.neutral i.q1 { --c: color-mix(in srgb, var(--s1) 14%, var(--surface)); }
-.atlas-map.neutral .q2, .atlas .legend.neutral i.q2 { --c: color-mix(in srgb, var(--s1) 34%, var(--surface)); }
-.atlas-map.neutral .q3, .atlas .legend.neutral i.q3 { --c: color-mix(in srgb, var(--s1) 56%, var(--surface)); }
-.atlas-map.neutral .q4, .atlas .legend.neutral i.q4 { --c: color-mix(in srgb, var(--s1) 78%, var(--surface)); }
-.atlas-map.neutral .q5, .atlas .legend.neutral i.q5 { --c: var(--s1); }
-.atlas-map.neutral :is(.q1, .q2, .q3, .q4, .q5) { fill: var(--c); } .atlas .legend.neutral i:is(.q1, .q2, .q3, .q4, .q5) { background: var(--c); }
-.atlas .bar-fill.neutral { background: var(--s1); }
-
 /* What has changed since the survey before. Grey says one thing only: no clear change. Stripes: we cannot say, or did not compare. */
 .atlas-map .c-good { fill: var(--cover-4); } .atlas-map .c-bad { fill: var(--burden-4); }
 .atlas-map .c-rise { fill: var(--s1); } .atlas-map .c-fall { fill: color-mix(in srgb, var(--s1) 42%, var(--surface)); }
@@ -74,7 +65,7 @@
 .atlas-kpis div, .atlas-demo div { border-top: 2px solid var(--ink); padding-top: 0.5rem; min-width: 0; }
 .atlas-kpis dt, .atlas-demo dt { font-size: 0.8rem; color: var(--ink-2); line-height: 1.3; }
 .atlas-kpis dd, .atlas-demo dd { margin: 0.15rem 0 0; font: 560 1.45rem/1.15 var(--font-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.atlas-demo small { display: block; font: 400 0.75rem/1.35 var(--font-body); letter-spacing: 0; color: var(--ink-3); }
+.atlas-kpis small, .atlas-demo small { display: block; font: 400 0.75rem/1.35 var(--font-body); letter-spacing: 0; color: var(--ink-3); }
 .atlas-years { display: block; font: 400 0.7rem var(--font-mono); letter-spacing: 0; color: var(--ink-3); }
 .atlas-panel .atlas-limits p { margin: 0 0 0.8rem; }
 .atlas-panel .atlas-limits summary span { flex: none; }
@@ -109,6 +100,7 @@
 .atlas-figs small, .atlas-rows small { display: block; font-size: 0.76rem; color: var(--ink-3); line-height: 1.35; }
 .atlas-figs .val, .atlas-rows .val { text-align: right; font-variant-numeric: tabular-nums; }
 .atlas-figs .val strong, .atlas-rows .val strong { font: 560 1.12rem var(--font-display); }
+.atlas-figs .cond { grid-column: 1 / -1; }
 .atlas-figs .vs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; align-items: baseline; }
 .atlas-panel .cmp { font: 400 0.84rem/1.35 var(--font-body); letter-spacing: 0; white-space: normal; color: var(--ink-2); padding: 0; }
 .atlas-panel .cmp:is(.good, .bad) { padding: 0.12rem 0.45rem; font-weight: 500; }

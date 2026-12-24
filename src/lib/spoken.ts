@@ -47,7 +47,7 @@ const say: Record<string, Said> = {
   suicide: { name: 'suicide', after: ' per 100,000 people' },
   obesity: { name: 'obesity', after: `${adults}, adjusted for age` },
   tobacco: { name: 'tobacco use', after: '% of people aged 15 and over, adjusted for age' },
-  alcohol: { name: 'alcohol', after: ' litres of pure alcohol per adult a year' },
+  alcohol: { name: 'alcohol', after: ' litres of pure alcohol per adult a year, three-year average' },
   air_pollution_deaths: { name: 'deaths from air pollution', after: ' per 100,000 people, adjusted for age' },
   road_deaths: { name: 'road deaths', after: ' per 100,000 people' },
   water_basic: { name: 'basic drinking water', after: '% of people' },
@@ -78,6 +78,20 @@ export const withUnit = (key: string, figure: string): string => `${figure}${say
 export const withSign = (key: string, figure: string): string => `${figure}${say[key].after.startsWith('%') ? '%' : ''}`;
 /** The unit without its percent sign: " of one-year-olds", " per 1,000 live births". */
 export const afterSign = (key: string): string => say[key].after.replace(/^%/, '');
+
+interface Dated { year: number; value: number }
+/**
+ * "About 5.7 million people lived in Liberia in 2025. 39 in every 100 were under 15, and about 3 in 100 were 65 or older."
+ * A share from another year than the number of people gives its own year.
+ */
+export function sayPeople(name: string, people: string, year: number, under15?: Dated | null, over65?: Dated | null): string {
+  const first = `About ${people} people lived in ${name} in ${year}.`;
+  if (!under15 || !over65) return first;
+  const own = (d: Dated) => (d.year === year ? '' : ` in ${d.year}`);
+  return `${first} ${Math.round(under15.value)} in every 100 were under 15${own(under15)}, and about ${over65.value < 1.5 ? '1 in 100 was' : `${Math.round(over65.value)} in 100 were`} 65 or older${own(over65)}.`;
+}
+/** WHO’s figure is the chance of dying before the age of five at the death rates of one year, so the year is a part of it. */
+export const sayUnderFive = ({ year, value }: Dated): string => `At ${year} death rates, about 1 child in ${Math.round(1000 / value)} dies before the age of five.`;
 
 /** A disease after "on": "cholera", "a cluster of community deaths". */
 export const called = (disease: string): string => (/^Cluster\b/.test(disease) ? `a ${inSentence(disease)}` : inSentence(disease));

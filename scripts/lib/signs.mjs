@@ -1,27 +1,44 @@
 /**
- * Figures that are only a limit.
+ * WHO's signs, row by row: "<100" where a number is too small to give, and ">98" where it is too high.
  *
- * WHO writes "<100" where a number is too small to give, and the figure we are sent beside it has lost the
- * sign. The pages know these figures from a table, `limitOf` in src/lib/atmost.ts. This compares that table
- * with the signs in the newest copy, so that nobody reads "under 1,000" as exactly 1,000 because the table
- * is old. The reader (parse.mjs) keeps the signs of each measure as [figure, sign, with the sign, in all].
+ * The number that we are sent beside such a text has lost its sign. The reader (parse.mjs) keeps the sign of every figure
+ * and of both ends of its range, as [year, of the figure, of the low end, of the high end]. Without them the pages would
+ * print "100" where WHO says "under 100". Until 24 December 2026 we kept only a list of the numbers that had a sign.
+ *
+ * Pure functions, tested in tests/signs.test.mjs.
  */
-const MEANS = { under: '<', 'or less': '<', over: '>' };
 
+/** Were the signs of this copy kept row by row? */
+export const hasSigns = (ind) => Boolean(ind?.signs) && !Array.isArray(ind.signs);
+
+const PEOPLE = [['', (m) => [m.series, m.range, m.signs]], ...[['F'], ['M']].map(([s]) => [s, (m) => [m.bySex?.[s], m.rangeBySex?.[s], m.signsBySex?.[s]]])];
+/** Every number of a copy that has a sign, or every number there is: [place, number, sign]. A place is "ISO3|year|sex|0, 1 or 2". */
+function numbers(ind, all) {
+  const out = new Map();
+  for (const [who, of] of PEOPLE) {
+    const [series, range, signs] = of(ind);
+    for (const [iso, rows] of Object.entries((all ? series : signs) ?? {})) {
+      const ends = new Map((range?.[iso] ?? []).map(([y, ...l]) => [y, l])), sign = new Map((signs?.[iso] ?? []).map(([y, ...l]) => [y, l])), value = all ? null : new Map(series?.[iso]);
+      for (const [y, v] of rows) [all ? v : value.get(y), ...(ends.get(y) ?? [])].forEach((x, i) => { if (all || sign.get(y)?.[i]) out.set(`${iso}|${y}|${who}|${i}`, [x, sign.get(y)?.[i] ?? '']); });
+    }
+  }
+  return out;
+}
+/** Every number with a sign in front of it. */
+export const marked = (ind) => (hasSigns(ind) ? numbers(ind, false) : new Map());
 /**
- * `unknown`: WHO gives only a limit and the pages would print an exact figure.
- * `gone`:    the pages say "under" or "over" and WHO now gives an exact figure, at least in part.
- * Returns null for a copy that was read before signs were kept.
+ * The numbers that are the same in both copies and have another sign now: `gone` had one and stand there plain, `come` were
+ * plain and have one. Null when one of the copies was read before the signs were kept row by row.
  */
-export function compareSigns(key, ind, limitOf) {
-  if (!ind.signs) return null;
-  const figures = new Set([ind.series, ind.bySex?.F, ind.bySex?.M].filter(Boolean).flatMap((s) => Object.values(s).flat().map(([, v]) => v)));
-  const says = (v) => MEANS[limitOf(key, v)];
+export function turnedSigns(old, next) {
+  if (!hasSigns(old) || !hasSigns(next)) return null;
+  const had = marked(old), has = marked(next);
+  if (!had.size && !has.size) return { had: 0, gone: [], come: [] };
+  const now = numbers(next, true), before = numbers(old, true);
+  const plain = (all, with_) => (k, x) => all.get(k)?.[0] === x && !with_.has(k);
   return {
-    unknown: ind.signs.filter(([v, sign]) => says(v) !== sign).map(([v, sign]) => `${sign === '<' ? 'under' : 'over'} ${v.toLocaleString('en-GB')}`),
-    gone: [...figures].filter((v) => says(v)).filter((v) => {
-      const now = ind.signs.find(([x, sign]) => x === v && sign === says(v));
-      return !now || (limitOf(key, v) !== 'or less' && now[2] < now[3]);
-    }).sort((a, b) => a - b).map((v) => `${limitOf(key, v) === 'over' ? 'over' : 'under'} ${v.toLocaleString('en-GB')}`),
+    had: had.size,
+    gone: [...had].filter(([k, [x]]) => plain(now, has)(k, x)).map(([k]) => k),
+    come: [...has].filter(([k, [x]]) => plain(before, had)(k, x)).map(([k]) => k),
   };
 }

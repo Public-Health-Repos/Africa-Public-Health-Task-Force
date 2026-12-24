@@ -9,10 +9,11 @@
  * No data in here. Tested in tests/record.test.mjs. Shown on /methods/#on-record and in /data/forecasts.csv.
  */
 import { fit, slim, outlook, chance, METHOD, type Series, type Slim } from './forecast.ts';
+import { bare } from './atmost.ts';
 import { outlookMeasures, exactOnly, aimFor, lineAt, isLow, type OutlookMeasure } from './aims.ts';
 
 export interface SavedRow {
-  /** WHO's latest figure on the day: year and value. */
+  /** WHO's latest figure on the day: year and value, to the last digit. Copies saved before 24 December 2026 hold five digits of it. */
   from: [number, number];
   /** The middle path and the range that should hold 80 in 100, one figure for each year after that. */
   mid: number[]; lo: number[]; hi: number[];
@@ -30,7 +31,7 @@ export function toSave(m: OutlookMeasure, series: Series, saved: string, updated
   const rows: Saved['rows'] = {};
   for (const iso of Object.keys(exact).sort()) {
     const o = outlook(model, iso), aim = aimFor(m, exact[iso]);
-    if (o && aim) rows[iso] = { from: [o.base.year, short(o.base.value)], mid: o.middle.map(short), lo: o.low80.map(short), hi: o.high80.map(short), aim: short(aim.value), p: Number(chance(o, aim).toFixed(3)) };
+    if (o && aim) rows[iso] = { from: [o.base.year, bare(o.base.value)], mid: o.middle.map(short), lo: o.low80.map(short), hi: o.high80.map(short), aim: short(aim.value), p: Number(chance(o, aim).toFixed(3)) };
   }
   return { goal: m.key, saved, method: METHOD, updated, rows };
 }

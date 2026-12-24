@@ -7,6 +7,7 @@
  * Pure functions, tested in tests/change-record.test.mjs.
  */
 import { describe, describeParts, diffEntries, diffSeries } from './gate.mjs';
+import { hasSigns, turnedSigns } from './signs.mjs';
 
 const n = (v) => v.toLocaleString('en-GB');
 const notices = (k) => `${n(k)} outbreak ${k === 1 ? 'notice' : 'notices'}`;
@@ -64,14 +65,22 @@ export function noticeLines(a, b, name) {
 const SEXES = ['F', 'M'];
 /** [`ISO3|year|sex`, value] for every figure that WHO gives for women or for men. */
 const bySex = (m) => SEXES.flatMap((s) => Object.entries(m?.bySex?.[s] ?? {}).flatMap(([iso, l]) => l.map(([y, v]) => [`${iso}|${y}|${s}`, v])));
-/** The same for WHO's ranges: for everybody, for women and for men. */
-const ranges = (m) => [['', m?.range], ...SEXES.map((s) => [s, m?.rangeBySex?.[s]])].flatMap(([s, r]) => Object.entries(r ?? {}).flatMap(([iso, l]) => l.map(([y, lo, hi]) => [`${iso}|${y}|${s}`, `${lo} to ${hi}`])));
+/**
+ * The same for WHO's ranges: for everybody, for women and for men. A copy from before 24 December 2026 has none whose two
+ * ends are the same, because we left those out ourselves: `whole` is false then, and nobody at WHO has added them since.
+ */
+const ranges = (whole) => (m) => [['', m?.range], ...SEXES.map((s) => [s, m?.rangeBySex?.[s]])].flatMap(([s, r]) => Object.entries(r ?? {}).flatMap(([iso, l]) => l.filter(([, lo, hi]) => whole || lo !== hi).map(([y, lo, hi]) => [`${iso}|${y}|${s}`, [lo, hi]])));
 
-/** One of WHO's yearly measures: the figures for everybody, those for women and men, and the ranges, in one line. */
+/** One of WHO's yearly measures: the figures for everybody, those for women and men, and the ranges, in one line. Then its signs. */
 export function measureLines(a, b, label) {
   const all = describe(label, diffSeries(a?.series, b.series));
   if (!a) return all ? [all] : [];
-  const more = [['women and men', 'figure', bySex], ['WHO’s ranges', 'range', ranges]].map(([what, one, of]) => [what, one, diffEntries(of(a), of(b))]);
+  const { gone = [], come = [] } = turnedSigns(a, b) ?? {};
+  const turned = [gone.length && `${n(gone.length)} revised from a limit such as “<100” to an exact figure`, come.length && `${n(come.length)} revised from an exact figure to a limit such as “<100”`].filter(Boolean).join(', ');
+  return [...figureLines(a, b, label, all), ...(turned ? [`${label}: ${turned}`] : [])];
+}
+function figureLines(a, b, label, all) {
+  const more = [['women and men', 'figure', bySex], ['WHO’s ranges', 'range', ranges(hasSigns(a))]].map(([what, one, of]) => [what, one, diffEntries(of(a), of(b))]);
   if (!all) return more.map(([what, one, d]) => describe(`${label}, ${what}`, d, one)).filter(Boolean);
   return [[all, ...more.flatMap(([what, one, d]) => { const said = describeParts(d, one); return said ? [`${what[0].toUpperCase()}${what.slice(1)}: ${said}`] : []; })].join('. ')];
 }

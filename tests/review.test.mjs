@@ -1,8 +1,7 @@
 /** What the review says about the sources. Everything here is made up, except the shape of the files. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SOURCES, asker, limitChecks, noticeChecks, peopleChecks, sourceChecks, sourceStates, summary, surveyChecks } from '../scripts/lib/review.mjs';
-import { limitOf } from '../src/lib/atmost.ts';
+import { SOURCES, asker, noticeChecks, peopleChecks, sourceChecks, sourceStates, summary, surveyChecks } from '../scripts/lib/review.mjs';
 
 const now = Date.parse('2026-12-23T22:30:00Z');
 const fresh = (more = {}) => ({ lastSuccess: '2026-12-23T10:50:00.000Z', lastAttempt: '2026-12-23T10:50:00.000Z', ok: true, ...more });
@@ -101,15 +100,6 @@ test('notices that are gone from WHO’s list, or dated in the future', () => {
   assert.deepEqual(find(list, /no longer on WHO’s list/).items, ['Cholera – C, 4 May 2026: missing since 22 December 2026']);
   assert.deepEqual(find(list, /a date that has not come yet/).items, ['Cholera – A: 19 December 2027']);
   assert.deepEqual(noticeChecks({ items: [s('B', '2026-12-18')], wider: [] }, now), []);
-});
-
-test('figures that WHO gives only as a limit are compared with the list the pages use', () => {
-  const ind = (signs, values) => ({ hiv_deaths: { key: 'hiv_deaths', label: 'HIV-related deaths', signs, series: { ZMB: values.map((v, i) => [2020 + i, v]) } } });
-  assert.equal(limitChecks(ind([[100, '<', 2, 2]], [100, 100, 640]), limitOf)[0].level, 'ok');
-  assert.deepEqual(find(limitChecks(ind([[1000, '<', 1, 1]], [1000, 640]), limitOf), /our pages show as exact/).items, ['HIV-related deaths: under 1,000']);
-  assert.deepEqual(find(limitChecks(ind([], [100, 640]), limitOf), /and WHO no longer does/).items, ['HIV-related deaths: under 100']);
-  // A copy from before the signs were kept says nothing either way.
-  assert.deepEqual(limitChecks({ hiv_deaths: { key: 'hiv_deaths', label: 'x', series: {} } }, limitOf), []);
 });
 
 test('a count of people larger than the country is explained where the publisher explains it, and flagged where not', () => {

@@ -10,6 +10,7 @@
  * Rules for this file: plain words; the assumption most likely to change how someone
  * reads the number comes first; nothing here that the code does not do.
  */
+import { REGIONS_ARE } from './conditions.ts';
 
 export interface Ref { cite: string; title: string; where: string; url: string }
 
@@ -118,6 +119,27 @@ export const methods: Method[] = [
     used: [EXPLORER, DISEASES],
   },
   {
+    id: 'regions', group: 'reading', name: 'The five regions of Africa',
+    asks: 'Which countries are in North, West, Central, East and Southern Africa?',
+    line: REGIONS_ARE,
+    steps: [
+      'We use the five regions of the African Union wherever a page, a list or a file shows regions.',
+      'North Africa has 6 countries, West Africa 15, Central Africa 9, East Africa 14 and Southern Africa 10.',
+      'Some countries lie between two regions. Here Mauritania is in North Africa, and Burundi and Chad are in Central Africa. Madagascar, Rwanda, South Sudan and Sudan are in East Africa.',
+      'WHO puts 47 of the 54 countries in its African Region. The other seven are in its Eastern Mediterranean Region: Djibouti, Egypt, Libya, Morocco, Somalia, Sudan and Tunisia.',
+    ],
+    assumes: [
+      'Countries of one region are neighbours, not alike. The figure in the middle of a region can hide large differences.',
+      'Every country is in one region only, also where it has close ties with another.',
+    ],
+    limits: ['WHO’s own figures for its African Region cover 47 countries. Our African median takes in all of the 54 that have a figure, so the two can differ.'],
+    checked: [
+      'An automatic test counts the countries of each region and holds them against this list.',
+      'Which of its regions WHO puts a country in was read from WHO’s own rows, where each row names it.',
+    ],
+    used: [EXPLORER, COUNTRIES, DISEASES, COMPARE, SCORECARD, READINESS, NOTICES, { label: 'Rain watch', href: '/watch/climate/' }],
+  },
+  {
     id: 'ranges', group: 'reading', name: 'WHO’s published ranges',
     asks: 'How sure is this figure?',
     line: 'The shading is WHO’s own range around its figure.',
@@ -143,7 +165,7 @@ export const methods: Method[] = [
       'Each year governments answer a WHO questionnaire on 15 areas, from laboratories to food safety. WHO calls the result the IHR self-assessment score, after the International Health Regulations.',
       'An area’s score is the average of its own questions, from 0 to 100.',
       'The total is the average of the 15 areas.',
-      'We work out each area from its own questions. WHO’s ready-made score for radiation emergencies does not match those questions in 42 of 54 countries.',
+      'We work out each area from its own questions. For 2025, WHO’s ready-made score for radiation emergencies differed from those questions, or was missing, in 42 of 54 countries.',
       'A change is given in points. From 50 to 60 is 10 points more.',
       'Areas that share the lowest score are all named.',
     ],
@@ -164,7 +186,7 @@ export const methods: Method[] = [
       'Software reads every WHO outbreak notice from the last two years and picks out the disease and the African countries in its headline.',
       'Notices about the same disease with no gap longer than 120 days become one event.',
       'A country is shown beside the latest notice only if it is in the title of that notice. Countries in earlier titles are listed with the last date, or with “declared over” when WHO’s summary says so.',
-      'A notice about the whole African Region, or about several parts of the world, often names countries in its text. Those are shown in a lighter colour and listed apart, and never added to a country’s own count. For a regional notice we take the countries from WHO’s summary, which lists where the cases are.',
+      'A notice about the whole African Region, about several parts of the world or about a place elsewhere often names countries in its text. Those are shown in a lighter colour and listed apart, and never added to a country’s own count. For a regional notice we take the countries from WHO’s summary, which lists where the cases are.',
       'We say that no notice has been about a country only when none of the three kinds is. The text of a notice about another country can still mention it.',
       '“Next door” takes the notices of the last 120 days for each country that shares a border. Outbreaks declared over are left out. Each country keeps the date of its own latest notice.',
     ],
@@ -284,7 +306,8 @@ export const methods: Method[] = [
       'The African median is the figure of the middle country, when all are put in order. We use each country’s latest figure, unless it is more than three years older than the newest.',
       'Where WHO publishes a range, we say better or worse only when the whole range lies on one side of the median.',
       'Where it does not, we say so only when the figure is more than 5% away from the median. Closer figures are “About the same”.',
-      'Counts of cases and deaths are not compared, because large countries have more of everything. Nor is the share of adults living with HIV, because it rises when treatment keeps people alive.',
+      'Counts of cases and deaths are not compared, because large countries have more of everything. Nor is the share of adults living with HIV, because it rises when treatment keeps people alive. Nor is health spending, because a higher share can also come from a small economy or from a lot of foreign aid.',
+      'Two more are shown without a verdict and without a place. The suicide rate is not adjusted for age. For hepatitis B in children WHO mixes country reports with estimates, and asks for caution when countries are compared.',
       'For a change over ten years, less than 5% is “Little change”. More is “Improved” or “Got worse” only when at least 9 in 10 of the pairs of values WHO’s ranges allow moved the same way.',
     ],
     assumes: [
@@ -360,11 +383,12 @@ export const methods: Method[] = [
       'For tuberculosis and malaria, WHO’s own plans also set a smaller cut for 2025: 50% and 75%. A country that has made it is “Past the 2025 step” and counts as close. For the other cuts, nine tenths of the whole cut is close.',
       'Where WHO publishes a range, we ask how many of the values it allows would change the mark. If it is more than 1 in 10, the mark says “Too close to call”.',
       'A country gets no mark where there was no malaria to cut, or where the first figure is so small that a percentage would mislead. The same goes for a figure that is more than three years older than the newest one for that measure.',
-      'A very low rate of new HIV infections is printed as “0.1 or less”. Nobody can say how far such a country still has to go, so it gets no mark, unless that figure already meets the goal.',
+      'WHO prints a very low rate of new HIV infections as a limit, such as “<0.1”. Nobody can say how far such a country still has to go, so it gets no mark, unless that figure already meets the goal.',
+      'Health workers are doctors, nurses and midwives together. WHO gives two figures, and we add them up for the newest year that has both.',
     ],
     assumes: [
       'Several goals were set for the world as a whole. We read each country against them, although a country may have agreed another target of its own.',
-      'The latest figure is one to three years old. Recent gains and setbacks do not show yet.',
+      'Most of the latest figures are one to three years old, and some for health workers are older. Recent gains and setbacks do not show yet.',
       'What counts as close is our choice where no agreement sets a step, and the same for every country.',
       'WHO’s errors in the first and the last year of a cut move together, because both years come from the same model. We use 0.7, on a scale from 0 (not at all) to 1 (completely). When WHO revised its malaria figures in December 2026, its corrections to two years of one country went together at 0.6 to 0.9.',
       'New HIV infections are read per 1,000 people, although the goal counts people. Where the population grows, the rate falls faster than the number.',
@@ -393,7 +417,7 @@ export const methods: Method[] = [
       'Put it in words by one rule, whatever the sign. Below 0.3, or with a range that includes 0, there is no clear link. Up to 0.5 the link is weak, up to 0.7 it is clear, and above that it is strong.',
       'Leave out one region at a time, then the six island states, and work it out again. We say so when the link is no longer clear, when it reverses, or when it moves by 0.1 or more into another word.',
       'For small numbers WHO gives only a limit, such as “under 100 deaths”. The country is then drawn at that limit with an arrow. We work the link out once with the limit and once with zero, and say so when the answer changes.',
-      'Ask what is left among countries with similar incomes, by taking out what each measure shares with income per person. Then look inside each country with at least eight years of figures. Count where the two rose and fell together, and where one rose as the other fell (0.3 or more, either way).',
+      'Ask what is left among countries with a similar GDP per person, by taking out what each measure shares with it. GDP is the size of the whole economy. Then look inside each country with at least eight years of figures. Count where the two rose and fell together, and where one rose as the other fell (0.3 or more, either way).',
     ],
     assumes: [
       'Each country counts once, whatever its size.',
@@ -406,9 +430,9 @@ export const methods: Method[] = [
     limits: [
       'A pattern between countries need not hold between people inside them.',
       'Two things that both change steadily over the years nearly always seem to move together, so what happened inside countries is weak proof.',
-      'WHO’s own models of deaths of mothers and of anaemia already use income. For at least these two, the check on similar incomes says less.',
+      'WHO’s own model of deaths of mothers already uses GDP per person. Its model of anaemia uses an index with income in it. For at least these two, the check on GDP says less.',
     ],
-    formula: 'ρ = correlation between the two sets of places (Spearman)\nrange = 2.5th to 97.5th percentile over 1,000 redrawn lists of countries (percentile bootstrap)\nwith similar incomes: (ρxy − ρxz·ρyz) / √((1 − ρxz²)(1 − ρyz²)), where z is income per person (partial rank correlation)',
+    formula: 'ρ = correlation between the two sets of places (Spearman)\nrange = 2.5th to 97.5th percentile over 1,000 redrawn lists of countries (percentile bootstrap)\nwith a similar GDP per person: (ρxy − ρxz·ρyz) / √((1 − ρxz²)(1 − ρyz²)), where z is GDP per person (partial rank correlation)',
     checked: [
       'The correlation has to match worked examples from R, including tied places.',
       'Four pairs were worked out a second time in Python, straight from WHO’s own rows. The website has to give the same answers.',
@@ -442,7 +466,7 @@ export const methods: Method[] = [
     ],
     limits: [
       'It does not know about new vaccines, budgets, laws or plans.',
-      'For very low rates WHO gives only a limit, such as “0.1 or less” new HIV infections per 1,000 people. We leave such a figure out and say that we cannot tell.',
+      'For very low rates WHO gives only a limit, such as “<0.1” new HIV infections per 1,000 people. We leave such a figure out and say that we cannot tell.',
       'Our test is easier than real forecasting. It uses past years as WHO counts them today, revised and smoothed with later data. Real forecasts start from rougher figures and miss by more.',
       'At the real vaccine goals, high chances came true less often than we said.',
       'It is a reading of the past, not a promise and not an official projection by WHO or any government.',
@@ -572,7 +596,7 @@ export const methods: Method[] = [
       'Impossible figures are never used: a negative rate, vaccine coverage above 100%, a year in the future, a file with no countries in it.',
       'Everything else is compared with the copy we have, country by country and year by year. How far a figure may move depends on how that measure, and that country, moved before.',
       'If a few countries moved too far or are missing, the new version waits. It is used once the source has sent the same figures on three different days. A slip is usually gone by then.',
-      'If most countries changed at once, or the figures contradict each other, the new version waits until a person has looked.',
+      'If most countries changed at once, or the figures contradict each other, the new version waits until a person has looked. It also waits for a person when a warning of WHO, or many of its signs such as “<”, are gone.',
       'Each measure is judged by itself, so one that waits does not hold up the others. Its last good copy stays on the site, with the day it was read and the reason.',
       'New outbreak notices never wait. One or two that are no longer on WHO’s list stay here for three days, marked, and then leave. When more are gone at once, they stay until WHO’s list has said the same on three days. When many are gone, a person decides.',
       'Every refresh, and what it changed, is written to a public record.',

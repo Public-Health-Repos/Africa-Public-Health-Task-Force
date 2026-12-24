@@ -91,7 +91,7 @@ export const words: Record<string, Words> = {
   // Risk factors and environment
   obesity: { says: 'the rate of obesity in {who}, adjusted for age, was {v}% in {y}', who: ADULTS, unit: '%', change: POINTS },
   tobacco: { says: 'the rate of tobacco use in {who} aged 15 and over, adjusted for age, was {v}% in {y}', who: ['people', 'women', 'men'], unit: '%', change: POINTS },
-  alcohol: { says: 'people aged 15 and over drank {v} {litre|litres} of pure alcohol each in {y}, on average', unit: ' litres', change: { by: 'difference', one: 'litre', many: 'litres' } },
+  alcohol: { says: 'people aged 15 and over drank {v} {litre|litres} of pure alcohol each in {y}, as a three-year average', unit: ' litres', change: { by: 'difference', one: 'litre', many: 'litres' } },
   air_pollution_deaths: { says: 'the death rate from air pollution, adjusted for age, was {v} for every 100,000 people in {y}', unit: ' per 100,000', change: SHARE },
   road_deaths: { says: 'there {was|were} {v} road {death|deaths} for every 100,000 {who} in {y}', who: PEOPLE, unit: ' per 100,000', change: SHARE },
   water_basic: { says: '{v}% of people had at least basic drinking water in {y}', unit: '%', change: POINTS },

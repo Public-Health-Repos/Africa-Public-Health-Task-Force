@@ -15,7 +15,7 @@ type Digits = 'whole' | 'one' | 'two';
  * How the cells of a column look. The number underneath always keeps every decimal it has. "after" is text just right
  * of a number, moved in a little. "<whole" shows "<100" in a cell that holds the number 100, for a figure that is only a limit.
  */
-export type Format = 'text' | 'wrap' | Digits | `${'<' | '>' | '≤' | '≥'}${Digits}` | 'date' | 'head' | 'headnum' | 'headtall' | 'after' | 'headafter' | 'year' | 'title' | 'label' | 'link';
+export type Format = 'text' | 'wrap' | Digits | `${'<' | '>'}${Digits}` | 'date' | 'head' | 'headnum' | 'headtall' | 'after' | 'headafter' | 'year' | 'title' | 'label' | 'link';
 export interface Link { text: string; href: string }
 export interface Styled { value: Cell; format: Format }
 export type XCell = Cell | Link | Styled;
@@ -50,7 +50,7 @@ export interface Sheet {
 }
 
 const STYLE = { text: 0, head: 1, whole: 2, one: 3, two: 4, date: 5, link: 6, title: 7, wrap: 8, label: 9, headnum: 10, headtall: 11, after: 12, headafter: 13, year: 14 } as Record<Format, number>;
-const NUMBER = /^[<>≤≥]?(whole|one|two)$/;
+const NUMBER = /^[<>]?(whole|one|two)$/;
 const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
@@ -59,7 +59,7 @@ const esc = (s: string) =>
   s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** One more number format for each sign and number of decimals. They take the style numbers after the fifteen above. */
 const DIGITS: Record<Digits, string> = { whole: '#,##0', one: '#,##0.0', two: '#,##0.00' };
-const SIGNED = (['<', '>', '≤', '≥'] as const).flatMap((sign) => (['whole', 'one', 'two'] as const).map((d) => ({ name: `${sign}${d}` as Format, code: esc(`"${sign}"${DIGITS[d]}`) })));
+const SIGNED = (['<', '>'] as const).flatMap((sign) => (['whole', 'one', 'two'] as const).map((d) => ({ name: `${sign}${d}` as Format, code: esc(`"${sign}"${DIGITS[d]}`) })));
 SIGNED.forEach((f, i) => { STYLE[f.name] = 15 + i; });
 /** 1 → A, 27 → AA. */
 export const letters = (n: number): string => (n > 26 ? letters(Math.floor((n - 1) / 26)) : '') + String.fromCharCode(65 + ((n - 1) % 26));

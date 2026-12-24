@@ -4,6 +4,7 @@ import { u } from '../lib/paths';
 import { ihr, indicators, indicatorsFetchedAt, olderOnes, rainfall, signals, sourceStatus, span } from '../lib/data';
 import { whyOlder } from '../lib/ages';
 import { whoPage } from '../lib/dictionary';
+import { kindWords } from '../lib/conditions';
 import { SOURCES } from '../../scripts/lib/review.mjs';
 /**
  * The provenance line under every chart and table: where the numbers came from,
@@ -36,7 +37,7 @@ const {
   fetchedAt = ind?.fetchedAt ?? indicatorsFetchedAt,
   updated = ind?.sourceUpdated,
   period = yrs ? (yrs[0] === yrs[1] ? String(yrs[0]) : `${yrs[0]} to ${yrs[1]}`) : undefined,
-  note = ind ? (ind.kind === 'estimate' ? 'Modelled estimate' : 'Reported by countries') : undefined,
+  note = ind && kindWords(ind),
   download = ind ? `/data/${ind.key}.csv` : undefined,
 } = Astro.props;
 

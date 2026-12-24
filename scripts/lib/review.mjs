@@ -10,7 +10,7 @@
  *   todo    what a person can do. Only in the issue on GitHub (see scripts/alarm.mjs).
  */
 import { abovePopulation, missingNotices } from './gate.mjs';
-import { compareSigns } from './signs.mjs';
+import { hasSigns } from './signs.mjs';
 import { site } from '../../src/site.ts';
 
 /** Every source: who publishes it, how we call them at the start of a sentence, what we take from it, and where a person can look. */
@@ -149,22 +149,19 @@ export function noticeChecks(signals, now) {
   return out;
 }
 
-/** Figures that WHO gives only as a limit, such as "under 100". The pages know a fixed list of them (src/lib/atmost.ts). */
-export function limitChecks(indicators, limitOf) {
-  const unknown = [], gone = [];
-  let seen = 0, kept = 0;
-  for (const ind of Object.values(indicators)) {
-    const r = compareSigns(ind.key, ind, limitOf);
-    if (!r) continue;
-    kept++;
-    seen += (ind.signs ?? []).reduce((t, s) => t + s[2], 0);
-    for (const w of r.unknown) unknown.push(`${ind.label}: ${w}`);
-    for (const w of r.gone) gone.push(`${ind.label}: ${w}`);
-  }
+/**
+ * What WHO prints beside its numbers: a sign, as in "<100", and a warning. The reader keeps both (parse.mjs), and the pages
+ * print them. A copy that was read before the signs were kept row by row says nothing about them.
+ */
+export function limitChecks(indicators, name) {
+  const all = Object.values(indicators), whole = all.filter(hasSigns), rows = (m) => [m.signs, m.signsBySex?.F, m.signsBySex?.M].flatMap((s) => Object.values(s ?? {}).flat());
+  const strange = all.flatMap((m) => (m.strange ?? []).map((x) => `${m.label}, ${x.replace(/^\S+/, name)}`));
+  const care = all.flatMap((m) => Object.entries(m.caution ?? {}).map(([iso, says]) => `${m.label}, ${name(iso)}: “${says}”`));
+  const figures = whole.flatMap(rows).filter((r) => r[1]).length, ends = whole.flatMap(rows).reduce((t, r) => t + Boolean(r[2]) + Boolean(r[3]), 0), of = whole.filter((m) => rows(m).length);
   const out = [];
-  if (unknown.length) out.push(check('Health indicators', 'flag', `WHO gives only a limit for ${unknown.length} ${one(unknown.length, 'value', 'values')} that our pages show as exact`, 'For very small numbers WHO writes, for example, “under 100” in place of a figure. Our pages say so for the values they know. These are new.', unknown, { todo: ['Add these values to the list in src/lib/atmost.ts, and to its test.'] }));
-  if (gone.length) out.push(check('Health indicators', 'flag', `Our pages call ${gone.length} ${one(gone.length, 'value', 'values')} a limit, and WHO no longer does`, 'WHO now gives these as exact figures.', gone, { todo: ['Take these values off the list in src/lib/atmost.ts.'] }));
-  if (kept && !unknown.length && !gone.length) out.push(check('Health indicators', 'ok', `Figures that are only a limit are shown as a limit`, `For very small numbers WHO writes “under 100” or “0.1 or less” in place of a figure. We found ${n(seen)} such figures, and our pages say so for every one.`));
+  if (strange.length) out.push(check('Health indicators', 'flag', `WHO prints ${n(strange.length)} ${one(strange.length, 'figure', 'figures')} in a way that we cannot read`, 'For very small numbers WHO writes, for example, “<100” in place of a figure. Here it writes something that our pages have no words for, so they show the number as if it were exact.', strange, { todo: ['Look at what WHO writes, and add it to signsIn in scripts/lib/parse.mjs.'] }));
+  if (care.length) out.push(check('Health indicators', 'note', `WHO writes a warning beside the figures of ${care.length} ${one(care.length, 'country', 'countries')}`, 'Our pages show WHO’s words beside these figures. They give them no place in an order and call them neither better nor worse. This counts only warnings beside single figures. What WHO says about a whole measure stands with that measure.', care));
+  if (whole.length && !strange.length) out.push(check('Health indicators', 'ok', 'Figures that are only a limit are shown as a limit', `For very small and very high numbers WHO prints a limit, such as “<100” or “>98”, in place of a figure. We found ${n(figures)} such figures, and ${n(ends)} such ends of a range, in ${of.length} ${one(of.length, 'measure', 'measures')}. Our pages and files give WHO’s own sign with each.`));
   return out;
 }
 

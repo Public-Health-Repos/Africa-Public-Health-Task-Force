@@ -6,9 +6,14 @@ export function fmtDate(d: string | Date): string {
   return `${dt.getUTCDate()} ${MONTHS[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`;
 }
 
+/**
+ * How many decimals a figure really has, up to nine: 2 for 3.25, 0 for 44. WHO writes "44" and not "44.0", which would look
+ * more exact than it is. A zero at the end stays only where something was rounded away: 43.96 is "44.0".
+ */
+export const decimalsIn = (v: number): number => (Number(v.toPrecision(9)).toString().split('.')[1] ?? '').length;
 export function fmtNum(v: number | null | undefined, decimals = 0): string {
   if (v == null || Number.isNaN(v)) return 'No figure';
-  return v.toLocaleString('en-GB', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return v.toLocaleString('en-GB', { minimumFractionDigits: Math.min(decimals, decimalsIn(v)), maximumFractionDigits: decimals });
 }
 
 /** Compact for tight spaces: 12,345 → 12.3K. */

@@ -6,6 +6,7 @@ import Stamp from '../../../components/Stamp.astro';
 import Atlas from '../../../components/Atlas.astro';
 import { atYear, countries, fullYear, ihr, ihrLatest, noticesOf, recentCountries, recentRegional, regions, placeText } from '../../../lib/data';
 import { sayLimit } from '../../../lib/atmost';
+import { REGIONS_ARE } from '../../../lib/conditions';
 import { fmtNum } from '../../../lib/format';
 import { u } from '../../../lib/paths';
 const ready = ihrLatest();
@@ -26,7 +27,7 @@ const cols = [
   </section>
   <section class="section tight" id="all">
     <div class="wrap" data-filter>
-      <div class="section-head"><div><p class="eyebrow">All 54 countries</p><h2>Compare countries side by side</h2><p>Search, filter by region, or sort any column. Each name opens the full profile.</p></div></div>
+      <div class="section-head"><div><p class="eyebrow">All 54 countries</p><h2>Compare countries side by side</h2><p>Search, filter by region, or sort any column. Each name opens the full profile. {REGIONS_ARE}</p></div></div>
       <div class="filterbar">
         <label class="fgroup wide"><span class="flabel">Find a country</span><input type="search" data-f-search="names" placeholder="Type a country or capital" /></label>
         <div class="fgroup"><span class="flabel">Region</span>
@@ -48,7 +49,7 @@ const cols = [
                   <td><a href={u(`/watch/countries/${c.slug}/`)}><strong>{c.name}</strong></a>{recent.has(c.iso3) ? <> <span class="tag alert">Recent notice</span></> : mentioned.has(c.iso3) && <> <span class="tag">In a regional notice</span></>}</td>
                   <td class="col-region">{c.region}</td>
                   <td class="num" data-v={ready[c.iso3]?.value ?? ''}>{ready[c.iso3] ? fmtNum(ready[c.iso3].value) : 'No figure'}{ready[c.iso3] && ready[c.iso3].year < ihr.latestYear && <><br /><small class="muted">in {ready[c.iso3].year}</small></>}</td>
-                  {cols.map((col) => <td class="num" data-v={col.at[c.iso3]?.value ?? ''}>{col.at[c.iso3] ? sayLimit(col.key, col.at[c.iso3].value, fmtNum(col.at[c.iso3].value, col.d)) : 'No figure'}</td>)}
+                  {cols.map((col) => <td class="num" data-v={col.at[c.iso3]?.value ?? ''}>{col.at[c.iso3] ? sayLimit(col.at[c.iso3].value, fmtNum(col.at[c.iso3].value, col.d)) : 'No figure'}</td>)}
                   <td class="num" data-v={own.length}>{own.length}{regional.length > 0 && <><br /><small class="muted">and {regional.length} regional</small></>}</td>
                 </tr>
               );

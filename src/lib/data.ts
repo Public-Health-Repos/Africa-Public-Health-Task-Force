@@ -8,9 +8,11 @@ import statusRaw from '../data/generated/status.json';
 import reviewRaw from '../data/generated/review.json';
 import type { Gap } from './secondview.ts';
 import { olderAmong } from './ages.ts';
+import { allForPages, byRow, type Remarks, type Signs } from './figures.ts';
 import { everyName } from './match.ts';
 import { countryWords } from '../data/otherwords.ts';
 import names from '../data/country-names.json';
+import { bankNamed, NOT_RATED } from './conditions.ts';
 import { listed, theName } from './format.ts';
 import { lanesOf, momentAt, type Shown } from './replay.ts';
 
@@ -59,12 +61,22 @@ export interface Indicator {
   lastSurvey?: Record<string, number>;
   /** The countries where WHO counts only smoking and not other tobacco. */
   smokingOnly?: string[];
+  /** WHO's own warning about a country's figures, in its words: { MUS: 'Most recent input data is before 2000, interpret with caution' }. */
+  caution?: Record<string, string>;
+  /** Only in `published`: the sign WHO prints in front of a figure or of an end of its range, and its remarks, row by row (scripts/lib/parse.mjs). */
+  signs?: Signs;
+  signsBySex?: { F: Signs; M: Signs };
+  remarks?: Remarks;
+  remarksBySex?: { F: Remarks; M: Remarks };
   source: string;
   sourceUrl: string;
   api: string;
   series: Record<string, [number, number][]>;
 }
-export const indicators = indicatorsRaw.indicators as unknown as Record<string, Indicator>;
+/** WHO's figures to the last digit, with its signs and remarks beside them. The files for download hand them on as they are. */
+export const published: Record<string, Indicator> = Object.fromEntries(Object.entries(indicatorsRaw.indicators as unknown as Record<string, Indicator>).map(([key, m]) => [key, byRow(m)]));
+/** The same figures for the pages: a sign travels inside its number (atmost.ts), and a figure that WHO itself prints as "0" is 0. */
+export const indicators: Record<string, Indicator> = allForPages(published);
 /** Where the World Bank's figure for the same country and year is far from WHO's (secondview.ts), from the last nightly review. */
 export const gaps: Gap[] = (reviewRaw.checks as { gaps?: Gap[] }[]).flatMap((c) => c.gaps ?? []);
 export const indicatorsFetchedAt = indicatorsRaw.fetchedAt;
@@ -108,6 +120,8 @@ export function fullYears(key: string): number[] {
 }
 /** Newest year that most of an indicator's countries have reported, so a half-reported year is not ranked. */
 export const fullYear = (key: string): number => fullYears(key).at(-1)!;
+/** Every year in which at least one country has a figure. */
+export const anyYears = (key: string): number[] => [...new Set(Object.values(indicators[key].series).flatMap((s) => s.map(([y]) => y)))].sort((a, b) => a - b);
 
 /** Values for one exact year. */
 export function atYear(key: string, year: number): Record<string, { year: number; value: number }> {
@@ -135,25 +149,10 @@ export const comparable = (key: string, a: number, b: number): boolean => {
   const m = methodChanges[key];
   return !m || (a < m.from) === (b < m.from);
 };
-/**
- * Measures where a higher figure is not simply worse. HIV prevalence stays high when treatment
- * keeps people alive, so no country is called better or worse on it. New infections are used instead.
- */
-export const notRated = new Set(['hiv_prevalence']);
+/** Measures where a higher figure is neither simply better nor simply worse, so no country is called one or the other on them. conditions.ts says why. */
+export const notRated: ReadonlySet<string> = new Set(Object.keys(NOT_RATED));
 
-/**
- * An SVG path for a tiny trend line. No line is drawn into `breakAt`, the first year of a new method.
- * With `zero` the scale starts at nought, so the slope matches a percentage printed beside it.
- */
-export function sparkPath(points: [number, number][], w = 120, h = 30, breakAt?: number, zero = false): string {
-  if (points.length < 2) return '';
-  const xs = points.map((p) => p[0]);
-  const ys = points.map((p) => p[1]);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = zero ? Math.min(0, ...ys) : Math.min(...ys), y1 = Math.max(...ys);
-  const px = (x: number) => 2 + ((x - x0) / (x1 - x0 || 1)) * (w - 4);
-  const py = (y: number) => h - 3 - ((y - y0) / (y1 - y0 || 1)) * (h - 6);
-  return points.map(([x, y], i) => `${i && !(breakAt != null && points[i - 1][0] < breakAt && x >= breakAt) ? 'L' : 'M'}${px(x).toFixed(1)} ${py(y).toFixed(1)}`).join('');
-}
+export { sparkPath } from './spark.ts';
 
 /** Latest available value per country, within `maxAge` years of the newest year in the indicator. */
 export function latestMap(key: string, maxAge = 3): { year: number; values: Record<string, { year: number; value: number }> } {
@@ -196,20 +195,40 @@ export function continental(key: string, how: 'sum' | 'median', minCountries = 3
 export function median(vs: number[]): number {
   const s = vs.slice().sort((a, b) => a - b);
   const m = s.length / 2;
-  return s.length % 2 ? s[Math.floor(m)] : (s[m - 1] + s[m]) / 2;
+  // Added up in a computer, 37.2 and 37.5 have their middle at 37.349999999999994, which would be printed as 37.3.
+  return s.length % 2 ? s[Math.floor(m)] : Number(((s[m - 1] + s[m]) / 2).toPrecision(15));
 }
 
 // ---- IHR readiness -------------------------------------------------------
-export const ihr = ihrRaw as unknown as {
+interface Readiness {
   fetchedAt: string;
   label: string;
   unit: string;
   source: string;
+  /** The page for people. The scores are read from WHO's data service, under its code. */
   sourceUrl: string;
+  api?: string;
+  code?: string;
   latestYear: number;
   capacities: Record<string, string>;
-  countries: Record<string, { total: [number, number][]; capYear: number; caps: Record<string, number> }>;
-};
+  /** In how many countries WHO's own score for an area differs from its questions, or is missing. */
+  corrected: Record<string, number>;
+  /** `caps`: the averages we work out from WHO's questions. `who`: WHO's own score for each area, where it gives one. */
+  countries: Record<string, { total: [number, number][]; capYear: number; caps: Record<string, number>; who?: Record<string, number> }>;
+}
+/**
+ * `official` lists the scores for an area where WHO's own differs from the average of its questions by more than one point:
+ * { KEN: { C15: 20 }, SDN: { C15: null } }. Null: WHO gives none. A copy of an older day lacks WHO's scores, and has no such list.
+ */
+export const ihr: Readiness & { api: string; code: string; official?: Record<string, Record<string, number | null>> } = (() => {
+  const raw = ihrRaw as unknown as Readiness;
+  const known = Object.values(raw.countries).some((c) => c.who);
+  const official = Object.fromEntries(Object.entries(raw.countries).flatMap(([iso, { caps, who }]) => {
+    const odd = who ? Object.entries(caps).filter(([area, ours]) => who[area] == null || Math.abs(who[area] - ours) > 1).map(([area]) => [area, who[area] ?? null]) : [];
+    return odd.length ? [[iso, Object.fromEntries(odd)]] : [];
+  }));
+  return { ...raw, api: raw.api ?? 'https://ghoapi.azureedge.net/api/SDGIHR2021', code: raw.code ?? 'SDGIHR2021', ...(known && { official }) };
+})();
 
 export function ihrLatest(): Record<string, { year: number; value: number }> {
   const out: Record<string, { year: number; value: number }> = {};
@@ -322,13 +341,18 @@ import areasRaw from '../data/areas.json';
 import { groupNotices, eventsNaming, noticesNaming, eventKey, type Signal, type WiderNotice, type OutbreakEvent, type CountryEvent, type CountryNotices } from './events.ts';
 
 export interface Measure { code: string; label: string; unit: string; decimals: number; series: Record<string, [number, number][]> }
-export const demographics = demographicsRaw as unknown as { fetchedAt: string; source: string; sourceUrl: string; sourceUpdated: string; measures: Record<string, Measure> };
+const bankRaw = demographicsRaw as unknown as { fetchedAt: string; source: string; sourceUrl: string; sourceUpdated: string; measures: Record<string, Measure> };
+export const demographics = { ...bankRaw, measures: Object.fromEntries(Object.entries(bankRaw.measures).map(([key, m]) => [key, bankNamed(key, m)])) };
 /** Latest value of a demographic measure for one country. */
 export function demo(key: string, iso: string): { year: number; value: number } | null {
   const s = demographics.measures[key]?.series[iso];
   return s?.length ? { year: s.at(-1)![0], value: s.at(-1)![1] } : null;
 }
-export const africaPopulation = () => countries.reduce((t, c) => t + (demo('population', c.iso3)?.value ?? 0), 0);
+/** Everyone who lives in the 54 countries, with the year of the newest of these figures. */
+export const africaPopulation = () => {
+  const all = countries.flatMap((c) => demo('population', c.iso3) ?? []);
+  return { year: Math.max(...all.map((x) => x.year)), value: all.reduce((t, x) => t + x.value, 0) };
+};
 
 // ---- Provinces, regions and counties -------------------------------------
 export interface Area { id: string; name: string; type: string; alt: string[] }

@@ -6,9 +6,11 @@
  * the drawing from comparechart.ts. What the method assumes is written in src/lib/methods.ts under "together".
  */
 import { spearman, seedOf, quantileSorted, sorted, rng } from './stats.ts';
+import { conditionOf } from './conditions.ts';
 import { wordsOf, inText, tieOf, WITH_INCOME, type Words, type Question } from './comparewords.ts';
-import { limitOf, sayLimit, type Limit } from './atmost.ts';
-import { projectedFrom, saySmoking, smokingOnly, SMOKING } from './projected.ts';
+import { bare, limitOf, limitText, sayLimit, type Limit } from './atmost.ts';
+import { places } from './signs.ts';
+import { cautionFor, projectedFrom, sayCaution, sayCautions, sayProjected, saySmoking, smokingOnly, SMOKING, standsApart } from './projected.ts';
 import { fmtDate, fmtNum, capital, theName, inWords } from './format.ts';
 
 /** A year is offered when at least this many countries have both figures for it. */
@@ -35,6 +37,8 @@ export interface Data {
   lastSurvey?: Record<string, number>;
   /** Countries in which WHO counts only smoking and not other tobacco, so that the full figure could be higher. */
   smokingOnly?: string[];
+  /** WHO's own warning beside a country's figures, in its words. */
+  caution?: Record<string, string>;
   /** When this file came from WHO. A measure whose download failed keeps its older day, and so does a copy kept on the reader’s device. */
   fetchedAt?: string;
 }
@@ -125,12 +129,12 @@ export const isLate = (p: Point, year: number): boolean => p.x.year !== year || 
 
 // ------------------------------------------------------------------ Figures that are only a limit
 
-/** Does WHO give only a limit here, such as "<100"? The table of these is in atmost.ts. */
-export const limitAt = (s: Side, f: Figure): Limit | undefined => limitOf(s.d.key, f.who[0]);
+/** Does WHO give only a limit here, such as "<100"? */
+export const limitAt = (_: Side, f: Figure): Limit | undefined => limitOf(f.who[0]);
 /**
  * A rate worked out from a limit. "Under 100 deaths" says little about a small country: divided by its population it
- * can stand above countries where thousands died. Its place in the order is not known. "0.1% or less" is different:
- * nothing stands below it.
+ * can stand above countries where thousands died. Its place in the order is not known. "Under 0.1%" is different:
+ * nothing stands below it but another limit.
  */
 export const isOpen = (s: Side, f: Figure): boolean => s.per && !!limitAt(s, f);
 /** Which of two figures is higher: 1 the first, −1 the second, 0 neither, NaN when a limit leaves it open. */
@@ -139,6 +143,8 @@ export function higher(s: Side, a: Figure, b: Figure): number {
   if (openA && openB) return NaN;
   if (openA) return b.value >= a.value ? -1 : NaN;
   if (openB) return a.value >= b.value ? 1 : NaN;
+  // Under 0.1 and under 0.01: either can be the higher one.
+  if (limitAt(s, a) && limitAt(s, b) && a.value !== b.value) return NaN;
   return Math.sign(a.value - b.value);
 }
 /** The link again with every open rate counted as zero, the furthest it could be from the limit. Null when there is none. */
@@ -279,7 +285,7 @@ const without = (xy: number, xz: number, yz: number): number => (xy - xz * yz) /
 /** Rank correlation of x and y once what each shares with z is taken out (a partial rank correlation). */
 export const partial = (x: number[], y: number[], z: number[]): number => without(spearman(x, y), spearman(x, z), spearman(y, z));
 export interface Given extends Link { withX: number; withY: number }
-/** The link among countries with similar incomes, or null when fewer than 25 countries have an income figure. */
+/** The link among countries with a similar GDP per person, or null when fewer than 25 countries have a figure for it. */
 export function givenIncome(points: Point[], year: number, income: Yearly, seed: string, runs = RUNS): Given | null {
   const rows: [number, number, number][] = [];
   for (const p of points) {
@@ -325,10 +331,11 @@ export function withinCountries(x: Side, y: Side, stops: number[]): Within | nul
  * The twelve countries closest to this one on the bottom measure: how many of them stand below it on the side measure,
  * how many above, and for how many a limit leaves it open. Ties are in none of the three. Null when it is not known
  * who is closest. Where WHO counts only smoking the full figure could be higher, so nothing is said to stand above it.
+ * Where WHO asks for caution, nothing is said to stand above or below.
  */
 export const NEAR = 12;
 export function among({ x, y, points }: Pick<View, 'x' | 'y' | 'points'>, iso: string): { below: number; above: number; open: number } | null {
-  const line = points.filter((p) => !isOpen(x, p.x) && !smokingOnly(x.d, p.iso)).sort((a, b) => a.x.value - b.x.value || (a.iso < b.iso ? -1 : 1));
+  const line = points.filter((p) => !isOpen(x, p.x) && !standsApart(x.d, p.iso)).sort((a, b) => a.x.value - b.x.value || (a.iso < b.iso ? -1 : 1));
   const i = line.findIndex((p) => p.iso === iso);
   if (i < 0 || line.length <= NEAR) return null;
   const me = line[i];
@@ -341,7 +348,7 @@ export function among({ x, y, points }: Pick<View, 'x' | 'y' | 'points'>, iso: s
     const right = b < line.length ? line[b].x.value - me.x.value : Infinity;
     const you = left <= right ? line[a--] : line[b++];
     const is = higher(y, me.y, you.y);
-    near.push(smokingOnly(y.d, is > 0 ? you.iso : is < 0 ? me.iso : '') ? NaN : is);
+    near.push(smokingOnly(y.d, is > 0 ? you.iso : is < 0 ? me.iso : '') || cautionFor(y.d, you.iso) || cautionFor(y.d, me.iso) ? NaN : is);
   }
   return { below: near.filter((h) => h > 0).length, above: near.filter((h) => h < 0).length, open: near.filter(Number.isNaN).length };
 }
@@ -360,7 +367,7 @@ export function fmt(s: Side, v: number): string {
   const a = Math.abs(v);
   // The place of the first figure that is not nought: 1 for 0.4, 3 for 0.004.
   const first = a ? Math.ceil(-Math.log10(a)) : 0;
-  if (!s.per) return fmtNum(v, Math.max(s.d.decimals, Math.min(a >= 10 ? 0 : a >= 1 ? 1 : Math.max(2, first), (String(v).split('.')[1] ?? '').length)));
+  if (!s.per) return fmtNum(v, places(v, s.d.decimals));
   return fmtNum(v, a === 0 || a >= 100 ? 0 : a >= 1 ? 1 : a >= 0.1 ? 2 : Math.max(3, first));
 }
 const mark = (s: Side): string => (unitOf(s).startsWith('%') ? '%' : '');
@@ -371,29 +378,29 @@ function roundLimit(v: number, is: Limit): string {
   return fmtNum((is === 'over' ? Math.floor : Math.ceil)(Number((v * k).toPrecision(9))) / k, Math.max(0, 1 - e));
 }
 /**
- * A figure as the page prints it, with the unit left to the words around it: "84%", "115", "under 43", "0.1% or less".
+ * A figure as the page prints it, with the unit left to the words around it: "84%", "115", "under 43", "under 0.1%".
  * `part` picks the figure itself (0) or the low (1) or high (2) end of WHO’s range, which can be limits as well.
  */
 export function say(s: Side, f: Figure, part: 0 | 1 | 2 = 0): string {
   const v = [f.value, f.lo, f.hi][part]!;
   const own = f.who[part]!;
-  const is = limitOf(s.d.key, own);
-  // WHO writes a limit with no more figures than it needs: "0.1 or less", where the figures around it have two decimals.
-  return is ? sayLimit(s.d.key, own, s.per ? roundLimit(v, is) : `${v}${mark(s)}`) : `${fmt(s, v)}${mark(s)}`;
+  const is = limitOf(own);
+  return is ? (s.per ? sayLimit(own, roundLimit(v, is)) : limitText(own, mark(s))) : `${fmt(s, v)}${mark(s)}`;
 }
 /** "61 to 79%". When the low end is only a limit it could be zero, so the range reads "up to 5.0" or "under 85". Empty when WHO gives none. */
 export function sayRange(s: Side, f: Figure): string {
   if (f.lo == null || f.hi == null) return '';
   const [lo, hi] = [say(s, f, 1), say(s, f, 2)];
-  const [from, to] = [1, 2].map((k) => limitOf(s.d.key, f.who[k]!));
+  const [from, to] = [1, 2].map((k) => limitOf(f.who[k]!));
   if (lo === hi) return hi;
   if (from && from !== 'over') return to ? hi : `up to ${hi}`;
   return `${to ? lo : lo.replace(/%$/, '')} to ${hi}`;
 }
-/** A limit in WHO’s own numbers, before any division by population: "under 100 deaths", "0.1% or less". */
+/** A limit in WHO’s own numbers, before any division by population: "under 100 deaths", "under 0.1%". */
 export function whoSays(s: Side, f: Figure, part: 0 | 1 | 2 = 0): string {
   const own = f.who[part]!;
-  return `${sayLimit(s.d.key, own, `${limitOf(s.d.key, own) ? own : fmtNum(own, s.d.decimals)}${s.w.unit.startsWith('%') ? '%' : ''}`)}${s.w.count ? ` ${s.w.count.replace('estimated ', '')}` : ''}`;
+  const sign = s.w.unit.startsWith('%') ? '%' : '';
+  return `${limitOf(own) ? limitText(own, sign) : `${fmtNum(own, s.d.decimals)}${sign}`}${s.w.count ? ` ${s.w.count.replace('estimated ', '')}` : ''}`;
 }
 export function people(n: number): string {
   if (n >= 1e7) return `${fmtNum(n / 1e6)} million people`;
@@ -482,14 +489,14 @@ export function limitsText(v: View): string {
   return `For ${inWords(who.size)} ${who.size === 1 ? 'country' : 'countries'} WHO’s figure is rough${such.length > 2 ? ', such as ' : ': '}${listed(such.slice(0, 2), 'or')}. An arrow shows which way the true figure can lie.`;
 }
 
-export interface Warning { id: 'tie' | 'count' | 'parts' | 'method' | 'reported' | 'few' | 'more' | 'limit' | 'same' | 'projected' | 'smoking'; says: string; link?: string }
+export interface Warning { id: 'tie' | 'count' | 'parts' | 'condition' | 'method' | 'reported' | 'few' | 'more' | 'limit' | 'same' | 'projected' | 'smoking' | 'caution'; says: string; link?: string }
 
 /**
  * "Gone" and "disappears" are kept for a link of nearly zero. When only the range takes in zero, a good part of the link
  * may be left: then we can no longer tell, which is not the same as knowing that there is nothing.
  */
 const isNothing = (rho: number): boolean => Math.abs(two(rho)) <= 0.1;
-/** What is left among countries with similar incomes: "gone", "no longer clear" or "weaker". */
+/** What is left among countries with a similar GDP per person: "gone", "no longer clear" or "weaker". */
 const leftOver = (g: Given): string => (g.word !== 'none' ? 'weaker' : isNothing(g.rho) ? 'gone' : 'no longer clear');
 
 /** One line about the region that matters most, or null when the link holds whichever is left out. */
@@ -534,11 +541,17 @@ export function warnings(v: View, parts?: Part[], zero?: Link | null, name = (is
     const then = { gone: 'there is no clear link', turned: 'the link reverses', new: `there is ${STRENGTH[zero.word]}`, weaker: `the link is only ${zero.word}`, stronger: `the link is ${zero.word}` }[shift];
     out.push({ id: 'limit', says: `For ${inWords(n)} ${n === 1 ? 'country' : 'countries'} WHO’s figure is rough. With zero in its place ${then}: ${signed(zero.rho)}.` });
   }
+  // What a figure counts or takes as given. Doctors and nurses have the same note, so for the two together it stands once.
+  const told = new Map<string, string>();
+  for (const s of [y, x]) { const c = conditionOf(s.d.key); if (c) told.set(c, [told.get(c), s.w.name].filter(Boolean).join(', ')); }
+  for (const [c, names] of told) out.push({ id: 'condition', says: `${names}: ${c}` });
   for (const [s, of] of [[y, 'y'], [x, 'x']] as const) {
     const n = points.filter((p) => projectedFrom(s.d, p.iso, p[of].year)).length;
     if (n) out.push({ id: 'projected', says: `In ${n} of the ${points.length} countries the figure for ${inText(s.w)} is WHO’s projection from an older survey.` });
     const smoking = saySmoking(s.d, points.map((p) => p.iso), (isos) => listed(isos.map((iso) => theName(name(iso)))));
     if (smoking) out.push({ id: 'smoking', says: smoking });
+    const caution = sayCautions(s.d, (iso) => theName(name(iso)), points.map((p) => p.iso), `the figure on ${inText(s.w)}`);
+    if (caution) out.push({ id: 'caution', says: caution });
   }
   for (const s of [y, x]) if (s.d.newMethod && v.year >= s.d.newMethod.from && v.stops[0] < s.d.newMethod.from) out.push({ id: 'method', says: `WHO’s figures for ${inText(s.w)} from ${s.d.newMethod.from} on are not comparable with earlier ones. The jump you would see is most likely a new method.` });
   const over = [y, x].flatMap((s, k) => (s.per ? points.filter((p) => (k ? p.x : p.y).value > 1e5).map((p) => p.iso) : []));
@@ -551,22 +564,22 @@ export function warnings(v: View, parts?: Part[], zero?: Link | null, name = (is
   return out;
 }
 
-/** How the link looks among countries with similar incomes. Empty when there is no link to look at or too few incomes. */
+/** How the link looks among countries with a similar GDP per person. Empty when there is no link to look at or too few figures for GDP. */
 export function incomeText(v: Pick<View, 'x' | 'y' | 'link'>, g: Given | null): string {
   const says = incomeSays(v.link, g);
-  const inIt = [v.y, v.x].filter((s) => WITH_INCOME.includes(s.d.key));
-  return says && inIt.length ? `${says} WHO’s ${inIt.length === 2 ? 'models of both already use' : `model of ${inText(inIt[0].w)} already uses`} income, so this check says less.` : says;
+  const inIt = [v.y, v.x].filter((s) => WITH_INCOME[s.d.key]);
+  return says && inIt.length ? `${says} WHO’s ${inIt.length === 2 ? 'models of both already use' : `model of ${inText(inIt[0].w)} already uses`} ${listed(inIt.map((s) => WITH_INCOME[s.d.key]), 'or')}, so this check says less.` : says;
 }
 
 function incomeSays(l: Link, g: Given | null): string {
   if (!g || !Number.isFinite(g.rho) || !Number.isFinite(l.rho)) return '';
   const now = `${signed(g.rho)}, ${STRENGTH[g.word]}`;
   const drop = Math.abs(two(l.rho)) - Math.abs(two(g.rho));
-  if (l.word === 'none') return g.word === 'none' ? `Among countries with similar incomes there is no clear link either: ${signed(g.rho)}.` : `Among countries with similar incomes there is ${STRENGTH[g.word]}: ${signed(g.rho)}.`;
-  if (g.word !== 'none' && Math.sign(g.rho) !== Math.sign(l.rho)) return `Among countries with similar incomes the link reverses: ${now}.`;
-  if (drop >= 0.095) return `Income could explain part of it. Among countries with similar incomes the link is ${leftOver(g)}: ${signed(g.rho)}${g.word === 'none' ? '' : `, ${g.word === l.word ? 'still ' : ''}${STRENGTH[g.word]}`}.`;
-  if (g.word === 'none') return `Among countries with similar incomes the link is a little weaker: ${now}.`;
-  return `Income does not seem to explain it. Among countries with similar incomes the link is ${drop <= -0.095 ? 'stronger' : 'about the same'}: ${now}.`;
+  if (l.word === 'none') return g.word === 'none' ? `Among countries with a similar GDP per person there is no clear link either: ${signed(g.rho)}.` : `Among countries with a similar GDP per person there is ${STRENGTH[g.word]}: ${signed(g.rho)}.`;
+  if (g.word !== 'none' && Math.sign(g.rho) !== Math.sign(l.rho)) return `Among countries with a similar GDP per person the link reverses: ${now}.`;
+  if (drop >= 0.095) return `GDP per person could explain part of it. Among countries with a similar GDP per person the link is ${leftOver(g)}: ${signed(g.rho)}${g.word === 'none' ? '' : `, ${g.word === l.word ? 'still ' : ''}${STRENGTH[g.word]}`}.`;
+  if (g.word === 'none') return `Among countries with a similar GDP per person the link is a little weaker: ${now}.`;
+  return `GDP per person does not seem to explain it. Among countries with a similar GDP per person the link is ${drop <= -0.095 ? 'stronger' : 'about the same'}: ${now}.`;
 }
 
 /** What happened inside countries over the years, which can point the other way. */
@@ -587,7 +600,7 @@ export function trapText(v: View, q: Question, g: Given | null, w: Within | null
   if (!q.trap || l.word === 'none') return '';
   if (q.trap.proof === 'income') {
     const shared = g && Math.min(two(g.withX), two(g.withY)) >= 0.3 && Math.abs(two(l.rho)) - Math.abs(two(g.rho)) >= 0.095;
-    return shared ? `${q.trap.says} Among countries with similar incomes the link is ${leftOver(g)}: ${signed(g.rho)}.` : '';
+    return shared ? `${q.trap.says} Among countries with a similar GDP per person the link is ${leftOver(g)}: ${signed(g.rho)}.` : '';
   }
   const back = w && (l.rho > 0 ? w.down : w.up);
   return back && back * 2 > w.n ? `${q.trap.says} Inside ${back} of ${w.n} countries, years with ${x.w.more} had ${l.rho > 0 ? y.w.less : y.w.more}.` : '';
@@ -641,6 +654,7 @@ export function cardOf(v: View, place: Place): Card | null {
     else if (Math.max(a.below, a.above) + a.open < 9) near = `${look} On ${inText(v.y.w)}, it ${isPast(v) ? 'was' : 'is'} near the middle of them.`;
   }
   if ([v.y, v.x].some((s) => smokingOnly(s.d, place.iso))) near = [SMOKING, near].filter(Boolean).join(' ');
+  near = [...[v.y, v.x].map((s) => sayCaution(s.d, place.iso, `its figure on ${inText(s.w)}`)), near].filter(Boolean).join(' ');
   return { iso: place.iso, name: place.name, region: regionName(place.region), people: people(p.pop), rows, near };
 }
 /** Why a chosen country is not on the chart. */
@@ -674,20 +688,23 @@ export interface Credit { source: string; sourceUrl: string; people: string; peo
 /** The table as a CSV file: the same countries in the same order, with the source under them. */
 export function csvOf(v: View, rows: Point[], places: Map<string, Place>, c: Credit): string {
   const q = (t: string | number) => (typeof t === 'number' ? String(t) : /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t);
-  const tidy = (s: Side, n: number) => (s.per ? Number(n.toPrecision(4)) : n);
+  const tidy = (s: Side, n: number) => (s.per ? Number(n.toPrecision(4)) : bare(n));
   const sides: [Side, (p: Point) => Figure][] = [[v.y, (p) => p.y], [v.x, (p) => p.x]];
   const ranged = (s: Side) => !!s.d.range && Object.keys(s.d.range).length > 0;
   // A figure that is only a limit looks like any other number in a spreadsheet, so WHO’s own words stand beside it.
-  const limits = (s: Side, f: Figure): string => [f.who[0], f.who[1], f.who[2]].flatMap((own, k) => (own != null && limitOf(s.d.key, own) ? [`${['', 'low end ', 'high end '][k]}${whoSays(s, f, k as 0 | 1 | 2)}`] : [])).join('; ');
+  const limits = (s: Side, f: Figure): string => [f.who[0], f.who[1], f.who[2]].flatMap((own, k) => (own != null && limitOf(own) ? [`${['', 'low end ', 'high end '][k]}${whoSays(s, f, k as 0 | 1 | 2)}`] : [])).join('; ');
   const limited = (s: Side, f: (p: Point) => Figure) => rows.some((p) => limits(s, f(p)));
-  const head = ['Country', 'ISO3', 'Region', ...sides.flatMap(([s, f]) => [`${s.w.name} (${unitOf(s)})`, ...(ranged(s) ? [`${s.w.name}: low end of range`, `${s.w.name}: high end of range`] : []), ...(limited(s, f) ? [`${s.w.name}: only a limit`] : []), `${s.w.name}: year`]), 'Population', 'Population: year'];
-  const lines = rows.map((p) => [places.get(p.iso)!.name, p.iso, regionName(places.get(p.iso)!.region), ...sides.flatMap(([s, f]) => { const g = f(p); return [tidy(s, g.value), ...(ranged(s) ? [g.lo == null ? '' : tidy(s, g.lo), g.hi == null ? '' : tidy(s, g.hi)] : []), ...(limited(s, f) ? [limits(s, g)] : []), g.year]; }), p.pop, v.year]);
+  // The same for a projection, for a country where WHO counts only smoking, and for a figure that WHO warns of.
+  const known = (s: Side, iso: string, g: Figure) => sayProjected(s.d, iso, g.year).join(' ');
+  const noted = (s: Side, f: (p: Point) => Figure) => rows.some((p) => known(s, p.iso, f(p)));
+  const head = ['Country', 'ISO3', 'Region', ...sides.flatMap(([s, f]) => [`${s.w.name} (${unitOf(s)})`, ...(ranged(s) ? [`${s.w.name}: low end of range`, `${s.w.name}: high end of range`] : []), ...(limited(s, f) ? [`${s.w.name}: only a limit`] : []), `${s.w.name}: year`, ...(noted(s, f) ? [`${s.w.name}: good to know`] : [])]), 'Population', 'Population: year'];
+  const lines = rows.map((p) => [places.get(p.iso)!.name, p.iso, regionName(places.get(p.iso)!.region), ...sides.flatMap(([s, f]) => { const g = f(p); return [tidy(s, g.value), ...(ranged(s) ? [g.lo == null ? '' : tidy(s, g.lo), g.hi == null ? '' : tidy(s, g.hi)] : []), ...(limited(s, f) ? [limits(s, g)] : []), g.year, ...(noted(s, f) ? [known(s, p.iso, g)] : [])]; }), p.pop, v.year]);
   const day = fetchedText(v);
   const foot = [
     '',
     `Source: ${c.source}. ${sides.map(([s]) => `${s.d.label} (${s.d.code})`).join('; ')}. ${day && `Retrieved ${day}. `}${[...new Set(sides.map(([s]) => s.d.whoPage ?? c.sourceUrl))].join(' and ')}`,
     `Population: ${c.people}. ${c.peopleUrl}`,
-    ...(sides.some(([s, f]) => limited(s, f)) ? ['Only a limit: WHO publishes a sign such as “under 100” in place of a figure. The number in the table is then the limit, not the figure.'] : []),
+    ...(sides.some(([s, f]) => limited(s, f)) ? ['Only a limit: WHO prints a sign, such as “<100”, and no exact figure. The number in the table is then the limit, not the figure.'] : []),
     ...(sides.some(([s]) => s.per) ? ['Rates per 100,000 people: the number divided by the population of the same year. Our calculation.'] : []),
     ...(Number.isFinite(v.link.rho) ? [`Link between the two: ${two(v.link.rho).toFixed(2)} (range ${two(v.link.lo).toFixed(2)} to ${two(v.link.hi).toFixed(2)}). Rank correlation of ${v.link.n} countries. Our calculation.`] : []),
     `From: ${c.page}`,

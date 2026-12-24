@@ -7,12 +7,14 @@
  */
 import { mountChart } from './charts';
 import { mine } from './mine';
-import type { ChartSpec, Band, Series } from '../lib/linechart';
+import { withYears, type ChartSpec, type Band, type Series } from '../lib/linechart';
 import { per100k, rateDecimals, rateSeries, type Points } from '../lib/percapita';
 import { sayOwn } from '../lib/diseasewords';
 import { capital, listed, theName } from '../lib/format';
 import { limitOf, type Limit } from '../lib/atmost';
+import { exact, outwards, rangeText } from '../lib/chartwords';
 import { asksFor } from '../lib/match';
+import { forPages } from '../lib/figures';
 
 interface Cfg {
   profiles: string;
@@ -55,7 +57,7 @@ function remember() {
 const loaded = new Map<string, Promise<Table>>();
 function load(src: string): Promise<Table> {
   if (!loaded.has(src)) {
-    const job = fetch(src).then((r) => (r.ok ? (r.json() as Promise<Table>) : Promise.reject(new Error(String(r.status)))));
+    const job = fetch(src).then((r) => (r.ok ? (r.json() as Promise<Table>) : Promise.reject(new Error(String(r.status))))).then(forPages);
     // A failed download is tried again the next time it is asked for.
     job.catch(() => loaded.delete(src));
     loaded.set(src, job);
@@ -130,7 +132,8 @@ async function draw(box: HTMLElement, m: Cfg['measures'][number]) {
     charts.set(el, (c = { base, update: mountChart(el, base).update, shows: '' }));
   }
   const shows = picked.map((p) => `${p.slot}${p.iso}`).join();
-  const { base } = c;
+  const lines = new Map(picked.map((p) => [p.iso, rate ? rateSeries(data!.series[p.iso] ?? [], people!.series[p.iso]) : data!.series[p.iso] ?? []]));
+  const base = withYears(c.base, [...lines.values()].flat().map(([y]) => y));
   const onto = (pts: Points) => {
     const of = new Map(pts);
     return base.x.map((y) => of.get(y) ?? null);
@@ -138,16 +141,16 @@ async function draw(box: HTMLElement, m: Cfg['measures'][number]) {
   /** Which figures of a country are only a limit. A rate is one when the number it was worked out from is. */
   const limitsOf = (iso: string): (Limit | null)[] => {
     const of = new Map(data!.series[iso] ?? []);
-    return base.x.map((y) => (of.has(y) ? limitOf(m.key, of.get(y)!) ?? null : null));
+    return base.x.map((y) => (of.has(y) ? limitOf(of.get(y)!) ?? null : null));
   };
-  const series = picked.map((p) => ({ name: p.name, slot: p.slot as Series['slot'], says: `In ${theName(p.name)} it`, limits: limitsOf(p.iso), values: onto(rate ? rateSeries(data!.series[p.iso] ?? [], people!.series[p.iso]) : data!.series[p.iso] ?? []) }));
+  const series = picked.map((p) => ({ name: p.name, slot: p.slot as Series['slot'], says: `In ${theName(p.name)} it`, limits: limitsOf(p.iso), values: onto(lines.get(p.iso)!) }));
   // WHO's range is drawn for one country. Two or three would lie on top of each other.
   const one = picked.length === 1 ? data!.range?.[picked[0].iso] : undefined;
   const folk = new Map(rate && one ? people!.series[picked[0].iso] : []);
   const scale = (y: number, v: number) => (rate ? per100k(v, folk.get(y)) : v);
   // Around a figure that is only a limit there is nothing to draw a range around.
   const spans = base.x.map((y, k) => (series[0]?.limits[k] ? undefined : one?.find((r) => r[0] === y)));
-  const edge = (v?: number): Limit | null => (v == null ? null : limitOf(m.key, v) ?? null);
+  const edge = (v?: number): Limit | null => (v == null ? null : limitOf(v) ?? null);
   const bands: Band[] = m.range && spans.some(Boolean)
     ? [{
         name: `${m.range} for ${picked[0].name}`, slot: 1, tone: 'narrow',
@@ -162,7 +165,13 @@ async function draw(box: HTMLElement, m: Cfg['measures'][number]) {
   const africa = picked.length && m.count && !rate ? [] : base.series.map((s) => ({ ...s, dashed: picked.length > 0, says: picked.length ? '' : s.says }));
   // As many decimals as the largest and the latest figure of a line need, so that a small one is never read as 0.
   const sizes = [...series, ...africa].flatMap((s) => { const v = s.values.filter((n): n is number => n != null); return v.length ? [Math.max(...v), v.at(-1)!] : []; });
-  c.update({ ...base, series: [...series, ...africa], bands, decimals: rate ? Math.max(0, ...sizes.map(rateDecimals)) : base.decimals });
+  const decimals = rate ? Math.max(0, ...sizes.map(rateDecimals)) : base.decimals;
+  // WHO's range beside a limit is not drawn, but it is told: "<500 [<500 - 780]".
+  for (const b of bands) b.said = base.x.map((y, k) => {
+    const r = series[0].limits[k] ? one?.find((q) => q[0] === y) : undefined;
+    return r ? rangeText({ lo: [scale(y, r[1])], hi: [scale(y, r[2])], limits: { lo: [edge(r[1])], hi: [edge(r[2])] } }, 0, (v, is) => exact(outwards(v, decimals ?? 0, is), decimals)) : null;
+  });
+  c.update({ ...base, series: [...series, ...africa], bands, decimals });
 }
 
 /**
@@ -184,7 +193,7 @@ function ownCountry() {
     const own = cell && value(cell) !== '' ? { value: Number(value(cell)), text: cell.textContent!.trim() } : null;
     const others = all(`#countries tbody tr:not([data-iso="${homeIso}"]) ${nth}`).map(value).filter((v) => v !== '').map(Number);
     const link = Object.assign(document.createElement('a'), { href: `${cfg.profiles}${home}/`, textContent: capital(theName(nameOf.get(homeIso)!)) });
-    const words = sayOwn(own, line.dataset.unit!, Number(line.dataset.year), others);
+    const words = sayOwn(own, line.dataset.unit!, Number(line.dataset.year), others, JSON.parse(line.dataset.apart ?? '{}')[homeIso]);
     line.append(link, own ? `: ${words} ` : ` has ${words} `);
     if (own) {
       const show = Object.assign(document.createElement('button'), { type: 'button', className: 'linkish', textContent: 'Show it over time' });

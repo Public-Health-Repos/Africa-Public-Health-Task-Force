@@ -18,8 +18,8 @@ export interface Words {
   more: string;
   less: string;
   /**
-   * Which end is better. Left out for HIV prevalence, which also rises when people with HIV live longer, and for
-   * reported cases, where a high number can mean that a country looks harder.
+   * Which end is better. Left out for HIV prevalence and health spending, where neither is (conditions.ts says why), and
+   * for reported cases, where a high number can mean that a country looks harder.
    */
   good?: 'high' | 'low';
   /** Set for a number of people, cases or deaths. The number follows population, so the page shows it per 100,000 people first. */
@@ -63,7 +63,7 @@ export const WORDS: Words[] = [
   // Risk factors and environment
   { key: 'obesity', name: 'Obesity', unit: '% of adults, adjusted for age', more: 'more obesity', less: 'less obesity', good: 'low' },
   { key: 'tobacco', name: 'Tobacco use', unit: '% of people aged 15 and over, adjusted for age', more: 'more tobacco use', less: 'less tobacco use', good: 'low' },
-  { key: 'alcohol', name: 'Alcohol', unit: 'litres of pure alcohol per adult a year', more: 'more alcohol drunk per adult', less: 'less alcohol drunk per adult', good: 'low' },
+  { key: 'alcohol', name: 'Alcohol', unit: 'litres of pure alcohol per adult a year, three-year average', more: 'more alcohol drunk per adult', less: 'less alcohol drunk per adult', good: 'low' },
   { key: 'air_pollution_deaths', name: 'Deaths from air pollution', unit: 'per 100,000 people, adjusted for age', more: 'more deaths from air pollution', less: 'fewer deaths from air pollution', good: 'low' },
   { key: 'road_deaths', name: 'Road deaths', unit: PER, more: 'more road deaths', less: 'fewer road deaths', good: 'low' },
   { key: 'water_basic', name: 'Basic drinking water', unit: '% of people', more: 'better access to basic drinking water', less: 'poorer access to basic drinking water', good: 'high' },
@@ -80,7 +80,7 @@ export const WORDS: Words[] = [
   { key: 'uhc_index', name: 'Universal health coverage index', inside: 'the universal health coverage index', unit: 'out of 100', more: 'a higher universal health coverage index', less: 'a lower universal health coverage index', good: 'high' },
   { key: 'doctors', name: 'Doctors', inside: 'the number of doctors', unit: 'per 10,000 people', more: 'more doctors', less: 'fewer doctors', good: 'high' },
   { key: 'nurses', name: 'Nurses and midwives', inside: 'the number of nurses and midwives', unit: 'per 10,000 people', more: 'more nurses and midwives', less: 'fewer nurses and midwives', good: 'high' },
-  { key: 'health_spending', name: 'Health spending', unit: '% of the economy (GDP)', more: 'more of the economy spent on health', less: 'less of the economy spent on health', good: 'high' },
+  { key: 'health_spending', name: 'Health spending', unit: '% of the economy (GDP)', more: 'more of the economy spent on health', less: 'less of the economy spent on health' },
   { key: 'out_of_pocket', name: 'Health costs paid by patients', unit: '% of health spending', more: 'a higher share of health costs paid by patients', less: 'a lower share of health costs paid by patients', good: 'low' },
 ];
 
@@ -164,11 +164,12 @@ export const TIES: Tie[] = [
 ];
 
 /**
- * Measures whose WHO model already has income per person in it, so that taking income out of a link takes out part of
- * the figure itself. For deaths of mothers WHO's own page names it (`${IMR}26`). The model of anaemia uses an index made
- * of income, schooling and births to young women. Other models may use income too where WHO does not say so.
+ * Measures whose WHO model already has the wealth of a country in it, so that taking GDP out of a link takes out part of
+ * the figure itself, and what that model uses. For deaths of mothers WHO's own page names GDP per person (`${IMR}26`). The
+ * model of anaemia uses the socio-demographic index, made of income, schooling and births to young women (ANAEMIA). Other models may use one of them too
+ * where WHO does not say so.
  */
-export const WITH_INCOME = ['maternal_mortality', 'anaemia_women'];
+export const WITH_INCOME: Record<string, string> = { maternal_mortality: 'GDP per person', anaemia_women: 'an index with income in it' };
 
 export const tieOf = (x: string, y: string): Tie | undefined => TIES.find((t) => (t.a.includes(x) && t.b.includes(y)) || (t.a.includes(y) && t.b.includes(x)));
 
@@ -182,7 +183,7 @@ export interface Question {
   x: string;
   ask: string;
   /**
-   * What a careless reader would get wrong. 'income' adds the link among countries with similar incomes; 'within' adds
+   * What a careless reader would get wrong. 'income' adds the link among countries with a similar GDP per person; 'within' adds
    * in how many countries the years point the other way. Left unsaid when the figures no longer show it.
    */
   trap?: { says: string; proof: 'income' | 'within' };

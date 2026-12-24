@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { targets, judge, kindOf, closeMeans, slugOf, colOf } from '../src/lib/goals.ts';
+import { signed } from '../src/lib/atmost.ts';
 import { cellOf, scaleOf, placeOn, shortFigure, tallyKinds, sayTally, byMet, byTarget, EDGE } from '../src/lib/onescale.ts';
 
 const T = (id) => targets.find((t) => t.id === id);
@@ -65,14 +66,15 @@ test('a small cut gets a scale of its own, not the one for malaria', () => {
 });
 
 test('nothing is placed on the scale when it has no mark', () => {
-  assert.equal(read('hiv', fig(0.1), fig(0.4, 2010)).x, null);
+  assert.equal(read('hiv', fig(signed(0.1, '<')), fig(0.4, 2010)).x, null, 'WHO gives only a limit');
+  assert.ok(read('hiv', fig(0.1), fig(0.4, 2010)).x < 0, 'a plain 0.1 is a figure');
   assert.equal(read('mal', undefined).x, null);
   assert.equal(read('mmr', fig(100, 2019)).x, null);
 });
 
 test('a figure and its year come apart, and a change drops the year it is counted from', () => {
   assert.deepEqual(shortFigure('139 in 2023'), { figure: '139', year: '2023' });
-  assert.deepEqual(shortFigure('0.1 or less in 2025'), { figure: '0.1 or less', year: '2025' });
+  assert.deepEqual(shortFigure('under 0.1 in 2025'), { figure: 'under 0.1', year: '2025' });
   assert.deepEqual(shortFigure('31% lower than in 2015'), { figure: '31% lower', year: '' });
   assert.deepEqual(shortFigure('6.8 times as high as in 2015'), { figure: '6.8 times as high', year: '' });
   assert.deepEqual(shortFigure('About the same as in 2015'), { figure: 'About the same', year: '' });

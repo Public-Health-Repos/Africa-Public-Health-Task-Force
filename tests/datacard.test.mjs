@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { answer, citation, esc, examples, factsHtml, figureText, mapCells, mapKey, mapScale, mapTitle, missing, newestHtml, newestText, readQuery, rowsHtml, search, stripHtml, stripText, withUnit } from '../src/lib/datacard.ts';
 import { countryText } from '../src/lib/match.ts';
 import { classes } from '../src/lib/breaks.ts';
+import { signed } from '../src/lib/atmost.ts';
 
 const countries = JSON.parse(readFileSync(new URL('../src/data/countries.json', import.meta.url), 'utf8'));
 const places = countries.map((c) => ({ iso: c.iso3, name: c.name, text: countryText(c) }));
@@ -20,8 +21,10 @@ const card = (o = {}, m = {}) => ({
   m: { unit: 'cases per 1,000 population at risk', decimals: 0, kind: 'Estimates.', years: [2000, 2025], countries: 2, perYear: [[2000, 1], [2025, 2]], bySex: false, range: true, level: 95, newest: [['ZMB', 2025, 267.96, 202.34, 348.91], ['COD', 2021, 300]], map: { ramp: 'burden', values: [['ZMB', 267.96]], from: 2025 }, ...m },
   ...o,
 });
+/** A figure that WHO prints as "<100". */
+const under = (v) => signed(v, '<');
 const deaths = card({ id: 'hiv_deaths', title: 'HIV deaths' }, {
-  unit: 'estimated deaths', decimals: 0, countries: 4, newest: [['COM', 2025, 100, 100, 100], ['ZAF', 2025, 53000, 39000, 71000], ['NGA', 2025, 41000, 25000, 60000], ['MAR', 2025, 500, 500, 660]],
+  unit: 'estimated deaths', decimals: 0, countries: 4, newest: [['COM', 2025, under(100), under(100), under(100)], ['ZAF', 2025, 53000, 39000, 71000], ['NGA', 2025, 41000, 25000, 60000], ['MAR', 2025, under(500), under(500), 660]],
   map: { ramp: 'burden', per: 100_000, values: [['COM', 11.35], ['ZAF', 81.88], ['NGA', 17.26], ['MAR', 1.3]], from: 2025 },
 });
 
@@ -34,23 +37,25 @@ test('a figure is written with its unit as it is read aloud', () => {
   assert.equal(withUnit(4.32, 'total fertility rate', 1), '4.3 children per woman');
 });
 test('a figure that is only a limit is never written as a figure', () => {
-  assert.equal(withUnit(100, 'estimated deaths', 0, 'hiv_deaths'), 'under 100 estimated deaths');
-  assert.equal(withUnit(0.1, '% of adults', 1, 'hiv_prevalence'), '0.1% or less of adults');
-  assert.equal(withUnit(98, '% of people with HIV', 0, 'art_coverage'), 'over 98% of people with HIV');
-  assert.equal(figureText('hiv_incidence', 0.01, 1), 'under 0.01');
-  assert.equal(figureText('hiv_deaths', 101, 0), '101');
-  assert.equal(withUnit(100, 'estimated deaths', 0, 'tb_deaths'), '100 estimated deaths');
+  assert.equal(withUnit(under(100), 'estimated deaths', 0), 'under 100 estimated deaths');
+  assert.equal(withUnit(under(0.1), '% of adults', 1), 'under 0.1% of adults');
+  assert.equal(withUnit(signed(98, '>'), '% of people with HIV', 0), 'over 98% of people with HIV');
+  assert.equal(figureText(under(0.01), 1), 'under 0.01');
+  assert.equal(figureText(101, 0), '101');
+  // The same numbers without a sign are figures.
+  assert.equal(withUnit(100, 'estimated deaths', 0), '100 estimated deaths');
+  assert.equal(withUnit(0.1, '% of adults', 1), '0.1% of adults');
 });
 test('a small figure is never printed as nought', () => {
-  assert.equal(withUnit(0.12, 'cases per 1,000 population at risk', 0, 'malaria_incidence'), '0.12 cases per 1,000 population at risk');
+  assert.equal(withUnit(0.12, 'cases per 1,000 population at risk', 0), '0.12 cases per 1,000 population at risk');
   assert.equal(withUnit(4.4, 'people per square kilometre', 0), '4.4 people per square kilometre');
   assert.equal(withUnit(0.6, '% of adults', 1), '0.6% of adults', 'no added nought: the publisher gives one decimal');
   assert.equal(withUnit(0, 'reported cases', 0), '0 reported cases');
-  assert.equal(figureText('tb_deaths', 0.03, 1), '0.03');
+  assert.equal(figureText(0.03, 1), '0.03');
   const rare = card({ id: 'yellow_fever_cases' }, { unit: 'reported cases', range: false, newest: [['CMR', 2025, 2], ['TCD', 2025, 1], ['KEN', 2025, 0], ['GHA', 2025, 700]], map: { ramp: 'burden', per: 100_000, values: [['CMR', 0.006694], ['TCD', 0.0021], ['KEN', 0], ['GHA', 2.04]], from: 2025 } });
   const tips = mapCells(rare, names, classes([0, 0.0021, 0.0067, 2.04], false));
-  assert.deepEqual(['CMR', 'TCD', 'KEN', 'GHA'].map((x) => tips.get(x).tip.split('|')[1]), ['0.01 for every 100,000 people', 'under 0.01 for every 100,000 people', '0 for every 100,000 people', '2.0 for every 100,000 people']);
-  assert.match(newestHtml(rare, new Map([['TCD', 'Chad']])), /<td class="num">1<\/td><td class="num">under 0.01<\/td>/);
+  assert.deepEqual(['CMR', 'TCD', 'KEN', 'GHA'].map((x) => tips.get(x).tip.split('|')[1]), ['0.007 for every 100,000 people', '0.002 for every 100,000 people', '0 for every 100,000 people', '2.0 for every 100,000 people']);
+  assert.match(newestHtml(rare, new Map([['TCD', 'Chad']])), /<td class="num">1<\/td><td class="num">0.002<\/td>/);
 });
 test('a country whose figure is too old for the map has no rate, and the table says so', () => {
   const cases = card({ id: 'yellow_fever_cases' }, { unit: 'reported cases', range: false, newest: [['CMR', 2025, 36], ['BDI', 2011, 0]], map: { ramp: 'burden', per: 100_000, values: [['CMR', 0.12]], from: 2022 } });
@@ -105,12 +110,27 @@ test('the table of newest figures has a row for every country, and says limits i
   const html = newestHtml(deaths, names);
   assert.equal(html.match(/<tr data-iso/g).length, 54);
   assert.ok(html.includes('<td class="num">under 100</td>'));
-  assert.ok(html.includes('<td class="num">under 11</td>'), 'and so is the rate worked out from it');
+  assert.ok(html.includes('<td class="num">under 11.4</td>'), 'and so is the rate worked out from it');
   const text = newestText(deaths, names, '2026-12-23').split('\n');
   assert.equal(text[0], 'Country\tCode\tYear\tHIV deaths (estimated deaths)\tFigure is\tLow\tHigh');
-  assert.ok(text.includes('Comoros\tCOM\t2025\t100\tless than\t100\t100'));
+  assert.ok(text.includes('Comoros\tCOM\t2025\t100\tless than\t<100\t<100'));
+  assert.ok(text.includes('Morocco\tMAR\t2025\t500\tless than\t<500\t660'));
+  assert.ok(text.includes('South Africa\tZAF\t2025\t53000\t\t39000\t71000'));
   assert.ok(text.includes('Kenya\tKEN\t\t\t\t\t'), 'a country without a figure has empty cells');
   assert.equal(text.length, 57);
+});
+test('what WHO says beside a figure goes with it: in the one number, in the table and in the copied table', () => {
+  const by = { smokingOnly: ['EGY'], caution: { MUS: 'Most recent input data is before 2000, interpret with caution' } };
+  const some = card({ id: 'x', title: 'X' }, { unit: '% of children', decimals: 1, countries: 2, range: false, newest: [['MUS', 2024, 7.8], ['ZMB', 2024, 32.6]], map: { ramp: 'burden', values: [['MUS', 7.8], ['ZMB', 32.6]], from: 2024 }, by });
+  assert.match(answer(some, 'MUS', 'Mauritius'), /interpret with caution/);
+  assert.doesNotMatch(answer(some, 'ZMB', 'Zambia'), /caution/);
+  assert.match(newestHtml(some, names), /Mauritius<small class="muted">[^<]*caution/);
+  const lines = newestText(some, names, '2026-12-24').split('\n');
+  assert.match(lines[0], /\tGood to know$/);
+  assert.match(lines.find((l) => l.startsWith('Mauritius')), /interpret with caution/);
+  assert.match(lines.find((l) => l.startsWith('Zambia')), /\t$/, 'an empty cell');
+  // A measure without such words has no column for them.
+  assert.doesNotMatch(newestText(deaths, names, '2026-12-24'), /Good to know/);
 });
 test('a limit is shaded on the map only when every figure below it has the same shade', () => {
   const scale = mapScale(deaths);
@@ -118,7 +138,7 @@ test('a limit is shaded on the map only when every figure below it has the same 
   const cells = mapCells(deaths, names, classes([1, 5, 10, 20, 50, 80, 90, 120], false));
   assert.equal(cells.get('COM').step, 0);
   assert.equal(cells.get('COM').limit, true);
-  assert.equal(cells.get('COM').tip, 'Comoros|under 11 for every 100,000 people|2025. No shade: WHO gives only a limit');
+  assert.equal(cells.get('COM').tip, 'Comoros|under 11.4 for every 100,000 people|2025. No shade: WHO gives only a limit');
   assert.equal(cells.get('MAR').step, 1, 'the lowest shade is right however low the true figure is');
   assert.ok(cells.get('ZAF').step > 1);
   assert.equal(cells.get('KEN').tip, 'Kenya|No recent figure');

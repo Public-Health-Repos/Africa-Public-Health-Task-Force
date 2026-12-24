@@ -1,29 +1,32 @@
 /**
- * Figures that are only a limit.
+ * Figures that are only a limit, such as WHO's "<0.1".
  *
- * For very small numbers WHO and UNAIDS write "<100", "<0.1" or ">98" in place of a figure. The data file
- * keeps the number without its sign, so "fewer than 100 deaths" looks like exactly 100, and a rate worked
- * out from it can be many times too high for a small country. These are the values that carry a sign. They
- * were checked against the text WHO publishes for all African countries from 2000 to 2025: 100, 200 and 500
- * deaths and 98% on treatment always have one, and 0.1 has one in most rows.
+ * For a few very small and very large numbers WHO and UNAIDS print "<100", "<0.1" or ">98" in place of a figure. The
+ * number that comes with that text has lost the sign, and the same number also stands for figures that have none: HIV
+ * prevalence in 2025 is "<0.1" in Algeria and a plain 0.1 in Libya. So the sign of every single row is kept
+ * (scripts/lib/parse.mjs). Until 24 December 2026 a list of numbers decided it here, and we wrote "0.1 or less" for both.
+ *
+ * On its way through the pages a figure is only a number. So the sign travels inside it, as a hair: 0.1 with "<" is
+ * 0.0999999999999. It prints with the same digits, stands just below a plain 0.1 in a list, and the middle of two such
+ * figures is a limit too. The files for download never hold such a number. They have WHO's own, and its sign beside it.
  *
  * No data in here. Tested in tests/atmost.test.mjs.
  */
-export type Limit = 'under' | 'over' | 'or less';
-const LIMITS: Record<string, [number, Limit][]> = {
-  hiv_deaths: [[100, 'under'], [200, 'under'], [500, 'under']],
-  hiv_incidence: [[0.01, 'under'], [0.1, 'or less']],
-  hiv_prevalence: [[0.1, 'or less']],
-  art_coverage: [[98, 'over']],
-};
+export type Limit = 'under' | 'over';
+const HAIR = 2 ** -40;
+/** WHO's limits are round numbers. No figure with more digits lies this close to one by chance. */
+const round = (v: number): number => Number(v.toPrecision(4));
 
-/** What stands in front of (or behind) this figure in WHO's own text, if anything does. */
-export const limitOf = (key: string, v: number): Limit | undefined => LIMITS[key]?.find(([x]) => x === v)?.[1];
-
-/** "under 100", "0.1% or less", "over 98%". `text` is the figure as the page prints it. */
-export function sayLimit(key: string, v: number, text: string): string {
-  const is = limitOf(key, v);
-  return !is ? text : is === 'or less' ? `${text} or less` : `${is} ${text}`;
+/** A figure with the sign that WHO prints in front of it: '<', '>' or ''. One that has its sign already stays as it is. */
+export const signed = (v: number, sign = ''): number => (!sign || limitOf(v) ? v : v * (sign === '<' ? 1 - HAIR : 1 + HAIR));
+/** "under" when WHO gives only an upper limit here, "over" for a lower one. Nothing for a plain figure. */
+export function limitOf(v: number): Limit | undefined {
+  const off = v / round(v) - 1;
+  return Math.abs(off) > HAIR / 4 && Math.abs(off) < HAIR * 2 ? (off < 0 ? 'under' : 'over') : undefined;
 }
-/** The same at one end of WHO's range: "73% to 98% or more". */
-export const sayEnd = (key: string, v: number, text: string): string => (limitOf(key, v) ? `${text} or ${limitOf(key, v) === 'over' ? 'more' : 'less'}` : text);
+/** The number without its sign, for a sum or for a place that prints every digit. */
+export const bare = (v: number): number => (limitOf(v) ? round(v) : v);
+/** "under 0.1", "over 98%". `text` is the figure as the page prints it. */
+export const sayLimit = (v: number, text: string): string => (limitOf(v) ? `${limitOf(v)} ${text}` : text);
+/** A limit with as many digits as WHO gives it, and no more: "under 0.1", "over 98%", "under 1,000". `mark` stands right behind the number. */
+export const limitText = (v: number, mark = ''): string => sayLimit(v, `${bare(v).toLocaleString('en-GB', { maximumFractionDigits: 4 })}${mark}`);

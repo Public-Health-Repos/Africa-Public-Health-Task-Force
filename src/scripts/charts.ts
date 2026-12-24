@@ -1,5 +1,5 @@
 import { renderLineChart, legendHTML, layout, compact, esc, type ChartSpec } from '../lib/linechart';
-import { bounded, chartLabel, chartSentence, chartTable, exact, limitAt, nameX, rangeText } from '../lib/chartwords';
+import { bounded, chartLabel, chartSentence, chartTable, exact, limitAt, nameX, outwards, rangeText } from '../lib/chartwords';
 
 /** Only one read-out is open on a page. Opening another, or a tap anywhere else, closes it. */
 let openPlot: HTMLElement | null = null;
@@ -83,8 +83,8 @@ export function mountChart(el: HTMLElement, initial: ChartSpec, after?: After): 
   const rowsAt = (k: number) => {
     // A line that does not exist at this point (the past of a projection, say) is left out unless every line is missing.
     const some = spec.series.some((s) => s.values[k] != null);
-    const lines = spec.series.flatMap((s, i) => (s.values[k] == null && some && spec.ahead ? [] : [{ name: s.name, slot: s.slot ?? ((i % 4) + 1), v: s.values[k], is: limitAt(spec, s, k), flag: !!s.flags?.includes(k) }]));
-    const ranges = (spec.bands ?? []).flatMap((b) => (b.lo[k] == null || b.hi[k] == null ? [] : [{ name: b.name, slot: b.slot ?? 1, tone: b.tone ?? 'narrow', say: (f: (v: number) => string) => rangeText(spec, b, k, f) }]));
+    const lines = spec.series.flatMap((s, i) => (s.values[k] == null && some && spec.ahead ? [] : [{ name: s.name, slot: s.slot ?? ((i % 4) + 1), v: s.values[k], is: limitAt(s, k), flag: !!s.flags?.includes(k) }]));
+    const ranges = (spec.bands ?? []).flatMap((b) => (b.lo[k] == null || b.hi[k] == null ? (b.said?.[k] ? [{ name: b.name, slot: b.slot ?? 1, tone: b.tone ?? 'narrow', say: () => b.said![k]! }] : []) : [{ name: b.name, slot: b.slot ?? 1, tone: b.tone ?? 'narrow', say: (f: (v: number) => string) => rangeText(b, k, (v, is) => f(outwards(v, spec.decimals ?? 0, is))) }]));
     return { lines, ranges };
   };
   const show = (k: number, hint = false) => {
@@ -110,7 +110,7 @@ export function mountChart(el: HTMLElement, initial: ChartSpec, after?: After): 
     const { lines, ranges } = rowsAt(k);
     tip.innerHTML =
       `<div class="lc-tip-x">${esc(nameX(spec.x[k], spec))}</div>` +
-      lines.map((l) => `<div class="lc-tip-row"><i class="lc-sw lc-b${l.slot}"></i><span>${esc(l.name)}</span><b>${l.v == null ? esc(spec.none ?? 'no figure') : bounded(l.is, num(l.v))}${l.flag ? ' ⚑' : ''}</b></div>`).join('') +
+      lines.map((l) => `<div class="lc-tip-row"><i class="lc-sw lc-b${l.slot}"></i><span>${esc(l.name)}</span><b>${l.v == null ? esc(spec.none ?? 'no figure') : bounded(l.is, num(outwards(l.v, d, l.is)))}${l.flag ? ' ⚑' : ''}</b></div>`).join('') +
       ranges.map((r) => `<div class="lc-tip-row"><i class="lc-sw lc-sw-band ${r.tone} lc-b${r.slot}"></i><span>${esc(r.name)}</span><b>${r.say(num)}</b></div>`).join('') +
       (hint ? '<div class="lc-tip-hint">← → to move, Esc to close</div>' : '');
     tip.hidden = false;
@@ -193,7 +193,7 @@ export function mountChart(el: HTMLElement, initial: ChartSpec, after?: After): 
     const unit = /%/.test(spec.yLabel ?? '') ? '%' : '';
     const full = (v: number) => exact(v, d) + unit;
     const { lines, ranges } = rowsAt(k);
-    live.textContent = `${nameX(spec.x[k], spec)}. ${[...lines.map((l) => `${l.name}: ${l.v == null ? spec.none ?? 'no figure' : bounded(l.is, full(l.v))}${l.flag ? ', flagged' : ''}`), ...ranges.map((r) => `${r.name}: ${r.say(full)}`)].join('. ')}.`;
+    live.textContent = `${nameX(spec.x[k], spec)}. ${[...lines.map((l) => `${l.name}: ${l.v == null ? spec.none ?? 'no figure' : bounded(l.is, full(outwards(l.v, d, l.is)))}${l.flag ? ', flagged' : ''}`), ...ranges.map((r) => `${r.name}: ${r.say(full)}`)].join('. ')}.`;
   });
 
   const fit = () => { if (Math.abs(plot.clientWidth - width) > 4) draw(); };

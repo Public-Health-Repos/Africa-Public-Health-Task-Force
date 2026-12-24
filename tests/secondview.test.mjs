@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { RULES, compare, gapOf, isFar, keepGaps, listGaps, sayGap, shortGap, standing, tellGap } from '../src/lib/secondview.ts';
+import { rounded } from '../src/lib/figures.ts';
 
 const rule = (key) => RULES.find((r) => r.key === key);
 const deaths = rule('maternal_mortality');
@@ -19,9 +20,9 @@ test('a gap counts only when it is wide: in years for life expectancy, as a shar
 test('the same country and year are compared, with our newest figure that the World Bank has a year for', () => {
   const found = compare(deaths, { KEN: [[2022, 390], [2023, 378.8], [2024, 370]], GMB: [[2023, 354]], ZMB: [[2024, 85]] }, { KEN: { 2022: 155, 2023: 149 }, GMB: { 2023: 340 } });
   assert.deepEqual(found, { compared: 2, gaps: [kenya] });
-  // A pair at the very limit is judged on the figure that is kept, so that it is the same pair when it is read again.
-  const { gaps } = compare(rule('life_expectancy'), { BEN: [[2023, 65]], MLI: [[2023, 65]] }, { BEN: { 2023: 60.996 }, MLI: { 2023: 60.994 } });
-  assert.deepEqual(gaps.map((g) => [g.iso, g.bank, isFar(rule(g.key), g.who, g.bank)]), [['MLI', 60.99, true]]);
+  // The other figure is kept to the last digit, so that a pair at the very limit is the same pair when it is read again.
+  const { gaps } = compare(rule('life_expectancy'), { BEN: [[2023, 65]], MLI: [[2023, 65]] }, { BEN: { 2023: 61.0004 }, MLI: { 2023: 60.9996 } });
+  assert.deepEqual(gaps.map((g) => [g.iso, g.bank, isFar(rule(g.key), g.who, g.bank)]), [['MLI', 60.9996, true]]);
 });
 test('the other figure stands only beside the figure it was compared with', () => {
   assert.equal(gapOf([kenya], 'maternal_mortality', 'KEN', { value: 378.8, year: 2023 }), kenya);
@@ -56,6 +57,7 @@ test('in the published review, every pair is a wide gap, and the list for reader
   const { checks } = read('../src/data/generated/review.json');
   for (const c of checks) for (const [i, g] of (c.gaps ?? []).entries()) {
     assert.ok(isFar(rule(g.key), g.who, g.bank), `${g.key} ${g.iso}`);
-    assert.ok(c.items[i].includes(`WHO ${g.who}`), c.items[i]);
+    // The gap keeps WHO's full figure, and the sentence rounds it.
+    assert.ok(c.items[i].includes(`WHO ${rounded(g.who, 1)}`), c.items[i]);
   }
 });

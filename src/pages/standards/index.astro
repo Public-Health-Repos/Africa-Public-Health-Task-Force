@@ -18,7 +18,7 @@ const sources = [
   { name: 'WHO Global Health Observatory', used: `${Object.keys(indicators).length} measures of infectious and chronic disease, vaccination, risk factors, maternal and child health, and health systems`, cadence: `${often}; WHO revises most figures once a year`, at: (status as any).indicators?.lastSuccess, url: 'https://www.who.int/data/gho', ok: (status as any).indicators?.ok },
   { name: 'WHO e-SPAR (IHR self-assessment)', used: 'Readiness scores', cadence: `${often}; countries report once a year`, at: ihr.fetchedAt, url: ihr.sourceUrl, ok: (status as any).ihr?.ok },
   { name: 'Open-Meteo', used: `Rain in ${RAIN_PLACES}: model estimates for past days, and the forecast`, cadence: often, at: rainfall.fetchedAt, url: rainfall.sourceUrl, ok: (status as any).rainfall?.ok },
-  { name: 'World Bank, World Development Indicators', used: 'Population, births, age structure and income', cadence: `${often}; updated a few times a year`, at: demographics.fetchedAt, url: demographics.sourceUrl, ok: (status as any).demographics?.ok },
+  { name: 'World Bank, World Development Indicators', used: 'Population, births, age structure and GDP per person', cadence: `${often}; updated a few times a year`, at: demographics.fetchedAt, url: demographics.sourceUrl, ok: (status as any).demographics?.ok },
   { name: 'The DHS Program', used: 'Household survey results by province, region or county', cadence: `${often}; a country is surveyed every few years`, at: subnational.fetchedAt, url: subnational.sourceUrl, ok: (status as any).subnational?.ok },
 ];
 const people = await getCollection('people');

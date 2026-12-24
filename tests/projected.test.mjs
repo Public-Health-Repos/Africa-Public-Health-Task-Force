@@ -1,7 +1,7 @@
 /** Figures that WHO calls projections, and countries where WHO counts only smoking (src/lib/projected.ts). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { projectedAside, projectedFrom, projectedShort, sayListProjected, sayProjected, smokingOnly, surveyNote } from '../src/lib/projected.ts';
+import { projectedAside, projectedFrom, projectedShort, sayListProjected, sayProjected, smokingOnly, surveyNote, yearText } from '../src/lib/projected.ts';
 import { aboutCountry, answer, look, tipOf, trend } from '../src/lib/explore.ts';
 import { legendHTML, renderLineChart } from '../src/lib/linechart.ts';
 import { chartLabel } from '../src/lib/chartwords.ts';
@@ -10,6 +10,7 @@ import { chartLabel } from '../src/lib/chartwords.ts';
 const m = { lastSurvey: { ZMB: 2018, BEN: 2024, TCD: 2015 }, smokingOnly: ['TCD'] };
 const names = { ZMB: 'Zambia', BEN: 'Benin', TCD: 'Chad' };
 const listed = (isos) => isos.map((i) => names[i]).join(' and ');
+const nameOf = (iso) => names[iso];
 const words = (s) => s.split(/\s+/).length;
 
 test('a figure is a projection only when it is for a year after the last survey', () => {
@@ -22,6 +23,7 @@ test('a figure is a projection only when it is for a year after the last survey'
   assert.deepEqual([projectedAside(2018), projectedAside(null)], [' (WHO’s projection, last survey 2018)', '']);
   assert.deepEqual([smokingOnly(m, 'TCD'), smokingOnly(m, 'ZMB'), smokingOnly({}, 'TCD')], [true, false, false]);
   assert.equal(projectedShort(2018), 'WHO’s projection, last survey 2018');
+  assert.deepEqual([yearText(2019, null), yearText(2024, 2018)], ['2019', '2024, WHO’s projection, last survey 2018']);
 });
 
 test('one country and a list of countries, in words', () => {
@@ -36,9 +38,9 @@ test('one country and a list of countries, in words', () => {
   assert.deepEqual(say(['ZMB', 'TCD'], 2030)[0], 'For all 2 countries the figure is WHO’s projection, because their last survey was before 2030.');
   assert.deepEqual(sayListProjected({}, ['ZMB'], 2024, listed), []);
   assert.match(sayListProjected(m, ['ZMB', 'BEN', 'TCD'], 2024, listed, 'the figure on tobacco use')[0], /countries the figure on tobacco use is/);
-  for (const s of [...sayProjected(m, 'TCD', 2024), ...say(['ZMB', 'BEN', 'TCD']), surveyNote(m)].flatMap((t) => t.split(/(?<=\.) /))) assert.ok(words(s) <= 25, s);
-  assert.equal(surveyNote({}), '');
-  assert.match(surveyNote(m), /tobacco\.json/);
+  for (const s of [...sayProjected(m, 'TCD', 2024), ...say(['ZMB', 'BEN', 'TCD']), surveyNote(m, nameOf)].flatMap((t) => t.split(/(?<=\.) /))) assert.ok(words(s) <= 25, s);
+  assert.equal(surveyNote({}, nameOf), '');
+  assert.match(surveyNote(m, nameOf), /Chad/);
 });
 
 test('the explorer says it for the list, for one country and in the read-out, and never calls smoking alone lower', () => {

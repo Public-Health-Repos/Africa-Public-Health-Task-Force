@@ -23,9 +23,11 @@ export interface Series {
   endLabel?: string;
   /**
    * For values that were worked out from WHO's figures, such as a rate: which of them are only a limit ("under 19"),
-   * in the place of the value. WHO's own figures need no list, only the `key` of the chart.
+   * in the place of the value. WHO's own figures need no list, because a sign travels inside its number (atmost.ts).
    */
   limits?: (Limit | null)[];
+  /** Years with too few countries are left out of this line, although some figures exist. Its sentence then names the years it speaks of. */
+  part?: boolean;
 }
 
 /** A shaded range between two edges: a published range, or the spread of possible futures. */
@@ -38,6 +40,8 @@ export interface Band {
   tone?: 'wide' | 'narrow';
   /** Which ends are only a limit, for a range that was worked out from WHO's (see Series.limits). */
   limits?: { lo: (Limit | null)[]; hi: (Limit | null)[] };
+  /** The range in words for years in which nothing is drawn, because the figure itself is only a limit: "under 500 to 780". */
+  said?: (string | null)[];
 }
 /** Many thin lines drawn behind the rest: simulated runs. `hit` marks the runs that reach the target. */
 export interface Ghost { x: number[]; values: number[]; hit?: boolean }
@@ -69,14 +73,25 @@ export interface ChartSpec {
   projected?: { after: number; name: string };
   /** First year of a new method: no line is drawn from the years before it. */
   breakAt?: number;
-  /** Words for a figure that is only a limit, wherever the read-out would print it: { 98: "over 98" }. */
-  limits?: Record<string, string>;
-  /** The key of the measure, when the chart shows WHO's own figures. A figure that is only a limit then says so, in words and in the line (src/lib/atmost.ts). */
-  key?: string;
+  /** The lines keep the styles they are given: a figure that is only a limit says so in words, and not with a dotted line. */
+  plainLines?: boolean;
   /** Estimated numbers of people: a sentence gives three figures of them. The table keeps them all. */
   rounded?: boolean;
   /** Reported numbers that jump from year to year: the sentence gives the lowest, the highest and the latest, and calls nothing a rise or a fall. */
   jumps?: boolean;
+}
+
+/**
+ * The same chart with room for more years. The line for Africa leaves out years in which few countries have a figure.
+ * A chosen country may well have one then, and "lowest" and "highest" have to count every figure it has.
+ */
+export function withYears(spec: ChartSpec, years: number[]): ChartSpec {
+  const all = [...spec.x, ...years];
+  if (!years.length || (Math.min(...all) === spec.x[0] && Math.max(...all) === spec.x.at(-1))) return spec;
+  const from = Math.min(...all);
+  const x = Array.from({ length: Math.max(...all) - from + 1 }, (_, i) => from + i);
+  const onto = <T>(list: (T | null)[]) => x.map((y) => { const k = spec.x.indexOf(y); return k < 0 ? null : list[k]; });
+  return { ...spec, x, series: spec.series.map((s) => ({ ...s, values: onto(s.values), ...(s.limits && { limits: onto(s.limits) }) })) };
 }
 
 export function niceTicks(min: number, max: number, count = 5): number[] {
@@ -224,8 +239,7 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
 
   const ends: { x: number; y: number; text: string }[] = [];
   const crosses = (from: number, to: number) => spec.breakAt != null && from < spec.breakAt && to >= spec.breakAt;
-  // A chart that only brings the words for its limits (`limits`) keeps its own line styles.
-  const open = (s: Series, k: number) => !!limitAt({ key: spec.key }, s, k);
+  const open = (s: Series, k: number) => !spec.plainLines && !!limitAt(s, k);
   spec.series.forEach((s, i) => {
     const slot = s.slot ?? ((i % 4) + 1);
     if (s.kind === 'bar') {
@@ -292,7 +306,9 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
       return m + Array.from({ length: 13 }, (_, i) => i / 12).filter((t) => { const x = sx(spec.x[k] + (spec.x[k + 1] - spec.x[k]) * t), at = sy(Math.min(v + (next - v) * t, L.yTop)); return x >= from && x <= to && at > base - 12 && at < base + 4; }).length;
     }, 0), 0);
     const above = y - 6, below = y + 15;
-    const room = { above: above - 11 > L.t, below: below < sy(0) - 3 };
+    // A goal of 95% has little room above it. The words may then stand over the drawing, if a line would run through them below it and nothing else is written there.
+    const free = !spec.marks?.length && (!spec.ahead || to < L.w - L.r - spec.ahead.label.length * 7.2 - 8);
+    const room = { above: above - 11 > L.t || (free && above - 11 > 2 && !crossed(above) && crossed(below) > 0), below: below < sy(0) - 3 };
     const base = !room.above ? below : room.below && crossed(below) < crossed(above) ? below : above;
     out.push(`<text class="lc-targetlabel" x="${from}" y="${f(base)}">${esc(spec.target.label)}</text>`);
   }
@@ -314,7 +330,7 @@ const bridged = (spec: ChartSpec): boolean => spec.series.some((s) => {
 });
 
 export function legendHTML(spec: ChartSpec): string {
-  const loose = spec.series.some((s) => s.values.some((_, k) => limitAt({ key: spec.key }, s, k)));
+  const loose = !spec.plainLines && spec.series.some((s) => s.values.some((_, k) => limitAt(s, k)));
   const gaps = bridged(spec);
   if (spec.series.length < 2 && !spec.bands?.length && !spec.ghosts?.length && !loose && !gaps && !spec.projected && !spec.series.some((s) => s.flags?.length)) return '';
   const items = spec.series.map((s, i) => {

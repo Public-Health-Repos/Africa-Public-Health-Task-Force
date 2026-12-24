@@ -2,10 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { countryFinder, diseaseReader, diseaseKey, indicatorRecord, noticeRows, readCity, readNotices, readIndicator, readReadiness, readRain, readWorldBank, sentences, signOf, stripHtml, surveyYear } from '../scripts/lib/parse.mjs';
+import { countryFinder, diseaseReader, diseaseKey, indicatorRecord, noticeRows, readCity, readNotices, readIndicator, readReadiness, readRain, readWorldBank, sentences, signsIn, stripHtml, surveyYear } from '../scripts/lib/parse.mjs';
 import { INDICATORS } from '../scripts/lib/catalogue.mjs';
-import { compareSigns } from '../scripts/lib/signs.mjs';
-import { limitOf } from '../src/lib/atmost.ts';
+import { forPages } from '../src/lib/figures.ts';
+import { placeOutside } from '../src/lib/events.ts';
 
 const countries = JSON.parse(readFileSync(new URL('../src/data/countries.json', import.meta.url)));
 const notices = JSON.parse(readFileSync(new URL('./fixtures/notices.json', import.meta.url)));
@@ -38,6 +38,15 @@ test('countries whose names contain each other stay apart', () => {
 
 test('every country is found by every one of its names', () => {
   for (const c of countries) for (const n of [c.name, ...c.aliases]) assert.deepEqual(find(`Cholera - ${n}`), [c.iso3], n);
+});
+
+test('a place outside Africa is not part of the name of a disease', () => {
+  assert.deepEqual(['Avian Influenza A(H9N2) - Italy', 'Nipah virus infection – India', 'Middle East respiratory syndrome coronavirus - Kingdom of Saudi Arabia', 'Undiagnosed disease - Democratic Republic of the Congo'].map(disease), ['Avian Influenza A(H9N2)', 'Nipah virus infection', 'Middle East respiratory syndrome coronavirus', 'Undiagnosed disease']);
+});
+
+test('a wider notice about one place elsewhere says which', () => {
+  assert.deepEqual(['Avian Influenza A(H9N2) - Italy', 'Middle East respiratory syndrome coronavirus - Kingdom of Saudi Arabia', 'Yellow fever - Global', 'Seasonal influenza - Global situation', 'Hantavirus cluster linked to cruise ship travel, Multi-country', 'Cholera – Multi-country with a focus on countries experiencing current surges', 'Chikungunya virus disease- Global situation', 'COVID-19 - Global Situation'].map(placeOutside),
+    ['Italy', 'Kingdom of Saudi Arabia', '', '', '', '', '', '']);
 });
 
 test('one disease has one name however WHO writes it', () => {
@@ -104,23 +113,25 @@ test('an indicator split by something we did not fix is refused', () => {
   const ind = { code: 'X', sex: true };
   assert.throws(() => readIndicator([row('ZMB', 2020, 5), row('ZMB', 2020, 9, { Dim2: 'AGEGROUP_0-4' })], ind, isos), /several different values/);
   // The same value twice is harmless.
-  assert.deepEqual(readIndicator([row('ZMB', 2020, 5), row('ZMB', 2020, 5)], ind, isos).series, { ZMB: [[2020, 5]] });
+  assert.deepEqual(readIndicator([row('ZMB', 2020, 5), row('ZMB', 2020, 5)], ind, isos).series.B, { ZMB: [[2020, 5]] });
 });
 
-test('WHO ranges are kept only when they make sense', () => {
+test('every range of WHO’s is kept, for everybody, for women and for men', () => {
   const got = readIndicator([
     row('ZMB', 2020, 5, { Low: 4, High: 7 }),
-    row('ZMB', 2021, 5, { Low: 6, High: 7 }), // does not contain the value
-    row('ZMB', 2022, 5, { Low: 5, High: 5 }), // no width
+    row('ZMB', 2021, 5, { Low: 6, High: 7 }), // does not contain the value: a person is asked, and the pages leave it out
+    row('ZMB', 2022, 5, { Low: 5, High: 5 }), // no width: the files have it, and the pages leave it out
+    row('ZMB', 2023, 5, { Low: 4 }), // only one end
     row('ZMB', 2020, 6, { Dim1: 'SEX_FMLE', Low: 1, High: 9 }), // for women, kept apart
-    row('ZMB', 2020, 4, { Dim1: 'SEX_MLE', Low: 5, High: 9 }), // for men, and does not contain the value
+    row('ZMB', 2020, 4, { Dim1: 'SEX_MLE' }), // for men, without a range
     row('FRA', 2020, 1, { Low: 0, High: 2 }), // not an African country
   ], { code: 'X', sex: true }, isos);
-  assert.deepEqual(got.range, { ZMB: [[2020, 4, 7]] });
-  assert.deepEqual([got.rangeF, got.rangeM], [{ ZMB: [[2020, 1, 9]] }, {}]);
-  assert.deepEqual(got.F, { ZMB: [[2020, 6]] });
+  assert.deepEqual(got.range, { B: { ZMB: [[2020, 4, 7], [2021, 6, 7], [2022, 5, 5]] }, F: { ZMB: [[2020, 1, 9]] }, M: {} });
+  assert.deepEqual([got.series.F, got.series.M], [{ ZMB: [[2020, 6]] }, { ZMB: [[2020, 4]] }]);
+  assert.deepEqual(got.outside, ['ZMB 2021']);
   assert.equal(got.sourceUpdated, '2026-05-01');
-  assert.equal(got.series.FRA, undefined);
+  assert.equal(got.series.B.FRA, undefined);
+  assert.deepEqual(forPages({ series: got.series.B, range: got.range.B }).range, { ZMB: [[2020, 4, 7]] });
 });
 
 test('readiness scores come from the indicators, not from WHO’s faulty radiation row', () => {
@@ -201,7 +212,9 @@ test('tobacco: the year of a country’s last survey comes from WHO’s own comm
     real('BEN', 2024, 7.4, 5.7, 9.1),
     real('BEN', 2025, 7.2, 5.7, 8.8, 'The most recent national survey was conducted in 2023–24. This is a projection.'),
   ], INDICATORS.find((i) => i.key === 'tobacco'), isos);
-  assert.deepEqual(got.series, { ZMB: [[2024, 14.3]], BEN: [[2024, 7.4]] });
+  assert.deepEqual(got.series.B, { ZMB: [[2024, 14.3]], BEN: [[2024, 7.4]] });
+  // WHO's own words stay with their row. Those of the year that is not read go with it.
+  assert.deepEqual(got.remarks.B, [['The most recent national survey was conducted in 2018. This is a projection.', { ZMB: [2024] }]]);
   // Zambia's figure for 2024 is a projection, six years after its survey. Benin's is not.
   assert.deepEqual(got.lastSurvey, { ZMB: 2018, BEN: 2024 });
   // Where WHO has no figure for tobacco of every kind, it gives smoking alone and says so.
@@ -214,20 +227,33 @@ test('tobacco: the year of a country’s last survey comes from WHO’s own comm
   assert.deepEqual(readIndicator([real('ZMB', 2024, 14.3, 10.4, 18.1, 'The most recent national survey was conducted in 2018.')], { code: 'X' }, isos).lastSurvey, {});
 });
 
-test('a sign in WHO’s text is kept, and a new one is noticed', () => {
-  assert.deepEqual(['<100 [<100 - <200]', '&lt;0.1', '>98', ' ≥ 95', '100', '12 [<1 - 20]', null, undefined].map(signOf), ['<', '<', '>', '>', '', '', '', '']);
-  const many = [...isos].slice(0, 12);
-  const deaths = (v, text) => indicatorRecord(many.map((iso) => row(iso, 2024, v, { Value: text })), { code: 'X' }, isos);
-  assert.deepEqual(deaths(100, '<100 [<100 - <200]').signs, [[100, '<', 12, 12]]);
-  assert.deepEqual(compareSigns('hiv_deaths', deaths(100, '<100'), limitOf), { unknown: [], gone: [] });
-  assert.deepEqual(compareSigns('hiv_deaths', deaths(1000, '<1000'), limitOf), { unknown: ['under 1,000'], gone: [] });
-  assert.deepEqual(compareSigns('hiv_deaths', deaths(100, '100'), limitOf), { unknown: [], gone: ['under 100'] });
-  assert.deepEqual(compareSigns('malaria_deaths', deaths(10, '<10'), limitOf), { unknown: ['under 10'], gone: [] });
-  // "0.1 or less": WHO gives some of these with a sign and some without.
-  const mixed = indicatorRecord(many.map((iso, i) => row(iso, 2024, 0.1, { Value: i % 2 ? '<0.1' : '0.1' })), { code: 'X' }, isos);
-  assert.deepEqual(compareSigns('hiv_prevalence', mixed, limitOf), { unknown: [], gone: [] });
-  // A copy from before signs were kept cannot tell.
-  assert.equal(compareSigns('hiv_deaths', { series: { ZMB: [[2024, 100]] } }, limitOf), null);
+test('WHO’s signs are read from its text, for the figure and for both ends of its range', () => {
+  const read = (text, ...numbers) => signsIn(text, numbers);
+  assert.deepEqual(read('<100 [<100 - <200]', 100, 100, 200), ['<', '<', '<']);
+  assert.deepEqual(read('0.1 [<0.1 - 0.2]', 0.1, 0.1, 0.2), ['', '<', '']);
+  assert.deepEqual(read('&lt;0.1 [&lt;0.01 - 0.15]', 0.1, 0.01, 0.15), ['<', '<', '']);
+  assert.deepEqual(read('96 [92 - >98]', 96, 92, 98), ['', '', '>']);
+  assert.deepEqual(read('<1000 [<500 - 1 200]', 1000, 500, 1200), ['<', '<', '']);
+  assert.deepEqual(['12.3', '12.3 [10.1 - 14.5]', '1 200 [900-1 500]', '', null, undefined].map((t) => signsIn(t)), Array(6).fill(['', '', '']));
+  // What we have no words for is not read as an exact figure. A person is asked.
+  for (const text of ['~1000', '≤100', '≥ 95', '100 [~50 - 200]', '±5']) assert.equal(signsIn(text), null, text);
+  // A sign beside another number than its own, or in front of a number that is no round limit, is not understood either.
+  assert.equal(read('<100', 640), null);
+  assert.equal(read('<0.12345', 0.12345), null);
+});
+
+test('signs, remarks and warnings are kept row by row', () => {
+  const usual = 'UNICEF/WHO/World Bank Joint Malnutrition Estimates - Country Level Stunting Estimates', care = 'Most recent input data is before 2000, interpret with caution';
+  const names = [...isos].slice(0, 12), rows = names.flatMap((iso, i) => [2023, 2024].map((y) => row(iso, y, 0.1, { Low: 0.1, High: 0.2, Value: i % 2 ? '<0.1 [<0.1 - 0.2]' : '0.1 [0.1 - 0.2]', Comments: i ? usual : `${usual} ${care}` })));
+  const got = indicatorRecord(rows, { code: 'X' }, isos);
+  assert.deepEqual(Object.keys(got.signs).sort(), names.filter((_, i) => i % 2).sort());
+  assert.deepEqual(got.signs[names[1]], [[2023, '<', '<', ''], [2024, '<', '<', '']]);
+  assert.deepEqual(got.caution, { [names[0]]: care });
+  assert.deepEqual(got.remarks.map(([text, by]) => [text, Object.keys(by).length]), [[usual, 11], [`${usual} ${care}`, 1]]);
+  assert.ok(!('strange' in got) && !('signsBySex' in got) && !('remarksBySex' in got));
+  // A text we cannot read is told, with its place, and a measure without any sign says that it has none.
+  assert.deepEqual(indicatorRecord(rows.map((r, i) => (i ? { ...r, Value: '0.1' } : { ...r, Value: '~0.1' })), { code: 'X' }, isos).strange, [`${names[0]} 2023: ~0.1`]);
+  assert.deepEqual(indicatorRecord(rows.map((r) => ({ ...r, Value: '0.1' })), { code: 'X' }, isos).signs, {});
 });
 
 test('a World Bank answer that is cut short, about another measure or not a number is never read', () => {

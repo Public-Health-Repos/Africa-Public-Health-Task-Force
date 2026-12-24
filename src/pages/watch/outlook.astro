@@ -8,11 +8,12 @@ import '../../styles/outlook.css';
 import { countries, indicators, indicatorsFetchedAt, demo, byIso } from '../../lib/data';
 import Calibration from '../../components/Calibration.astro';
 import { fitted, fittedBy, chances, gapOfCell, birthsOf, payload, pastForecasts, separateChecks, tooSureText, tally, sayLikely, tone as toneOf } from '../../lib/outlooks';
-import { cellColour, cellText, chanceShort, chanceText, futuresText, gapShort, goalInText, inHundred } from '../../lib/aims';
+import { onlyLimit, cellColour, cellText, chanceShort, chanceText, futuresText, gapShort, goalInText, inHundred } from '../../lib/aims';
 import { whoPage } from '../../lib/dictionary';
 import { renderLineChart, legendHTML } from '../../lib/linechart';
-import { viewOf, chartOf, smallChart, goalText, needText, mixText, paceNote, jumpText, precedentText, chanceLine, careText, fanText, PLAY_HINT, trackText, betterText, pc, paceFacts, type Goal } from '../../lib/outlookview';
+import { viewOf, chartOf, smallChart, subText, goalText, needText, mixText, paceNote, jumpText, precedentText, chanceLine, careText, fanText, PLAY_HINT, trackText, betterText, pc, paceFacts, type Goal } from '../../lib/outlookview';
 import { LIMITS } from '../../lib/limits';
+import { theName } from '../../lib/format';
 import { u } from '../../lib/paths';
 
 const goals: Goal[] = fitted.map((f) => ({ ...f.m, label: f.label, unit: f.unit, whoPage: whoPage(f.m.key) }));
@@ -55,9 +56,13 @@ const freeText = (r: (typeof byGoal)[number]) => {
   ].filter(Boolean).join(' ');
 };
 const few = byGoal.filter((r) => r.few.length > 0);
-const limit = byGoal.filter((r) => r.limit.length > 0);
+// Where WHO gives only a limit: for the newest year, or only for years before it.
+const limit = byGoal.filter((r) => r.limit.length > 0).map((r) => {
+  const { m } = fittedBy.get(r.g.key)!, now = (iso: string) => indicators[r.g.key].series[iso].at(-1)!;
+  return { g: r.g, still: r.limit.filter((c) => onlyLimit(m, now(c.iso3)[1])), late: r.limit.filter((c) => !onlyLimit(m, now(c.iso3)[1])) };
+});
 /** How many countries we cannot say anything about, and why. */
-const cannot = (r: (typeof byGoal)[number]) => ([['No recent figure', r.unknown], ['Too few cases', r.few.length], ['Too low to measure', r.limit.length]] as const).filter(([, n]) => n > 0);
+const cannot = (r: (typeof byGoal)[number]) => ([['No recent figure', r.unknown], ['Too few cases', r.few.length], ['Only a limit known', r.limit.length]] as const).filter(([, n]) => n > 0);
 const listed = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 
 // Track record.
@@ -88,7 +93,7 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => goa
         <div class="fig-head">
           <div>
             <h2 class="ol-title" data-o="title">{place.name}: {goal.short.toLowerCase()}</h2>
-            <p class="ol-sub" data-o="sub">{goal.unit.charAt(0).toUpperCase() + goal.unit.slice(1)}</p>
+            <p class="ol-sub" data-o="sub">{subText(goal)}</p>
           </div>
           <div class="ol-tools">
             <div class="seg sm" data-o="zoom" role="group" aria-label="Years shown"><button type="button" data-full="0" aria-pressed="true">Close up</button><button type="button" data-full="1" aria-pressed="false">Since 2000</button></div>
@@ -204,7 +209,7 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => goa
             ))}
           </div>
           {free.map((r) => <p class="ol-sub">{freeText(r)}{few.filter((f) => f.g.key === r.g.key).map((f) => ` ${listed(f.few.map((c) => c.name))} ${f.few.length === 1 ? 'has' : 'have'} too few cases to project.`)}</p>)}
-          {limit.map((r) => <p class="ol-sub">For {r.g.gap} in {r.limit.length} countries, WHO’s figure is very small, such as “0.1 or less”. That is too rough to say how far they still have to go. They are {listed(r.limit.map((c) => c.name))}.</p>)}
+          {limit.map((r) => <p class="ol-sub">{r.still.length > 0 && <>For {r.g.gap} in {r.still.length === 1 ? 'one country' : `${r.still.length} countries`}, WHO gives only a limit, such as “under 0.1”. That is too rough to say how far there is still to go: {listed(r.still.map((c) => theName(c.name)))}. </>}{r.late.length > 0 && <>For {listed(r.late.map((c) => theName(c.name)))} WHO gives a plain figure for the newest year, but only limits for some of the years before it. So nobody can say how fast it is changing.</>}</p>)}
           <Assumptions id="projection" />
         </div>
         <div class="figure">

@@ -193,7 +193,8 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 #credit .dl-line { padding: 0.8rem 0.95rem; background: var(--surface-2); border-radius: var(--radius); font-size: 0.9rem; line-height: 1.55; overflow-wrap: anywhere; }
 .dl-terms { margin: 0; } .dl-terms > div { padding: 0.65rem 0; border-top: 1px solid var(--line); }
 .dl-terms dt { font-weight: 600; font-size: 0.97rem; } .dl-terms dd { margin: 0.1rem 0 0; font-size: 0.93rem; line-height: 1.5; color: var(--ink-2); }
-#terms, #credit { scroll-margin-top: 8rem; }
+.dl-terms ul { margin: 0.25rem 0 0; padding-left: 1.1rem; } .dl-terms li { margin: 0 0 0.35rem; } .dl-terms li::marker { color: var(--ink-3); }
+#terms, #credit, #changed { scroll-margin-top: 8rem; }
 @media print { .dl-pick, .dl-files, .dl-next, .dl-use, .dl-three { display: none; } }
 
 /* ---- Templates and files (/library/) ---- */
@@ -216,3 +217,9 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
   .dl-facts > div, .dl-row1 > div { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; } .dl-row1 dd.v { grid-column: 1; }
   .dl-three .btn, .dl-tools .btn { white-space: normal; flex-wrap: wrap; } .lib-parts { grid-template-columns: minmax(0, 1fr); padding-left: 1rem; overflow-wrap: break-word; }
 }
+/* What is new in the files, closed until someone asks. */
+.dl-new { margin-top: 0.35rem; }
+.dl-new summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--brand); font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 0.2em; }
+.dl-new ul { margin: 0.1rem 0 0.6rem; padding-left: 1.1rem; list-style: disc; }
+.dl-new li { padding: 0; margin: 0.3rem 0; font-size: 0.92rem; }
+.dl-new li::before { content: none; }

@@ -2,10 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { targets, dated, benchmarks, judge, aimText, rowOf, lineOf, changeText, statusLabel, MAX_AGE } from '../src/lib/goals.ts';
+import { targets, dated, benchmarks, judge, workforceOf, aimText, rowOf, lineOf, changeText, statusLabel, MAX_AGE } from '../src/lib/goals.ts';
+import { allForPages } from '../src/lib/figures.ts';
+import { signed } from '../src/lib/atmost.ts';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url)));
-const { indicators } = read('../src/data/generated/indicators.json');
+const indicators = allForPages(read('../src/data/generated/indicators.json').indicators);
 const T = (id) => targets.find((t) => t.id === id);
 const facts = (value, more = {}) => ({ now: { value, year: 2025, ...more.now }, newest: 2025, level: 95, ...more, ...(more.now ? { now: { value, year: 2025, ...more.now } } : {}) });
 const cut = (first, now, more = {}) => ({ first: { value: first, year: 2015, ...more.first }, now: { value: now, year: 2025, ...more.now }, newest: 2025, level: 95 });
@@ -62,11 +64,12 @@ test('a row of the printed brief: what is counted, the figure, its year, and wha
   const row = (id, now, more = {}) => { const t = T(id), x = rowOf(t, judge(t, facts(now, more))); return [x.name, x.per, x.now, x.when, x.goal].join(' | '); };
   assert.equal(row('mmr', 85), 'Maternal deaths | per 100,000 births | 85 | in 2025 | 140 or less');
   assert.equal(row('mcv', 0, { allZero: true }), 'Measles vaccine, two doses |  | No second dose yet |  | 95% or more');
-  assert.equal(row('hwf', 18.3), 'Health workers | per 10,000 people | 18.3 | in 2025 | 44.5 or more');
+  assert.equal(row('hwf', 18.3), 'Health workers | per 10,000, our own sum | 18.3 | in 2025 | 44.5 or more', 'WHO gives doctors and nurses apart, so the total is not its figure');
   assert.equal(row('hiv', 3.5, { first: { value: 10, year: 2010 } }), 'New HIV infections | since 2010 | 65% lower |  | 90% lower');
   assert.equal(row('tbi', 10.02, { first: { value: 10, year: 2015 } }), 'New TB cases | since 2015 | No change |  | 80% lower', 'one line in a narrow column');
   assert.equal(row('ncd', 25, { first: { value: 10, year: 2015 } }), 'Early chronic-disease death | since 2015 | 2.5 times as high |  | a third lower');
   assert.equal(row('mal', 0, { first: { value: 0, year: 2015 }, allZero: true }), 'Malaria | since 2015 | No malaria |  | 90% lower');
+  assert.equal(row('mal', 2, { first: { value: 0, year: 2015 } }), 'Malaria | since 2015 | Too few cases |  | 90% lower', 'three lines in that column cost the sheet its room');
   // Whatever a country's figures are, every row says something in its name, its figure and its goal.
   for (const t of targets) for (const r of [judge(t, facts(1)), judge(t, { newest: 2025, level: 95 }), judge(t, { ...facts(1), newest: 2032 })]) { const x = rowOf(t, r); for (const said of [x.name, x.now, x.goal]) assert.match(said, /[a-z0-9]/i); }
 });
@@ -100,12 +103,41 @@ test('a range that goes above 100% is explained, because a share cannot', () => 
 });
 test('an end of WHO’s range that is only a limit is not told as an exact figure', () => {
   const hiv = targets.find((t) => t.key === 'art_coverage');
-  assert.match(judge(hiv, facts(91, { now: { lo: 84, hi: 98 } })).why, /^WHO’s range, 84% to 98% or more, leaves/);
+  assert.match(judge(hiv, facts(91, { now: { lo: 84, hi: signed(98, '>') } })).why, /^WHO’s range, 84% to over 98%, leaves/);
+  assert.match(judge(hiv, facts(91, { now: { lo: 84, hi: 98 } })).why, /^WHO’s range, 84% to 98%, leaves/);
 });
 test('an old figure is not rated', () => {
   const r = judge(T('hwf'), { now: { value: 84, year: 2025 - MAX_AGE - 1 }, newest: 2025, level: 95 });
   assert.deepEqual([r.status, r.label, r.old], ['none', 'Old figure', true]);
   assert.equal(judge(T('hwf'), { now: { value: 84, year: 2025 - MAX_AGE }, newest: 2025, level: 95 }).status, 'met');
+});
+test('doctors, nurses and midwives are added up for one year, the newest that has both figures', () => {
+  // As WHO gives them: the newest figure for doctors in Liberia is from 2022, and the newest for nurses and midwives from 2024.
+  const doctors = { LBR: [[2021, 1.5], [2022, 1.78]], KEN: [[2024, 2.4]], AAA: [[2020, 1]] };
+  const nurses = { LBR: [[2022, 10.07], [2024, 8.35]], KEN: [[2024, 12]], AAA: [[2021, 9]] };
+  const lbr = workforceOf('LBR', doctors, nurses);
+  assert.deepEqual(lbr.now, { year: 2022, value: 11.85 }, 'not 10.13, which is no year’s figure');
+  assert.equal(lbr.newest, 2024, 'the newest year that any country has both for');
+  assert.equal(judge(T('hwf'), lbr).note, '11.9 per 10,000 people in 2022. Benchmark: 44.5 or more.');
+  assert.match(T('hwf').means, /our own sum of two WHO figures for the same year\.$/);
+  // Two figures that share no year make no total, and the words do not say that WHO has no figure.
+  const none = judge(T('hwf'), workforceOf('AAA', doctors, nurses));
+  assert.deepEqual([none.label, none.note], ['No figure', 'WHO gives no year that has both figures, one for doctors and one for nurses and midwives.']);
+  assert.equal(workforceOf('BBB', doctors, nurses).now, undefined);
+  // The same on WHO's real figures: every total is the sum of two figures of its own year, and no later year has both.
+  const [d, n] = [indicators.doctors.series, indicators.nurses.series];
+  for (const iso of Object.keys(d)) {
+    const { now } = workforceOf(iso, d, n);
+    const at = (s) => s[iso]?.find(([y]) => y === now?.year)?.[1];
+    if (now) assert.ok(Math.abs(at(d) + at(n) - now.value) < 1e-9, `${iso} in ${now.year}`);
+    assert.ok(!d[iso].some(([y]) => y > (now?.year ?? 0) && n[iso]?.some(([x]) => x === y)), iso);
+  }
+});
+test('the words under the targets do not call every figure new', async () => {
+  // Fifteen countries have a total for health workers from 2022 or before (Sudan's is from 2015).
+  const { methodOf } = await import('../src/lib/methods.ts');
+  const says = methodOf('targets').assumes.find((x) => x.includes('years old'));
+  assert.equal(says, 'Most of the latest figures are one to three years old, and some for health workers are older. Recent gains and setbacks do not show yet.');
 });
 test('a cut with a step: behind it, past it, and complete', () => {
   assert.equal(judge(T('mal'), cut(100, 40)).label, 'Behind the 2025 step');
@@ -132,20 +164,29 @@ test('no malaria is not a missed target, and a start close to nought gives no pe
 });
 test('a figure that WHO gives only as a limit is not read as exact', () => {
   const hiv = (first, now) => judge(T('hiv'), { first: { value: first, year: 2010 }, now: { value: now, year: 2025 }, newest: 2025, level: 95 });
-  // The start, the latest figure, or both are only "0.1 or less": nobody knows how far there is to go.
-  for (const [first, now] of [[0.1, 0.1], [0.1, 0.01], [0.43, 0.1], [0.1, 0.3]]) {
+  const few = signed(0.1, '<');
+  // The start, the latest figure, or both are only "under 0.1": nobody knows how far there is to go.
+  for (const [first, now] of [[few, few], [few, signed(0.01, '<')], [0.43, few], [few, 0.05]]) {
     const r = hiv(first, now);
-    assert.deepEqual([r.status, r.label, r.limit, r.fall, r.need], ['none', 'Too low to measure', true, undefined, undefined], `${first} to ${now}`);
+    assert.deepEqual([r.status, r.label, r.limit, r.fall, r.need], ['none', 'Only a limit is known', true, undefined, undefined], `${first} to ${now}`);
     assert.match(r.note, /That is too rough to say how far there is to go\.$/);
     assert.doesNotMatch(`${r.note} ${r.brief}`, /%|lower|higher/);
   }
-  assert.equal(hiv(0.43, 0.1).note, '0.43 in 2010 and 0.1 or less per 1,000 people without HIV in 2025. That is too rough to say how far there is to go.');
-  assert.equal(hiv(0.1, 0.1).brief, '0.1 or less in 2025');
+  assert.equal(hiv(0.43, few).note, '0.43 in 2010 and under 0.1 per 1,000 people without HIV in 2025. That is too rough to say how far there is to go.');
+  assert.equal(hiv(few, few).brief, 'Under 0.1 in 2025');
+  // From "under 0.1" to a plain 0.1, as in Sudan: by how much it rose nobody knows, but it has not fallen.
+  for (const [now, says] of [[0.1, '0.1'], [0.3, '0.3']]) {
+    const r = hiv(few, now);
+    assert.deepEqual([r.status, r.label, r.why, r.brief, r.fall, r.need, r.limit], ['far', 'Far from target', 'Nothing has been cut yet.', 'Not lower than in 2010', undefined, undefined, undefined]);
+    assert.equal(r.note, `Not lower than in 2010: from under 0.1 to ${says} per 1,000 people without HIV in 2025. Target: 90% lower by 2030.`);
+  }
+  // A plain 0.1, as WHO gives it for Eritrea, is a figure like any other.
+  assert.deepEqual([hiv(0.43, 0.1).label, hiv(0.43, 0.1).limit], ['Far from target', undefined]);
   // Unless the limit itself already meets the goal.
-  const met = hiv(1.2, 0.1);
+  const met = hiv(1.2, few);
   assert.deepEqual([met.status, met.brief], ['met', 'At least 92% lower than in 2010']);
-  assert.match(met.note, /from 1\.2 to 0\.1 or less per 1,000 people without HIV in 2025/);
-  const art = judge(T('art'), facts(98));
+  assert.match(met.note, /from 1\.2 to under 0\.1 per 1,000 people without HIV in 2025/);
+  const art = judge(T('art'), facts(signed(98, '>')));
   assert.deepEqual([art.status, art.brief], ['met', 'Over 98% in 2025']);
   assert.match(art.note, /^Over 98% of people living with HIV in 2025\. Target: 90% or more by 2025\.$/);
 });

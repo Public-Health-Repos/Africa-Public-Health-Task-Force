@@ -6,10 +6,11 @@
  * No data in here. The index is built by src/lib/findindex.ts; tests/find.test.mjs asks it about 150 questions.
  */
 import { ageUnit } from './adjusted.ts';
-import { limitOf, sayLimit } from './atmost.ts';
+import { limitOf, limitText } from './atmost.ts';
 import { fmtDate, fmtNum, inSentence, listed, theName } from './format.ts';
 import { mayslip, norm, slips } from './match.ts';
-import { projectedShort, SMOKING_SHORT } from './projected.ts';
+import { CAUTION_SHORT, projectedShort, SMOKING_SHORT } from './projected.ts';
+import { enough } from './say.ts';
 import type { FindIndex, FindMeasure } from './findindex.ts';
 
 export interface Hit { title: string; kind: string; href: string; note?: string; /** A figure that answers the question. */ figure?: string }
@@ -82,7 +83,7 @@ export function prepare(index: FindIndex): Finder {
 }
 
 const unitOf = (m: FindMeasure): string => ageUnit(m.key, m.unit).replace('index, 0 to 100', 'on a scale from 0 to 100');
-const num = (v: number, m: FindMeasure): string => (m.key === 'population' && v >= 1e6 ? `${fmtNum(v / 1e6, 1)} million` : v > 0 && v < 1 && !m.decimals ? (v < 0.005 ? '<0.01' : `${Number(v.toFixed(2))}`) : v > 0 && Number(v.toFixed(m.decimals)) === 0 ? `<${fmtNum(10 ** -m.decimals, m.decimals)}` : fmtNum(v, m.decimals));
+const num = (v: number, m: FindMeasure, d = enough(v, m.decimals)): string => (m.key === 'population' && v >= 1e6 ? `${fmtNum(v / 1e6, 1)} million` : v > 0 && v < 1 && !d ? (v < 0.005 ? '<0.01' : `${Number(v.toFixed(2))}`) : v > 0 && Number(v.toFixed(d)) === 0 ? `<${fmtNum(10 ** -d, d)}` : fmtNum(v, d));
 
 /** One figure as a search result. */
 function answer(f: Finder, m: FindMeasure, c: number, year?: number, yours = false): Hit {
@@ -96,11 +97,11 @@ function answer(f: Finder, m: FindMeasure, c: number, year?: number, yours = fal
   const v = typeof x === 'number' ? x : x[0], y = typeof x === 'number' ? m.year : x[1], pc = m.unit.startsWith('%');
   const r = m.r?.[c], unit = pc ? unitOf(m).slice(1).trim() : unitOf(m);
   // Some figures are only a limit: WHO writes "<100", and that is not 100.
-  const said = limitOf(m.key, v) ? sayLimit(m.key, v, `${v}${pc ? '%' : ''}`) : `${num(v, m)}${pc ? '%' : ''}`;
-  const edge = (b: number, sign = '') => (limitOf(m.key, b) ? sayLimit(m.key, b, `${b}${sign}`) : `${num(b, m)}${sign}`);
+  const said = limitOf(v) ? limitText(v, pc ? '%' : '') : `${num(v, m)}${pc ? '%' : ''}`;
+  const edge = (b: number, sign = '') => (limitOf(b) ? limitText(b, sign) : `${num(b, m)}${sign}`);
   return {
     title, kind, href, figure: said,
-    note: [`${unit}, ${y}${m.from?.[c] ? ` (${projectedShort(m.from[c])})` : ''}`, r && r[1] > r[0] ? `WHO’s range ${edge(r[0])} to ${edge(r[1], pc ? '%' : '')}` : '', m.bank?.[c] != null ? `World Bank: ${num(m.bank[c], m)}${pc ? '%' : ''}` : '', m.page ? '' : m.smoking?.includes(c) ? `${SMOKING_SHORT}, not compared` : `middle African country ${num(m.mid, m)}${pc ? '%' : ''}`].filter(Boolean).join(' · '),
+    note: [`${unit}, ${y}${m.from?.[c] ? ` (${projectedShort(m.from[c])})` : ''}`, r && r[1] > r[0] ? `WHO’s range ${edge(r[0])} to ${edge(r[1], pc ? '%' : '')}` : '', m.bank?.[c] != null ? `World Bank: ${num(m.bank[c], m)}${pc ? '%' : ''}` : '', m.page ? '' : m.smoking?.includes(c) ? `${SMOKING_SHORT}, not compared` : m.caution?.includes(c) ? `${CAUTION_SHORT}, not compared` : `middle African country ${num(m.mid, m)}${pc ? '%' : ''}`].filter(Boolean).join(' · '),
   };
 }
 
@@ -158,7 +159,7 @@ function aboutCountry(f: Finder, i: number): (Hit & { words: string })[] {
   const mine = f.index.notices.filter((n) => n[0] === i).sort((a, b) => b[2].localeCompare(a[2])), own = mine.filter((n) => !n[3]);
   const first = own[0] ?? mine[0];
   const says = !first ? `No WHO notice has been about it since ${fmtDate(f.index.since)}. Many outbreaks never get one`
-    : own.length ? `${first[1]}, last in the title of a notice on ${fmtDate(first[2])}${first[5] ? ', declared over since' : ''}` : `Only in a notice about ${first[3] === 'region' ? 'the region' : 'several parts of the world'}: ${inSentence(first[1])}, ${fmtDate(first[2])}`;
+    : own.length ? `${first[1]}, last in the title of a notice on ${fmtDate(first[2])}${first[5] ? ', declared over since' : ''}` : `Only in ${first[3] === 'region' ? 'a notice about the region' : 'the text of a wider notice'}: ${inSentence(first[1])}, ${fmtDate(first[2])}`;
   return [
     { title: name, kind: 'Country', href: `/watch/countries/${slug}/`, note: ITS_PAGE, words: 'profile country health overview capital' },
     { title: `Two-page brief on ${theName(name)}`, kind: 'To print', href: `/watch/countries/${slug}/brief/`, note: 'Ready to print or save as a PDF', words: 'brief print pdf report summary factsheet fact sheet' },
@@ -274,7 +275,7 @@ function look(f: Finder, typed: string, { home, most = 10 }: Ask): Found & { who
   // Outbreaks of the disease asked about, in the country asked about.
   const counted = (i: number, id: string) => { const t = f.index.events.find((e) => e[5] === id)?.[6]; return t && t[3] === f.index.countries[i][0] ? `${fmtNum(t[0])} confirmed cases and ${fmtNum(t[1])} deaths by ${fmtDate(t[2])}. ` : ''; };
   if (isos.length && tokens.length) for (const [i, disease, last, scope, id, over] of f.index.notices) if (isos.includes(i) && tokens.filter((k) => !k.soft).length && tokens.every((k) => k.soft || fit(k, wordsOf(disease).map(stem), 1, k.w.length > 2 ? 1 : 0)))
-    push({ title: disease, kind: 'WHO notices', href: id === 'wider' ? '/watch/signals/#wider' : id ? `/watch/signals/#${id}` : '/watch/signals/#all', note: `${counted(i, id)}${scope === 'region' ? 'A notice about the region names' : scope === 'world' ? 'A notice about several parts of the world names' : 'Last notice with'} ${theName(f.index.countries[i][2])}${scope ? '' : ' in the title'}, ${fmtDate(last)}${over ? '. Declared over since' : ''}` });
+    push({ title: disease, kind: 'WHO notices', href: id === 'wider' ? '/watch/signals/#wider' : id ? `/watch/signals/#${id}` : '/watch/signals/#all', note: `${counted(i, id)}${scope === 'region' ? 'A notice about the region names' : scope === 'world' ? 'A wider notice names' : 'Last notice with'} ${theName(f.index.countries[i][2])}${scope ? '' : ' in the title'}, ${fmtDate(last)}${over ? '. Declared over since' : ''}` });
   // The figures themselves.
   if (places.length && measures.length && !wants.length) {
     const m = measures[0];

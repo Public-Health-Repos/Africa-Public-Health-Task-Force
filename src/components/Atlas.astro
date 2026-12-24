@@ -18,6 +18,7 @@ import { capital, fmtNum, fmtDate, inWords } from '../lib/format';
 import { sayLimit } from '../lib/atmost';
 import { u } from '../lib/paths';
 import { LIMITS } from '../lib/limits';
+import { conditionOf, NOT_RATED, rampOf } from '../lib/conditions';
 import { sayContinent } from '../lib/insights';
 import Assumptions from './Assumptions.astro';
 
@@ -39,21 +40,22 @@ const layers = LAYERS.filter((k) => indicators[k]).map((key) => {
   const values = Object.entries(atYear(key, year)).map(([iso, x]) => ({ iso, name: byIso.get(iso)!.name, value: x.value }));
   const c = classes(values.map((x) => x.value));
   const steps = keySteps(c);
-  const say = (v: number) => sayLimit(key, v, figure(v, ind));
+  const say = (v: number) => sayLimit(v, figure(v, ind));
   const unit = ind.unit.startsWith('%') ? '' : ind.unit === 'index, 0 to 100' ? 'out of 100' : ind.unit;
   return {
-    key, label: ind.label, year, ramp: ind.dir === 'better' ? 'cover' : 'burden',
+    key, label: ind.label, year, ramp: rampOf(ind),
     legend: keyLabels(c, (v, d) => fmtNum(v, d)).map((label, i) => [steps[i], label]),
     unit: ind.unit.startsWith('%') ? ind.unit : unit,
     v: Object.fromEntries(values.map((x) => [x.iso, [c.step(x.value), say(x.value)]])),
-    say: [sayMiddle(key, ind.label, ind, year, median(values.map((x) => x.value)), null), sayEnds(values, say, unit)],
+    say: [sayMiddle(key, ind.label, ind, year, median(values.map((x) => x.value)), null), sayEnds(values, say, unit), conditionOf(key), NOT_RATED[key]].filter(Boolean),
   };
 });
 const notices = [
   `${recent.length ? capital(inWords(recent.length)) : 'No'} ${recent.length > 1 ? 'countries have' : 'country has'} a WHO outbreak notice of ${recent.length > 1 ? 'their' : 'its'} own from the last 120 days.${saidOver()}${mentioned.length ? ` ${capital(inWords(mentioned.length))} more ${mentioned.length === 1 ? 'is' : 'are'} named in a notice about the African Region.` : ''}`,
   'No notice does not mean no outbreak.',
 ];
-const lifeMed = median(Object.values(latestMap('life_expectancy').values).map((v) => v.value));
+const lives = latestMap('life_expectancy');
+const everyone = africaPopulation();
 const posts = (await getCollection('briefings', (p) => !p.data.draft)).sort((a, b) => +b.data.date - +a.data.date);
 const africaPosts = posts.filter((p) => coverageOf(p.data).africa).slice(0, 3);
 const withSurvey = countries.filter((c) => hasSurvey(c.iso3)).length;
@@ -68,7 +70,7 @@ const data = {
 };
 const people = (iso: string) => {
   const p = demo('population', iso);
-  return p ? `${fmtNum(p.value / 1e6, p.value < 1e6 ? 2 : 1)} million people` : `${byIso.get(iso)!.region} Africa`;
+  return p ? `${fmtNum(p.value / 1e6, p.value < 1e6 ? 2 : 1)} million people in ${p.year}` : `${byIso.get(iso)!.region} Africa`;
 };
 const tip = (iso: string) => `${byIso.get(iso)!.name}|${people(iso)}|${said(iso)}`;
 // Some countries are a few pixels wide here: they get a mark, and a target that a finger can hit.
@@ -144,9 +146,9 @@ const small = new Map(tiny);
         <h2>Africa at a glance</h2>
         <p class="atlas-yours" data-a="yours" hidden></p>
         <dl class="atlas-kpis">
-          <div><dt>People</dt><dd>{fmtNum(africaPopulation() / 1e9, 2)} billion</dd></div>
+          <div><dt>People</dt><dd>{fmtNum(everyone.value / 1e9, 2)} billion<small>{everyone.year}</small></dd></div>
           <div><dt>Countries</dt><dd>{countries.length}</dd></div>
-          <div><dt>Life expectancy, African median</dt><dd>{fmtNum(lifeMed, 1)} years</dd></div>
+          <div><dt>Life expectancy, African median</dt><dd>{fmtNum(median(Object.values(lives.values).map((v) => v.value)), 1)} years<small>{lives.year}</small></dd></div>
           <div><dt>Countries named in a recent outbreak notice</dt><dd>{recent.length + mentioned.length}</dd></div>
         </dl>
         <div class="atlas-story"><p class="kicker">In plain words</p>{sayContinent().map((t) => <p>{t}</p>)}</div>

@@ -3,8 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { classes, keyLabels, keySteps } from '../src/lib/breaks.ts';
+import { allForPages } from '../src/lib/figures.ts';
 
-const { indicators } = JSON.parse(fs.readFileSync(new URL('../src/data/generated/indicators.json', import.meta.url)));
+const indicators = allForPages(JSON.parse(fs.readFileSync(new URL('../src/data/generated/indicators.json', import.meta.url))).indicators);
 const latest = (key) => Object.values(indicators[key].series).map((s) => s.at(-1)[1]);
 const isCount = (key) => /^(reported cases|estimated deaths|people)$/.test(indicators[key].unit);
 const fmt = (v, d) => v.toFixed(d);

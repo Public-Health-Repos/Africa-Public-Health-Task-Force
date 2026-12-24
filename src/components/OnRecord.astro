@@ -15,7 +15,7 @@ const all = record.reduce((t, r) => t + r.projections, 0);
 ---
 <div class="figure on-record" id="on-record">
   <h3>On the record: what we said before anyone knew</h3>
-  <p>The table above tests us on years whose answer was already known. The harder test is to speak first. So we save every projection when it first appears here, at most once a day, and never change a saved one. When WHO publishes a figure for a later year, we mark it, right or wrong. A figure that is only a limit, such as “0.1 or less”, cannot be marked.</p>
+  <p>The table above tests us on years whose answer was already known. The harder test is to speak first. So we save every projection when it first appears here, at most once a day, and never change a saved one. When WHO publishes a figure for a later year, we mark it, right or wrong. A figure that is only a limit, such as “under 0.1”, cannot be marked.</p>
   {unsaved.length > 0 && <p class="callout">Not saved yet: the newest projections for {listed(unsaved.map((m) => name(m.key).replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase())))}. They were worked out today and go on the record at the next refresh.</p>}
   <dl>
     <div><dt>Projections saved</dt><dd>{fmtNum(all)}</dd><dd class="small muted">{days.length === 1 ? `for ${record.length} goals, on ${fmtDate(days[0])}` : `for ${new Set(record.map((r) => r.goal)).size} goals, from ${fmtDate(days[0])} to ${fmtDate(days.at(-1)!)}`}</dd></div>

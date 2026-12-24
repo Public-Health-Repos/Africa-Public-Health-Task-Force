@@ -21,6 +21,8 @@ function start(root: HTMLElement) {
   const single = root.dataset.single != null;
   let rounds: Round[] = JSON.parse($('[data-g-data]').textContent!);
   let who = root.dataset.who!;
+  /** At first it is about the middle African country. Its line is a median that we work out, not a figure of WHO's. */
+  const first = who, isMiddle = () => who === first, whose = () => (isMiddle() ? 'African median' : 'WHO');
   let at = 0;
   let drawn = blank(rounds[0]);
   let width = 0;
@@ -38,12 +40,12 @@ function start(root: HTMLElement) {
     const x = r();
     const base: ChartSpec = { x: x.years, series: [], xFmt: 'year', yMax: x.top, decimals: x.d, height: [250, single ? 350 : 320], yLabel: q().ask };
     // Both lines are named from the start, so that nothing moves when the answer appears.
-    if (!shown()) return { ...base, series: [{ name: 'WHO', values: x.values.map((v, i) => (i < x.known ? v : null)), slot: 1 }, { name: 'Your guess', values: x.years.map(() => null), slot: 2, dashed: true }], ahead: { x: x.years[x.known - 1], label: 'Draw here' } };
+    if (!shown()) return { ...base, series: [{ name: whose(), values: x.values.map((v, i) => (i < x.known ? v : null)), slot: 1 }, { name: 'Your guess', values: x.years.map(() => null), slot: 2, dashed: true }], ahead: { x: x.years[x.known - 1], label: 'Draw here' } };
     return {
       ...base,
       bands: x.lo ? [{ name: `WHO’s ${x.level}% range`, lo: x.lo, hi: x.hi!, slot: 1 }] : undefined,
       series: [
-        { name: 'WHO', values: x.values, slot: 1, endLabel: official(q(), x.values.at(-1)!, x.d) },
+        { name: whose(), values: x.values, slot: 1, endLabel: official(q(), x.values.at(-1)!, x.d) },
         { name: 'Your guess', values: drawn, slot: 2, dashed: true, endLabel: fmt(drawn.at(-1)!) },
       ],
     };
@@ -123,7 +125,7 @@ function start(root: HTMLElement) {
     say.querySelector('b')!.textContent = head;
     // The score stands above the chart. After the last question it is in the answer too, where the reader is looking.
     const end = !single && (at === rounds.length - 1 || marks.size === rounds.length);
-    say.querySelector('span')!.textContent = explain(q(), x, m, !single) + (end ? ` ${tally([...marks.values()])}` : '');
+    say.querySelector('span')!.textContent = explain(q(), x, m, !single, isMiddle()) + (end ? ` ${tally([...marks.values()])}` : '');
     dare = challenge(q(), m, who, end ? [...marks.values()] : undefined);
     // One answer: the link leads to that question. The whole score: it leads to the first one. The country is always in the
     // link, because the friend's browser may remember another one.
@@ -160,6 +162,7 @@ function start(root: HTMLElement) {
     slider.max = String(x.top);
     slider.step = String(x.top / 200);
     slider.value = String(x.values[x.known - 1]);
+    slider.setAttribute('aria-valuetext', fmt(x.values[x.known - 1]!));
     say.ariaLive = 'polite';
     say.innerHTML = `The line stops in ${x.years[x.known - 1]}. <b>Start at its end and draw</b> what you think came next.`;
     chart.update(spec());

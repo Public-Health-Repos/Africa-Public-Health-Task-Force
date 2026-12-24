@@ -8,6 +8,8 @@ import { mine as remembered } from './mine';
 import { shareButton } from './share';
 import { answer, brief, look, placesFrom, placesQuestion, rateCsv, regionName, simulate, tipOf, titleOf, trend, underTitle, type Measure, type Place, type Places, type SeriesMap, type Sex, type View } from '../lib/explore';
 import { fromOf, legendHtml, listHtml, listNote, listTitle, missingText, notesHtml, numbersHtml, numbersTitle, pickedHtml, saysHtml, SHORT, toneHtml, trendNote, type By, type Order, type Sort } from '../lib/explorehtml';
+import { forPages } from '../lib/figures';
+import { rampOf } from '../lib/conditions';
 import { fmtDate, theName } from '../lib/format';
 import { esc } from '../lib/linechart';
 import { asksFor, closest, fits } from '../lib/match';
@@ -107,7 +109,7 @@ function init(root: HTMLElement) {
   const load = <T>(key: string): Promise<T> => {
     let f = files.get(key);
     if (!f) {
-      f = fetch(`${cfg.data}${key}.json`, { signal: AbortSignal.timeout?.(30_000) }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
+      f = fetch(`${cfg.data}${key}.json`, { signal: AbortSignal.timeout?.(30_000) }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).then(forPages);
       // What did not arrive is asked for again next time.
       f.catch(() => files.delete(key));
       files.set(key, f);
@@ -240,7 +242,7 @@ function init(root: HTMLElement) {
     els.yearWrap.hidden = v.years.length < 2;
     els.yearNote.hidden = v.years.length > 1;
     set(els.yearNote, `WHO gives this measure for ${v.year} only.`);
-    els.legend.className = `legend ${v.m.dir === 'better' ? 'cover' : 'burden'}`;
+    els.legend.className = `legend ${rampOf(v.m)}`;
     put(els.legend, legendHtml(v));
     put(els.tone, toneHtml(v));
     mapBox.querySelector('svg')!.setAttribute('aria-label', `Map of Africa: ${titleOf(v)}, ${v.year}`);
@@ -283,7 +285,7 @@ function init(root: HTMLElement) {
   function paintList() {
     keeping(els.list, 'iso', () => put(els.list, listHtml(v, st.sort, st.c, places, sure, hover)), () => (els.all.hidden ? null : els.all));
     const long = v.rows.length > SHORT + 3;
-    els.list.classList.toggle('cover', v.m.dir === 'better');
+    for (const ramp of ['cover', 'neutral']) els.list.classList.toggle(ramp, ramp === rampOf(v.m));
     els.list.classList.toggle('short', long && !open);
     els.all.hidden = !long;
     set(els.all, open ? `Show the first ${SHORT} only` : `Show all ${v.rows.length} countries`);

@@ -2,7 +2,7 @@ import { mountChart } from './charts';
 import { legendHTML, renderLineChart, scales, esc } from '../lib/linechart';
 import { sampleFutures, reached, type Future } from '../lib/forecast';
 import { chanceText, cellColour, cellText, futuresText, gapShort, gapText, goalInText, type Gap } from '../lib/aims';
-import { viewOf, chartOf, smallChart, goalText, needText, mixText, paceNote, paceFacts, jumpText, suddenText, precedentText, chanceLine, careText, fanText, PLAY_HINT, playedText, trackText, betterText, pc, fmtV, type Goal, type Data, type Place, type View } from '../lib/outlookview';
+import { viewOf, chartOf, smallChart, subText, goalText, needText, mixText, paceNote, paceFacts, jumpText, suddenText, precedentText, chanceLine, careText, fanText, PLAY_HINT, playedText, trackText, betterText, pc, fmtV, type Goal, type Data, type Place, type View } from '../lib/outlookview';
 import { theName, soften } from '../lib/format';
 import { keepMine, mine } from './mine';
 import { sentenceOf } from '../lib/passon';
@@ -292,14 +292,14 @@ function init(root: HTMLElement) {
     if (iso !== st.iso || key !== st.key) return; // the reader has moved on
     root.removeAttribute('aria-busy');
     $('title').textContent = `${p.name}: ${soften(g.short)}`;
-    $('sub').textContent = g.unit.charAt(0).toUpperCase() + g.unit.slice(1);
+    $('sub').textContent = subText(g);
     root.classList.toggle('ol-none', !next);
     $('empty').hidden = !!next;
     if (!next) {
       // Nothing to draw: take the last country's picture away, so it is never read as this one's.
       stop();
       const others = cfg.goals.filter((_, i) => typeof cfg.matrix[iso][i] !== 'string').slice(0, 2).map(goalInText);
-      $('empty').textContent = `${gapText(g, theName(p.name), g.unit, data.limits?.[iso] ? [data.limits[iso]] : data.series[iso], iso)} Pick another goal above, such as ${others.join(' or ')}.`;
+      $('empty').textContent = `${gapText(g, theName(p.name), g.unit, data.limits?.[iso] ?? data.series[iso], iso)} Pick another goal above, such as ${others.join(' or ')}.`;
       if (!first) { save(); speak(`${$('title').textContent}. ${$('empty').textContent}`); }
       return;
     }

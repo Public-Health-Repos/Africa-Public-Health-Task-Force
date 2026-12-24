@@ -6,6 +6,7 @@
  */
 import Fold from './Fold.astro';
 import { targets, read, kindOf, kindMark, stripOf, lineOf } from '../lib/targets';
+import { meansOf } from '../lib/goals';
 import { chances } from '../lib/outlooks';
 import { theName, inWords } from '../lib/format';
 import { byIso } from '../lib/data';
@@ -36,7 +37,7 @@ const p = (v: number) => `${(v * 100).toFixed(1)}%`;
             <i class="ts-now" style={`left:${p(strip.now)}`}></i>
           </div>
         )}
-        <p>{t.means && `${t.means} `}{r.note}{r.status !== 'none' && ` ${r.why}`}</p>
+        <p>{meansOf(t) && `${meansOf(t)} `}{r.note}{r.status !== 'none' && ` ${r.why}`}</p>
         {chances[iso]?.[t.key] && r.status !== 'none' && <a href={u(`/watch/outlook/?c=${iso.toLowerCase()}&m=${t.key}`)}>Where it is heading<span class="visually-hidden">: {t.label}</span></a>}
       </div>
     </details>

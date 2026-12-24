@@ -11,6 +11,7 @@ import world from 'world-atlas/countries-110m.json';
 import Assumptions from './Assumptions.astro';
 import Stamp from './Stamp.astro';
 import { countries, rainfall, regions } from '../lib/data';
+import { REGIONS_ARE } from '../lib/conditions';
 import { fmtDate, fmtNum } from '../lib/format';
 import { FULL, bars, gaps, radius, rainSays, shown, type RainCity } from '../lib/rain.ts';
 import { u } from '../lib/paths';
@@ -89,6 +90,7 @@ const data = { today, dates, cities: cities.map(({ iso, ...c }) => c) };
       ); })}
     </ol>
     <button type="button" class="btn ghost sm" data-r-more hidden>Show all {cities.length}</button>
+    <p class="small muted mt1">{REGIONS_ARE}</p>
   </div>
   <script type="application/json" data-r-data set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
 </div>

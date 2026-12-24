@@ -75,7 +75,7 @@ export interface HoldRow { id: string; name: string; link: Link; change?: Change
 export function holdRows(v: View, parts: Part[], given: Given | null, others: { year: number; link: Link }[], zero: Link | null = null): HoldRow[] {
   return [
     { id: 'all', name: `All ${v.link.n} countries, ${v.year}`, link: v.link },
-    ...(given && Number.isFinite(given.rho) ? [{ id: 'income', name: 'Allowing for income', link: given, change: changeOf(v.link, given) }] : []),
+    ...(given && Number.isFinite(given.rho) ? [{ id: 'income', name: 'Allowing for GDP per person', link: given, change: changeOf(v.link, given) }] : []),
     ...parts.filter((p) => p.n < v.link.n && Number.isFinite(p.rho)).map((p) => ({ id: p.id, name: `Without ${p.name}`, link: p, change: changeOf(v.link, p) })),
     ...(zero && Number.isFinite(zero.rho) ? [{ id: 'zero', name: 'With zero where WHO gives a limit', link: zero, change: changeOf(v.link, zero) }] : []),
     ...others.filter((o) => Number.isFinite(o.link.rho)).map((o) => ({ id: `y${o.year}`, name: `In ${o.year}`, link: o.link, change: changeOf(v.link, o.link) })),

@@ -1,7 +1,7 @@
 /** The last look before publishing has to catch each fault it promises to catch, and leave good pages alone. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkPages, checkDownload, grouped, wordsOn, RULES } from '../scripts/lib/pagecheck.mjs';
+import { checkPages, checkDownload, checkFigures, grouped, wordsOn, RULES } from '../scripts/lib/pagecheck.mjs';
 
 const head = '<title>Malaria</title><meta name="description" content="Malaria in 54 countries."><link rel="canonical" href="https://site.org/a/"><meta property="og:image" content="https://site.org/share/a.png">';
 const page = (body, extra = '') => `<html><head>${head}${extra}</head><body><main><h1>Malaria</h1>${body}</main></body></html>`;
@@ -77,6 +77,31 @@ test('downloads open, have rows and no holes', () => {
   assert.equal(checkDownload('/a.json', '{"a":[1,null]}'), '');
   assert.match(checkDownload('/a.json', '{"a":'), /does not open/);
   assert.match(checkDownload('/a.json', '[]'), /empty/);
+});
+test('a file for download holds the very figures that we keep, with their signs and remarks', () => {
+  const kept = {
+    series: { GHA: [[2023, 14.123456], [2024, 14.546162]] }, range: { GHA: [[2024, 12.3456789, 16.98765432]] }, bySex: { F: { GHA: [[2024, 20.5]] }, M: {} },
+    signs: { GHA: [[2024, '', '<', '']] }, signsBySex: { F: { GHA: [[2024, '>', '', '']] }, M: {} }, remarks: [['This is a projection.', { GHA: [2024] }]],
+  };
+  const head = 'iso3,country,year,sex,value,indicator,low,high,value_is,low_is,high_is,remark';
+  const file = ({ value = '14.546162', low = 'less than', said = 'This is a projection.', all = 'both' } = {}) => `\uFEFF${head}\nGHA,Ghana,2023,${all},14.123456,"Obesity, adults",,,,,,\nGHA,Ghana,2024,${all},${value},"Obesity, adults",12.3456789,16.98765432,,${low},,${said}\nGHA,Ghana,2024,female,20.5,"Obesity, adults",,,more than,,,This is a projection.\n`;
+  const says = (text, ...more) => checkFigures('/data/obesity.csv', text, kept, ...more);
+  assert.equal(says(file()), '');
+  assert.match(says(file({ value: '14.55' })), /GHA 2024 both says 14\.55, 12\.3456789, 16\.98765432, less than, This is a projection\., and we keep 14\.546162/);
+  assert.match(says(file({ low: '' })), /GHA 2024 both says 14\.546162, 12\.3456789, 16\.98765432, This is a projection\., and we keep 14\.546162, 12\.3456789, 16\.98765432, less than/);
+  assert.match(says(file({ said: '' })), /and we keep .*This is a projection\.$/);
+  assert.match(says(file().split('\n').toSpliced(1, 1).join('\n')), /1 figures are missing, such as GHA 2023 both/);
+  assert.match(says(file().replaceAll('2023', '2022')), /GHA 2022 both is not in what we keep/);
+  // A measure about women only has "female" in every row.
+  assert.match(says(file({ all: 'female' })), /GHA 2023 female is not in what we keep/);
+  const women = { series: kept.series, range: kept.range, signs: {} }, rows = `${head}\nGHA,Ghana,2023,female,14.123456,x,,,,,,\nGHA,Ghana,2024,female,14.546162,x,12.3456789,16.98765432,,,,\n`;
+  assert.equal(checkFigures('/data/anaemia_women.csv', rows, women, 'female'), '');
+  assert.match(checkFigures('/data/anaemia_women.csv', rows, women), /GHA 2023 female is not in what we keep/);
+  // The copy of an older day lists its signs by figure, not by row.
+  const old = { ...women, signs: [[14.123456, '<', 1, 1]] };
+  assert.match(checkFigures('/data/anaemia_women.csv', rows, old, 'female'), /and we keep 14\.123456, less than/);
+  assert.equal(checkFigures('/data/obesity.json', JSON.stringify({ label: 'x', ...kept }), kept), '');
+  for (const k of ['range', 'signs', 'remarks']) assert.match(checkFigures('/data/obesity.json', JSON.stringify({ ...kept, [k]: {} }), kept), new RegExp(`${k} is not what we keep`));
 });
 test('the same fault on many pages is listed once', () => {
   assert.deepEqual(grouped([{ rule: 'links', page: '/a/', what: 'x' }, { rule: 'links', page: '/b/', what: 'x' }, { rule: 'names', page: '/a/', what: 'y' }]).map((x) => [x.page, x.pages]), [['/a/', 2], ['/a/', 1]]);

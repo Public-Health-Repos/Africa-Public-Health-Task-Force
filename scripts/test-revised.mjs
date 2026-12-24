@@ -31,7 +31,7 @@ import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, wr
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { limitOf } from '../src/lib/atmost.ts';
+import { hasSigns, marked } from './lib/signs.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), data = 'src/data/generated';
 const [copies = 6, first = 1] = process.argv.slice(2).filter((x) => /^\d+$/.test(x)).map(Number), build = process.argv.includes('build');
@@ -51,8 +51,8 @@ function drop(m, at) {
   const names = Object.keys(m.series);
   if (at == null || names.length < 40) return;
   const iso = names[Math.floor(at * names.length)];
-  for (const l of [m.series, m.range, m.bySex?.F, m.bySex?.M, m.rangeBySex?.F, m.rangeBySex?.M, m.lastSurvey]) if (l) delete l[iso];
-  if (m.signs) m.signs = m.signs.filter((s) => !s.includes(iso));
+  for (const l of [m.series, m.range, m.bySex?.F, m.bySex?.M, m.rangeBySex?.F, m.rangeBySex?.M, m.lastSurvey, m.caution, ...(hasSigns(m) ? [m.signs, m.signsBySex?.F, m.signsBySex?.M] : []), ...(m.remarks ?? []).map((x) => x[1])]) if (l) delete l[iso];
+  if (m.smokingOnly) m.smokingOnly = m.smokingOnly.filter((x) => x !== iso);
 }
 
 function revised(number) {
@@ -62,21 +62,43 @@ function revised(number) {
   for (const [key, m] of Object.entries(d.indicators.indicators)) {
     const most = m.unit?.startsWith('%') ? 100 : Infinity, moreYears = r() < 0.5, jumpy = /cases|sickness/.test(key);
     // The limits this measure has now: under 100, 200 and 500 deaths, or over 98%.
-    const known = [...new Set(Object.values(m.series).flat().map(([, v]) => v))].filter((v) => limitOf(key, v)).sort((a, b) => a - b);
-    const under = known.filter((v) => limitOf(key, v) !== 'over'), over = known.find((v) => limitOf(key, v) === 'over') ?? Infinity;
-    const print = (v) => { const x = Number(Math.min(most, Math.max(0, v)).toFixed(m.decimals)); return x >= over ? over : under.find((l) => x <= l) ?? x; };
+    const known = [...new Map([...marked(m).values()].map(([v, sign]) => [`${sign}${v}`, [v, sign]])).values()].sort((a, b) => a[0] - b[0]);
+    const under = known.filter(([, sign]) => sign === '<').map(([v]) => v), over = known.find(([, sign]) => sign === '>')?.[0] ?? Infinity;
+    /** WHO's signs, by place: "ISO3|year|sex|0, 1 or 2". They are written back when all the numbers have moved. */
+    const signs = new Map([...marked(m)].map(([k, [, sign]]) => [k, sign]));
+    const put = (k, sign) => { if (sign) signs.set(k, sign); else signs.delete(k); };
+    /** A number as WHO would print it: a very small one becomes one of its limits. */
+    const print = (v, k) => { const x = Number(Math.min(most, Math.max(0, v)).toFixed(m.decimals)), low = under.find((l) => x <= l); put(k, x >= over ? '>' : low != null ? '<' : ''); return x >= over ? over : low ?? x; };
     /** A limit stays the same limit in 19 of 20 cases. An exact figure moves with the others. */
-    const moved = (v, by) => (limitOf(key, v) && r() < 0.95 ? v : print(v * by));
+    const moved = (v, by, k) => (signs.has(k) && r() < 0.95 ? v : print(v * by, k));
     drop(m, r() < 0.4 ? r() : null);
     for (const [iso, s] of Object.entries(m.series)) {
-      const lists = [m.series, m.bySex?.F, m.bySex?.M], bands = [m.range, m.rangeBySex?.F, m.rangeBySex?.M], sexes = lists.slice(1).map((l) => l?.[iso]).filter(Boolean), [year, was] = s.at(-1), shift = 1 + 0.04 * z();
-      if (r() < 0.02 && s.length > 3) { for (const l of [...lists, ...bands]) if (l?.[iso]?.at(-1)?.[0] === year) { l[iso].pop(); if (!l[iso].length) delete l[iso]; } continue; }
-      for (const l of [s, ...sexes]) for (const p of l) p[1] = moved(p[1], shift);
-      for (const b of bands) for (const p of b?.[iso] ?? []) { p[1] = moved(p[1], shift); p[2] = moved(p[2], shift); }
+      const lists = [m.series, m.bySex?.F, m.bySex?.M], bands = [m.range, m.rangeBySex?.F, m.rangeBySex?.M], who = ['', 'F', 'M'], [year, was] = s.at(-1), shift = 1 + 0.04 * z();
+      const at = (y, j, i) => `${iso}|${y}|${who[j]}|${i}`;
+      if (r() < 0.02 && s.length > 3) {
+        for (const l of [...lists, ...bands]) if (l?.[iso]?.at(-1)?.[0] === year) { l[iso].pop(); if (!l[iso].length) delete l[iso]; }
+        for (const j of [0, 1, 2]) for (const i of [0, 1, 2]) signs.delete(at(year, j, i));
+        continue;
+      }
+      lists.forEach((l, j) => { for (const p of l?.[iso] ?? []) p[1] = moved(p[1], shift, at(p[0], j, 0)); });
+      bands.forEach((b, j) => { for (const p of b?.[iso] ?? []) { p[1] = moved(p[1], shift, at(p[0], j, 1)); p[2] = moved(p[2], shift, at(p[0], j, 2)); } });
       if (!moreYears) continue;
-      const step = jumpy ? Math.exp(z()) : 1 + 0.05 * z(), now = print(s.at(-1)[1] * step), times = now / (was || 1) || 1;
-      for (const l of [s, ...sexes]) if (l.at(-1)?.[0] === year) l.push([year + 1, print(l.at(-1)[1] * step)]);
-      for (const [k, b] of bands.entries()) if (b?.[iso]?.length && lists[k]?.[iso]?.at(-1)?.[0] === year + 1) { const [, lo, hi] = b[iso].at(-1), at = lists[k][iso].at(-1)[1]; b[iso].push([year + 1, print(Math.min(at, lo * times)), print(Math.max(at, hi * times))]); }
+      const step = jumpy ? Math.exp(z()) : 1 + 0.05 * z(), now = print(s.at(-1)[1] * step, 'not kept'), times = now / (was || 1) || 1;
+      lists.forEach((l, j) => { if (l?.[iso]?.at(-1)?.[0] === year) l[iso].push([year + 1, print(l[iso].at(-1)[1] * step, at(year + 1, j, 0))]); });
+      bands.forEach((b, j) => {
+        if (!b?.[iso]?.length || lists[j]?.[iso]?.at(-1)?.[0] !== year + 1) return;
+        const [, lo, hi] = b[iso].at(-1), v = lists[j][iso].at(-1)[1];
+        b[iso].push([year + 1, print(Math.min(v, lo * times), at(year + 1, j, 1)), print(Math.max(v, hi * times), at(year + 1, j, 2))]);
+      });
+      // What WHO writes beside the newest figure stands beside a newer one as well.
+      for (const [, by] of m.remarks ?? []) if (by[iso]?.at(-1) === year) by[iso].push(year + 1);
+    }
+    if (hasSigns(m)) {
+      const rows = { '': {}, F: {}, M: {} };
+      for (const [k, sign] of signs) { const [iso, y, s, i] = k.split('|'); if (s != null && m.series[iso]) ((rows[s][iso] ??= {})[y] ??= ['', '', ''])[i] = sign; }
+      const tidy = (by) => Object.fromEntries(Object.entries(by).map(([iso, ys]) => [iso, Object.entries(ys).map(([y, l]) => [Number(y), ...l])]));
+      m.signs = tidy(rows['']);
+      if (m.signsBySex) m.signsBySex = { F: tidy(rows.F), M: tidy(rows.M) };
     }
   }
   const { items } = d.signals, like = items.find((x) => !x.regional), newest = Date.parse(items.reduce((a, x) => (x.date > a ? x.date : a), ''));

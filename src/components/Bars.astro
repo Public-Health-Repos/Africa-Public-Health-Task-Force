@@ -1,10 +1,11 @@
 ---
 import { u } from '../lib/paths';
 import { exact } from '../lib/chartwords';
+import type { Ramp } from '../lib/conditions';
 interface Props {
-  /** A note is in the read-out. Where the notes differ from row to row it is also printed under the name. */
-  rows: { name: string; value: number; href?: string; note?: string }[];
-  ramp?: 'burden' | 'cover';
+  /** A note is in the read-out. Where the notes differ from row to row it is also printed under the name. An aside belongs to its own row and is always printed. */
+  rows: { name: string; value: number; href?: string; note?: string; aside?: string }[];
+  ramp?: Ramp;
   decimals?: number;
   /** How a figure is written. By default with `decimals`, and never as 0 when it is above zero. */
   say?: (v: number) => string;
@@ -21,9 +22,9 @@ const max = Astro.props.max ?? (Math.max(...rows.map((r) => r.value)) || 1);
   {rows.map((r) => {
     const Tag = r.href ? 'a' : 'div';
     return (
-      <Tag class="bar-row" href={r.href ? u(r.href) : undefined} data-tip={`${r.name}|${say(r.value)}${r.note ? `|${r.note}` : ''}`}>
-        <span class="name">{r.name}{print && r.note && <small>{r.note}</small>}</span>
-        <span class="bar-track"><span class={`bar-fill ${ramp === 'cover' ? 'cover' : ''}`} style={`width:${Math.max(0.5, (r.value / max) * 100).toFixed(1)}%`}></span></span>
+      <Tag class="bar-row" href={r.href ? u(r.href) : undefined} data-tip={[r.name, say(r.value), [r.note, r.aside].filter(Boolean).join('. ')].filter(Boolean).join('|')}>
+        <span class="name">{r.name}{print && r.note && <small>{r.note}</small>}{r.aside && <small>{r.aside}</small>}</span>
+        <span class="bar-track"><span class={`bar-fill ${ramp === 'burden' ? '' : ramp}`} style={`width:${Math.max(0.5, (r.value / max) * 100).toFixed(1)}%`}></span></span>
         <span class="val">{say(r.value)}</span>
       </Tag>
     );

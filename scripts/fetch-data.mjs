@@ -273,6 +273,9 @@ const fetchIhr = whole(
       unit: 'average of 15 capacities, 0 to 100',
       source: 'WHO Global Health Observatory, State Party Self-Assessment Annual Report',
       sourceUrl: 'https://extranet.who.int/e-spar',
+      // Where the scores are read from: WHO's data service, under this code.
+      api: 'https://ghoapi.azureedge.net/api/SDGIHR2021',
+      code: 'SDGIHR2021',
       latestYear,
       capacities: IHR_CAPACITIES,
       // Countries whose ready-made score at WHO differs from its own indicators, by capacity.

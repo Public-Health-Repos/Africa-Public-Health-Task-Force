@@ -98,7 +98,7 @@ const stalled = malaria2010 != null && malaria2010 <= malaria.v1;
 // ---- Check our work
 const reread = rereadOf(review, new Date());
 const proof = [
-  ...(reread ? [{ n: reread.figures, text: `figures read a second time from WHO ${reread.when}, for ${reread.measures} of our ${reread.of} measures. All matched. Every measure gets its turn within ${reread.days} days.`, href: '/sources/', go: 'Today’s data check' }] : []),
+  ...(reread ? [{ n: reread.figures, text: `figures read a second time from WHO ${reread.when}, for ${reread.measures} of our ${reread.of} measures. All matched${reread.exact ? ' to the last digit' : ''}. Every measure gets its turn within ${reread.days} days.`, href: '/sources/', go: 'Today’s data check' }] : []),
   { n: fmtNum(fitted.reduce((s, f) => s + f.model.track.n, 0)), text: 'test forecasts of past years, set against what really happened. The misses are published too.', href: '/methods/#track-record', go: 'How we work it out' },
   { n: fmtNum(corrections.length), text: 'mistakes on public record, each with the day we fixed it and what stops it now.', href: '/corrections/', go: 'Corrections' },
   { n: fmtNum(Object.values(LIMITS).reduce((s, f) => s + f.limits.length, 0)), text: 'limits, page by page: what each one cannot tell you.', href: '/limitations/', go: 'Limits' },

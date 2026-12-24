@@ -4,16 +4,17 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as X from '../src/lib/explore.ts';
 import * as H from '../src/lib/explorehtml.ts';
+import { allForPages, forPages } from '../src/lib/figures.ts';
 
 const read = (f) => JSON.parse(fs.readFileSync(new URL(f, import.meta.url)));
-const { indicators } = read('../src/data/generated/indicators.json');
+const indicators = allForPages(read('../src/data/generated/indicators.json').indicators);
 const population = read('../src/data/generated/demographics.json').measures.population.series;
 const places = read('../src/data/countries.json').map((c) => ({ iso: c.iso3, name: c.name, slug: c.slug, region: c.region })).sort((a, b) => a.name.localeCompare(b.name));
 const byIso = new Map(places.map((p) => [p.iso, p]));
 const look = (key, c = {}) => X.look(indicators[key], population, places, { sex: 'B', region: '', year: 0, unit: 'rate', ...c });
 // Tests that name a figure work on a copy of the figures of 23 December 2026, so a revision by WHO cannot break them.
 const kept = read('./fixtures/explore.json');
-const then = (key, c = {}) => X.look({ ...indicators[key], range: undefined, bySex: undefined, ...kept.measures[key] }, kept.population, places, { sex: 'B', region: '', year: 0, unit: 'rate', ...c });
+const then = (key, c = {}) => X.look({ ...indicators[key], range: undefined, bySex: undefined, ...forPages(kept.measures[key]) }, kept.population, places, { sex: 'B', region: '', year: 0, unit: 'rate', ...c });
 const surely = (v, from) => { const q = X.placesQuestion(v, from); return q ? X.placesFrom(q, X.simulate(q)) : null; };
 const count = (s, what) => s.split(what).length - 1;
 /** One row of the list, taken apart. */

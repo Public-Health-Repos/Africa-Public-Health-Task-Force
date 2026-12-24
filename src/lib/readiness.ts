@@ -46,10 +46,40 @@ export const pointsInWords = (from: number, to: number): string => {
 };
 
 /** Areas in a sentence: "financing, surveillance and food safety". Where a name has an "and" of its own, a comma keeps the names apart: "policy and law, and human resources". */
-export const areasListed = (ids: string[]): string => {
-  const names = ids.map((id) => areaName[id]);
+export const areasListed = (ids: string[], after = (_id: string) => ''): string => {
+  const names = ids.map((id) => areaName[id] + after(id));
   return names.length > 1 && names.some((n) => n.includes(' and ')) ? `${names.slice(0, -1).join(', ')}, and ${names.at(-1)}` : listed(names);
 };
+
+/** What the sentences on two scores need of WHO’s data. */
+export interface Twice { corrected: Record<string, number>; official?: Record<string, Record<string, number | null>>; countries: Record<string, { caps: Record<string, number> }> }
+/**
+ * WHO’s data give each area twice: as a ready-made score, and through the questions it is made of. We show what the questions give,
+ * because that fits WHO’s own total for the country (methods.ts, `readiness`). For radiation emergencies the two differ in most
+ * countries, so a reader who looks the area up at WHO finds another number. The pages of those countries say it, and no others.
+ * `official` holds WHO’s ready-made scores where they differ, null where there is none. Older copies of the data do not have it and
+ * cannot say which countries are meant. Then the sentence is about most countries, and every page has it.
+ */
+export function sayTwoScores(ihr: Twice, iso: string): string {
+  const differ = Object.keys(ihr.corrected);
+  if (!ihr.official) return differ.length ? `In most countries WHO’s data give two different scores for ${areasListed(differ)}. We show the one that fits WHO’s own total for the country.` : '';
+  return Object.entries(ihr.official[iso] ?? {}).flatMap(([id, theirs]) => {
+    const ours = ihr.countries[iso]?.caps[id];
+    if (ours == null) return [];
+    return theirs == null
+      ? `WHO’s data give no score for ${areaName[id]}. We show ${ours}, worked out from the country’s answers. It fits WHO’s own total for the country.`
+      : `WHO’s data give two scores for ${areaName[id]}, ${theirs} and ${ours}. We show ${ours}, which fits WHO’s own total for the country.`;
+  }).join(' ');
+}
+/** The same behind the name of an area on the printed brief, which has no room for a sentence. Nothing where the data do not name the countries. */
+export const otherScore = (ihr: Twice, iso: string, id: string): string => {
+  const theirs = ihr.official?.[iso]?.[id];
+  return theirs === undefined ? '' : theirs === null ? ' (left empty in WHO’s data)' : ` (WHO’s data also give ${theirs})`;
+};
+/** The same about one area, for a page with all countries. Nothing where WHO’s two scores agree everywhere. */
+export const sayTwice = (ihr: Twice, id: string): string => (ihr.corrected[id] ? `For ${ihr.corrected[id]} of ${Object.keys(ihr.countries).length} countries WHO’s data also give another score for this area, or none. We show the one that fits WHO’s own total for the country.` : '');
+/** Where the site explains it, with examples. */
+export const TWICE = { href: '/corrections/#radiation-readiness', text: 'How we checked this' };
 
 /** How an area is written in an address: "human-resources". */
 export const areaSlug = (id: string): string => areaName[id].replace(/ /g, '-');

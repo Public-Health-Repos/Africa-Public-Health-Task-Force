@@ -79,6 +79,18 @@ The build stops if a reviewer is not a member, or is also an author. If the piec
 
 Add one line to the `INDICATORS` list in `scripts/lib/catalogue.mjs` with the WHO Global Health Observatory code, then run `npm run data`. The measure becomes available to pages and as a CSV download at `/data/<key>.csv`. List its key under a topic in `src/lib/topics.ts`, and give its range a level in `src/lib/levels.ts` with the page where WHO states it.
 
+Then read WHO's own page about the measure and ask what our name for it leaves out. Is it adjusted for age? Is it a chance that takes something as given? Is it an average over years, a sum of reports and estimates, or a count of women only? Whatever a reader needs to know goes into `src/lib/conditions.ts`, once, and into the note of the measure in `src/lib/dictionary.ts`. If WHO does not say which way is better, put it under `NOT_RATED`.
+
+## A figure, its sign and its words
+
+We may shorten a figure on a page. We may never change what it says.
+
+- **Every figure is kept to the last digit**, and the files for download hold it that way. A page rounds it once, when it shows it (`src/lib/figures.ts`). Never round a figure that has been rounded before.
+- **A limit belongs to one figure.** WHO writes "<0.1" beside one figure and a plain 0.1 beside the next. The sign is read row by row, travels with its figure (`src/lib/atmost.ts`), and is never worked out from the number.
+- **WHO's own remarks stay.** When WHO asks for caution, its words stand beside the figure, and the figure gets no place in a list (`src/lib/projected.ts`).
+- **What we work out ourselves is called ours**, on the page and in the file, such as the total of doctors, nurses and midwives or the readiness score of one area.
+- **What we changed is written in one place**, `src/lib/changed.ts`. When you leave something out or add a column, say it there. The page and every file take it from there.
+
 ## Adding a model
 
 1. Write a `ModelDef` in `src/models/registry.ts`. It holds the settings a reader can change, a few ready-made scenarios, the equations, how sure we are of each setting (`doubt`, for “Show the doubt”), and a `run()` function. `run()` gives back one sentence with the result, a chart and the main figures.
@@ -158,7 +170,7 @@ Every new copy is compared with the one we have before it is used. The rules are
 
 - What cannot be right is refused. The old copy stays, with its own date.
 - What is unusual waits. It is used when the source has sent it on three different days.
-- Some versions wait until a person has looked: when most countries changed at once, when the figures contradict each other, or when they are the ones we had, under other countries or other years.
+- Some versions wait until a person has looked: when most countries changed at once, when the figures contradict each other, when they are the ones we had, under other countries or other years, or when a warning of WHO or many of its signs such as "<" are gone.
 - New outbreak notices are never kept back. One or two that WHO's list no longer has leave ours after three days. When more are gone, ours keeps them until WHO's list has said the same on three days. When many are gone, or when the newest are, a person decides.
 - Rain is judged as a whole. A forecast far wetter than the days just measured, or no rain in any city, is not used.
 

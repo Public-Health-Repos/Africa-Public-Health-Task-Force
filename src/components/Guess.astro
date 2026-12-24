@@ -5,7 +5,7 @@
  * `rounds` are the questions to ask; with more than one the script moves between them.
  */
 import '../styles/guess.css';
-import { questions, blank, type Round } from '../lib/guess';
+import { questions, blank, figure, type Round } from '../lib/guess';
 import { renderLineChart, legendHTML, type ChartSpec } from '../lib/linechart';
 import { u } from '../lib/paths';
 interface Props {
@@ -21,7 +21,7 @@ const r = rounds[0];
 const q = questions.find((x) => x.key === r.key)!;
 const last = r.years.at(-1)!;
 const id = single ? 'guess-one' : 'guess';
-const spec: ChartSpec = { x: r.years, series: [{ name: 'WHO', values: r.values.map((v, i) => (i < r.known ? v : null)), slot: 1 }, { name: 'Your guess', values: r.years.map(() => null), slot: 2, dashed: true }], xFmt: 'year', yMax: r.top, decimals: r.d, height: [250, single ? 350 : 320], yLabel: q.ask, ahead: { x: r.years[r.known - 1], label: 'Draw here' } };
+const spec: ChartSpec = { x: r.years, series: [{ name: 'African median', values: r.values.map((v, i) => (i < r.known ? v : null)), slot: 1 }, { name: 'Your guess', values: r.years.map(() => null), slot: 2, dashed: true }], xFmt: 'year', yMax: r.top, decimals: r.d, height: [250, single ? 350 : 320], yLabel: q.ask, ahead: { x: r.years[r.known - 1], label: 'Draw here' } };
 ---
 <div class="figure guess" data-guess data-phase="draw" data-who={who} data-single={single ? '' : undefined} data-base={u('/')}>
   <div class="g-head">
@@ -35,7 +35,7 @@ const spec: ChartSpec = { x: r.years, series: [{ name: 'WHO', values: r.values.m
   </div>
   <p class="g-say" data-g-say data-needs-script aria-live="polite">The line stops in {r.years[r.known - 1]}. <b>Start at its end and draw</b> what you think came next.</p>
   <div class="g-bar">
-    <label class="g-end"><span>Or slide to your guess for <b data-g-last>{last}</b></span><input type="range" min="0" max={r.top} step={r.top / 200} value={blank(r)[r.known - 1]!} data-g-end /></label>
+    <label class="g-end"><span>Or slide to your guess for <b data-g-last>{last}</b></span><input type="range" min="0" max={r.top} step={r.top / 200} value={blank(r)[r.known - 1]!} aria-valuetext={figure(q, blank(r)[r.known - 1]!, r.d)} data-g-end /></label>
     <div class="btn-row">
       <button type="button" class="btn" data-g-show aria-disabled="true">Show what happened</button>
       <button type="button" class="btn ghost" data-g-again hidden>Draw again</button>
@@ -44,7 +44,7 @@ const spec: ChartSpec = { x: r.years, series: [{ name: 'WHO', values: r.values.m
       {!single && <button type="button" class="btn ghost" data-g-friend data-phone="Ask a friend" data-words hidden>Copy a question for a friend</button>}
     </div>
   </div>
-  <noscript><p class="small muted">Drawing needs JavaScript. From {r.years[0]} to {last} the figure went from {r.values[0]}{q.suffix} to {r.values.at(-1)}{q.suffix}.</p></noscript>
+  <noscript><p class="small muted">Drawing needs JavaScript. From {r.years[0]} to {last} the figure went from {figure(q, r.values[0]!, r.d)} to {figure(q, r.values.at(-1)!, r.d)}.</p></noscript>
   <script type="application/json" data-g-data set:html={JSON.stringify(rounds)} />
 </div>
 <script>import '../scripts/guess.ts';</script>

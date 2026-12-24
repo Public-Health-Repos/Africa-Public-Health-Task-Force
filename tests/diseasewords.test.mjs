@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { columnUnit, countName, bigSay, change, counted, ends, figure, hasWords, hiding, list, moved, named, sayEnds, sayMiddle, sayMissing, sayOwn, saySwing, sayTotal } from '../src/lib/diseasewords.ts';
+import { limitText, signed } from '../src/lib/atmost.ts';
+import { columnUnit, countName, bigSay, change, counted, ends, figure, hasWords, hiding, list, moved, named, sayEnds, sayLeftOut, sayMiddle, sayMissing, sayNewer, sayOwn, saySwing, sayTotal, yearRuns } from '../src/lib/diseasewords.ts';
 
 const pc = { decimals: 1, unit: '% of adults' };
 const whole = { decimals: 0, unit: 'cases per 1,000 population at risk' };
@@ -61,11 +62,15 @@ test('an upper limit is never the highest, and it hides who is lowest', () => {
   const same = [at('Mali', 900), at('Cabo Verde', 100, true), at('Comoros', 100, true)];
   assert.deepEqual(hiding(same, say), []);
   assert.equal(sayEnds(same, say), 'The highest is 900, in Mali, and the lowest is under 100, in Cabo Verde and the Comoros.');
-  // The same for a limit that is written "or less".
-  const less = (name, value) => ({ name, value, atMost: true });
-  const word = (v) => (v === 0.1 ? '0.1 or less' : v === 0.01 ? 'under 0.01' : String(v));
-  assert.equal(sayEnds([at('Kenya', 2.4), less('Algeria', 0.1), less('Egypt', 0.1)], word), 'The highest is 2.4, in Kenya, and the lowest is 0.1 or less, in Algeria and Egypt.');
-  assert.match(sayEnds([at('Kenya', 2.4), less('Algeria', 0.1), less('Somalia', 0.01)], word), /For two countries WHO gives only an upper limit, such as “0\.1 or less”, so the lowest figure is not known\./);
+  // A small figure is no limit: Egypt has 0.03 at WHO, and that is the number to read here.
+  assert.equal(sayEnds([at('Lesotho', 71.2), at('Egypt', 0.03)], (v) => figure(v, { decimals: 1, unit: '' }), 'deaths per 100,000 people'), 'The highest is 71.2 deaths per 100,000 people, in Lesotho, and the lowest is 0.03, in Egypt.');
+  // WHO's own limits carry their sign, so the text says it already.
+  const less = (name, value) => ({ name, value: signed(value, '<'), said: true });
+  const word = (v) => limitText(v);
+  assert.equal(sayEnds([at('Kenya', 2.4), less('Algeria', 0.1), less('Egypt', 0.1)], word), 'The highest is 2.4, in Kenya, and the lowest is under 0.1, in Algeria and Egypt.');
+  assert.match(sayEnds([at('Kenya', 2.4), less('Algeria', 0.1), less('Somalia', 0.01)], word), /For two countries WHO gives only an upper limit, such as “under 0\.1”, so the lowest figure is not known\./);
+  // A plain 0.1 beside "under 0.1" is a figure of its own, and not the lowest.
+  assert.equal(sayEnds([at('Kenya', 2.4), at('Libya', 0.1), less('Algeria', 0.1)], word), 'The highest is 2.4, in Kenya, and the lowest is under 0.1, in Algeria.');
 });
 
 test('missing countries are named when they are few', () => {
@@ -81,8 +86,10 @@ test('a change can be checked by subtracting the two printed figures', () => {
   assert.equal(change(10, 10.04, pc), 'No change');
   assert.equal(change(328, 192, whole), '−41%');
   assert.equal(change(0, 5, whole), '');
-  assert.equal(figure(0.02, pc), 'under 0.1%');
+  assert.equal(figure(0.02, pc), '0.02%');
   assert.equal(saySwing([2021, 29_104], [2019, 333_021], 'cases'), 'In the ten years before, the number of cases in a year was between 29,104 (2021) and 333,021 (2019).');
+  // WHO has tetanus cases from 42 countries for 2021. That is too few for a total, and the ten years are not complete without it.
+  assert.equal(saySwing([2017, 1047], [2023, 3656], 'cases', [2021]), 'In the ten years before, the number of cases in a year was between 1,047 (2017) and 3,656 (2023). That leaves out 2021, when too few countries have a figure.');
   assert.equal(list(['a', 'b', 'c']), 'a, b and c');
 });
 
@@ -92,10 +99,14 @@ test('the reader’s own country is placed without a judgement', () => {
   assert.equal(sayOwn(own(10.2), '%', 2025, [11, 1, 2]), '10.2% in 2025. 1 of the 4 countries with a figure has a higher one.');
   assert.equal(sayOwn(own(9), '%', 2025, [1, 2]), '9% in 2025. No other country has a higher figure.');
   assert.equal(sayOwn(own(0), 'cases', 2025, [1, 2]), '0 cases in 2025. Every other country with a figure has a higher one.');
-  assert.equal(sayOwn(own(100, 'under 100'), 'deaths', 2025, [1, 2]), 'under 100 deaths in 2025. WHO gives only an upper limit, so its place among the other countries is not known.');
-  assert.equal(sayOwn(own(0.1, '0.1 or less'), '%', 2025, [1, 0.1]), '0.1% or less in 2025. 1 of the 3 countries with a figure has a higher one.');
-  assert.equal(sayOwn(own(98, 'over 98'), '%', 2025, [90, 80]), 'over 98% in 2025. No other country has a higher figure.');
+  assert.equal(sayOwn(own(signed(100, '<'), 'under 100'), 'deaths', 2025, [1, 2]), 'under 100 deaths in 2025. WHO gives only an upper limit, so its place among the other countries is not known.');
+  assert.equal(sayOwn(own(signed(0.1, '<'), 'under 0.1'), '%', 2025, [1, signed(0.1, '<')]), 'under 0.1% in 2025. 1 of the 3 countries with a figure has a higher one.');
+  assert.equal(sayOwn(own(signed(98, '>'), 'over 98'), '%', 2025, [90, 80]), 'over 98% in 2025. No other country has a higher figure.');
   assert.equal(sayOwn(null, '%', 2025, [1, 2]), 'no figure for 2025.');
+  // Our own rounding is not a limit of WHO's: two cases of rubella in Egypt are 0.0018 for every 100,000 people, whatever words we find for it.
+  assert.equal(sayOwn(own(0.0018, 'under 0.01'), 'cases per 100,000 people', 2025, [0, 0.4]), 'under 0.01 cases per 100,000 people in 2025. 1 of the 3 countries with a figure has a higher one.');
+  // WHO counts only smoking in Egypt, and writes a warning beside the figure of Mauritius. Neither gets a place.
+  assert.equal(sayOwn(own(25), '%', 2024, [30, 1], 'WHO counts only smoking here.'), '25% in 2024. WHO counts only smoking here. So it gets no place among the others.');
 });
 
 test('a name with its unit does not say a word twice', () => {
@@ -110,4 +121,17 @@ test('a name with its unit does not say a word twice', () => {
   assert.equal(countName('HIV-related deaths', 'estimated deaths'), 'HIV-related deaths, estimated');
   assert.equal(countName('People needing treatment for neglected tropical diseases', 'people'), 'People needing treatment for neglected tropical diseases');
   assert.equal(countName('Leprosy', 'new cases'), 'Leprosy, new cases');
+});
+
+test('years left out of a line, and newer figures than the page shows, are both told', () => {
+  assert.equal(yearRuns([2000, 2001, 2002, 2003, 2005, 2023, 2024]), '2000 to 2003, 2005, 2023 and 2024');
+  assert.equal(yearRuns([2000]), '2000');
+  assert.equal(yearRuns([]), '');
+  assert.equal(sayLeftOut([2000]), 'The line for Africa leaves out 2000. Too few countries have a figure for that year.');
+  assert.equal(sayLeftOut([2000, 2001, 2002]), 'The line for Africa leaves out 2000 to 2002. Too few countries have a figure for those years.');
+  assert.equal(sayLeftOut([]), '');
+  assert.equal(sayNewer(41, 2022), '41 countries have a newer figure than 2022. It is on the country’s own page, and in the line over time when you choose the country.');
+  assert.match(sayNewer(1, 2022), /^One country has a newer figure/);
+  assert.match(sayNewer(4, 2022), /^Four countries have/);
+  assert.equal(sayNewer(0, 2022), '');
 });

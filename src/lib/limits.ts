@@ -87,7 +87,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
       'The ranges were tested on past years. They should catch 8 in 10 outcomes. For early death from chronic disease and for tuberculosis treatment they caught only about 6 to 7 in 10.',
       'Those tests are kinder than real life: they use past years as WHO counts them today. Real forecasts start from rougher figures and miss by more.',
       'The chance is for the figure WHO will publish for 2030. In most countries WHO’s own range for today is wide, so the true rate is less certain than that.',
-      'For new HIV infections, WHO gives only a limit, such as “0.1 or less”, for countries where they are very rare. We cannot say how far those countries still have to go.',
+      'For new HIV infections, WHO gives only a limit, such as “under 0.1”, for countries where they are very rare. We cannot say how far those countries still have to go.',
       'A small chance is not a reason to stop. The slider shows what would change it, and other countries show that fast change is possible.',
       'It covers whole countries. A country can reach a goal while some of its provinces stay far behind.',
     ],
@@ -96,7 +96,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
     id: 'compare', name: 'Compare two measures', href: '/watch/compare/',
     limits: [
       'It compares whole countries. A link between countries need not hold between the people inside them.',
-      'It cannot say which measure comes first, or whether something else causes both. We check income. Age, war, climate and much else stay unchecked.',
+      'It cannot say which measure comes first, or whether something else causes both. We check GDP per person. Age, war, climate and much else stay unchecked.',
       'Most figures are WHO estimates. Where a country has little data of its own, WHO’s model uses other countries instead. That can make countries look more alike than they are.',
       'There are more than 1,000 pairs to try, and some will look linked by chance. Check a link you find here against other evidence before you use it.',
       'The range tells you how much the answer depends on which countries are on the chart. It leaves out WHO’s own uncertainty about each figure, which you can see by choosing a country.',
@@ -106,7 +106,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
   diseases: {
     id: 'diseases', name: 'Diseases', href: '/watch/diseases/',
     limits: [
-      'Estimated figures come from models that fill gaps where countries report little. The less a country reports, the more the model is doing.',
+      'Most estimates come from models that fill gaps where countries report little. The less a country reports, the more the model is doing.',
       'Reported cases depend on testing and reporting. A rise can mean better detection, not more disease.',
       'The African median counts every country once and can hide what is happening in the largest ones.',
       'For some countries WHO gives only an upper limit, such as “fewer than 100 deaths”. They are shown with that limit and are not ranked.',
@@ -122,7 +122,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
       'Dates are publication dates, which can be weeks after the first case.',
       'WHO’s totals of confirmed cases leave out everyone who was never tested. Software reads them from one sentence in each summary. Each number links to its notice.',
       'A country stays marked for 120 days after a notice, even when its outbreak has been declared over since. Where WHO’s summary says so, we say it beside the country.',
-      'A country named only in a regional notice is paler on the map and is not added to that country’s total. Notices about several parts of the world are listed, but not drawn on the map.',
+      'A country named only in a regional notice is paler on the map and is not added to that country’s total. Notices about several parts of the world, or about a place elsewhere, are listed but not drawn on the map.',
       '“Next door” means that two countries share a border. In a large country the outbreak can still be very far away.',
     ],
   },

@@ -26,7 +26,9 @@
 
 .ex-bar { margin-bottom: 1rem; }
 .ex-bar select { min-height: 44px; text-overflow: ellipsis; }
-@media (min-width: 761px) { .ex-bar .fgroup:not(.wide) select { max-width: 12rem; } }
+.ex-bar .ex-notes { flex: 1 1 100%; margin: 0; }
+/* The line about the regions stands under their buttons on a phone, and on its own row below everything on a wide screen. */
+@media (min-width: 761px) { .ex-bar .fgroup:not(.wide) select { max-width: 12rem; } .ex-bar .ex-notes { order: 1; } }
 
 /* Something is on its way, or did not arrive */
 .ex-wait { position: fixed; z-index: 45; left: 50%; bottom: 1.2rem; translate: -50% 0; width: max-content; max-width: calc(100vw - 2rem); margin: 0; padding: 0.55rem 1rem; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 0.9rem; box-shadow: var(--shadow); }
@@ -104,6 +106,7 @@
 .ex-row .bar { grid-area: 2 / 2; height: 6px; }
 .ex-row .bar i { display: block; height: 100%; min-width: 2px; border-radius: 0 3px 3px 0; background: var(--burden-4); }
 .ex-rank.cover .bar i { background: var(--cover-4); }
+.ex-rank.neutral .bar i { background: var(--s1); }
 .ex-li.on .ex-row { background: color-mix(in srgb, var(--c) 13%, var(--surface)); box-shadow: inset 4px 0 0 var(--c); font-weight: 600; }
 .ex-li.on :is(.p, .r) { color: var(--ink-2); }
 /* In one column what a chosen country adds is out of sight, above and below the list, so its row says where. */

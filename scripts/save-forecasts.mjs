@@ -13,6 +13,7 @@
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { outlookMeasures } from '../src/lib/aims.ts';
+import { forPages } from '../src/lib/figures.ts';
 import { toSave, sameAs } from '../src/lib/record.ts';
 
 const dir = new URL('../src/data/generated/forecasts/', import.meta.url);
@@ -26,7 +27,7 @@ for (const m of outlookMeasures) {
   const ind = indicators[m.key];
   if (!ind) { console.log(`${m.key}: no figures, nothing saved`); continue; }
   const last = files.filter((f) => f.startsWith(`${m.key}.`)).at(-1);
-  const next = toSave(m, ind.series, today, ind.sourceUpdated ?? null);
+  const next = toSave(m, forPages(ind).series, today, ind.sourceUpdated ?? null);
   if (last && sameAs(JSON.parse(readFileSync(new URL(last, dir), 'utf8')), next)) continue;
   const file = new URL(`${m.key}.${today}.json`, dir);
   // 'wx' refuses to write over a file that is there. A second change on one day waits for the next.

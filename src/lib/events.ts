@@ -33,6 +33,11 @@ export interface Count {
   says: string;
 }
 /** A notice about several parts of the world that names African countries in its text. Shown with WHO's own sentence, never counted. */
+/** "Italy" for "Avian Influenza A(H9N2) - Italy": the one place outside Africa that a wider notice is about. Empty for "Global situation" and "Multi-country". */
+export function placeOutside(title: string): string {
+  const place = /\s[-–—]\s(\p{Lu}[\p{L}\s,.'’()-]*)$/u.exec(title)?.[1]?.trim() ?? '';
+  return /^(global|multi|several|world|region|who\b|african)/i.test(place) ? '' : place;
+}
 export interface WiderNotice {
   id: string;
   title: string;

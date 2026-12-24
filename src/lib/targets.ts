@@ -2,8 +2,8 @@
  * Every country read against the 13 health targets. The targets and the rules are in
  * goals.ts, which has no data in it; this file puts the figures in.
  */
-import { indicators, latest, rangeOf, byIso } from './data';
-import { targets, judge, type Target, type Reading, type Facts } from './goals.ts';
+import { indicators, rangeOf, byIso } from './data';
+import { targets, judge, workforceOf, type Target, type Reading, type Facts } from './goals.ts';
 import { levelOf } from './levels.ts';
 import { seedOf } from './stats.ts';
 
@@ -24,12 +24,7 @@ export function figureOf(key: string, iso: string, year?: number): { value: numb
   return { value: p[1], year: p[0], ...(r ?? {}) };
 }
 function factsFor(t: Target, iso: string): Facts {
-  if (t.key === 'workforce') {
-    // Doctors, nurses and midwives together, as old as the older of the two figures.
-    const d = latest('doctors', iso);
-    const n = latest('nurses', iso);
-    return { now: d && n ? { value: Math.round((d.value + n.value) * 10) / 10, year: Math.min(d.year, n.year) } : undefined, newest: Math.min(newest('doctors'), newest('nurses')), level: 95 };
-  }
+  if (t.key === 'workforce') return workforceOf(iso, indicators.doctors.series, indicators.nurses.series);
   const since = (indicators[t.key].series[iso] ?? []).filter(([y]) => y >= (t.baseYear ?? 0));
   return {
     now: figureOf(t.key, iso), first: t.baseYear ? figureOf(t.key, iso, t.baseYear) : undefined, newest: newest(t.key), level: levelOf(t.key),

@@ -8,6 +8,7 @@ import Listen from '../../../components/Listen.astro';
 import Share from '../../../components/Share.astro';
 import '../../../styles/explorer.css';
 import { catalogue, countries, demographics, families, indicatorsFetchedAt, regions, placeText } from '../../../lib/data';
+import { rampOf, REGIONS_ARE } from '../../../lib/conditions';
 import { answer, isCount, look, placesFrom, placesQuestion, simulate, titleOf, trend, underTitle } from '../../../lib/explore';
 import { legendHtml, listHtml, listNote, listTitle, missingText, notesHtml, numbersHtml, numbersTitle, saysHtml, SHORT, toneHtml, trendNote } from '../../../lib/explorehtml';
 import { fmtDate } from '../../../lib/format';
@@ -70,6 +71,7 @@ const quiet = { say: false } as object;
             {regions.map((r) => <button type="button" data-value={r} aria-pressed="false">{r}</button>)}
           </div>
         </div>
+        <p class="fgroup ex-notes">{REGIONS_ARE}</p>
         <div class="fgroup" data-x="sex-wrap" hidden={!m.sex}>
           <span class="flabel">Who</span>
           <div class="seg" data-x="sex" role="group" aria-label="Who">
@@ -122,9 +124,9 @@ const quiet = { say: false } as object;
             <output data-x="year-out" aria-live="off">{v.year}</output>
           </div>
           <p class="ex-only" data-x="year-note" hidden></p>
-          <AfricaMap id="explorer-map" values={Object.fromEntries(v.rows.map((r) => [r.iso, { year: v.year, value: r.v }]))} ramp={m.dir === 'better' ? 'cover' : 'burden'} breaks={v.colours.breaks} unit={m.unit} decimals={m.decimals} legend={false} label={`Map of Africa: ${titleOf(v)}, ${v.year}`} />
+          <AfricaMap id="explorer-map" values={Object.fromEntries(v.rows.map((r) => [r.iso, { year: v.year, value: r.v }]))} ramp={rampOf(m)} breaks={v.colours.breaks} unit={m.unit} decimals={m.decimals} legend={false} label={`Map of Africa: ${titleOf(v)}, ${v.year}`} />
           <p class="sr" id="ex-map-how" data-needs-script>The arrow keys move from country to country. Enter chooses one.</p>
-          <div class={`legend ${m.dir === 'better' ? 'cover' : 'burden'}`} data-x="legend" set:html={legendHtml(v)} />
+          <div class={`legend ${rampOf(m)}`} data-x="legend" set:html={legendHtml(v)} />
           <p class="ex-tone" data-x="tone" set:html={toneHtml(v)} />
         </div>
 
@@ -146,7 +148,7 @@ const quiet = { say: false } as object;
             </div>
           </div>
           <p class="ex-notes" data-x="list-note">{listNote(v, sure)}</p>
-          <ul class:list={['ex-rank', m.dir === 'better' && 'cover', v.rows.length > SHORT + 3 && 'short']} data-x="list" set:html={listHtml(v, 'high', none, place, sure)} />
+          <ul class:list={['ex-rank', rampOf(m) !== 'burden' && rampOf(m), v.rows.length > SHORT + 3 && 'short']} data-x="list" set:html={listHtml(v, 'high', none, place, sure)} />
           <button type="button" class="btn ghost sm ex-all" data-x="all" data-needs-script hidden={v.rows.length <= SHORT + 3}>Show all {v.rows.length} countries</button>
           <p class="ex-notes" data-x="missing" hidden={!missing}>{missing}</p>
           <div data-assume="ranks" hidden={v.counts || !sure}><Assumptions id={['typical', 'ranks']} /></div>

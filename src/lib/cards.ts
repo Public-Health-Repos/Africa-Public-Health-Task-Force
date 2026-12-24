@@ -8,6 +8,7 @@ import { atYear, countries, demographics, fullYear, indicators, isCount, latest,
 import { capital, fmtDate, fmtNum, soften, theName } from './format';
 import { topics, type Topic } from './topics';
 import { ageUnit } from './adjusted';
+import { rampOf, type Ramp } from './conditions';
 import { exact } from './chartwords';
 import { pageAt, sections, site, trustPages } from '../site';
 
@@ -21,7 +22,7 @@ export interface Card {
   line?: string;
   /** `unit` stands small beside the number; `beside` says what to compare it with, or who it is about. */
   figure?: { value: string; unit?: string; what: string; beside: string };
-  map?: { one?: string; values?: Record<string, number>; ramp?: 'burden' | 'cover'; key?: [string, string] };
+  map?: { one?: string; values?: Record<string, number>; ramp?: Ramp; key?: [string, string] };
   foot?: string;
 }
 
@@ -56,7 +57,7 @@ export function topicCard(t: Topic): Card {
   return {
     file: `/share/diseases/${t.slug}.png`, look: 'paper', kicker: 'Disease data · Africa', title: t.name,
     figure: { value, what: `${ind.label}, ${year}`, beside },
-    map: { values: shade, ramp: ind.dir === 'better' ? 'cover' : 'burden', key: ['Lowest', count ? 'Highest per 100,000 people' : 'Highest'] }, foot: read(key),
+    map: { values: shade, ramp: rampOf(ind), key: ['Lowest', count ? 'Highest per 100,000 people' : 'Highest'] }, foot: read(key),
     alt: `Map of Africa shaded by ${soften(ind.label)}${count ? ' for every 100,000 people' : ''}, ${year}: ${value} ${beside}.`,
   };
 }

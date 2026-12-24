@@ -7,7 +7,7 @@ import { capital, fmtDate, fmtNum, inSentence, listed } from './format.ts';
 import type { CountryEvent, LaterWord } from './events.ts';
 
 export interface Notice { disease: string; date: string; scope: 'country' | 'region' | 'world'; /** The day of the notice that says it is over in this country. */ over?: string }
-const SCOPE = { country: '', region: 'a notice about the region, ', world: 'a notice about several parts of the world, ' };
+const SCOPE = { country: '', region: 'a notice about the region, ', world: 'in the text of a wider notice, ' };
 
 /** What WHO has said about one country lately. "No notice" never stands alone: many outbreaks never get one. */
 export function noticeLine(notices: Notice[], now: string | number, days = 120): string {

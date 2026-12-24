@@ -16,9 +16,10 @@ import Stamp from '../../components/Stamp.astro';
 import { LIMITS } from '../../lib/limits';
 import { evaluations, evaluationsPage, inLanguage } from '../../lib/evaluations';
 import { sayReadiness, areaMedians } from '../../lib/insights';
-import { areaName, areaSlug, areasAt, areasListed, bandOf, bands, points, sayScores } from '../../lib/readiness';
+import { areaName, areaSlug, areasAt, areasListed, bandOf, bands, points, sayScores, sayTwice, sayTwoScores, TWICE } from '../../lib/readiness';
 import { ihr, ihrLatest, countries, median, regions, placeText } from '../../lib/data';
 import { capital, fmtNum, inWords } from '../../lib/format';
+import { REGIONS_ARE } from '../../lib/conditions';
 import { listed } from '../../lib/spoken';
 import { tableFile } from '../../lib/tables';
 import { u } from '../../lib/paths';
@@ -45,10 +46,11 @@ const ours = ['C06', 'C05', 'C04', 'C07'], weak = ours.filter((id) => low.ids.in
 
 const data = {
   base: u('/watch/countries/'), year, since,
-  areas: areas.map(({ id, slug, name, who, value }) => ({ slug, name, say: areaName[id], who, mid: value, low: low.ids.includes(id) })),
+  twice: { href: u(TWICE.href), text: TWICE.text },
+  areas: areas.map(({ id, slug, name, who, value }) => ({ slug, name, say: areaName[id], who, mid: value, low: low.ids.includes(id), two: sayTwice(ihr, id) })),
   lowest: low.ids.length,
   mid,
-  rows: Object.fromEntries(rows.map((r) => [r.c.slug, { iso: r.c.iso3, v: r.value, d: r.change, a: areas.map((a) => r.caps[a.id] ?? null), ...outside(r.c.iso3) }])),
+  rows: Object.fromEntries(rows.map((r) => [r.c.slug, { iso: r.c.iso3, v: r.value, d: r.change, a: areas.map((a) => r.caps[a.id] ?? null), two: sayTwoScores(ihr, r.c.iso3), ...outside(r.c.iso3) }])),
 };
 ---
 <Base wide title="Emergency readiness: how ready each African government says it is" description="Every African government scores its own readiness for a health emergency each year, in 15 areas from laboratories to food safety. See the scores on a map, by area and by country.">
@@ -94,6 +96,7 @@ const data = {
                 <ul class="legend cover rd-key" aria-labelledby="rd-key-name">{bands.map((b, i) => <li class="key"><i class={`q${i + 1}`}></i><span>{b}<span class="visually-hidden">: </span></span><b data-h-band={i + 1}>{byBand[i]}</b></li>)}</ul>
                 <h4 id="rd-reg-name">The middle country of each region</h4>
                 <ul class="rd-reg" aria-labelledby="rd-reg-name">{byRegion.map(({ r, value }) => <li data-h-reg={r}><span>{r} Africa</span><span class="rd-track" aria-hidden="true"><i style={`width:${value}%`}></i></span><b>{fmtNum(value)}</b></li>)}</ul>
+                <p class="rd-small">{REGIONS_ARE}</p>
               </div>
             </div>
 

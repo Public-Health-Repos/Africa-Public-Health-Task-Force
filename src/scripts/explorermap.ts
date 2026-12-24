@@ -2,6 +2,7 @@
  * The map of the data explorer: its colours, what each country says, the marks on chosen countries, and moving about
  * with the keyboard. The whole map is one stop for the Tab key; the arrow keys go to the country next door.
  */
+import { rampOf } from '../lib/conditions';
 import { neighbour, stepOf, tipOf, type End, type Place, type Places, type Point, type View } from '../lib/explore';
 
 type Shape = SVGPathElement | SVGCircleElement;
@@ -108,9 +109,7 @@ export function mountMap(box: HTMLElement, places: Map<string, Place>, start: st
   return {
     ring,
     paint(v, from, sure, chosen) {
-      const good = v.m.dir === 'better';
-      box.classList.toggle('cover', good);
-      box.classList.toggle('burden', !good);
+      for (const ramp of ['cover', 'burden', 'neutral']) box.classList.toggle(ramp, ramp === rampOf(v.m));
       show(v.region);
       for (const [iso, list] of parts) {
         const p = places.get(iso)!;

@@ -21,13 +21,17 @@ interface Ours { day: string; starts: string; say?: (line: string) => string; no
 const WATER = { starts: 'Deaths from unsafe water', href: '/corrections/#unsafe-water' };
 /** A survey or a measure that existed long before the day we began to read it. */
 const older = (line: string) => line.replace(/^New survey for (.+?): /, 'Older survey added for $1: ');
+/** Figures that WHO had published long before, and that we only began to show that day. */
+const begun = (line: string) => `New on this site: ${line.replace(/: ([\d,]+) new figures/, ', $1 figures')}`;
 export const OURS: Ours[] = [
   { ...WATER, day: '2026-12-09', note: 'Our mistake: this was one age group, not everyone' },
   { ...WATER, day: '2026-12-11', note: 'Part of the same mistake' },
   { ...WATER, day: '2026-12-15', note: 'Part of the same mistake' },
   { ...WATER, day: '2026-12-16', note: 'Everyone again: the end of our mistake' },
   { day: '2026-12-09', starts: 'New survey for Burkina Faso', say: older },
-  { day: '2026-12-23', starts: 'Measles vaccine coverage (second dose)', say: (l) => `New on this site: ${l.replace(/: ([\d,]+) new figures/, ', $1 figures')}` },
+  { day: '2026-12-23', starts: 'Measles vaccine coverage (second dose)', say: begun },
+  // WHO last changed its tobacco figures in January 2026. Until that day we had shown them only up to 2022.
+  { day: '2026-12-24', starts: 'Tobacco use', say: begun, href: '/corrections/#tobacco-projections' },
 ];
 
 /**
@@ -44,7 +48,8 @@ export function changesOf(runs: Run[], say: (iso: string) => string = (d) => d):
   const seen = new Set<string>(), out: Change[] = [];
   for (const r of runs) for (const line of r.changes) {
     const day = r.at.slice(0, 10), o = OURS.find((x) => x.day === day && line.startsWith(x.starts));
-    const text = (o?.say?.(line) ?? line).replace(/\d{4}-\d{2}-\d{2}/g, say);
+    // The record still has our old name for the World Bank's GDP per person (conditions.ts).
+    const text = (o?.say?.(line) ?? line).replace(/^Income per person \(World Bank\)/, 'GDP per person (World Bank)').replace(/\d{4}-\d{2}-\d{2}/g, say);
     if (seen.has(`${day}|${text}`)) continue;
     seen.add(`${day}|${text}`);
     out.push({ day, text, ...(o?.note ? { note: o.note } : {}), ...(o?.href ? { href: o.href } : {}) });

@@ -15,7 +15,7 @@
 /* Paper is white in the dark theme too. */
 @media print, (min-width: 46em) {
   .sheet { --ink: #14211c; --ink-2: #3f4b45; --ink-3: #5b6660; --line: #d5d0c4; --line-2: #bdb7a8; --surface: #fff; --surface-2: #efede6; --ok: #1d7a55; --ok-ink: #14664a; --alert: #b0391f; --alert-bg: #f8e4dc; --accent: #b86e0e; --nodata: #e6e1d5; --brand: #0e5a48; --bg: #fff;
-    width: min(210mm, 100%); min-height: 297mm; background: var(--surface); padding: 12mm 14mm 10mm; box-shadow: var(--shadow); }
+    width: min(210mm, 100%); min-height: 297mm; background: var(--surface); padding: 11mm 14mm 9mm; box-shadow: var(--shadow); }
   .sheet .sc.met, .sheet .sc.far { color: var(--surface); }
 }
 .sheet-head { display: flex; align-items: center; gap: 3mm; border-bottom: 1.5pt solid var(--ink); padding-bottom: 2.5mm; }
@@ -23,10 +23,10 @@
 .sheet-head strong { display: block; font: 600 10pt var(--font-body); }
 .sheet-head span { display: block; font-size: 8pt; line-height: 1.35; color: var(--ink-2); }
 .sheet-head .right { margin-left: auto; text-align: right; } .sheet-head .right span { white-space: nowrap; }
-.sheet h1 { font-size: 25pt; line-height: 1.05; margin: 3.8mm 0 2mm; letter-spacing: -0.03em; }
+.sheet h1 { font-size: 25pt; line-height: 1.05; margin: 3mm 0 1.6mm; letter-spacing: -0.03em; }
 .sheet h1 small { display: block; font: 400 9pt var(--font-body); letter-spacing: 0; color: var(--ink-2); margin-top: 1.2mm; }
-.sheet h2 { font: 600 10.5pt var(--font-body); letter-spacing: 0; margin: 3.8mm 0 1.6mm; padding-bottom: 0.8mm; border-bottom: 0.5pt solid var(--line-2); }
-.sheet h2.first { margin-top: 4mm; }
+.sheet h2 { font: 600 10.5pt var(--font-body); letter-spacing: 0; margin: 2.9mm 0 1.5mm; padding-bottom: 0.8mm; border-bottom: 0.5pt solid var(--line-2); }
+.sheet h2.first { margin-top: 3.6mm; }
 .sheet h2 small { font-size: 0.8em; font-weight: 400; color: var(--ink-2); }
 .sheet p { margin: 0 0 1.5mm; }
 .sheet .muted { color: var(--ink-2); }
@@ -76,7 +76,7 @@
 .sheet .cmp { font: 500 7.4pt/1.25 var(--font-body); padding: 0.3mm 1mm; }
 .sheet .cmp.same { padding: 0; color: var(--ink-2); }
 .b-near { display: none !important; }
-.b-notes { margin-top: 3mm; font-size: 7.7pt; color: var(--ink-2); line-height: 1.4; }
+.b-notes { margin-top: 2.6mm; font-size: 7.7pt; color: var(--ink-2); line-height: 1.4; }
 .b-notes p { overflow-wrap: anywhere; margin-bottom: 1mm; }
 .sheet-foot { margin-top: auto; padding-top: 1.6mm; border-top: 0.5pt solid var(--line-2); display: flex; justify-content: space-between; gap: 4mm; font-size: 7.4pt; color: var(--ink-2); }
 

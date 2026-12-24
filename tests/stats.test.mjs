@@ -99,3 +99,10 @@ test('measles: the picture tells the same story as the numbers', () => {
   assert.ok(one.children.every((c) => c.caught < 0 || c.open));
   assert.deepEqual(classroom(setup, 42), one);
 });
+
+test('a middle value that ends on an exact half is not pushed down by the computer', () => {
+  // High blood pressure in 2024: the two middle countries have 37.2 and 37.5. Added up in a computer that gives 37.349999999999994.
+  assert.equal(median([37.5, 37.2]), 37.35);
+  assert.equal(median([38.3, 38.4]), 38.35);
+  assert.equal(median([1, 2, 4]), 2);
+});

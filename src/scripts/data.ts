@@ -245,7 +245,7 @@ function init(root: HTMLElement) {
         const p = got?.get(a.dataset.m!);
         const unit = cfg.units[a.dataset.m!];
         const small = a.querySelector('small')!;
-        small.textContent = !unit || !got ? small.dataset.line! : p ? `${names.get(iso)}, ${p[0]}: ${withUnit(p[1], unit[0], unit[1], a.dataset.m!)}` : `No figure for ${theName(names.get(iso)!)}`;
+        small.textContent = !unit || !got ? small.dataset.line! : p ? `${names.get(iso)}, ${p[0]}: ${withUnit(p[1], unit[0], unit[1])}` : `No figure for ${theName(names.get(iso)!)}`;
         small.classList.toggle('said', Boolean(unit && got));
       }
     } else for (const a of links) { const s = a.querySelector('small')!; s.textContent = s.dataset.line!; s.classList.remove('said'); }

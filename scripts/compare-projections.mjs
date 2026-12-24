@@ -14,6 +14,7 @@
  * It takes about half a minute. The site does not run it.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { forPages } from '../src/lib/figures.ts';
 import { fit, DEFAULTS } from '../src/lib/forecast.ts';
 import { outlookMeasures, exactOnly, lineAt, isLow, toneOf } from '../src/lib/aims.ts';
 
@@ -22,7 +23,7 @@ const mean = (a) => a.reduce((t, v) => t + v, 0) / a.length;
 const versions = [];
 for (const near of [0, 1, 2]) {
   for (const part of [1, 1 / 2, 1 / 3]) {
-    const runs = outlookMeasures.map((m) => fit(exactOnly(m, data.indicators[m.key].series), m.scale, { near, part, line: lineAt(m), low: isLow(m) }).track);
+    const runs = outlookMeasures.map((m) => fit(exactOnly(m, forPages(data.indicators[m.key]).series), m.scale, { near, part, line: lineAt(m), low: isLow(m) }).track);
     const vaccines = runs.filter((_, i) => ['mcv1', 'dtp3'].includes(outlookMeasures[i].key));
     const high = vaccines.flatMap((t) => t.goalStated.map((p, i) => [p, t.goalHappened[i]])).filter(([p]) => toneOf(p) === 'likely');
     versions.push({

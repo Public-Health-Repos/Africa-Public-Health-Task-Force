@@ -39,8 +39,8 @@ export function compare(rule: Rule, ours: Record<string, [number, number][]>, ba
     const mine = series.slice().reverse().find(([y]) => bank[iso]?.[y] != null);
     if (!mine) continue;
     compared++;
-    // Judged on the figure as it is kept, so that a pair at the very limit is the same pair when it is read again.
-    const other = Math.round(bank[iso][mine[0]] * 100) / 100;
+    // Kept to the last digit, so that a pair at the very limit is the same pair when it is read again, and a page rounds it once.
+    const other = bank[iso][mine[0]];
     if (isFar(rule, mine[1], other)) gaps.push({ key: rule.key, iso, year: mine[0], who: mine[1], bank: other });
   }
   return { compared, gaps };

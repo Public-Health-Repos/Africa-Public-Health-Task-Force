@@ -24,6 +24,7 @@
  * between 2016 and 2026, and tests/gate-history.test.mjs replays all of them.
  */
 import { createHash } from 'node:crypto';
+import { turnedSigns } from './signs.mjs';
 
 export const HOLD_DAYS = 3;
 /** A notice that is no longer on WHO's list stays on the site, marked, for this many days. */
@@ -357,12 +358,14 @@ const between = (b, f, m) => { const room = max(0.3, abs(b) * 0.02); return b >=
  * What is odd about one copy by itself, without a second one beside it. `at` gives the figures it is about, so that a
  * case we have already is not news again: it is on the site because a person looked at it and accepted it.
  */
-function oddities({ series, bySex, range, outside = [] }) {
+function oddities({ series, bySex, range, outside = [], strange = [] }) {
   const get = (x) => new Map(values(x));
   const out = [];
   const say = (id, why, at = {}) => out.push({ id, why, at });
   const b = get(series);
   if (outside.length) say('outside', (l, name) => `${n(l.length)} ${l.length === 1 ? 'figure lies' : 'figures lie'} outside WHO's own range (${list(l.map((k) => k.replace(/^\S+/, name)), 3)})`, Object.fromEntries(outside.map((k) => [k, b.get(k.replace(' ', '|')) ?? null])));
+  // A sign that our pages have no words for, such as "~1000". The number beside it would look exact.
+  if (strange.length) say('strange', (l, name) => `WHO prints ${n(l.length)} ${l.length === 1 ? 'figure' : 'figures'} in a way that we cannot read (${list(l.map((k) => k.replace(/^\S+/, name)), 3)})`, Object.fromEntries(strange.map((k) => [k, true])));
   // One end of WHO's range sent in place of the figure. In honest data at most one figure in eight stands on an end.
   const ends = Object.entries(range ?? {}).flatMap(([i, r]) => { const m = new Map(series[i]); return r.filter(([y, lo, hi]) => m.has(y) && hi > lo).map(([y, lo, hi]) => ({ lower: m.get(y) === lo, upper: m.get(y) === hi })); });
   for (const which of ['lower', 'upper']) {
@@ -402,14 +405,26 @@ function compareRanges(was, is, before, now, name) {
   return v.result();
 }
 
-/** What WHO writes beside a figure of a country: the year of its last survey, or that only smoking was counted. */
+/**
+ * WHO's signs for a limit, such as "<100". The number alone looks exact, so a sign may not get lost. When WHO works all its
+ * figures out again, some limits do become exact figures: that waits, and is let in when it stays.
+ */
+function compareSigns(old, next, name) {
+  const v = verdict();
+  const { had = 0, gone = [] } = turnedSigns(old, next) ?? {};
+  if (gone.length > max(10, had * 0.05)) (gone.length > had * 0.3 ? v.ask : v.wait)(`the sign for a limit, such as "<", is gone from ${n(gone.length)} of ${n(had)} numbers, and the numbers are the same (${list([...new Set(gone.map((k) => k.split('|')[0]))].map(name), 3)})`);
+  return v.result();
+}
+
+/** What WHO writes beside a figure of a country: the year of its last survey, that only smoking was counted, or a warning. */
 function compareNotes(old, next, name) {
   const v = verdict();
   const have = (x) => (Array.isArray(x) ? x : Object.keys(x ?? {}));
-  for (const [field, what] of [['lastSurvey', 'when the last survey was'], ['smokingOnly', 'that only smoking was counted']]) {
+  for (const [field, what] of [['lastSurvey', 'when the last survey was'], ['smokingOnly', 'that only smoking was counted'], ['caution', 'that the figures need care']]) {
     const had = have(old?.[field]).filter((i) => next.series[i]?.length);
     const lost = had.filter((i) => !have(next[field]).includes(i));
-    if (lost.length) (lost.length > max(2, had.length * 0.12) ? v.ask : v.wait)(`WHO no longer says ${what} in ${list(lost.map(name))}`);
+    // A new survey can end a projection, and that is let in when it stays. A warning that is gone is looked at by a person.
+    if (lost.length) (field === 'caution' || lost.length > max(2, had.length * 0.12) ? v.ask : v.wait)(`WHO no longer says ${what} in ${list(lost.map(name))}`);
   }
   return v.result();
 }
@@ -446,6 +461,7 @@ export function compareIndicator(prev, next, { people = null, name = same, today
     v.add(compareRanges(old.range, next.range, old.series, next.series, name));
     for (const [who, k] of [['women', 'F'], ['men', 'M']]) if (next.bySex) v.add(compareRanges(old.rangeBySex?.[k], next.rangeBySex?.[k], old.bySex?.[k], next.bySex[k], name), `${who}: `);
     v.add(compareNotes(old, next, name));
+    v.add(compareSigns(old, next, name));
   }
   const had = new Map((old ? oddities(old) : []).map((o) => [o.id, o.at]));
   for (const { id, why, at } of oddities(next)) {
@@ -457,7 +473,7 @@ export function compareIndicator(prev, next, { people = null, name = same, today
 /** What makes one version of an indicator different from another. */
 export const versionOf = (ind) => ({
   series: ind.series, bySex: ind.bySex ?? null, range: ind.range ?? null,
-  ...Object.fromEntries(['rangeBySex', 'lastSurvey', 'smokingOnly'].filter((k) => ind[k]).map((k) => [k, ind[k]])),
+  ...Object.fromEntries(['rangeBySex', 'lastSurvey', 'smokingOnly', 'caution', 'signs', 'signsBySex'].filter((k) => Object.keys(ind[k] ?? {}).length).map((k) => [k, ind[k]])),
 });
 
 // ------------------------------------------------------------------ Outbreak notices
@@ -744,17 +760,29 @@ export function decide({ refuse, hold, person = [] }, next, held, today, approve
 
 // ------------------------------------------------------------------ What changed
 
+/** The most decimals that any number in a list has. */
+const decimalsIn = (list) => { let most = 0; for (const [, v] of list) for (const x of [v].flat()) most = max(most, (String(x).split('.')[1] ?? '').length); return most; };
+/**
+ * Are two figures the same? 14.55 that has become 14.546162 is: it only has more digits now, and nobody revised it. Until
+ * 24 December 2026 we cut the figures of WHO and the World Bank short ourselves, and a publisher may do so too. Nor is a
+ * figure revised when only its tenth digit is another one: that comes from the publisher's computer.
+ */
+function sameness(prev, next) {
+  const had = decimalsIn(prev), more = decimalsIn(next) > had;
+  const one = (x, y) => x === y || Math.abs(x - y) <= 1e-9 * Math.abs(y) || (more && typeof y === 'number' && (x === Math.round(y * 10 ** had) / 10 ** had || x === Number(y.toFixed(had))));
+  return (x, y) => (Array.isArray(y) ? y.every((v, i) => one(x[i], v)) : one(x, y));
+}
 /** Counts of figures added, revised and removed between two sets of series. */
 export const diffSeries = (prev, next) => diffEntries(values(prev), values(next));
-/** The same for any list of [`ISO3|year|…`, value]. */
+/** The same for any list of [`ISO3|year|…`, value]. A value is a number, or the two ends of a range. */
 export function diffEntries(prev, next) {
-  const a = new Map(prev), b = new Map(next);
+  const a = new Map(prev), b = new Map(next), same = sameness(prev, next);
   let added = 0, revised = 0, removed = 0;
   let newest = 0;
   const countries = new Set();
   for (const [k, v] of b) {
     if (!a.has(k)) { added++; newest = Math.max(newest, Number(k.split('|')[1])); countries.add(k.split('|')[0]); }
-    else if (a.get(k) !== v) { revised++; countries.add(k.split('|')[0]); }
+    else if (!same(a.get(k), v)) { revised++; countries.add(k.split('|')[0]); }
   }
   for (const k of a.keys()) if (!b.has(k)) { removed++; countries.add(k.split('|')[0]); }
   // Nothing before and something now: we have begun to read it. Its publisher may have had it for years.

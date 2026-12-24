@@ -14,9 +14,8 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { FAULTS, HONEST, OUTCOMES, blindSpots, drill, oneCountry } from '../scripts/lib/drill.mjs';
 import { judgeIndicator } from '../scripts/lib/judge.mjs';
-import { limitOf } from '../src/lib/atmost.ts';
 
-const copies = { ...JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/drill.json.gz', import.meta.url))).toString('utf8')), limitOf };
+const copies = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/drill.json.gz', import.meta.url))).toString('utf8'));
 const before = JSON.stringify(copies);
 const result = drill(copies);
 

@@ -108,6 +108,8 @@
 .ht-words .sc { grid-row: 1 / span 2; width: 1.4rem; height: 1.4rem; min-height: 0; border-radius: 50%; font-size: 0.66rem; margin-top: 0.1rem; }
 .ht-words b { font-weight: 600; font-size: 0.9rem; } .ht-words span { font-size: 0.82rem; color: var(--ink-2); }
 .ht-open p { margin: 0; font-size: 0.9rem; line-height: 1.5; max-width: 44rem; }
+/* A link inside a sentence, which `td a` in global.css would leave without its line. */
+.ht-open p a { text-decoration: underline; text-underline-offset: 3px; }
 .ht-open .links { display: flex; flex-wrap: wrap; gap: 0.2rem 1.3rem; margin-top: 0.7rem; }
 .ht-open .links :is(a, button) { min-height: 36px; display: inline-flex; align-items: center; font: 500 0.88rem var(--font-body); color: var(--brand); text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; padding: 0; cursor: pointer; }
 

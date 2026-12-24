@@ -1,7 +1,11 @@
 /**
  * Colour classes for maps. One rule for every map on the site, in the build and in the browser.
  * No data in here, so scripts can load it cheaply. Tested in tests/breaks.test.mjs.
+ *
+ * A figure that is only a limit, such as WHO's "<0.1", is a hair smaller than a plain 0.1 (atmost.ts). So it falls below
+ * an edge at 0.1, as it should.
  */
+import { bare, limitOf, limitText } from './atmost.ts';
 
 /** Which of the five steps of a ramp to use when there are fewer classes: always as far apart as possible. */
 export const SPREAD: Record<number, number[]> = { 1: [3], 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5] };
@@ -50,7 +54,7 @@ export function classes(values: number[], counts = false): Classes {
       const from = Math.log10(Math.max(1, q(0.05)));
       raw = Array.from({ length: parts - 1 }, (_, k) => round125(10 ** (from + ((Math.log10(max) - from) * (k + 1)) / parts)));
     } else raw = Array.from({ length: parts - 1 }, (_, k) => near(q((k + 1) / parts)));
-    if (floor) raw.unshift(counts && min === 0 ? 1 : pool[0]);
+    if (floor) raw.unshift(counts && min === 0 ? 1 : bare(pool[0]));
   }
   // No class without a country in it.
   const breaks = [...new Set(raw)].filter((b) => b > min && b <= max).sort((a, b) => a - b).reduce<number[]>((kept, b) => (s.some((v) => v < b && v >= (kept.at(-1) ?? -Infinity)) ? [...kept, b] : [...kept.slice(0, -1), b]), []);
@@ -59,10 +63,12 @@ export function classes(values: number[], counts = false): Classes {
 }
 /** The words of the key, one per class. */
 export function keyLabels(c: Classes, fmt: (v: number, decimals: number) => string): string[] {
-  if (!c.breaks.length) return [fmt(c.min, c.min % 1 ? 1 : 0)];
+  // The one value that a whole class shares.
+  const one = (d: number) => (limitOf(c.min) ? limitText(c.min) : fmt(c.min, d));
+  if (!c.breaks.length) return [one(c.min % 1 ? 1 : 0)];
   const d = c.breaks.some((x) => Math.abs(x * 10 - Math.round(x * 10)) > 1e-9) ? 2 : c.breaks.some((x) => x % 1) ? 1 : 0;
   const span = (x: number, next: number) => (c.whole ? (next - 1 <= x ? fmt(x, 0) : `${fmt(x, 0)} to ${fmt(next - 1, 0)}`) : `${fmt(x, d)} to ${fmt(next, d)}`);
-  return [c.floor ? fmt(c.min, d) : `under ${fmt(c.breaks[0], d)}`, ...c.breaks.slice(0, -1).map((x, i) => span(x, c.breaks[i + 1])), `${fmt(c.breaks.at(-1)!, d)} or more`]
+  return [c.floor ? one(d) : `under ${fmt(c.breaks[0], d)}`, ...c.breaks.slice(0, -1).map((x, i) => span(x, c.breaks[i + 1])), `${fmt(c.breaks.at(-1)!, d)} or more`]
     // A figure too small for two decimals is not written as if it were nothing.
     .map((l) => l.replace(/^0\.0+$/, '0').replace(/^0\.0+ to /, 'up to '));
 }

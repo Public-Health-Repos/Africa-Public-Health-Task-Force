@@ -23,7 +23,7 @@ import '../../../styles/profile.css';
 import { countries, indicators, families, familyOf, sparkPath, indicatorsFetchedAt, latest, seriesOf, continental, rangeOf, ihr, ihrLatest, noticesOf, isNamed, outbreakEvents, findable, newMethod, rainSummary, rainfall, median, signals, byIso, areas, subnational } from '../../../lib/data';
 import { topicFor } from '../../../lib/topics';
 import { ageUnit } from '../../../lib/adjusted';
-import { SMOKING_SHORT, projectedShort } from '../../../lib/projected';
+import { projectedShort, sayCaution, yearText } from '../../../lib/projected';
 import { shortGap } from '../../../lib/secondview';
 import { fmtNum, fmtDate, theName, possessive, capital, inSentence, inWords } from '../../../lib/format';
 import { u } from '../../../lib/paths';
@@ -33,7 +33,7 @@ import { allStandings, standingOf, tallyOf } from '../../../lib/standing';
 import { spanText, ordinal } from '../../../lib/places';
 import { besideIso, besideParts, landNeighbours } from '../../../lib/beside';
 import { areaWords, capitalOf, hasSurvey } from '../../../lib/gazetteer';
-import { areasAt, areaName, areasListed, pointsInWords } from '../../../lib/readiness';
+import { areasAt, areaName, areasListed, pointsInWords, sayTwoScores, TWICE } from '../../../lib/readiness';
 import { evaluations, inLanguage } from '../../../lib/evaluations';
 import { areaMedians } from '../../../lib/insights';
 import type { ChartSpec } from '../../../lib/linechart';
@@ -108,6 +108,7 @@ const total = myIhr?.total.at(-1);
 const ihrFirst = myIhr?.total[0];
 const caps = myIhr ? Object.entries(ihr.capacities).map(([id, name]) => ({ id, name, value: myIhr.caps[id], mid: midOf[id] })).filter((r) => r.value != null).sort((a, b) => a.value - b.value || a.id.localeCompare(b.id)) : [];
 const low = caps.length ? areasAt(caps, 'low') : null;
+const twice = sayTwoScores(ihr, c.iso3);
 const outside = evaluations[c.iso3];
 const rain = rainSummary().find((r) => r.iso3 === c.iso3);
 const rainScale = rain ? Math.max(rain.wettest, 10) : 1;
@@ -124,7 +125,7 @@ const chart = (key: string): ChartSpec | null => {
   const middle = new Map(continental(key, 'median'));
   const ranges = x.map((y) => (mine.has(y) ? rangeOf(key, c.iso3, y) : null));
   return {
-    x, xFmt: 'year', key, yLabel: `${ind.label}, ${ageUnit(key, ind.unit)}`, decimals: ind.decimals, height: 230, breakAt: newMethod(key)?.from,
+    x, xFmt: 'year', yLabel: `${ind.label}, ${ageUnit(key, ind.unit)}`, decimals: ind.decimals, height: 230, breakAt: newMethod(key)?.from,
     series: [
       { name: c.name, values: x.map((y) => mine.get(y) ?? null), slot: 1 },
       { name: 'African median', values: x.map((y) => middle.get(y) ?? null), slot: 'muted', dashed: true },
@@ -273,7 +274,7 @@ const parts = [
           {mentions.length > 0 && (
             <details class="mentions">
               <summary>{board.length ? 'Also mentioned' : 'Mentioned'} in {mentions.length} wider {mentions.length === 1 ? 'notice' : 'notices'}</summary>
-              <p class="small muted">Notices about several parts of the world. They are not counted above. WHO’s own words:</p>
+              <p class="small muted">Notices about several parts of the world, or about a place elsewhere. They are not counted above. WHO’s own words:</p>
               {mentions.map((w) => (
                 <blockquote class="who-quote">
                   {w.quote && <p>{opened(w.quote.text)}</p>}
@@ -301,7 +302,7 @@ const parts = [
           <details class="figure" open data-keep={i === 0 ? '' : undefined}>
             <summary>
               <h3>{p.ind.label}</h3>
-              <span class="sub">{ageUnit(p.s.key, p.ind.unit)}{p.s.mine && `. ${p.s.text} in ${p.s.mine.year}`}{p.s.word && ` (${besideMedian(p.s)})`}</span>
+              <span class="sub">{ageUnit(p.s.key, p.ind.unit)}{p.s.mine && `. ${capital(p.s.text)} in ${p.s.mine.year}`}{p.s.word && ` (${besideMedian(p.s)})`}</span>
               {p.line.length > 2 && <svg class="spark" viewBox="0 0 90 24" aria-hidden="true"><path d={sparkPath(p.line, 90, 24, newMethod(p.key)?.from)} /></svg>}
             </summary>
             {p.spec ? <LineChart spec={p.spec} /> : <p class="callout">WHO publishes no figures for {the}. {p.key === 'malaria_incidence' && 'For malaria this usually means that it is not passed on in the country.'}</p>}
@@ -342,12 +343,13 @@ const parts = [
                 <tr role="row" data-f-item data-main={MAIN.has(s.key) ? '' : undefined} data-family={s.ind.group} data-verdict={kind} data-text={`${s.ind.label} ${s.ind.unit} ${s.ind.group} ${topicFor(s.key)?.name ?? ''}`}>
                   <td role="cell">
                     <a href={u(`/watch/explorer/?i=${s.key}&c=${c.iso3}${s.mine ? `&y=${s.mine.year}` : ''}`)}><i class={`fam f${familyOf(s.ind.group).slot}`}></i> {s.ind.label}</a>
-                    <small class="muted">{ageUnit(s.key, s.ind.unit)}{s.mine && <span class="pr-near">, {s.mine.year}{s.survey && `, ${projectedShort(s.survey)}`}</span>}</small>
+                    <small class="muted">{ageUnit(s.key, s.ind.unit)}{s.mine && <span class="pr-near">, {yearText(s.mine.year, s.survey)}</span>}</small>
+                    {s.mine && sayCaution(s.ind, c.iso3) && <small class="muted">{sayCaution(s.ind, c.iso3)}</small>}
                     {(s.medianText || place) && s.mine && <small class="muted pr-near">{[s.medianText && `African median ${s.medianText}`, place && `${place}${aside ? ` (${aside})` : ''}`].filter(Boolean).join('. ')}</small>}
                   </td>
                   <td role="cell" class="num" data-v={s.mine?.value ?? ''}><strong class:list={[s.old && 'pr-old']}>{s.text}</strong>{s.other && <small class="muted">{shortGap(s.other, s.ind.decimals)}</small>}</td>
                   <td role="cell" class="num pr-far" data-v={s.count ? '' : s.median}>{s.medianText}</td>
-                  <td role="cell">{s.word && <span class={`cmp ${s.tone}`}>{s.word}</span>}{s.old && <small class="muted">Too old to compare</small>}{s.smoking && <small class="muted">{SMOKING_SHORT}{!s.word && ', not compared'}</small>}</td>
+                  <td role="cell">{s.word && <span class={`cmp ${s.tone}`}>{s.word}</span>}{s.old && <small class="muted">Too old to compare</small>}{s.apart && <small class="muted">{s.apart}{!s.word && ', not compared'}</small>}</td>
                   <td role="cell" class="pr-far" data-v={s.place?.rank ?? ''}>{place}{aside && <small class="muted">{aside}</small>}</td>
                   <td role="cell" class="num pr-far" data-v={s.mine?.year ?? ''}>{s.mine?.year ?? ''}{s.survey && <small class="muted">{projectedShort(s.survey)}</small>}{s.mine && s.ind.sourceUpdated && <small class="muted pr-upd">source updated {fmtDate(s.ind.sourceUpdated)}</small>}</td>
                   <td role="cell" class="pr-far">{line.length > 2 && <svg class="spark" viewBox="0 0 90 24" role="img" aria-label={`From ${line[0][0]} to ${line.at(-1)![0]}`}><path d={sparkPath(line, 90, 24, newMethod(s.key)?.from)} /></svg>}</td>
@@ -361,7 +363,7 @@ const parts = [
       <p class="empty mt1" data-f-empty hidden>No measure matches these filters.</p>
       <p class="pr-take">Every figure for {the}, all years, to take away: <a href={u(`/data/country/${c.iso3}.xlsx`)} download>Excel file</a> <a href={u(`/data/country/${c.iso3}.csv`)} download>CSV</a></p>
       <Assumptions id={['verdict', 'ranks']} />
-      <Stamp source="WHO Global Health Observatory" sourceUrl="https://www.who.int/data/gho" fetchedAt={indicatorsFetchedAt} note="Counts of cases, deaths and people, and adults living with HIV, are not called better or worse" />
+      <Stamp source="WHO Global Health Observatory" sourceUrl="https://www.who.int/data/gho" fetchedAt={indicatorsFetchedAt} note="Not called better or worse: counts of cases, deaths and people, adults living with HIV, health spending, suicide, and hepatitis B in children" />
     </div>
   </section>
 
@@ -380,6 +382,7 @@ const parts = [
           </details>
         </Fold>
         <p class="rb-note">The line in each bar is the African median. {outside ? <>Experts from outside looked at readiness in {the} in {outside.year}. <a href={outside.url} rel="noopener">Read their report{inLanguage(outside)}</a></> : <>WHO lists no report by outside experts on {the}.</>}</p>
+        {twice && <p class="rb-note">{twice} <a href={u(TWICE.href)}>{TWICE.text}</a></p>}
         <Assumptions id="readiness" />
         <Stamp source={ihr.source} sourceUrl={ihr.sourceUrl} fetchedAt={ihr.fetchedAt} period={String(myIhr.capYear)} note="Scored by the government itself, not checked from outside" />
       </div>

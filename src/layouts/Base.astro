@@ -154,7 +154,7 @@ const built = new Date().toISOString();
           </nav>
         </div>
         <div class="foot-base">
-          <span>© {new Date().getFullYear()} {site.name}. Our text and charts: CC BY 4.0. Figures from WHO and others keep their own terms. Code and design: all rights reserved.</span>
+          <span>© {new Date().getFullYear()} {site.name}. Our text and charts: CC BY 4.0. Figures from WHO and others keep their own terms. We thank the countries that provided the health data behind them. Code and design: all rights reserved.</span>
           <span>Data refreshed <time datetime={refreshed}>{fmtDate(refreshed)}</time> · Site published <time datetime={built}>{fmtDate(built)}</time></span>
           <span>Information here is not clinical advice. <a href={u('/rss.xml')}>RSS</a> · <a href={`${site.repo}/blob/main/LICENSE`}>Code licence</a> · <a href={u('/members/')}>Member sign-in</a></span>
         </div>

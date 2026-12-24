@@ -9,6 +9,8 @@
  *
  * No files and no network in here, so the rules can be tested. scripts/check-site.mjs runs them on a built site.
  */
+import { byRow } from '../../src/lib/figures.ts';
+import { inWords } from '../../src/lib/signs.ts';
 
 /** Tags that sit inside a sentence. Every other tag starts a new line. */
 const INLINE = /<\/?(a|b|strong|em|span|abbr|small|sup|sub|i|code|time|cite|q|mark|bdi|kbd)\b[^>]*>/gi;
@@ -42,6 +44,7 @@ export const RULES = {
   private: 'No private address, key or password is on a page or in a download',
   code: 'No link runs a program when somebody presses it',
   downloads: 'Every download opens and has rows in it',
+  figures: 'The file of each measure has every figure, sign and remark as WHO or the World Bank gives it, to the last digit',
   missing: 'Every country, disease and menu page is there',
   links: 'Every link inside the site leads to a page, and to the right place on it',
   pictures: 'Every picture and share picture is there',
@@ -162,4 +165,38 @@ export function checkDownload(name, text) {
     return odd > 0 ? `row ${odd + 1} has ${cells(lines[odd])} columns, the first has ${wide}` : '';
   }
   return '';
+}
+
+const cellsOf = (line) => [...line.matchAll(/("(?:[^"]|"")*"|[^,]*)(?:,|$)/g)].map((m) => m[1].replace(/^"|"$/g, '').replaceAll('""', '"'));
+/**
+ * Is a measure's file the same as the copy we keep of the publisher's figures, row by row: every figure and range to the
+ * last digit, every sign for a limit, every remark and the word for the sex? `kept` is the measure as it stands in
+ * src/data/generated/, and `everyone` the word for its main rows. Says what is different, or nothing.
+ */
+export function checkFigures(name, text, kept, everyone = 'both') {
+  const m = byRow(kept);
+  if (name.endsWith('.json')) {
+    const j = JSON.parse(text);
+    return ['series', 'range', 'signs', 'remarks', 'bySex', 'rangeBySex', 'signsBySex', 'remarksBySex'].filter((k) => JSON.stringify(j[k]) !== JSON.stringify(m[k])).map((k) => `${k} is not what we keep`)[0] ?? '';
+  }
+  const [head, ...rows] = text.replace(/^\uFEFF/, '').trimEnd().split(/\r?\n/).map(cellsOf);
+  const [iso, year, sex, ...at] = ['iso3', 'year', 'sex', 'value', 'low', 'high', 'value_is', 'low_is', 'high_is', 'remark'].map((c) => head.indexOf(c));
+  const ours = new Map();
+  for (const [s, series, range, signs, remarks] of [
+    [everyone, m.series, m.range, m.signs, m.remarks],
+    ...['F', 'M'].map((k) => [k === 'F' ? 'female' : 'male', m.bySex?.[k], m.rangeBySex?.[k], m.signsBySex?.[k], m.remarksBySex?.[k] ?? m.remarks]),
+  ]) {
+    const row = (c, y) => ours.get(`${c} ${y} ${s}`);
+    for (const [c, list] of Object.entries(series ?? {})) for (const [y, v] of list) ours.set(`${c} ${y} ${s}`, [v, '', '', '', '', '', '']);
+    for (const [c, list] of Object.entries(range ?? {})) for (const [y, ...ends] of list) row(c, y)?.splice(1, 2, ...ends);
+    for (const [c, list] of Object.entries(signs ?? {})) for (const [y, ...three] of list) row(c, y)?.splice(3, 3, ...three.map((x) => inWords(x) ?? ''));
+    for (const [said, by] of remarks ?? []) for (const [c, years] of Object.entries(by)) for (const y of years) row(c, y)?.splice(6, 1, said);
+  }
+  for (const r of rows) {
+    const id = `${r[iso]} ${r[year]} ${r[sex]}`, want = ours.get(id), have = at.map((k) => r[k] ?? '');
+    if (!want) return `${id} is not in what we keep`;
+    if (have.join('|') !== want.join('|')) return `${id} says ${have.filter(Boolean).join(', ')}, and we keep ${want.filter((x) => x !== '').join(', ')}`;
+    ours.delete(id);
+  }
+  return ours.size ? `${ours.size} figures are missing, such as ${[...ours.keys()][0]}` : '';
 }

@@ -12,6 +12,7 @@ import {
 } from '../../lib/compare';
 import { axisText, layout, middle, mostPeople, picture, unusual } from '../../lib/comparechart';
 import { holdHtml, holdRows, hundredHtml, notesHtml, regionsHtml, sizeHtml, standoutsHtml, tableHtml, withinHtml } from '../../lib/comparehtml';
+import { REGIONS_ARE } from '../../lib/conditions';
 import { whoPage } from '../../lib/dictionary';
 import { LIMITS } from '../../lib/limits';
 import { u } from '../../lib/paths';
@@ -127,7 +128,7 @@ const cfg = {
           <Assumptions id="together" />
           <p class="stamp">
             <span><b>Source</b> {indicators[START.x].source}: <span data-c="sources"><a href={whoPage(START.y)} rel="noopener">{y.d.label}</a> ({y.d.code}); <a href={whoPage(START.x)} rel="noopener">{x.d.label}</a> ({x.d.code})</span></span>
-            <span><b>Population and income</b> <a href={demographics.sourceUrl} rel="noopener">World Bank</a></span>
+            <span><b>Population and GDP</b> <a href={demographics.sourceUrl} rel="noopener">World Bank</a></span>
             <span><b>Retrieved</b> <span data-c="retrieved">{fetchedText(v)}</span></span>
             <span data-needs-script><button type="button" class="linkish" data-c="csv">Download these numbers (CSV)</button></span>
             <span data-needs-script><button type="button" class="linkish" data-c="share">Copy link to this view</button></span>
@@ -139,6 +140,7 @@ const cfg = {
           <div class="size" data-c="size" set:html={sizeHtml(most, l.rmax)} />
           <p><svg viewBox="0 0 34 22" aria-hidden="true"><circle cx="17" cy="11" r="7" /></svg><span>A hollow bubble uses an older figure, from up to three years before.</span></p>
           <p><svg viewBox="0 0 34 22" aria-hidden="true"><path class="half" d="M0 5C12 1 22 5 34 9V21C22 19 12 15 0 17Z" /><path class="mid" d="M0 11C12 8 22 12 34 15" /></svg><span>From left to right, the dashed line follows the middle country and the grey band holds the middle half. They are drawn only when there is a link.</span></p>
+          <div class="mt1">{REGIONS_ARE}</div>
         </div>
       </div>
 
@@ -152,8 +154,9 @@ const cfg = {
           <h2 class="h3">What does the number mean?</h2>
           <div data-c="pairs" set:html={hundredHtml(pairsInHundred(v, v.link.rho < 0))} />
           <p data-c="pairs-says">{pairsText(v)}</p>
-          <h3 class="h4">Could income explain it?</h3>
+          <h3 class="h4">Could GDP per person explain it?</h3>
           <p data-c="income-says">{incomeText(v, given)}</p>
+          <p class="sub">GDP is the size of the whole economy. Here it is divided by the number of people.</p>
           <h3 class="h4">Is it the same inside countries, over the years?</h3>
           <div data-c="within" set:html={withinHtml(within, v.link)} />
           <p data-c="within-says">{withinText(v, within)}</p>

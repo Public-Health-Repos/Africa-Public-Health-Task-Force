@@ -9,7 +9,8 @@
  */
 import { readFileSync, readdirSync, writeFileSync, appendFileSync, mkdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { checkPages, checkDownload, grouped, RULES } from './lib/pagecheck.mjs';
+import { checkPages, checkDownload, checkFigures, grouped, RULES } from './lib/pagecheck.mjs';
+import { WOMEN_ONLY } from '../src/lib/dictionary.ts';
 import { site, sections, trustPages } from '../src/site.ts';
 import { topics } from '../src/lib/topics.ts';
 
@@ -44,7 +45,13 @@ const expected = [
   ...[...sections.flatMap((s) => s.pages), ...trustPages].map((p) => p.href.split(/[?#]/)[0]),
 ];
 const { stop, note: every, count } = checkPages(pages, files, { base, allowed: [site.contactEmail, ...theirs].filter(Boolean).map((m) => m.toLowerCase()), expected: [...new Set(expected)], quoted });
-for (const [at, path] of downloads) { const bad = checkDownload(at, readFileSync(path, 'utf8')); if (bad) stop.push({ rule: 'downloads', page: at, what: bad }); }
+const keep = (file) => JSON.parse(readFileSync(new URL(`../src/data/generated/${file}.json`, import.meta.url), 'utf8'));
+const measures = { ...keep('indicators').indicators, ...keep('demographics').measures };
+for (const [at, path] of downloads) {
+  const text = readFileSync(path, 'utf8'), bad = checkDownload(at, text), measure = measures[at.match(/^\/data\/(\w+)\.\w+$/)?.[1]];
+  if (bad) stop.push({ rule: 'downloads', page: at, what: bad });
+  else if (measure) { const other = checkFigures(at, text, measure, WOMEN_ONLY.has(measure.key) ? 'female' : 'both'); if (other) stop.push({ rule: 'figures', page: at, what: other }); }
+}
 
 const note = grouped(every);
 const found = (rule) => [...stop, ...note].filter((x) => x.rule === rule).length;

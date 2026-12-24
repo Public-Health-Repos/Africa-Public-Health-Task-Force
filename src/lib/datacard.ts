@@ -7,12 +7,15 @@
  */
 import { closest, fits, norm } from './match.ts';
 import { fmtNum, fmtDate, theName } from './format.ts';
-import { limitOf, sayLimit } from './atmost.ts';
-import { places, sayEnd, valueIs } from './signs.ts';
+import { bare, limitOf, sayLimit } from './atmost.ts';
+import { outwards } from './chartwords.ts';
+import { rateDecimals, sayRate } from './percapita.ts';
+import { inWords, places, signOf } from './signs.ts';
 import { keyLabels, type Classes } from './breaks.ts';
+import { apartShort, projectedFrom, projectedShort, sayProjected, type Surveyed } from './projected.ts';
 
 export interface FileLink { href: string; full: string; size: string }
-/** [country, year, figure, low, high]; low and high only where there is a range. */
+/** [country, year, figure, low, high]; low and high only where there is a range. A sign of WHO's travels inside its number (atmost.ts). */
 export type Newest = [string, number, number, (number | null)?, (number | null)?];
 export interface Card {
   id: string;
@@ -32,8 +35,11 @@ export interface Card {
   /** One measure: unit, years, countries and so on. Missing for the other tables. */
   m?: {
     unit: string; decimals: number; kind: string; years: [number, number]; countries: number; perYear: [number, number][];
-    bySex: boolean; range: boolean; level: number | null; methodFrom?: number; methodNote?: string;
+    /** What the column `sex` says in the rows for everyone: "both", or "female" for a measure that counts only women. */
+    sex: 'both' | 'female'; bySex: boolean; range: boolean; level: number | null; methodFrom?: number; methodNote?: string;
     newest: Newest[];
+    /** For stunting and tobacco: which figures WHO calls projections, where it counts only smoking, and its warnings (projected.ts). */
+    by?: Surveyed;
     map: { ramp: 'burden' | 'cover' | 'plain'; /** The figures on the map: the count for every 100,000 people, or the figure itself. */ per?: number; values: [string, number][]; from: number };
   };
   rows: number;
@@ -60,36 +66,37 @@ const attr = (href: string) => esc(href);
 
 // ---------------------------------------------------------------- Words
 /** The number alone. A figure that is only a limit is written as WHO writes it, without added noughts. */
-const plain = (key: string, v: number, decimals: number) => (limitOf(key, v) ? v.toLocaleString('en-GB') : fmtNum(v, places(v, decimals)));
+const plain = (v: number, decimals: number) => (limitOf(v) ? bare(v).toLocaleString('en-GB', { maximumFractionDigits: 4 }) : fmtNum(v, places(v, decimals)));
 /**
- * A figure with its unit, as it is read aloud: "8.0% of adults", "268 cases per 1,000 population at risk".
- * `key` is the measure, because a few figures are only a limit: "under 100 estimated deaths", "0.1% or less of adults".
+ * A figure with its unit, as it is read aloud: "8.0% of adults", "268 cases per 1,000 population at risk". Some figures
+ * are only a limit: "under 100 estimated deaths", "under 0.1% of adults".
  */
-export function withUnit(v: number, unit: string, decimals: number, key = ''): string {
-  const n = plain(key, v, decimals);
-  if (unit.startsWith('%')) return `${sayLimit(key, v, `${n}%`)}${unit.slice(1)}`;
+export function withUnit(v: number, unit: string, decimals: number): string {
+  const n = plain(v, decimals);
+  if (unit.startsWith('%')) return `${sayLimit(v, `${n}%`)}${unit.slice(1)}`;
   if (unit.startsWith('US$')) return `US$ ${n} a year`;
   if (unit === 'total fertility rate') return `${n} children per woman`;
   if (/0 to 100$/.test(unit)) return `${n} on a scale of 0 to 100`;
   if (v === 1) return `${n} ${unit.replace(/^(reported case|estimated death|case|death|year)s\b/, '$1').replace(/^people\b/, 'person')}`;
-  return `${sayLimit(key, v, n)} ${unit}`;
+  return `${sayLimit(v, n)} ${unit}`;
 }
 /** The same without a unit, for a table. */
-export const figureText = (key: string, v: number, decimals: number): string => sayLimit(key, v, plain(key, v, decimals));
-const endText = (key: string, v: number, decimals: number): string => sayEnd(key, v, plain(key, v, decimals));
-const rangeText = (c: Card, low: number, high: number) => `WHO’s ${c.m!.level ? `${c.m!.level}% ` : ''}range: ${endText(c.id, low, c.m!.decimals)} to ${endText(c.id, high, c.m!.decimals)}.`;
+export const figureText = (v: number, decimals: number): string => sayLimit(v, plain(v, decimals));
+const rangeText = (c: Card, low: number, high: number) => `WHO’s ${c.m!.level ? `${c.m!.level}% ` : ''}range: ${figureText(low, c.m!.decimals)} to ${figureText(high, c.m!.decimals)}.`;
 /** One country's newest figure in one or two sentences, or why there is none. */
 export function answer(c: Card, iso: string, name: string): string {
   const m = c.m!;
   const p = m.newest.find((x) => x[0] === iso);
   if (!p) return `There is no figure for ${theName(name)}.`;
   const [, year, value, low, high] = p;
-  const limit = limitOf(c.id, value);
+  const limit = limitOf(value);
   return [
-    `${name}, ${year}: ${withUnit(value, m.unit, m.decimals, c.id)}.`,
-    // A range around a figure that is only a limit would look more exact than it is.
-    limit ? `WHO gives only a limit for ${limit === 'over' ? 'very high' : 'very low'} figures.` : low != null && high != null ? rangeText(c, low, high) : '',
+    `${name}, ${year}: ${withUnit(value, m.unit, m.decimals)}.`,
+    limit ? `WHO gives only a limit for ${limit === 'over' ? 'very high' : 'very low'} figures.` : '',
+    // Its range can still go beyond the limit: "<500 [<500 - 780]".
+    low != null && high != null && !(limit && bare(low) === bare(value) && bare(high) === bare(value)) ? rangeText(c, low, high) : '',
     m.years[1] - year > 3 ? 'Nothing newer has been published.' : '',
+    ...(m.by ? sayProjected(m.by, iso, year) : []),
   ].filter(Boolean).join(' ');
 }
 /** The countries without any figure, when they are few enough to name. */
@@ -151,40 +158,47 @@ export const rowsHtml = (c: Card): string =>
   `<thead><tr>${c.head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${c.first.map((r) => `<tr>${r.map((v) => { const s = shown(v); return `<td${typeof v === 'number' ? ' class="num"' : ''}>${s === '' ? '<span class="dl-none">empty</span>' : s.length > 46 ? `<span title="${esc(s)}">${esc(s.slice(0, 44))}…</span>` : esc(s)}</td>`; }).join('')}</tr>`).join('')}</tbody>`;
 /** Said under the first rows when one of them holds only a limit, because the column that says so is far to the right. */
 export function rowsNote(c: Card): string {
-  const at = c.head.indexOf('value');
-  const limits = [...new Set(c.first.map((r) => r[at]).filter((v): v is number => typeof v === 'number' && valueIs(c.id, v) != null))].sort((a, b) => a - b);
-  if (at < 0 || !limits.length) return '';
+  const at = c.head.indexOf('value'), is = c.head.indexOf('value_is');
+  const signs = at < 0 || is < 0 ? [] : c.first.filter((r) => r[is]);
+  const limits = [...new Set(signs.map((r) => r[at] as number))].sort((a, b) => a - b);
+  if (!limits.length) return '';
   const said = limits.map((v) => v.toLocaleString('en-GB'));
-  return `In these rows ${said.length < 2 ? said[0] : `${said.slice(0, -1).join(', ')} and ${said.at(-1)}`} ${said.length < 2 ? 'is only a limit' : 'are only limits'}. The column value_is, further to the right, says “${valueIs(c.id, limits[0])}”.`;
+  return `In these rows ${said.length < 2 ? said[0] : `${said.slice(0, -1).join(', ')} and ${said.at(-1)}`} ${said.length < 2 ? 'is only a limit' : 'are only limits'}. The column value_is, further to the right, says “${signs[0][is]}”.`;
 }
+/** "WHO’s projection, last survey 2018", "Smoking only", "WHO asks for caution": the small print beside one figure. */
+const beside = (m: NonNullable<Card['m']>, iso: string, year: number): string => {
+  const survey = m.by ? projectedFrom(m.by, iso, year) : null;
+  return m.by ? [survey == null ? '' : projectedShort(survey), apartShort(m.by, iso)].filter(Boolean).join('. ') : '';
+};
 export function newestHtml(c: Card, names: Map<string, string>): string {
   const m = c.m!;
   const per = new Map(m.map.per ? m.map.values : []);
   const cols = ['Country', 'Year', m.map.per ? 'Number' : 'Figure', ...(m.map.per ? ['Per 100,000 people'] : []), ...(m.range ? ['Low', 'High'] : [])];
   const cell = (text: string) => `<td class="num">${text}</td>`;
-  const end = (v: number | null | undefined) => cell(v == null ? '' : endText(c.id, v, m.decimals));
+  const end = (v: number | null | undefined) => cell(v == null ? '' : figureText(v, m.decimals));
   const rows = [...names].map(([iso, name]) => {
     const p = m.newest.find((x) => x[0] === iso);
-    return `<tr data-iso="${iso}"><th scope="row">${esc(name)}</th>${p ? cell(String(p[1])) + cell(figureText(c.id, p[2], m.decimals)) + (m.map.per ? cell(per.has(iso) ? rateText(c, p[2], per.get(iso)!) : '') : '') + (m.range ? end(p[3]) + end(p[4]) : '') : `<td colspan="${cols.length - 1}">No figure</td>`}</tr>`;
+    return `<tr data-iso="${iso}"><th scope="row">${esc(name)}${p && beside(m, iso, p[1]) ? `<small class="muted">${esc(beside(m, iso, p[1]))}</small>` : ''}</th>${p ? cell(String(p[1])) + cell(figureText(p[2], m.decimals)) + (m.map.per ? cell(per.has(iso) ? rateText(p[2], per.get(iso)!) : '') : '') + (m.range ? end(p[3]) + end(p[4]) : '') : `<td colspan="${cols.length - 1}">No figure</td>`}</tr>`;
   });
   // The map leaves out figures that are too old to stand beside the others, so they have no rate either.
   const old = m.map.per != null && m.newest.some((p) => !per.has(p[0]));
   return `${old ? `<caption>There is no rate for a figure from before ${m.map.from}.</caption>` : ''}<thead><tr>${cols.map((h, i) => `<th scope="col"${i ? ' class="num"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody>`;
 }
-/** The same table as text with tabs, which any spreadsheet accepts when it is pasted. Figures are given in full, and a figure that is only a limit has a word beside it. */
+/** The same table as text with tabs, which any spreadsheet accepts when it is pasted. Figures are given in full, and a figure that is only a limit has a word beside it. An end of a range has WHO's sign in front of it. */
 export function newestText(c: Card, names: Map<string, string>, day: string): string {
   const m = c.m!;
-  const limits = m.newest.some((p) => valueIs(c.id, p[2]));
+  const limits = m.newest.some((p) => limitOf(p[2]));
+  const full = (v?: number | null) => (v == null ? '' : bare(v)), end = (v?: number | null) => `${signOf(v)}${full(v)}`;
   const lines = [...names].map(([iso, name]) => {
     const p = m.newest.find((x) => x[0] === iso);
-    return [name, iso, p?.[1] ?? '', p?.[2] ?? '', ...(limits ? [valueIs(c.id, p?.[2]) ?? ''] : []), ...(m.range ? [p?.[3] ?? '', p?.[4] ?? ''] : [])].join('\t');
+    return [name, iso, p?.[1] ?? '', full(p?.[2]), ...(limits ? [inWords(signOf(p?.[2])) ?? ''] : []), ...(m.range ? [end(p?.[3]), end(p?.[4])] : []), ...(m.by ? [p ? sayProjected(m.by, iso, p[1]).join(' ') : ''] : [])].join('\t');
   });
-  return [['Country', 'Code', 'Year', `${c.title} (${m.unit})`, ...(limits ? ['Figure is'] : []), ...(m.range ? ['Low', 'High'] : [])].join('\t'), ...lines, '', citation(c, day)].join('\n');
+  return [['Country', 'Code', 'Year', `${c.title} (${m.unit})`, ...(limits ? ['Figure is'] : []), ...(m.range ? ['Low', 'High'] : []), ...(m.by ? ['Good to know'] : [])].join('\t'), ...lines, '', citation(c, day)].join('\n');
 }
 export const columnsHtml = (c: Card): string =>
   (c.columns ?? []).map((x) => `<div><dt>${esc(x.name)}</dt><dd>${esc(x.text)}</dd></div>`).join('') + (c.more ? `<div><dt>and so on</dt><dd>${c.more} more columns: a figure and its year for each of the other measures.</dd></div>` : '');
 /** A rate for every 100,000 people. One worked out from "under 100 deaths" is itself only an upper limit. */
-const rateText = (c: Card, count: number, rate: number): string => (rate > 0 && rate < 0.005 ? 'under 0.01' : `${limitOf(c.id, count) ? 'under ' : ''}${fmtNum(rate, places(rate, 0))}`);
+const rateText = (count: number, rate: number): string => (limitOf(count) ? `under ${sayRate(outwards(rate, rateDecimals(rate), 'under'))}` : sayRate(rate));
 /**
  * The shade and the words for each country on the small map. A figure that is only a limit gets a shade when the whole
  * stretch below it has one colour. "Under 100 deaths" in a small country could be any rate from low to high, so it gets none.
@@ -197,16 +211,16 @@ export function mapCells(c: Card, names: Map<string, string>, cls: Classes): Map
     const v = shown.get(iso);
     const p = m.newest.find((x) => x[0] === iso);
     if (v == null || !p) return [iso, { step: 0, tip: `${name}|No recent figure`, limit: false }];
-    const is = limitOf(c.id, p[2]);
+    const is = limitOf(p[2]);
     const step = cls.step(v);
     const clear = !is || step === (is === 'over' ? highest : lowest);
-    const said = m.map.per ? `${rateText(c, p[2], v)} for every 100,000 people` : withUnit(p[2], m.unit, m.decimals, c.id);
+    const said = m.map.per ? `${rateText(p[2], v)} for every 100,000 people` : withUnit(p[2], m.unit, m.decimals);
     return [iso, { step: clear ? step : 0, tip: `${name}|${said}|${is && !clear ? `${p[1]}. No shade: WHO gives only a limit` : p[1]}`, limit: Boolean(is) && !clear }];
   }));
 }
 /** The figures that set the colour classes: not those that are only a limit. */
 export const mapScale = (c: Card): number[] => {
-  const limits = new Set(c.m!.newest.filter((p) => limitOf(c.id, p[2])).map((p) => p[0]));
+  const limits = new Set(c.m!.newest.filter((p) => limitOf(p[2])).map((p) => p[0]));
   return c.m!.map.values.filter(([iso]) => !(c.m!.map.per && limits.has(iso))).map(([, v]) => v);
 };
 /** The key of the small map. The class just above "0" says "up to 0.01", because its lower edge would be printed as 0.00 again. */
@@ -226,14 +240,15 @@ export function examples(c: Card, wanted: string, names: Map<string, string>): R
   const url = c.files.csv.full;
   const has = (col: string) => c.head.indexOf(col) + 1;
   const country = has('iso3') > 0;
-  const sex = has('sex') > 0;
+  // The rows for everyone: "both", or "female" for a measure that counts only women.
+  const sex = has('sex') > 0 ? c.m?.sex ?? 'both' : '';
   const only = `only ${theName(names.get(iso)!)}`;
   const p = c.m?.newest.find((x) => x[0] === iso);
   const r = [`${c.id} <- read.csv("${url}", fileEncoding = "UTF-8-BOM")`];
   const py = ['import pandas as pd', '', `${c.id} = pd.read_csv("${url}")`];
   if (country) {
-    r.push(`one <- subset(${c.id}, iso3 == "${iso}"${sex ? ' & sex == "both"' : ''})  # ${only}`);
-    py.push(`one = ${c.id}.query("iso3 == '${iso}'${sex ? " and sex == 'both'" : ''}")  # ${only}`);
+    r.push(`one <- subset(${c.id}, iso3 == "${iso}"${sex ? ` & sex == "${sex}"` : ''})  # ${only}`);
+    py.push(`one = ${c.id}.query("iso3 == '${iso}'${sex ? ` and sex == '${sex}'` : ''}")  # ${only}`);
   } else {
     r.push(`head(${c.id})`);
     py.push(`print(${c.id}.head())`);
@@ -247,9 +262,9 @@ export function examples(c: Card, wanted: string, names: Map<string, string>): R
     py.push('print(one.head())');
   }
   // Two formulas for two cells: pasted together, the second would stand in the way of the first.
-  const sheetsOne = !country || !c.m ? '' : `=QUERY(IMPORTDATA("${url}"), "select Col${has('year')}, Col${has('value') || 4} where Col1 = '${iso}'${sex ? ` and Col${has('sex')} = 'both'` : ''}", 1)`;
+  const sheetsOne = !country || !c.m ? '' : `=QUERY(IMPORTDATA("${url}"), "select Col${has('year')}, Col${has('value') || 4} where Col1 = '${iso}'${sex ? ` and Col${has('sex')} = '${sex}'` : ''}", 1)`;
   const js = [`const answer = await fetch("${c.files.json.full}");`, 'const data = await answer.json();'];
-  if (c.m && c.id !== 'ihr_spar') js.push(`data.series.${iso}.at(-1); // [${p![1]}, ${p![2]}]: the newest year and ${limitOf(c.id, p![2]) ? `a limit. WHO says only "${figureText(c.id, p![2], c.m.decimals)}"` : 'figure'}`);
+  if (c.m && c.id !== 'ihr_spar') js.push(`data.series.${iso}.at(-1); // [${p![1]}, ${bare(p![2])}]: the newest year and ${limitOf(p![2]) ? `a limit. WHO says only "${figureText(p![2], c.m.decimals)}"` : 'figure'}`);
   else if (c.id === 'outbreak_signals') js.push('data.notices[0].title; // the newest notice');
   else if (c.id === 'review') js.push('data.checks.length; // how many checks were made');
   else js.push('data.rows[0]; // the first row');

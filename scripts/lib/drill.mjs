@@ -14,16 +14,15 @@
  * To add a fault, add one entry to FAULTS. `all` marks one that hits most countries at once:
  * waiting three days is no answer to those, because a source that is broken stays broken.
  *
- * No files and no network in here. `now` holds our copies, and the rule for figures of which
- * WHO gives only a limit (src/lib/atmost.ts):
- *   { countries, areas, indicators, demographics, ihr, rainfall, signals, subnational, limitOf }
+ * No files and no network in here. `now` holds our copies:
+ *   { countries, areas, indicators, demographics, ihr, rainfall, signals, subnational }
  */
 import { INDICATORS, SUBNATIONAL } from './catalogue.mjs';
 import { limits, missingNotices, peopleIn, tooFar } from './gate.mjs';
 import { judgeIndicator, judgeMeasure, judgeNotices, judgeRain, judgeReadiness, judgeSurveys } from './judge.mjs';
 import { indicatorRecord, readCity, readSurveys, readWorldBank } from './parse.mjs';
 import { parseText } from './files.mjs';
-import { compareSigns } from './signs.mjs';
+import { hasSigns } from './signs.mjs';
 
 const DAY = 86_400_000;
 const clone = structuredClone;
@@ -72,8 +71,14 @@ function kit(now) {
     .map(([iso, s]) => [iso, Math.max(...s.slice(-12).slice(1).map((p, i) => (p[1] > 0 && s.slice(-12)[i][1] > 0 ? Math.abs(Math.log(p[1] / s.slice(-12)[i][1])) : 9)))])
     .sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1))[0][0];
   const judge = (m, series, more = {}) => outcome(judgeIndicator(m, { ...m, series, ...more }, c));
-  /** WHO's rows as they would come in, made from our copy. */
-  const rows = (m) => [['SEX_BTSX', m.series], ['SEX_FMLE', m.bySex?.F], ['SEX_MLE', m.bySex?.M]].flatMap(([sex, series]) => Object.entries(series ?? {}).flatMap(([iso, s]) => s.map(([y, v]) => ({ SpatialDim: iso, TimeDim: y, NumericValue: v, Value: String(v), Dim1: m.bySex ? sex : null, Date: '2026-01-01T00:00:00Z' }))));
+  /** WHO's rows as they would come in, made from our copy. Each says in `Value` what WHO prints: "<100 [<100 - 200]". */
+  const rows = (m) => [['SEX_BTSX', m.series, m.range, m.signs], ['SEX_FMLE', m.bySex?.F, m.rangeBySex?.F, m.signsBySex?.F], ['SEX_MLE', m.bySex?.M, m.rangeBySex?.M, m.signsBySex?.M]].flatMap(([sex, series, range, signs]) => Object.entries(series ?? {}).flatMap(([iso, s]) => {
+    const ends = new Map((range?.[iso] ?? []).map(([y, ...l]) => [y, l])), sign = new Map((hasSigns(m) ? signs?.[iso] ?? [] : []).map(([y, ...l]) => [y, l]));
+    return s.map(([y, v]) => {
+      const [lo, hi] = ends.get(y) ?? [], [a, b, c] = sign.get(y) ?? ['', '', ''];
+      return { SpatialDim: iso, TimeDim: y, NumericValue: v, Low: lo ?? null, High: hi ?? null, Value: `${a}${v}${lo == null ? '' : ` [${b}${lo} - ${c}${hi}]`}`, Dim1: m.bySex ? sex : null, Date: '2026-01-01T00:00:00Z' };
+    });
+  }));
   /** Reads rows as the refresh does, then lets the gate judge them. */
   const read = (m, list, pin) => reading(() => {
     const ind = INDICATORS.find((x) => x.key === m.key);
@@ -95,7 +100,7 @@ function kit(now) {
   return { now, c, isos, names, people, year, units, measure, steady, judge, rows, read, bank, surveys, ready, rain, drops };
 }
 
-const WHO = 'WHO’s yearly figures', SHAPE = 'Broken answers and files', BANK = 'Population and income', SURVEY = 'Survey results by province', READY = 'Emergency readiness', NOTICE = 'Outbreak notices', RAIN = 'Rain in the 54 cities';
+const WHO = 'WHO’s yearly figures', SHAPE = 'Broken answers and files', BANK = 'Population and GDP', SURVEY = 'Survey results by province', READY = 'Emergency readiness', NOTICE = 'Outbreak notices', RAIN = 'Rain in the 54 cities';
 
 /** One value of every country moved to the wrong scale, in the newest year only. */
 const EASTERN = ['DJI', 'EGY', 'LBY', 'MAR', 'SOM', 'SDN', 'TUN'];
@@ -163,12 +168,13 @@ export const FAULTS = [
   { id: 'ranges-gone', group: WHO, all: true, name: 'WHO’s ranges missing, and only the figures left', run: (k) => { const m = k.measure('tb_incidence'); return k.judge(m, m.series, { range: {} }); } },
   { id: 'ranges-narrow', group: WHO, all: true, name: 'Every range a tenth as wide as it should be', run: (k) => { const m = k.measure('tb_incidence'); return k.judge(m, m.series, { range: each(m.range, (r, iso) => { const v = new Map(m.series[iso]); return r.map(([y, lo, hi]) => [y, ...[lo, hi].map((x) => { const at = v.get(y) ?? (lo + hi) / 2; return two(at + (x - at) / 10); })]); }) }); } },
   { id: 'notes-gone', group: WHO, all: true, name: 'No word any more on when the last survey was', run: (k) => { const m = k.measure('tobacco'); return m.lastSurvey ? k.judge(m, m.series, { lastSurvey: undefined, smokingOnly: undefined }) : missed; } },
-  { id: 'new-limit', group: WHO, name: '“Under 1,000” sent as if it were exactly 1,000', run: (k) => {
-    const m = k.measure('hiv_deaths');
-    const rec = indicatorRecord(k.rows(m).map((r) => (r.NumericValue < 1000 ? { ...r, NumericValue: 1000, Value: '<1000 [<500 - <1000]' } : r)), INDICATORS.find((x) => x.key === m.key), k.isos);
-    const { unknown } = compareSigns(m.key, rec, k.now.limitOf);
-    return unknown.length ? { how: 'reported', why: `WHO gives only a limit for some figures and our pages do not know it yet: ${unknown.join(', ')}` } : missed;
+  // WHO prints "<100" where a number is too small to give. The number beside it looks exact without the sign.
+  { id: 'signs-gone', group: WHO, all: true, name: '“Under 100” sent as if it were exactly 100, wherever WHO gives only a limit', run: (k) => {
+    const m = k.measure('hiv_deaths'), signs = pick(each(m.series, (s) => s.filter(([, v]) => v <= 500).map(([y]) => [y, '<', '', ''])), (iso) => m.series[iso].some(([, v]) => v <= 500));
+    return outcome(judgeIndicator({ ...m, signs }, { ...m, signs: {}, signsBySex: undefined }, k.c));
   } },
+  { id: 'new-sign', group: WHO, name: 'A sign we have never seen in front of a figure, as in “~1,000”', run: (k) => { const m = k.measure('tb_incidence'), [first, ...rest] = k.rows(m); return k.read(m, [{ ...first, Value: `~${first.NumericValue}` }, ...rest]); } },
+  { id: 'warning-gone', group: WHO, name: 'WHO’s own warning beside one country’s figures missing', run: (k) => { const m = k.measure('under5_mortality'), [iso] = Object.keys(m.series); return outcome(judgeIndicator({ ...m, caution: { [iso]: 'interpret with caution' } }, { ...m, caution: undefined }, k.c)); } },
 
   // ---------------------------------------------------------------- The wrong people or the wrong place
   { id: 'one-gone', group: WHO, name: 'One country missing', run: (k) => { const m = k.measure('malaria_deaths'); return k.judge(m, pick(m.series, (iso) => iso !== 'ZMB')); } },
@@ -224,7 +230,7 @@ export const FAULTS = [
   { id: 'thousands', group: BANK, all: true, name: 'Population given in thousands', run: (k) => k.bank('population', (s) => each(s, (l) => l.map(([y, v]) => [y, v / 1000]))) },
   { id: 'extra-nought', group: BANK, name: 'One country’s population with a nought too many', run: (k) => k.bank('population', (s) => { const iso = k.steady(s); return each(s, (l, i) => (i === iso ? [...l.slice(0, -1), [last(l)[0], last(l)[1] * 10]] : l)); }) },
   { id: 'share-over', group: BANK, all: true, name: 'More than 100 per cent of people living in towns', run: (k) => k.bank('urban', (s) => each(s, (l) => l.map(([y, v]) => [y, v * 2.5]))) },
-  { id: 'income-local', group: BANK, all: true, name: 'Income in local money, called US dollars', run: (k) => k.bank('gdp_per_head', (s) => each(s, (l, _, i) => l.map(([y, v]) => [y, v * [17, 600, 130, 1.4, 24][i % 5]]))) },
+  { id: 'income-local', group: BANK, all: true, name: 'GDP per person in local money, called US dollars', run: (k) => k.bank('gdp_per_head', (s) => each(s, (l, _, i) => l.map(([y, v]) => [y, v * [17, 600, 130, 1.4, 24][i % 5]]))) },
 
   // ---------------------------------------------------------------- Surveys
   { id: 'survey-ten', group: SURVEY, all: true, name: 'Every province ten times too high', run: (k) => k.surveys((c) => { for (const l of Object.values(c.measures)) for (const s of l) for (const r of s.rows) r[1] *= 10; }) },

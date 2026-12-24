@@ -89,7 +89,7 @@ export const topics: Topic[] = [
       'Three doses of vaccine in infancy protect for at least 20 years, and probably for life. A dose within 24 hours of birth protects babies of infected mothers.',
       'The world’s goal for 2030 is that no more than 0.1% of children under five are infected.',
     ],
-    caveats: [EST, 'Prevalence in children is modelled from a small number of surveys in many countries.', NAT],
+    caveats: ['Many countries have few blood surveys of children under five, so the estimates rest partly on a model.', 'Coverage figures are WHO and UNICEF estimates, revised every year.', NAT],
     facts: ['hepatitis-b'],
   },
   {
@@ -99,7 +99,6 @@ export const topics: Topic[] = [
     lede: 'People needing treatment for diseases such as lymphatic filariasis, river blindness, bilharzia and trachoma, with leprosy and sleeping sickness.',
     indicators: ['ntd_interventions', 'leprosy_cases', 'sleeping_sickness'],
     reading: [
-      'The headline number counts people who need mass or individual treatment for at least one neglected tropical disease.',
       'The map and the list show it for every 100,000 people. “Number” counts the people, and there large countries have large numbers.',
       'It falls when a disease has been stopped in a district and treatment there is no longer needed.',
       'Sleeping sickness has fallen from more than 26,000 reported cases in 2001 to a few hundred a year. It is one of the successes of African public health.',
@@ -114,7 +113,7 @@ export const topics: Topic[] = [
     lede: 'Deaths from unsafe water, sanitation and hygiene, and the services that prevent cholera, typhoid and diarrhoea.',
     indicators: ['wash_mortality', 'water_basic', 'sanitation_basic'],
     reading: [
-      'The mortality rate counts deaths from diarrhoea, intestinal worms and related causes that safe water and sanitation would have prevented.',
+      'WHO counts chest infections because they are linked to poor hand washing, and child malnutrition because repeated diarrhoea adds to it.',
       'Basic drinking water means an improved source within a 30-minute round trip. Basic sanitation means an improved toilet not shared with other households.',
       'Cholera spreads through dirty water. Where both are low, a flood can start an outbreak.',
     ],
@@ -159,7 +158,7 @@ export const topics: Topic[] = [
     lede: 'Reported yellow fever cases. One dose of vaccine protects for life, yet outbreaks still reach cities.',
     indicators: ['yellow_fever_cases'],
     reading: [
-      'Yellow fever is spread by mosquitoes. Most of Africa’s reported cases are in West and Central Africa, with some in the east.',
+      'Yellow fever is spread by mosquitoes. Since 2000 most of Africa’s reported cases were in West and Central Africa. In some years most were elsewhere, as in Angola in 2016.',
       'Most years show few reported cases, with sharp spikes during outbreaks.',
       'A zero can mean no cases, or no laboratory able to confirm them.',
     ],
@@ -171,10 +170,10 @@ export const topics: Topic[] = [
     slug: 'heart-disease-cancer-diabetes-lung-disease',
     name: 'Heart disease, cancer and lung disease',
     family: 'Chronic diseases',
-    lede: 'The chance that a person of 30 dies before 70 from heart disease, stroke, cancer, diabetes or lung disease.',
+    lede: 'The chance that a person of 30 would die before 70 from heart disease, stroke, cancer, diabetes or lung disease.',
     indicators: ['ncd_premature'],
     reading: [
-      'The measure is the probability that a 30-year-old dies before 70 from cardiovascular disease, cancer, diabetes or chronic respiratory disease.',
+      'The measure is the chance that a 30-year-old would die before 70 from heart or blood vessel disease, cancer, diabetes or chronic lung disease.',
       'It can be compared between countries because it does not depend on how old the population is.',
       'The world’s goal is to cut it by a third between 2015 and 2030. In the explorer you can compare women and men.',
     ],
@@ -219,7 +218,7 @@ export const topics: Topic[] = [
     reading: [
       'Suicide is the only mental health outcome we show, because WHO estimates it for every country. It is a narrow window onto a much larger burden.',
       'In every African country the rate among men is at least twice the rate among women. The explorer shows both.',
-      'Alcohol consumption is recorded and unrecorded alcohol per adult. A low average can hide heavy drinking among those who drink.',
+      'Alcohol consumption is recorded and unrecorded alcohol per adult, as an average over three years. A low average can hide heavy drinking among those who drink.',
     ],
     caveats: [EST, 'Suicide is under-recorded wherever it carries legal or social stigma, and few African countries register causes of death completely.', NAT],
     facts: ['suicide', 'alcohol'],
@@ -313,7 +312,7 @@ export const topics: Topic[] = [
       'A WHO study used 44.5 doctors, nurses and midwives per 10,000 people as a rough guide to the number a country needs. WHO says there is no gold standard.',
       'A high out-of-pocket share means illness is paid for by households at the moment they can least afford it.',
     ],
-    caveats: ['Health worker numbers are reported by countries, at different intervals and with different definitions.', 'Spending figures come from national health accounts compiled by WHO.', NAT],
+    caveats: ['Countries report on their health workers at different intervals and with different definitions.', 'Spending figures come from national health accounts compiled by WHO.', NAT],
     facts: ['universal-health-coverage-(uhc)'],
   },
 ];

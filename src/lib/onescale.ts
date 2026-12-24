@@ -19,7 +19,7 @@ export interface Cell {
   hi?: number;
 }
 export function cellOf(t: Target, r: Reading, k: Kind): Cell {
-  const x = r.status === 'none' ? null : t.kind === 'cut' ? -(r.fall ?? 0) : r.value ?? null;
+  const x = r.status === 'none' ? null : t.kind === 'cut' ? (r.fall == null ? null : -r.fall) : r.value ?? null;
   return { k, label: r.label, brief: r.brief, x, ...(x != null && t.kind !== 'cut' && r.lo != null && r.hi != null ? { lo: r.lo, hi: r.hi } : {}) };
 }
 

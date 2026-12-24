@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MEANINGS } from '../../src/lib/dictionary.ts';
-import { limitOf } from '../../src/lib/atmost.ts';
+import { byRow } from '../../src/lib/figures.ts';
 import { noticeList } from '../../src/lib/feed.ts';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../../src/data/generated/${f}`, import.meta.url), 'utf8'));
@@ -17,10 +17,10 @@ const signals = read('signals.json');
 test('a measure says in words that it has limits exactly when its figures do', () => {
   for (const [key, ind] of Object.entries(indicators)) {
     if (!ind?.series) continue;
-    const all = [ind.series, ind.female, ind.male].filter(Boolean).flatMap((s) => Object.values(s).flat()).map((p) => p[1]);
-    const limits = [...new Set(all.filter((v) => limitOf(key, v)))];
-    assert.equal(Boolean(MEANINGS[key].limits), limits.length > 0, key);
-    for (const v of limits) assert.ok(MEANINGS[key].limits.includes(String(v)), `${key}: ${v}`);
+    const m = byRow(ind), signs = new Set([m.signs, m.signsBySex?.F, m.signsBySex?.M].flatMap((s) => Object.values(s ?? {}).flat()).flatMap(([, ...three]) => three).filter(Boolean));
+    assert.equal(Boolean(MEANINGS[key].limits), signs.size > 0, key);
+    // The words name the sign that this measure has: “<100”, or “>98”.
+    for (const sign of signs) assert.ok(MEANINGS[key].limits.includes(sign), `${key}: ${sign}`);
   }
 });
 test('every real notice has WHO’s number, a day and an address at WHO', () => {

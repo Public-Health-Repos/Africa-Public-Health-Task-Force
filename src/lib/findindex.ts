@@ -8,9 +8,11 @@ import type { CountryNotices, OutbreakEvent, WiderNotice } from './events.ts';
 import { running } from './counts.ts';
 import { neighbours } from './borders.ts';
 import { nextDoorLine } from './yours.ts';
+import { kept } from './figures.ts';
 import { theName } from './format.ts';
+import { bankNamed } from './conditions.ts';
 import { gapOf, type Gap } from './secondview.ts';
-import { projectedFrom, smokingOnly, type Surveyed } from './projected.ts';
+import { cautionFor, projectedFrom, smokingOnly, type Surveyed } from './projected.ts';
 
 /** One thing that can be found: title, what it is, address, other words for it, and its text. */
 export type IndexRow = [title: string, kind: string, href: string, also?: string, text?: string];
@@ -48,6 +50,8 @@ export interface FindMeasure {
   page?: 'atlas';
   /** For tobacco: the year of the last survey where the figure is WHO's projection, and the countries where only smoking is counted (projected.ts). */
   from?: Record<number, number>; smoking?: number[];
+  /** The countries whose figures WHO itself asks to read with caution (projected.ts). */
+  caution?: number[];
   /** The World Bank's figure for the same year, where it is far from WHO's (secondview.ts). */
   bank?: Record<number, number>;
 }
@@ -92,8 +96,8 @@ export function buildIndex(raw: Raw): FindIndex {
     const year = Math.max(...last.map((p) => p?.[0] ?? 0));
     // The same rule as latestMap() in data.ts: a figure more than three years behind the newest is not compared.
     const fresh = last.map((p) => (p && year - p[0] <= 3 ? p : null));
-    // Two decimals more than the page shows. The search box rounds once, from this, so that it shows what the page shows.
-    const round = (x: number) => Number(x.toFixed(Math.max(decimals, 1) + 2));
+    // Short, and still printed as the page prints the figure itself.
+    const round = (x: number) => kept(x, Math.max(decimals, 1) + 1);
     const all = fresh.flatMap((p) => (p ? [p[1]] : []));
     return {
       key, label, unit, decimals, est, words: measureWords[key] ?? '', year,
@@ -103,12 +107,15 @@ export function buildIndex(raw: Raw): FindIndex {
       mid: mid(all), of: all.length,
     };
   };
-  /** Which of the figures rest on an older survey, and which count only smoking. */
-  const surveyed = (m: Surveyed, own: FindMeasure): FindMeasure => (m.lastSurvey ? {
+  /** Which of the figures rest on an older survey, which count only smoking, and beside which WHO writes a warning. */
+  const surveyed = (m: Surveyed, own: FindMeasure): FindMeasure => ({
     ...own,
-    from: Object.fromEntries(order.flatMap((iso, i) => { const x = own.v[i], y = x && projectedFrom(m, iso, typeof x === 'number' ? own.year : x[1]); return y ? [[i, y]] : []; })),
-    smoking: order.flatMap((iso, i) => (smokingOnly(m, iso) ? [i] : [])),
-  } : own);
+    ...(m.lastSurvey && {
+      from: Object.fromEntries(order.flatMap((iso, i) => { const x = own.v[i], y = x && projectedFrom(m, iso, typeof x === 'number' ? own.year : x[1]); return y ? [[i, y]] : []; })),
+      smoking: order.flatMap((iso, i) => (smokingOnly(m, iso) ? [i] : [])),
+    }),
+    ...(m.caution && { caution: order.flatMap((iso, i) => (cautionFor(m, iso) ? [i] : [])) }),
+  });
   const second = (own: FindMeasure): FindMeasure => {
     const far = order.flatMap((iso, i) => { const x = own.v[i], g = x == null ? null : gapOf(raw.gaps ?? [], own.key, iso, typeof x === 'number' ? { value: x, year: own.year } : { value: x[0], year: x[1] }); return g ? [[i, g.bank]] : []; });
     return far.length ? { ...own, bank: Object.fromEntries(far) } : own;
@@ -136,7 +143,7 @@ export function buildIndex(raw: Raw): FindIndex {
     topics: raw.topics.map((t) => [t.slug, t.name, topicWords[t.slug] ?? '', t.indicators]),
     measures: [
       ...Object.values(raw.indicators).map((i) => second(surveyed(i, measure(i.key, i.label, i.unit, i.decimals, i.kind === 'estimate', i.series, i.range)))),
-      ...['population', 'gdp_per_head', 'fertility', 'under15', 'urban', 'birth_rate'].flatMap((k) => (raw.people[k] ? [{ ...measure(k, raw.people[k].label, raw.people[k].unit, raw.people[k].decimals, true, raw.people[k].series), page: 'atlas' as const }] : [])),
+      ...['population', 'gdp_per_head', 'fertility', 'under15', 'urban', 'birth_rate'].flatMap((k) => (raw.people[k] ? [bankNamed(k, { ...measure(k, raw.people[k].label, raw.people[k].unit, raw.people[k].decimals, true, raw.people[k].series), page: 'atlas' as const })] : [])),
     ],
     events: [
       ...raw.events.map((e): FindIndex['events'][number] => {

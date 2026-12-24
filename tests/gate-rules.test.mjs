@@ -158,6 +158,10 @@ test('WHO’s ranges do not vanish or shrink, and neither do its notes on survey
   says(with_({ lastSurvey: some(surveys, (i) => i !== 'C09') }), 'hold', /WHO no longer says when the last survey was in C09/, false);
   says(with_({ smokingOnly: ['C01', 'C02', 'C03', 'C04'] }), 'hold', /WHO no longer says that only smoking was counted in C05/, false);
   says(with_({ smokingOnly: undefined }), 'hold', /WHO no longer says that only smoking was counted/, true);
+  // A warning that WHO writes beside a figure is one of a kind: without it a country can get a place that it must not have.
+  const warned = { ...have, caution: { C09: 'interpret with caution' } };
+  assert.equal(judgeIndicator(warned, { ...warned }, c).action, 'accept');
+  says(judgeIndicator(warned, { ...have }, c), 'hold', /C09/, true);
   // A country with a new survey, and one that now counts all tobacco because of it, is what a person would add by hand.
   assert.equal(with_({ lastSurvey: { ...surveys, C09: 2025 } }).action, 'accept');
   // A country that WHO no longer lists at all is told once, as a country that disappeared.

@@ -9,14 +9,15 @@
  *
  * Where WHO publishes a range, a mark that more than 1 in 10 believable values would change
  * says "too close to call". A figure more than three years older than the newest one for its
- * measure is not rated, and neither is one that WHO gives only as a limit ("0.1 or less"), unless
+ * measure is not rated, and neither is one that WHO gives only as a limit ("<0.1"), unless
  * the limit itself meets the goal. No data in here, so the tests can run it (tests/goals.test.mjs); the
  * figures are put in by targets.ts. What the rules assume is in methods.ts, under `targets`.
  */
 import { tooClose, type Figure } from './judge.ts';
 import { cutInDoubt, exactText, signedText, measuredText, fallOf, reaches } from './places.ts';
-import { limitOf, sayEnd } from './atmost.ts';
+import { limitOf, sayLimit } from './atmost.ts';
 import { withSign } from './spoken.ts';
+import { COUNTS, ORIGIN } from './conditions.ts';
 
 export interface Target {
   id: string;
@@ -43,7 +44,7 @@ export interface Target {
   note?: string;
   /** What the figure counts, where the figure alone could be misread: 0% with two doses is not 0% vaccinated. */
   counts?: string;
-  /** What the name stands for, when the name alone does not say it. One sentence. */
+  /** What the name stands for, when the name alone does not say it, and where the figure comes from when it is not WHO’s own. */
   means?: string;
   decimals: number;
 }
@@ -62,7 +63,7 @@ export const targets: Target[] = [
     note: 'We read it on the second dose, because a child who has had the second dose has had two.' },
   { id: 'dtp', key: 'dtp3', short: 'DTP3 vaccine', counts: 'with three doses', means: 'Three doses of the vaccine against diphtheria, tetanus and whooping cough.', label: 'DTP3 vaccine coverage', goal: 'At least 90% of children by 2030', source: 'Immunization Agenda 2030', sourceUrl: 'https://www.who.int/data/gho/indicator-metadata-registry/imr-details/7791', kind: 'min', threshold: 90, due: 2030, decimals: 0,
     quote: 'Global level: 90% coverage for all (DTP3, MCV2, PCV3, HPVc) by 2030', note: WORLD },
-  { id: 'hbv', key: 'hepb_under5', short: 'Hepatitis B in children', label: 'Hepatitis B in children under 5', goal: 'No more than 0.1% of children by 2030', source: 'WHO goal for hepatitis B', sourceUrl: 'https://www.who.int/news-room/fact-sheets/detail/hepatitis-b', kind: 'max', threshold: 0.1, due: 2030, decimals: 2, note: WORLD },
+  { id: 'hbv', key: 'hepb_under5', short: 'Hepatitis B in children', label: 'Hepatitis B in children under 5', goal: 'No more than 0.1% of children by 2030', source: 'WHO goal for hepatitis B', sourceUrl: 'https://www.who.int/news-room/fact-sheets/detail/hepatitis-b', kind: 'max', threshold: 0.1, due: 2030, decimals: 1, note: `${ORIGIN.hepb_under5.says} ${WORLD}` },
   { id: 'art', key: 'art_coverage', short: 'HIV treatment', label: 'HIV treatment coverage', goal: 'At least 90% of all people living with HIV on treatment by 2025', source: 'WHO goals for HIV testing and treatment', sourceUrl: HIV, kind: 'min', threshold: 90, due: 2025, decimals: 0,
     note: 'One of three goals set for the world for 2025: 95% know that they have HIV, 90% are on treatment and 86% have the virus under control. We read each country against the second.' },
   { id: 'hiv', key: 'hiv_incidence', short: 'New HIV infections', label: 'New HIV infections', goal: '90% lower than in 2010 by 2030', source: 'United Nations goal to end AIDS as a public health threat', sourceUrl: HIV, kind: 'cut', baseYear: 2010, cut: 0.9, due: 2030, decimals: 2,
@@ -76,13 +77,15 @@ export const targets: Target[] = [
   { id: 'mal', key: 'malaria_incidence', short: 'Malaria', label: 'Malaria incidence', goal: '90% lower than in 2015 by 2030', source: 'WHO Global technical strategy for malaria', sourceUrl: 'https://www.who.int/docs/default-source/documents/global-technical-strategy-for-malaria-2016-2030.pdf', kind: 'cut', baseYear: 2015, cut: 0.9, step: { year: 2025, cut: 0.75 }, due: 2030, decimals: 0,
     note: 'Set for the world, with a step on the way: at least 75% lower by 2025. Countries can set other targets of their own.' },
   { id: 'ncd', key: 'ncd_premature', short: 'Early chronic-disease death', label: 'Early death from chronic disease', goal: 'One third lower than in 2015 by 2030', source: 'Sustainable Development Goal 3.4', sourceUrl: 'https://www.who.int/news/item/27-05-2021-world-health-assembly-approves-development-of-implementation-roadmap-for-achieving-sdg-target-on-noncommunicable-diseases', kind: 'cut', baseYear: 2015, cut: 1 / 3, due: 2030, decimals: 1 },
-  { id: 'hwf', key: 'workforce', short: 'Health workers', means: 'Doctors, nurses and midwives together.', label: 'Doctors, nurses and midwives', goal: 'At least 44.5 per 10,000 people', source: 'WHO benchmark of 2016', sourceUrl: 'https://doi.org/10.1136/bmjgh-2021-008310', kind: 'min', threshold: 44.5, decimals: 1,
-    note: 'A guide that WHO worked out in 2016. It has no date.' },
+  { id: 'hwf', key: 'workforce', short: 'Health workers', means: 'Doctors, nurses and midwives together. This is our own sum of two WHO figures for the same year.', label: 'Doctors, nurses and midwives', goal: 'At least 44.5 per 10,000 people', source: 'WHO benchmark of 2016', sourceUrl: 'https://doi.org/10.1136/bmjgh-2021-008310', kind: 'min', threshold: 44.5, decimals: 1,
+    note: 'A guide that WHO worked out in 2016. It has no date. Some sources count everyone who is registered, others only those who are working.' },
 ];
 export const dated = targets.filter((t) => t.due != null);
 export const benchmarks = targets.filter((t) => t.due == null);
 /** How a target is written in an address: "measles-vaccine". */
 export const slugOf = (t: Target): string => t.short.toLowerCase().replace(/,.*$/, '').replace(/ /g, '-');
+/** What a target measures, where the name does not say it. The chance of an early death also says what it takes as given. */
+export const meansOf = (t: Target): string => t.means ?? ({ ncd: `The chance that a person of 30 would die before 70 from heart disease, cancer, diabetes or lung disease. ${COUNTS.ncd_premature}` })[t.id] ?? '';
 /** A name that fits over a narrow column. */
 export const colOf = (t: Target): string => ({ mcv: 'Measles vaccine', hbv: 'Hepatitis B', ncd: 'Chronic disease' })[t.id] ?? t.short;
 
@@ -101,7 +104,7 @@ export function rowOf(t: Target, r: Reading): { name: string; per: string; now: 
   // The first year of a cut stands behind the name, so it is not said again: "65% lower than in 2010" is "65% lower".
   const said = (r.status === 'none' && t.kind === 'cut') || r.label.startsWith('No second dose') ? r.label : r.brief.replace(/ (?:than|as) in \d{4}$/, '');
   const [, now, when] = /^(.*?)(?: (in \d{4}))?$/.exec(said)!;
-  return { name: t.short, per: t.baseYear ? `since ${t.baseYear}` : COUNTED[t.id] ?? '', now: now === 'About the same' ? 'No change' : now, when: when ?? '', goal: aimText(t).replace(/^\w+: /, '').replace('one third', 'a third') };
+  return { name: t.short, per: t.baseYear ? `since ${t.baseYear}` : t.id === 'hwf' ? 'per 10,000, our own sum' : COUNTED[t.id] ?? '', now: now === 'About the same' ? 'No change' : now.replace(' to compare', ''), when: when ?? '', goal: aimText(t).replace(/^\w+: /, '').replace('one third', 'a third') };
 }
 
 export type Status = 'met' | 'near' | 'far' | 'none';
@@ -131,7 +134,7 @@ export interface Reading {
   tooClose?: boolean;
   /** The figure is too old to say anything about today. */
   old?: boolean;
-  /** WHO gives only a limit, such as "0.1 or less", and the limit does not settle it. */
+  /** WHO gives only a limit, such as "<0.1", and the limit does not settle it. */
   limit?: boolean;
 }
 
@@ -173,6 +176,21 @@ export interface Facts {
   allZero?: boolean;
 }
 
+type Lines = Record<string, [number, number][]>;
+/**
+ * Doctors, nurses and midwives together. WHO gives two figures and no total, so the total is ours. It is made for the newest
+ * year that has both. The newest figure for doctors and the newest for nurses can be from two different years (for Liberia, in
+ * December 2026, 2022 and 2024), and their sum would be the figure of no year at all.
+ */
+export function workforceOf(iso: string, doctors: Lines, nurses: Lines): Facts {
+  const both = (id: string): Dated | undefined => {
+    const other = new Map(nurses[id]);
+    const [year, value] = (doctors[id] ?? []).filter(([y]) => other.has(y)).at(-1) ?? [];
+    return year == null ? undefined : { year, value: Number((value! + other.get(year)!).toPrecision(12)) };
+  };
+  return { now: both(iso), newest: Math.max(0, ...Object.keys(doctors).map((id) => both(id)?.year ?? 0)), level: 95 };
+}
+
 const pct = (share: number) => `${Math.round(Math.abs(share) * 100)}%`;
 /** "31% lower than in 2015", "12% higher than in 2015", "2.4 times as high as in 2015". */
 export function changeText(first: number, now: number, year: number): string {
@@ -200,14 +218,14 @@ export function judge(t: Target, f: Facts, seed = 1): Reading {
   const measured = (v: number) => measuredText(t.key, v, v === now?.value ? digits : t.decimals);
   const by = t.due ? ` by ${t.due}` : '';
   const none = (label: string, note: string, brief: string, more: Partial<Reading> = {}): Reading => ({ status: 'none', label, note, why: 'Not rated.', brief, value: now?.value, year: now?.year, lo: now?.lo, hi: now?.hi, ...more });
-  if (!now) return none('No figure', t.key === 'malaria_incidence' ? 'WHO publishes no estimate. For malaria this usually means that it is not passed on in the country.' : 'WHO publishes no figure for this country.', 'No figure');
+  if (!now) return none('No figure', t.key === 'malaria_incidence' ? 'WHO publishes no estimate. For malaria this usually means that it is not passed on in the country.' : t.key === 'workforce' ? 'WHO gives no year that has both figures, one for doctors and one for nurses and midwives.' : 'WHO publishes no figure for this country.', 'No figure');
   const said = cap(`${measured(now.value)}${t.counts ? ` ${t.counts}` : ''} in ${now.year}`);
   const inShort = cap(`${signed(now.value)} in ${now.year}`);
   if (newest - now.year > MAX_AGE) return none('Old figure', `${said}. That is too old to say whether the target is met today.`, inShort, { old: true });
-  // What WHO says when a figure is too small, or too close to 100%, to be given: "0.1 or less", "over 98%".
-  const edge = limitOf(t.key, now.value);
-  const only = (note: string, more: Partial<Reading> = {}) => none(edge === 'over' ? 'Only a limit is known' : 'Too low to measure', `${note}. That is too rough to say how far there is to go.`, inShort, { limit: true, ...more });
-  const range = now.lo != null && now.hi != null ? `WHO’s range, ${sayEnd(t.key, now.lo, withSign(t.key, x(now.lo)))} to ${sayEnd(t.key, now.hi, withSign(t.key, x(now.hi)))}, leaves more than 1 chance in 10 that the answer is the other way round.${t.key === 'tb_treatment' && now.hi > 100 ? ' Above 100% means that more people were treated than WHO thinks fell ill.' : ''}` : '';
+  // What WHO says when a figure is too small, or too close to 100%, to be given: "under 0.1", "over 98%".
+  const edge = limitOf(now.value);
+  const only = (note: string, more: Partial<Reading> = {}) => none('Only a limit is known', `${note}. That is too rough to say how far there is to go.`, inShort, { limit: true, ...more });
+  const range = now.lo != null && now.hi != null ? `WHO’s range, ${sayLimit(now.lo, withSign(t.key, x(now.lo)))} to ${sayLimit(now.hi, withSign(t.key, x(now.hi)))}, leaves more than 1 chance in 10 that the answer is the other way round.${t.key === 'tb_treatment' && now.hi > 100 ? ' Above 100% means that more people were treated than WHO thinks fell ill.' : ''}` : '';
 
   if (t.kind !== 'cut') {
     const line = t.threshold!;
@@ -230,9 +248,11 @@ export function judge(t: Target, f: Facts, seed = 1): Reading {
   const goal = `Target: ${t.cut! === 1 / 3 ? 'one third' : `${Math.round(cut * 100)}%`} lower${by}.`;
   if (f.allZero) return none(t.key === 'malaria_incidence' ? 'No malaria' : 'None to cut', `WHO’s figure is 0 in every year from ${from} to ${now.year}. There is nothing to cut.`, `0 in ${from} and 0 in ${now.year}`, { base: 0, need: 0 });
   if (!first) return none('No first figure', `${said}. There is no figure for ${from} to compare it with.`, `No figure for ${from}`);
-  const both = `${signed(first.value)} in ${from} and ${measured(now.value)} in ${now.year}`;
+  const both = cap(`${signed(first.value)} in ${from} and ${measured(now.value)} in ${now.year}`);
   const fall = fallOf(first.value, now.value);
-  const start = limitOf(t.key, first.value);
+  const start = limitOf(first.value);
+  // From "under 0.1" to a plain 0.1 or more: nobody knows by how much it rose, but it has not fallen.
+  if (start === 'under' && !edge && now.value >= first.value) return { status: 'far', label: statusLabel.far, why: 'Nothing has been cut yet.', value: now.value, year: now.year, lo: now.lo, hi: now.hi, base: first.value, brief: `Not lower than in ${from}`, note: `Not lower than in ${from}: from ${signed(first.value)} to ${measured(now.value)} in ${now.year}. ${goal}` };
   if (start || (edge && !reaches(fall, cut))) return only(both, { base: first.value });
   if (first.value === 0 || Number(first.value.toFixed(t.decimals)) === 0) return none('Too few cases to compare', `${both}. The number at the start is so small that a percentage would mislead.`, inShort, { base: first.value });
   const change = edge ? `at least ${pct(fall)} lower than in ${from}` : changeText(first.value, now.value, from);

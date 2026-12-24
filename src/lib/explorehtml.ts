@@ -6,9 +6,10 @@
  * different things. What they say comes from explore.ts.
  */
 import {
-  AGE_NOTE, aboutCountry, brief, colourNote, keyOf, middleName, noColour, placesText, rangeOf, rangeWanting, regionName, sexName, shown, tipOf, titleOf, unitAfter, unitLine, withUnit,
+  AGE_NOTE, aboutCountry, brief, colourNote, keyOf, middleName, noColour, placeOf, placesText, rangeOf, rangeWanting, regionName, sexName, shown, tipOf, titleOf, unitAfter, unitLine, withUnit,
   type Answer, type Cell, type End, type Place, type Places, type Row, type View,
 } from './explore.ts';
+import { estimated } from './conditions.ts';
 import { capital, soften, theName } from './format.ts';
 import { rangeName } from './levels.ts';
 import { esc } from './linechart.ts';
@@ -68,11 +69,11 @@ export function listHtml(v: View, sort: Sort, chosen: (string | null)[], places:
   /** Words that are only heard. The name of a button is what it shows, so that a reader can also press it by voice. */
   const heard = (words: string) => (words ? `<span class="sr">${esc(words)}</span>` : '');
   const line = (r: Row) => {
-    const range = sure?.get(r.iso);
+    const range = placeOf(v, r, from) ? sure?.get(r.iso) : undefined;
     // Nobody knows how long the bar of a limit would be, and zero has none.
     const bar = r.high && !r.edge && r.v > 0 ? `<i style="width:${Math.max(0.6, (r.v / top) * 100).toFixed(1)}%"></i>` : '';
     return `<li class="ex-li${slot(chosen, r.iso)}"><button type="button" class="ex-row" data-iso="${r.iso}" aria-pressed="${chosen.includes(r.iso)}"${tips ? ` data-tip="${esc(tipOf(v, places.get(r.iso)!, from, range))}"` : ''}>`
-      + `<span class="p">${r[from] || ''}</span> <span class="n">${esc(r.name)}${r.over ? ` <span aria-hidden="true">†</span>${heard(' (more than its whole population)')}` : ''}</span> <span class="bar">${bar}</span> `
+      + `<span class="p">${placeOf(v, r, from) || ''}</span> <span class="n">${esc(r.name)}${r.over ? ` <span aria-hidden="true">†</span>${heard(' (more than its whole population)')}` : ''}</span> <span class="bar">${bar}</span> `
       + `<span class="v">${esc(brief(v, r))}${heard(unitAfter(v, r))}</span> <span class="r">${!range ? '' : range[0] === range[1] ? heard('almost surely ') + range[0] : `${heard('could be ')}${range[0]} to ${range[1]}`}</span>${chosen.includes(r.iso) ? ` <span class="w">${WHERE}</span>` : ''}</button></li>`;
   };
   return inOrder(v, sort).map(line).join('');
@@ -88,7 +89,7 @@ export function pickedHtml(v: View, chosen: (string | null)[], places: Map<strin
     const has = v.at.get(p.iso);
     // A country without a figure for this year is offered its newest one. So is a country with a newer figure than the year the page opens on.
     const own = Math.max(0, ...v.years.filter((y) => has?.has(y))), newest = !has?.has(v.year) || (v.year === v.full && own > v.year) ? own : 0;
-    const placed = on.length === 1 && !v.counts && v.m.rated !== false && !v.region && v.ranked > 1 && !!v.of.get(p.iso)?.high;
+    const r = v.of.get(p.iso), placed = on.length === 1 && !v.counts && v.m.rated !== false && !v.region && v.ranked > 1 && !!r && placeOf(v, r, from) > 0;
     const about = aboutCountry(v, p, from, sure?.get(p.iso));
     const x = has?.get(v.year);
     // "Adjusted for age" stands above the figures already.
@@ -107,21 +108,21 @@ export type By = 'name' | 'region' | 'v' | 'n' | 'place';
 export interface Order { by: By; down: boolean }
 /** Every country with its figure, WHO's range and its place. The headings that can sort have a real button. */
 export function numbersHtml(v: View, order: Order, from: End, sure: Places | null, base: string): string {
-  const value = (r: Row): number | string => (order.by === 'name' ? r.name : order.by === 'region' ? r.region : order.by === 'n' ? r.n ?? r.v : order.by === 'place' ? r[from] || Infinity : r.v);
+  const value = (r: Row): number | string => (order.by === 'name' ? r.name : order.by === 'region' ? r.region : order.by === 'n' ? r.n ?? r.v : order.by === 'place' ? placeOf(v, r, from) || Infinity : r.v);
   const rows = [...v.rows].sort((a, b) => {
     const [x, y] = [value(a), value(b)];
     return (typeof x === 'string' ? x.localeCompare(y as string, 'en') : x === y ? 0 : x - (y as number)) * (order.down ? -1 : 1) || a.name.localeCompare(b.name, 'en');
   });
   const head = (by: By, name: string, num = true) => `<th scope="col"${num ? ' class="num"' : ''}${order.by === by ? ` aria-sort="${order.down ? 'descending' : 'ascending'}"` : ''}><button type="button" class="th-sort" data-by="${by}">${esc(name)}</button></th>`;
   const plain = (name: string) => `<th scope="col" class="num">${esc(name)}</th>`;
-  const people = (n?: number) => (n == null ? '' : amount(n, v.m.kind === 'estimate' || v.m.unit === 'people'));
+  const people = (n?: number) => (n == null ? '' : amount(n, estimated(v.m) || v.m.unit === 'people'));
   // A limit is a limit of the number, so the number is what says "under".
   const number = (r: Cell) => shown({ ...v, rate: false, decimals: 0 }, { v: r.n!, edge: r.edge });
   const title = v.counts ? titleOf(v) : `${v.m.label}, ${soften(unitLine(v))}`;
   return `<table class="ex-table"><caption>${esc(title)}, ${v.year}</caption><thead><tr>${head('name', 'Country', false)}${head('region', 'Region', false)}${head('v', v.rate ? 'Per 100,000 people' : v.counts ? capital(v.m.unit) : 'Figure')}`
     + `${v.ranged ? plain(capital(rangeName(v.m.key))) : ''}${v.rate ? head('n', 'Number') + plain('Population') : ''}${v.ranked > 1 ? head('place', `Place, from the ${from === 'high' ? 'highest' : 'lowest'}`) : ''}${sure?.size ? plain('Could be') : ''}</tr></thead><tbody>`
     + rows.map((r) => `<tr><th scope="row"><a href="${base}${v.scope.find((p) => p.iso === r.iso)!.slug}/">${esc(r.name)}</a>${r.over ? ' †' : ''}</th><td>${r.region}</td><td class="num">${esc(brief(v, r))}</td>`
-      + `${v.ranged ? `<td class="num">${esc(rangeOf(v, r))}</td>` : ''}${v.rate ? `<td class="num">${esc(number(r))}</td><td class="num">${people(r.pop)}</td>` : ''}${v.ranked > 1 ? `<td class="num">${r[from] || ''}</td>` : ''}${sure?.size ? `<td class="num">${sure.has(r.iso) ? placesText(sure.get(r.iso)!) : ''}</td>` : ''}</tr>`).join('')
+      + `${v.ranged ? `<td class="num">${esc(rangeOf(v, r))}</td>` : ''}${v.rate ? `<td class="num">${esc(number(r))}</td><td class="num">${people(r.pop)}</td>` : ''}${v.ranked > 1 ? `<td class="num">${placeOf(v, r, from) || ''}</td>` : ''}${sure?.size ? `<td class="num">${sure.has(r.iso) && placeOf(v, r, from) ? placesText(sure.get(r.iso)!) : ''}</td>` : ''}</tr>`).join('')
     + '</tbody></table>';
 }
 export const numbersTitle = (v: View): string => `Show the numbers for ${v.rows.length === 1 ? 'one country' : `${v.missing.length ? '' : 'all '}${v.rows.length} countries`}, ${v.year}`;

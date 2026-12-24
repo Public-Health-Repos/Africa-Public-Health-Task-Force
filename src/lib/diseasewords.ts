@@ -9,6 +9,7 @@
 import { alike, asPrinted, exact, inText, percent } from './chartwords.ts';
 import { rateText } from './percapita.ts';
 import { capital, inWords, theName } from './format.ts';
+import { limitOf } from './atmost.ts';
 
 /**
  * One figure in words. `{v}` is the figure, with its percent sign where it has one, and `{year}` the year.
@@ -37,7 +38,7 @@ const FIGURE: Record<string, string> = {
   diabetes: 'the rate of diabetes in adults, adjusted for age, was {v}',
   obesity: 'the rate of obesity in adults, adjusted for age, was {v}',
   suicide: '{v} people in every 100,000 died by suicide',
-  alcohol: 'adults drank an average of {v} litres of pure alcohol each',
+  alcohol: 'adults drank {v} litres of pure alcohol each in {year}, as a three-year average',
   air_pollution_deaths: 'the death rate from air pollution, adjusted for age, was {v} for every 100,000 people',
   tobacco: 'the rate of tobacco use in people aged 15 and over, adjusted for age, was {v}',
   road_deaths: 'road crashes killed {v} people in every 100,000',
@@ -144,8 +145,10 @@ export interface Place {
   value: number;
   /** WHO gives only an upper limit here: the true figure is somewhere below `value` (see atmost.ts). */
   under?: boolean;
-  /** The same where `say` writes the limit itself, as in "0.1 or less". */
-  atMost?: boolean;
+  /** The same where `say` writes the limit itself, as in "under 0.1". */
+  said?: boolean;
+  /** Why the figure cannot simply be set beside the others: "Smoking only" (projected.ts). */
+  apart?: string;
 }
 /** A figure as it is printed: "under 100" where only a limit is known. */
 export const printed = (p: Pick<Place, 'value' | 'under'>, say: (v: number) => string): string => `${p.under ? 'under ' : ''}${say(p.value)}`;
@@ -162,7 +165,7 @@ export function ends(items: Place[], say: (v: number) => string): { high: Place[
  */
 export function hiding(items: Place[], say: (v: number) => string): Place[] {
   const { low } = ends(items, say);
-  const limited = items.filter((x) => x.under || x.atMost);
+  const limited = items.filter((x) => x.under || x.said);
   return limited.some((x) => !low.includes(x)) ? limited : [];
 }
 const names = (xs: Place[]) => list(xs.map((x) => theName(x.name)));
@@ -188,8 +191,23 @@ export function sayMissing(missing: string[], all: number, year: number): string
   if (missing.length <= 6) return `${capital(list(missing.map(theName)))} ${missing.length === 1 ? 'has' : 'have'} no figure for ${year}.`;
   return `${missing.length} of ${all} countries have no figure for ${year}.`;
 }
-/** "In the ten years before, the number of cases in a year was between 29,104 (2021) and 333,021 (2019)." */
-export const saySwing = (lo: [number, number], hi: [number, number], of: string): string => `In the ten years before, the number of ${of} in a year was between ${bigSay(lo[1])} (${lo[0]}) and ${bigSay(hi[1])} (${hi[0]}).`;
+/** "2000 to 2003, 2005, 2023 and 2024". */
+export function yearRuns(years: number[]): string {
+  const runs: number[][] = [];
+  for (const y of years) (runs.at(-1)?.at(-1) === y - 1 ? runs.at(-1)! : (runs.push([]), runs.at(-1)!)).push(y);
+  return list(runs.flatMap((r) => (r.length > 2 ? [`${r[0]} to ${r.at(-1)}`] : r.map(String))));
+}
+/** Why the line for Africa has no point in some years, although some countries have a figure then. */
+export const sayLeftOut = (years: number[]): string => (years.length ? `The line for Africa leaves out ${yearRuns(years)}. Too few countries have a figure for ${years.length === 1 ? 'that year' : 'those years'}.` : '');
+/** The page takes the last year that most countries have. Some have a newer figure, and nobody should have to guess that. */
+export const sayNewer = (n: number, year: number): string => (n ? `${n === 1 ? 'One country has' : `${capital(n < 10 ? inWords(n) : String(n))} countries have`} a newer figure than ${year}. It is on the country’s own page, and in the line over time when you choose the country.` : '');
+
+/**
+ * "In the ten years before, the number of cases in a year was between 29,104 (2021) and 333,021 (2019)." A total needs most
+ * countries. `left`: the years of those ten that have too few, because the total of 2021 may well be the lowest of all.
+ */
+export const saySwing = (lo: [number, number], hi: [number, number], of: string, left: number[] = []): string =>
+  `In the ten years before, the number of ${of} in a year was between ${bigSay(lo[1])} (${lo[0]}) and ${bigSay(hi[1])} (${hi[0]}).${left.length ? ` That leaves out ${yearRuns(left)}, when too few countries have a figure.` : ''}`;
 
 /**
  * A change between two figures as people say it: points for a percentage, a percentage for everything else.
@@ -207,12 +225,16 @@ export function change(was: number, now: number, u: Unit): string {
 
 /**
  * The reader's own country beside the others, without a judgement: "Zambia: 38.5 deaths per 100,000 people in 2025.
- * 20 of the 49 countries with a figure have a higher one."
+ * 20 of the 49 countries with a figure have a higher one." `apart`: why WHO's figure for this country stands apart, such as
+ * its own warning. Whether a figure is only a limit is asked of the figure, and never of our words for it.
  */
-export function sayOwn(own: { value: number; text: string } | null, unit: string, year: number, others: number[]): string {
+export function sayOwn(own: { value: number; text: string } | null, unit: string, year: number, others: number[], apart = ''): string {
   if (!own) return `no figure for ${year}.`;
   const first = `${unit === '%' ? percent(own.text) : `${own.text} ${unit}`} in ${year}.`;
-  if (own.text.startsWith('under ')) return `${first} WHO gives only an upper limit, so its place among the other countries is not known.`;
+  if (apart) return `${first} ${apart} So it gets no place among the others.`;
+  // "Under 500" can lie above another country's 120, and above its "under 200". "Under 0.1" is below every figure of 0.1 or more.
+  const mine = limitOf(own.value), hidden = others.some((v) => (limitOf(v) ? v !== own.value : v < own.value));
+  if (mine === 'under' && hidden) return `${first} WHO gives only an upper limit, so its place among the other countries is not known.`;
   const all = others.length + 1;
   const more = others.filter((v) => v > own.value).length;
   if (!more) return `${first} No other country has a higher figure.`;

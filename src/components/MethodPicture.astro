@@ -15,6 +15,7 @@ const P: Record<string, string> = {
   typical: [12, 17, 21, 27, 33, 40, 47, 56, 62].map((h, i) => bar(8 + i * 12, h, i === 4 ? 'a' : 'n')).join('') + '<path class="ink" d="M60 28.5l-4-6.5h8z"/>',
   totals: [18, 11, 25, 14].map((h, i) => bar(8 + i * 13, h, ['a', 'a2', 'a', 'a2'][i], 9)).join('') + line('M66 44h12M73 39l5 5-5 5', 'l')
     + '<rect class="a" x="90" y="50" width="16" height="18" rx="1.5"/><rect class="a2" x="90" y="38" width="16" height="11" rx="1.5"/><rect class="a" x="90" y="24" width="16" height="13" rx="1.5"/><rect class="hole" x="90.75" y="9.75" width="14.5" height="12.5" rx="1.5"/>',
+  regions: '<path class="c2" d="M26 6L74 5L79 22L24 21Z"/><path class="c4" d="M22 24L49 24L47 43L18 40Z"/><path class="a2" d="M52 24L70 25L74 48L58 52L50 43Z"/><path class="c3" d="M73 25L98 27L92 49L77 48Z"/><path class="a" d="M59 55L74 51L89 52L76 71L66 71Z"/>',
   ranges: line('M8 22L34 26L60 38L86 42L112 50L112 66L86 60L60 54L34 48L8 42Z', 'w') + line('M8 31L34 36L60 46L86 51L112 58', 'la') + dot(112, 58, 'a'),
   readiness: [88, 46, 70, 30, 62].map((w, i) => `<rect class="n" x="8" y="${8 + i * 13}" width="${w}" height="8" rx="1.5"/>`).join('') + line('M67 4V72', 'la'),
   events: line('M6 50H114', 'l') + '<rect class="w" x="9" y="18" width="42" height="40" rx="6"/><rect class="w" x="83" y="18" width="28" height="40" rx="6"/>'

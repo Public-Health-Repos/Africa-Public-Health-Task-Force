@@ -8,7 +8,7 @@ const check = { level: 'ok', title: '8,755 figures read again from WHO, and all 
 const review = (over = {}) => ({ checkedAt: '2026-12-23T10:47:00Z', checks: [{ level: 'note', title: 'x', detail: '' }, { ...check, ...over }] });
 
 test('the numbers come from the record of the check', () => {
-  assert.deepEqual(rereadOf(review(), '2026-12-23T11:00:00Z'), { figures: '8,755', measures: 8, of: 48, days: 'six', when: 'last night' });
+  assert.deepEqual(rereadOf(review(), '2026-12-23T11:00:00Z'), { figures: '8,755', measures: 8, of: 48, days: 'six', when: 'last night', exact: false });
 });
 
 test('an older check gets its date', () => {
@@ -26,5 +26,6 @@ test('the script that writes the record still uses these words', () => {
   assert.ok(line, 'the line in scripts/review-sources.mjs has changed: check src/lib/reread.ts');
   const fill = (s) => s.replace(/\$\{n\(same\)\}/, '8,755').replace(/\$\{tonight\.length\}/, '8').replace(/\$\{INDICATORS\.length\}/, '48');
   const r = rereadOf(review({ title: fill(line[1]), detail: fill(line[2]) }), '2026-12-23T11:00:00Z');
-  assert.deepEqual([r?.figures, r?.measures, r?.of, r?.days], ['8,755', 8, 48, 'six']);
+  // A record from before 24 December 2026 does not say "to the last digit", and the home page must not either.
+  assert.deepEqual([r?.figures, r?.measures, r?.of, r?.days, r?.exact], ['8,755', 8, 48, 'six', true]);
 });

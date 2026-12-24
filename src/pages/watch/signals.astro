@@ -9,13 +9,14 @@ import Replay from '../../components/Replay.astro';
 import Counts from '../../components/Counts.astro';
 import OnThisPage from '../../components/OnThisPage.astro';
 import { grown } from '../../lib/nearby';
-import { endedIn, laterWords, opened } from '../../lib/events';
+import { endedIn, laterWords, opened, placeOutside } from '../../lib/events';
 import { afterWord } from '../../lib/yours';
 import { pageOf } from '../../lib/diseasepage';
 import Stamp from '../../components/Stamp.astro';
 import YourCountry from '../../components/YourCountry.astro';
 import FilterScript from '../../components/FilterScript.astro';
 import { signals, outbreakEvents, findable, inText, isOver, widerEvents, recentEvents, byIso, regions, countries, placeText } from '../../lib/data';
+import { REGIONS_ARE } from '../../lib/conditions';
 import { fmtDate, inSentence, theName } from '../../lib/format';
 import { u } from '../../lib/paths';
 
@@ -82,11 +83,11 @@ const yearsList = [...new Set(events.map((e) => e.latest.date.slice(0, 4)))];
   {wider.length > 0 && (
     <section class="section tight" id="wider">
       <div class="wrap">
-        <div class="section-head"><div><h2>Wider notices that mention Africa</h2><p>WHO also writes about several parts of the world at once. These {signals.wider.length} notices name African countries in the text. A mention is not always an outbreak, so they are kept apart: not on the map, not in any country’s total. Open one to read what WHO wrote.</p></div></div>
+        <div class="section-head"><div><h2>Wider notices that mention Africa</h2><p>WHO also writes about several parts of the world at once, or about a place elsewhere. These {signals.wider.length} notices name African countries in the text. A mention is not always an outbreak, so they are kept apart: not on the map, not in any country’s total. Open one to read what WHO wrote.</p></div></div>
         <ul class="wider">
           {wider.map((e) => (
             <li><details>
-              <summary><b>{e.disease.replace(' - ', ', ')}</b> <span>{nameList(e.named)}</span> <small>{e.notices.length === 1 ? '' : `${e.notices.length} notices, the latest of `}{fmtDate(e.latest.date)}</small></summary>
+              <summary><b>{e.disease.replace(' - ', ', ')}{placeOutside(e.latest.title) && `, ${placeOutside(e.latest.title)}`}</b> <span>{nameList(e.named)}</span> <small>{e.notices.length === 1 ? '' : `${e.notices.length} notices, the latest of `}{fmtDate(e.latest.date)}</small></summary>
               {e.latest.quotes.map((q) => <blockquote class="who-quote"><p>{opened(q.text)}</p></blockquote>)}
               <p class="small"><a href={e.latest.url} rel="noopener">{e.latest.title}</a></p>
             </details></li>
@@ -98,7 +99,7 @@ const yearsList = [...new Set(events.map((e) => e.latest.date.slice(0, 4)))];
 
   <section class="section" id="all">
     <div class="wrap" data-filter>
-      <div class="section-head"><div><h2>All events</h2><p>{events.length} events from {signals.items.length} notices. Filter by disease, country, region or year; select a column heading to sort.</p></div></div>
+      <div class="section-head"><div><h2>All events</h2><p>{events.length} events from {signals.items.length} notices. Filter by disease, country, region or year; select a column heading to sort. {REGIONS_ARE}</p></div></div>
       <div class="filterbar">
         <label class="fgroup wide"><span class="flabel">Search</span><input type="search" data-f-search placeholder="Disease or country" /></label>
         <label class="fgroup"><span class="flabel">Disease</span><select data-f-key="disease"><option value="">All diseases</option>{diseaseList.map((d) => <option value={d}>{d}</option>)}</select></label>
@@ -124,7 +125,7 @@ const yearsList = [...new Set(events.map((e) => e.latest.date.slice(0, 4)))];
           </tbody>
         </table>
       </div>
-      <p class="empty mt1" data-f-empty hidden>No event matches these filters.{wider.length > 0 && <> WHO may still name the country in <a href="#wider">a notice about several parts of the world</a>.</>}</p>
+      <p class="empty mt1" data-f-empty hidden>No event matches these filters.{wider.length > 0 && <> WHO may still name the country in <a href="#wider">a wider notice</a>.</>}</p>
       <Stamp source={signals.source} sourceUrl={signals.sourceUrl} fetchedAt={signals.fetchedAt} updated={signals.items[0]?.date} period={`${fmtDate(signals.items.at(-1)!.date)} to ${fmtDate(signals.items[0].date)}`} note="Grouping by disease and date is automatic" download="/data/outbreak_signals.csv" />
       <p class="small mt2"><a href={u('/briefings/how-the-signals-board-works/')}>How the notices are read and grouped</a></p>
     </div>

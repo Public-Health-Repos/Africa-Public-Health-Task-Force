@@ -3,13 +3,14 @@
  * "out of every 100" pictures. Every statement is computed from the same
  * snapshots as the charts, so the words can never drift from the numbers.
  */
-import { byIso, latest, demo, noticesOf } from './data';
+import { byIso, indicators, latest, demo, noticesOf } from './data';
 import { fmtDate, theName, capital } from './format';
+import { sayEarlyDeath } from './conditions.ts';
 import { standingOf, extremesOf, noSecondDose, HEADLINE } from './standing';
-import { placeText } from './places.ts';
-import { limitOf } from './atmost.ts';
-import { projectedAside } from './projected.ts';
-import { called, listed, sayNotices, spoken } from './spoken.ts';
+import { datedMeasure, placeText } from './places.ts';
+import { bare, limitOf } from './atmost.ts';
+import { apartShort } from './projected.ts';
+import { called, listed, sayNotices, sayPeople, sayUnderFive } from './spoken.ts';
 
 export { ordinal } from './places.ts';
 const n0 = (v: number, d = 0) => new Intl.NumberFormat('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
@@ -35,32 +36,25 @@ const HUNDRED: { key: string; src?: 'demo'; of: string; text: string; tone: 'wor
   { key: 'sanitation_basic', of: 'people', text: 'have basic sanitation', tone: 'better' },
   { key: 'mcv1', of: 'one-year-olds', text: 'have had a measles vaccine', tone: 'better' },
   { key: 'stunting', of: 'children under 5', text: 'are too short for their age', tone: 'worse' },
-  { key: 'hiv_prevalence', of: 'adults aged 15 to 49', text: 'are living with HIV', tone: 'worse' },
+  { key: 'hiv_prevalence', of: 'adults aged 15 to 49', text: 'are living with HIV', tone: 'neutral' },
   { key: 'art_coverage', of: 'people living with HIV', text: 'are on treatment', tone: 'better' },
 ];
-export interface Hundred { key: string; n: number; exact: number; of: string; text: string; tone: string; year: number }
+export interface Hundred { key: string; n: number; exact: number; of: string; text: string; tone: string; year: number; /** What WHO says about the figure itself, in short. */ note?: string }
 export function hundreds(iso: string): Hundred[] {
   return HUNDRED.flatMap((h) => {
     const v = h.src === 'demo' ? demo(h.key, iso) : latest(h.key, iso);
     if (!v || v.value < 0 || v.value > 100) return [];
     // "Over 98%": the picture shows 98, and the words say that it may be more.
-    return [{ key: h.key, n: Math.round(v.value), exact: v.value, of: h.of, text: limitOf(h.key, v.value) === 'over' ? `${h.text}, or more` : h.text, tone: h.tone, year: v.year }];
+    return [{ key: h.key, n: Math.round(v.value), exact: bare(v.value), of: h.of, text: limitOf(v.value) === 'over' ? `${h.text}, or more` : h.text, tone: h.tone, year: v.year, note: h.src !== 'demo' && apartShort(indicators[h.key], iso) || undefined }];
   });
 }
 
 /** Who lives in a country and how long: its people, life expectancy, and the chances of dying young. */
 export function peopleStory(iso: string): string[] {
   const c = byIso.get(iso)!;
-  const who = capital(theName(c.name));
   const out: string[] = [];
   const pop = demo('population', iso);
-  const u15 = demo('under15', iso);
-  const o65 = demo('over65', iso);
-  if (pop) {
-    let s = `${who} is home to about ${bigNumber(pop.value)} people.`;
-    if (u15 && o65) s += ` ${Math.round(u15.value)} in every 100 are under 15, and ${o65.value < 1.5 ? 'about 1 in 100 is' : `about ${Math.round(o65.value)} in 100 are`} 65 or older.`;
-    out.push(s);
-  }
+  if (pop) out.push(sayPeople(theName(c.name), bigNumber(pop.value), pop.year, demo('under15', iso), demo('over65', iso)));
   const le = standingOf('life_expectancy', iso);
   if (le.mine) {
     const [mine, mid] = [Math.round(le.mine.value), Math.round(le.median)];
@@ -71,9 +65,9 @@ export function peopleStory(iso: string): string[] {
     out.push(`A baby born in ${le.mine.year} could expect to live about ${mine} years at the death rates of that year. ${beside}`);
   }
   const u5 = latest('under5_mortality', iso);
-  if (u5) out.push(`About 1 child in ${n0(Math.round(1000 / u5.value))} dies before the age of five.`);
+  if (u5) out.push(sayUnderFive(u5));
   const ncd = latest('ncd_premature', iso);
-  if (ncd) out.push(`At ${ncd.year} death rates, about ${Math.round(ncd.value)} of every 100 people aged 30 will die before 70 from heart disease, cancer, diabetes or lung disease.`);
+  if (ncd) out.push(sayEarlyDeath(ncd));
   return out;
 }
 
@@ -85,7 +79,7 @@ export function countryStory(iso: string): string[] {
   // The first two of the three that the printed brief lists.
   const [best, lowest] = Object.values(extremesOf(iso)).map((x) => x.slice(0, 2));
   // One sentence for each measure, because a place can carry a range and the number of countries that share it.
-  const named = (x: (typeof best)[number]) => `${spoken(x.key)}${projectedAside(x.survey)}`;
+  const named = (x: (typeof best)[number]) => datedMeasure(x.key, x.mine!.year, x.survey);
   const why = (x: (typeof best)[number]) => (noSecondDose(x.key, iso) ? ', because that dose does not seem to be offered there yet' : '');
   const say = (xs: typeof best) => `${named(xs[0])}: ${placeText(xs[0].place!)}${why(xs[0])}.${xs.slice(1).map((x) => ` On ${named(x)} it is ${placeText(x.place!)}${why(x)}.`).join('')}`;
   if (best.length + lowest.length) {

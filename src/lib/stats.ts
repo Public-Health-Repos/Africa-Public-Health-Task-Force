@@ -17,7 +17,8 @@ export function quantileSorted(s: number[], q: number): number {
 }
 export const sorted = (a: number[]): number[] => a.slice().sort((x, y) => x - y);
 export const quantile = (a: number[], q: number): number => quantileSorted(sorted(a), q);
-export const median = (a: number[]): number => quantile(a, 0.5);
+/** The middle of 37.2 and 37.5 is 37.35. Added up in a computer it is 37.349999999999994, which would be printed as 37.3. */
+export const median = (a: number[]): number => Number(quantile(a, 0.5).toPrecision(15));
 
 // ------------------------------------------------------------------ Random numbers
 

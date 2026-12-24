@@ -19,17 +19,18 @@ import { sentOnce } from '../lib/once';
 import { u } from '../lib/paths';
 import { fmtNum } from '../lib/format';
 import { exact, percent } from '../lib/chartwords';
+import type { Ramp } from '../lib/conditions';
 
 interface Props {
   /**
    * `range` is WHO's published range, shown in the read-out where there is one.
    * `under`: only an upper limit is known. The country is coloured when the limit lies in the lowest class, because then
-   * the class is certain. In any other class it is hatched like a country without data.
-   * `atMost`: the same for a figure that `say` already writes as a limit ("0.1 or less"). It takes the class just below it.
+   * the class is certain. In any other class it is hatched like a country without data. This is for a number that we
+   * worked out. In a figure of WHO's the sign stands inside the number (lib/atmost.ts), and `say` writes it.
    */
-  values?: Record<string, { year: number; value: number; range?: [number, number]; under?: boolean; atMost?: boolean }>;
+  values?: Record<string, { year: number; value: number; range?: [number, number]; span?: string; under?: boolean }>;
   /** 'burden' = higher is worse (warm ramp); 'cover' = higher is better (green ramp). */
-  ramp?: 'burden' | 'cover';
+  ramp?: Ramp; // 'neutral' = neither (one plain colour)
   unit?: string;
   /** Said after every figure in the read-out: "Adjusted for age". */
   note?: string;
@@ -99,8 +100,8 @@ const looks = (iso?: string): keyof typeof LOOK => (!iso || !(highlight?.include
 const cls = (iso?: string) => {
   if (highlight) return LOOK[looks(iso)];
   const v = iso ? values[iso] : undefined;
-  // "0.1 or less" lies below the class that starts at 0.1.
-  return v && !open(v) ? `q${scale.step(v.under || v.atMost ? v.value * (1 - 1e-9) : v.value)}` : 'q0';
+  // "Under 100" lies below the class that starts at 100.
+  return v && !open(v) ? `q${scale.step(v.under ? v.value * (1 - 1e-9) : v.value)}` : 'q0';
 };
 const say = Astro.props.say ?? ((v: number) => exact(v, decimals, true));
 /** A notice about several parts of the world can still name the country. */
@@ -113,10 +114,10 @@ const tipFor = (c: (typeof countries)[number]) => {
   const v = values[c.iso3];
   if (!v) return `${c.name}|No recent figure`;
   const text = (n: number) => (unit === '%' ? percent(say(n)) : say(n));
-  // "range 119 to 268%" needs one sign, "range 0.1% or less to 0.2%" two.
+  // "range 119 to 268%" needs one sign, "range under 0.1% to 0.2%" two.
   const from = v.range && (/[a-z]/.test(say(v.range[0])) ? text(v.range[0]) : say(v.range[0]));
   const span = v.range && say(v.range[0]) !== say(v.range[1]) ? `range ${from} to ${text(v.range[1])}|` : '';
-  return `${c.name}|${`${v.under ? 'under ' : ''}${text(v.value)}${unit === '%' ? '' : ` ${unit}`}`.trim()}|${note ? `${note}|` : ''}${v.under ? 'WHO gives only this upper limit|' : span}${v.year}`;
+  return `${c.name}|${`${v.under ? 'under ' : ''}${text(v.value)}${unit === '%' ? '' : ` ${unit}`}`.trim()}|${note ? `${note}|` : ''}${v.span ? `range ${v.span}|` : v.under ? 'WHO gives only this upper limit|' : span}${v.year}`;
 };
 const link = (c: (typeof countries)[number]) => ({ href: u(`/watch/countries/${c.slug}/`), class: cls(c.iso3), 'aria-label': tipFor(c).replaceAll('|', ', '), 'data-tip': tipFor(c), 'data-iso': c.iso3 });
 const steps = keySteps(scale);

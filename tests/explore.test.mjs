@@ -4,10 +4,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { geoAzimuthalEqualArea } from 'd3-geo';
 import * as X from '../src/lib/explore.ts';
-import { limitOf, sayLimit } from '../src/lib/atmost.ts';
+import { allForPages, forPages } from '../src/lib/figures.ts';
+import { bare, limitOf, limitText, signed } from '../src/lib/atmost.ts';
+import { chartTable } from '../src/lib/chartwords.ts';
+import { standsApart } from '../src/lib/projected.ts';
+import { ordering, sharedPlaces } from '../src/lib/places.ts';
+import { levelOf } from '../src/lib/levels.ts';
+import { seedOf } from '../src/lib/stats.ts';
 
 const read = (f) => JSON.parse(fs.readFileSync(new URL(f, import.meta.url)));
-const { indicators } = read('../src/data/generated/indicators.json');
+const indicators = allForPages(read('../src/data/generated/indicators.json').indicators);
 // The same as src/lib/measurefile.ts, which the tests cannot load because it reads the data itself.
 for (const [k, v] of Object.entries(read('../src/data/method-changes.json'))) indicators[k].newMethod = v;
 const population = read('../src/data/generated/demographics.json').measures.population.series;
@@ -19,7 +25,7 @@ const look = (key, c = {}) => X.look(indicators[key], population, places, { sex:
 // Tests that name a figure work on a copy of the figures of 23 December 2026, so a revision by WHO cannot break them.
 // The rules, which must hold for any figure, are tested on the newest ones.
 const kept = read('./fixtures/explore.json');
-const then = (key, c = {}) => X.look({ ...indicators[key], range: undefined, bySex: undefined, ...kept.measures[key] }, kept.population, places, { sex: 'B', region: '', year: 0, unit: 'rate', ...c });
+const then = (key, c = {}) => X.look({ ...indicators[key], range: undefined, bySex: undefined, ...forPages(kept.measures[key]) }, kept.population, places, { sex: 'B', region: '', year: 0, unit: 'rate', ...c });
 // WHO can leave any country out of any measure. A test that needs "some country" takes the first one that has a figure.
 const having = (v, fits = () => true) => places.filter((p) => v.at.has(p.iso) && v.at.get(p.iso).has(v.year) && fits(p));
 /** Every measure, for both units, every sex and region, in its newest, its first and a middle year. */
@@ -95,10 +101,10 @@ test('a tie is never one winner by alphabet', () => {
 
 test('the highest and the lowest are two sentences where one would have more than 25 words', () => {
   // Found on a made-up revision of WHO's figures (npm run test:revised). The sentence had 26 words and would have stopped all publishing.
-  const at = (v) => [[2025, v]];
-  const m = { ...indicators.hiv_incidence, range: undefined, bySex: undefined, series: { GMB: at(0.44), GAB: at(0.44), DZA: at(0.1), EGY: at(0.1), MAR: at(0.1), ZMB: at(0.3) } };
+  const at = (v) => [[2025, v]], few = signed(0.1, '<');
+  const m = { ...indicators.hiv_incidence, range: undefined, bySex: undefined, series: { GMB: at(0.44), GAB: at(0.44), DZA: at(few), COM: at(few), MAR: at(few), ZMB: at(0.3) } };
   const v = X.look(m, null, places, { sex: 'B', region: '', year: 0, unit: 'rate' });
-  assert.match(X.answer(v).more.join(' '), /The figure is highest in Gabon and the Gambia \([^)]*each\)\. It is lowest in Algeria, Egypt and Morocco \([^)]*each\)\./);
+  assert.match(X.answer(v).more.join(' '), /The figure is highest in Gabon and the Gambia \([^)]*each\)\. It is lowest in Algeria, the Comoros and Morocco \(under 0\.1 per 1,000 each\)\./);
 });
 
 test('a rate is the number over the population of the same year', () => {
@@ -182,6 +188,8 @@ test('a copy without ranges for women or men says so, and takes no side', () => 
         if (!r || r.edge || v.middleEdge) continue;
         const text = X.aboutCountry(v, p, 'high').join(' ');
         assert.doesNotMatch(text, /That is (higher|lower|about the same)|too wide/, `${m.key} ${sex} ${p.iso}`);
+        // Where WHO itself asks for care, its own words stand here instead.
+        if (standsApart(m, p.iso)) continue;
         assert.match(text, /We do not have WHO’s range for (women|men|girls|boys)[a-z ]* here, so we cannot say which of the two is higher\./, `${m.key} ${sex} ${p.iso}`);
       }
     }
@@ -246,13 +254,13 @@ test('the trend: one country has WHO’s range, two have none, a region shows al
 });
 test('the trend knows which of its points are only a limit', () => {
   const n = X.trend(then('hiv_deaths', { unit: 'number' }), ['STP'], places);
-  assert.equal(n.key, 'hiv_deaths');
-  assert.equal(n.limits[100], 'under 100');
+  assert.equal(limitText(n.series[0].values.at(-1)), 'under 100');
+  // A rate has digits of its own, so its sign stands beside it.
   const r = X.trend(then('hiv_deaths'), ['STP'], places);
-  assert.equal(r.key, undefined);
+  assert.equal(limitOf(r.series[0].values.at(-1)), undefined);
   assert.equal(r.series[0].limits.at(-1), 'under');
-  assert.match(r.limits[r.series[0].values.at(-1)], /^under \d/);
-  assert.equal(X.trend(then('art_coverage'), ['BWA'], places).limits[98], 'over 98');
+  assert.match(chartTable(r).rows.at(-1).cells[0], /^under \d/);
+  assert.equal(limitText(X.trend(then('art_coverage'), ['BWA'], places).series[0].values.at(-1)), 'over 98');
   // One case a year does not make an axis with halves.
   const rare = X.look({ ...indicators.yellow_fever_cases, series: Object.fromEntries(places.slice(0, 10).map((p) => [p.iso, [[2021, 1], [2022, 0], [2023, 1]]])) }, population, places, { sex: 'B', region: '', year: 0, unit: 'number' });
   assert.equal(X.trend(rare, [places[0].iso], places).yMax, 4);
@@ -337,33 +345,46 @@ test('a rate of which only a limit is known has no place, and nobody is called l
 });
 test('limits in percentages, at both ends', () => {
   const p = then('hiv_prevalence', { year: 2025, region: 'North' });
-  assert.match(X.answer(p).lead, /\*\*0\.1% or less\*\* of adults aged 15 to 49/);
+  assert.match(X.answer(p).lead, /\*\*under 0\.1%\*\* of adults aged 15 to 49/);
   const a = then('art_coverage', { year: 2025 });
   assert.match(X.aboutCountry(a, places.find((q) => q.iso === 'BWA'), 'high')[0], /\*\*over 98%\*\* of people living with HIV/);
 });
-test('the words for a limit are those of atmost.ts', () => {
-  const said = (v, series) => [...new Set(Object.values(series).flat().map(([, x]) => x))].filter((x) => limitOf(v.m.key, x)).map((x) => assert.equal(X.shown(v, { v: x, edge: limitOf(v.m.key, x) }), sayLimit(v.m.key, x, X.shown(v, { v: x })))).length;
-  for (const m of all) said(look(m.key, { unit: 'number' }), m.series);
-  assert.deepEqual(Object.keys(kept.measures).filter((key) => said(then(key, { unit: 'number' }), kept.measures[key].series)), ['hiv_deaths', 'hiv_incidence', 'hiv_prevalence', 'art_coverage']);
+test('a figure is said as a limit exactly where WHO prints a sign', () => {
+  for (const [key, m] of Object.entries(kept.measures)) {
+    const v = then(key, { unit: 'number' });
+    for (const [iso, list] of Object.entries(m.series)) for (const [year, x] of list) {
+      const sign = m.signs?.[iso]?.find(([y]) => y === year)?.[1] ?? '', f = v.at.get(iso).get(year);
+      assert.equal(f.edge ?? '', { '<': 'under', '>': 'over', '': '' }[sign], `${key} ${iso} ${year}`);
+      const text = X.shown(v, f);
+      assert.equal(/^(under|over) /.exec(text)?.[1] ?? '', f.edge ?? '', `${key} ${iso} ${year}: ${text}`);
+      assert.equal(bare(f.v), x);
+    }
+  }
+  // Two countries with the same number in the same year: "<0.1" for Algeria, and a plain 0.1 for Libya.
+  const p = then('hiv_prevalence', { year: 2025 });
+  assert.deepEqual(['DZA', 'LBY'].map((iso) => X.shown(p, p.at.get(iso).get(2025))), ['under 0.1', '0.1']);
 });
 test('no change is worked out from a limit', () => {
   const m = (a, b) => ({ ...indicators.hiv_prevalence, series: Object.fromEntries(places.slice(0, 10).map((p) => [p.iso, [[2000, a], [2020, b]]])), range: undefined });
   const v = (a, b) => X.look(m(a, b), null, places, { sex: 'B', region: '', year: 2020, unit: 'rate' });
   const say = (a, b) => X.answer(v(a, b)).more.join(' ');
-  assert.equal(v(0.1, 0.1).change.way, 'unknown');
-  assert.match(say(0.1, 0.1), /Both figures are rough, so the change is not known\./);
-  // From 0.1 or less to 0.5 is a rise, whatever the first figure was. How large it is, nobody knows.
-  assert.equal(v(0.1, 0.5).change.way, 'up');
-  assert.match(say(0.1, 0.5), /so it has risen\. One of the two figures is rough, so how far is not known\./);
-  assert.equal(v(0.5, 0.1).change.way, 'down');
-  for (const t of [say(0.1, 0.1), say(0.1, 0.5), say(0.5, 0.1)]) assert.doesNotMatch(t, /\*\*/);
+  const few = signed(0.1, '<');
+  assert.equal(v(few, few).change.way, 'unknown');
+  assert.match(say(few, few), /Both figures are rough, so the change is not known\./);
+  // From under 0.1 to 0.5 is a rise, whatever the first figure was. How large it is, nobody knows.
+  assert.equal(v(few, 0.5).change.way, 'up');
+  assert.match(say(few, 0.5), /so it has risen\. One of the two figures is rough, so how far is not known\./);
+  assert.equal(v(0.5, few).change.way, 'down');
+  for (const t of [say(few, few), say(few, 0.5), say(0.5, few)]) assert.doesNotMatch(t, /\*\*/);
+  // Between two plain figures of 0.1 nothing is rough.
+  assert.doesNotMatch(say(0.1, 0.1), /rough/);
   // A middle figure halfway between a limit and a figure is a limit too.
-  const half = { ...indicators.hiv_prevalence, series: Object.fromEntries(places.slice(0, 10).map((p, i) => [p.iso, [[2020, i < 5 ? 0.1 : 0.3]]])), range: undefined };
-  assert.match(X.answer(X.look(half, null, places, { sex: 'B', region: '', year: 2020, unit: 'rate' })).lead, /\*\*0\.2% or less\*\*/);
+  const half = { ...indicators.hiv_prevalence, series: Object.fromEntries(places.slice(0, 10).map((p, i) => [p.iso, [[2020, i < 5 ? few : 0.3]]])), range: undefined };
+  assert.match(X.answer(X.look(half, null, places, { sex: 'B', region: '', year: 2020, unit: 'rate' })).lead, /\*\*under 0\.2%\*\*/);
 });
 test('a small total that rests on limits is a limit itself', () => {
-  assert.match(X.answer(then('hiv_deaths', { region: 'North', unit: 'number' })).lead, /\*\*[\d,]+ or fewer\*\* people died/);
-  assert.doesNotMatch(X.answer(then('hiv_deaths', { unit: 'number' })).lead, /or fewer/);
+  assert.match(X.answer(then('hiv_deaths', { region: 'North', unit: 'number' })).lead, /\*\*Under [\d,]+\*\* people died/);
+  assert.doesNotMatch(X.answer(then('hiv_deaths', { unit: 'number' })).lead, /under|or fewer/i);
 });
 test('a country with only a limit has no range of places', () => {
   const v = look('hiv_prevalence');
@@ -406,8 +427,8 @@ test('the CSV of rates has a line for every figure', () => {
   // Limits have the same marks as in the site's other files, for the figure and for both ends of its range.
   const hiv = X.rateCsv(then('hiv_deaths')).replace('\ufeff', '').split('\r\n');
   const at = (iso, year) => { const row = hiv.find((l) => l.startsWith(`${iso},`) && l.split(',')[2] === String(year)).split(','); return ['value_is', 'low_is', 'high_is'].map((c) => row[hiv[0].split(',').indexOf(c)]); };
-  assert.deepEqual(at('ERI', 2012), ['', 'this or less', '']);
-  assert.deepEqual(at('CPV', 2010), ['less than', 'this or less', 'this or less']);
+  assert.deepEqual(at('ERI', 2012), ['', 'less than', '']);
+  assert.deepEqual(at('CPV', 2010), ['less than', 'less than', 'less than']);
   assert.deepEqual(at('ZMB', 2020), ['', '', '']);
 });
 
@@ -421,4 +442,76 @@ test('with one sex chosen, the title, the unit and the chart name the same peopl
     for (const t of [...texts(look(m.key)), X.underTitle(look(m.key))]) assert.doesNotMatch(t, /, (women|girls|men|boys)/, m.key);
     for (const t of texts(look(m.key, { sex: 'M' }))) assert.match(t, /, (men|boys|men and boys)$/, m.key);
   }
+});
+test('the explorer and the country pages give the same range of places', () => {
+  // The country pages ask sharedPlaces() with the newest figures, in the order of the data and with the seed of the measure (standing.ts).
+  let compared = 0, open = 0;
+  for (const m of all) {
+    const v = look(m.key), q = X.placesQuestion(v, 'low');
+    if (!q || v.rows.length !== Object.values(m.series).filter((s) => s.at(-1)[0] === v.year).length) continue;
+    const by = ordering(q.items.map((it) => new Map(m.series[it.id]).get(v.year)));
+    const items = Object.keys(m.series).filter((iso) => v.of.has(iso)).map((id) => { const r = new Map((m.range[id] ?? []).map(([y, ...two]) => [y, two])).get(v.year); return { id, value: by(new Map(m.series[id]).get(v.year)), lo: r && by(r[0]), hi: r && by(r[1]) }; });
+    const theirs = sharedPlaces(items, 'low', levelOf(m.key), seedOf(m.key));
+    for (const [iso, [lo, hi]] of X.placesFrom(q, X.simulate(q))) { compared++; const p = theirs.get(iso); assert.deepEqual([lo, hi], [p.lo, p.hi], `${m.key} ${iso}`); }
+    for (const iso of q.open) { open++; assert.ok(!X.placesFrom(q, X.simulate(q)).has(iso), `${m.key} ${iso}: only a limit, so no range of places beside it`); }
+  }
+  assert.ok(compared > 300 && open > 5, `${compared} compared, ${open} open`);
+});
+
+test('"lowest" and "highest" in the line of a country count every figure that WHO has for it', () => {
+  let told = 0, wider = 0;
+  for (const m of all) {
+    const v = look(m.key);
+    for (const p of places) {
+      const has = v.at.get(p.iso);
+      if (!has) continue;
+      const t = X.trend(v, [p.iso, null, null], places);
+      const mine = t.series[0].values.filter((q) => q != null);
+      assert.equal(mine.length, has.size, `${m.key} ${p.name}: a figure is missing from its line`);
+      if (t.x[0] < v.years[0] || t.x.at(-1) > v.years.at(-1)) wider++;
+      told++;
+    }
+    // The line for Africa says which years it speaks of when it leaves some out.
+    const africa = X.trend(v, [null, null, null], places).series[0];
+    const shown = new Set(X.trend(v, [null, null, null], places).x.filter((_, k) => africa.values[k] != null));
+    const some = [...v.at.values()].some((c) => [...c.keys()].some((y) => !shown.has(y)));
+    assert.equal(!!africa.part, some, `${m.key}: years left out of the line for Africa`);
+  }
+  assert.ok(told > 1500 && wider > 0, `${told} lines, ${wider} wider than the slider`);
+});
+
+test('the sentence about the highest and the lowest never contradicts the list beside it', () => {
+  let left = 0;
+  for (const m of all) for (const region of ['', 'North', 'West', 'Central', 'East', 'Southern']) for (const sex of m.bySex ? ['B', 'F', 'M'] : ['B']) {
+    const v = look(m.key, { region, sex });
+    const a = X.answer(v), text = [a.lead, ...a.more].join(' ');
+    const said = text.match(/(Among countries where WHO counts every kind of tobacco|Leaving out [^,]+, where WHO asks for caution), /);
+    const rows = v.rows.slice(0, v.ranked), clear = rows.filter((r) => !standsApart(v.m, r.iso));
+    if (clear.length < 2) continue;
+    const apart = rows.filter((r) => standsApart(v.m, r.iso) && (r.v >= clear[0].v || r.v <= clear.at(-1).v));
+    if (/ is highest in /.test(text)) assert.equal(!!said, apart.length > 0, `${m.key} ${region} ${sex}: ${text}`);
+    if (said) left++;
+  }
+  assert.ok(left > 0, 'tobacco in North Africa: Egypt stands first in the list and counts only smoking');
+});
+
+test('WHO’s range is told in the unit of the figure, and beside a limit too', () => {
+  const m = indicators.hiv_deaths;
+  const number = look('hiv_deaths', { unit: 'number' }), rate = look('hiv_deaths');
+  let seen = 0;
+  for (const p of places) {
+    assert.doesNotMatch(X.tipOf(number, p, 'high').split('|')[1], /per 100,000/, `${p.name}: a range of deaths is not a rate`);
+    // A year with only a limit has its range in the table, unless both ends say the same as the figure.
+    const t = X.trend(number, [p.iso, null, null], places), table = chartTable(t);
+    for (const [y, lo, hi] of m.range?.[p.iso] ?? []) {
+      const v = m.series[p.iso].find((q) => q[0] === y)?.[1];
+      if (v == null || !limitOf(v) || !t.bands.length) continue;
+      const row = table.rows.find((r) => r.x === String(y));
+      assert.ok(row.cells.at(-1), `${p.name} ${y}: ${lo} to ${hi} is missing`);
+      seen++;
+    }
+  }
+  if (Object.values(m.series).flat().some(([, v]) => limitOf(v))) assert.ok(seen > 0);
+  // The rate of a limit is rounded outwards: never below the number that WHO's limit allows.
+  for (const r of rate.rows) if (r.edge === 'under') { const shown = Number(X.shown(rate, r).replace('under ', '').replace(',', '')); assert.ok(shown >= r.v * (1 - 1e-9), `${r.iso}: ${shown} is less than ${r.v}`); }
 });

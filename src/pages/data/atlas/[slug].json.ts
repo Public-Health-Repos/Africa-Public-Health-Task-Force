@@ -6,10 +6,12 @@ import { u } from '../../../lib/paths';
 import { countryStory, hundreds } from '../../../lib/story';
 import { countryLimits, partlyVisited, surveyDoubts } from '../../../lib/limits';
 import { standingOf } from '../../../lib/standing';
-import { limitOf, sayEnd, sayLimit } from '../../../lib/atmost';
+import { limitOf, sayLimit } from '../../../lib/atmost';
+import { placeOutside } from '../../../lib/events';
 import { figure } from '../../../lib/diseasewords';
+import { COUNTS, kindInside, NOT_RATED } from '../../../lib/conditions';
 import { ageUnit } from '../../../lib/adjusted';
-import { projectedShort, SMOKING_SHORT } from '../../../lib/projected';
+import { projectedShort } from '../../../lib/projected';
 import { OLDEST, pack, packNation, resultOf, type About, type Found, type SurveyResults, type SurveyRun } from '../../../lib/survey';
 import { areaName, regionName } from '../../../lib/surveywords';
 
@@ -29,16 +31,19 @@ const thin = (s: [number, number][], n = 24) => (s.length <= n ? s : s.filter((_
 
 /** One national figure beside the African median. The verdict is the one of the country's profile (standing.ts), so that the two cannot disagree. */
 function figureOf(key: string, iso: string) {
-  const { ind, mine, median: middle, old, count, smoking, survey, verdict: is, word, tone } = standingOf(key, iso);
+  const { ind, mine, median: middle, old, count, apart, survey, verdict: is, word, tone } = standingOf(key, iso);
   if (!mine || !ind) return [];
   const say = (x: number) => figure(x, ind);
   const { value, year, lo, hi } = mine;
   // Between two upper limits only the larger one says anything, and the figure itself has said that already.
-  const ranged = lo != null && hi != null && !(limitOf(key, value) === 'or less' || (limitOf(key, lo) === 'or less' && limitOf(key, hi) === 'or less'));
+  const ranged = lo != null && hi != null && !(limitOf(value) === 'under' || (limitOf(lo) === 'under' && limitOf(hi) === 'under'));
   const med = `African median (${say(middle)})`;
-  const words = smoking && !word ? 'Smoking only, not compared' : old || count ? 'Too old to compare' : word === 'Better' ? `Better than the ${med}` : word === 'Worse' ? `Worse than the ${med}` : !word ? `African median: ${say(middle)}` : is?.by === 'range' ? `Too close to the ${med} to call` : `About the same as the ${med}`;
-  return [{ key, label: ind.label, unit: ageUnit(key, ind.unit).replace(/^% /, ''), v: sayLimit(key, value, say(value)), y: year, range: ranged ? `${sayEnd(key, lo, say(lo))} to ${sayEnd(key, hi, say(hi))}` : undefined, words, tone: tone === 'good' || tone === 'bad' ? tone : '', reported: ind.kind === 'reported' || undefined, from: [survey && projectedShort(survey), smoking && word && SMOKING_SHORT.toLowerCase()].filter(Boolean).join(', ') || undefined, s: thin(seriesOf(key, iso)) }];
+  const words = apart && !word ? `${apart}, not compared` : old || count ? 'Too old to compare' : word === 'Better' ? `Better than the ${med}` : word === 'Worse' ? `Worse than the ${med}` : !word ? `African median: ${say(middle)}` : is?.by === 'range' ? `Too close to the ${med} to call` : `About the same as the ${med}`;
+  return [{ key, label: ind.label, unit: ageUnit(key, ind.unit).replace(/^% /, ''), v: sayLimit(value, say(value)), y: year, range: ranged ? `${sayLimit(lo, say(lo))} to ${sayLimit(hi, say(hi))}` : undefined, words, tone: tone === 'good' || tone === 'bad' ? tone : '', reported: ind.kind === 'reported' || undefined, from: [survey && projectedShort(survey), word && apart.toLowerCase()].filter(Boolean).join(', ') || undefined, s: thin(seriesOf(key, iso)) }];
 }
+
+/** The same figure with what it counts or takes as given, and with how it came about where "estimate" or "reported" is not the whole answer (conditions.ts). */
+const told = <T extends { key: string; from?: string }>(f: T) => ({ ...f, cond: COUNTS[f.key] ?? NOT_RATED[f.key], from: kindInside(f.key) ?? f.from });
 
 /** Everything surveys found inside a country, worked out by the rules in src/lib/survey.ts, so that the browser only has to show it. */
 function surveysOf(iso: string): SurveyResults | null {
@@ -82,7 +87,7 @@ export const GET: APIRoute = async ({ props }) => {
   const c = (props as any).c as (typeof countries)[number];
   const iso = c.iso3;
 
-  const figures = GROUPS.map(([group, keys]) => ({ group, items: keys.flatMap((key) => figureOf(key, iso)) })).filter((g) => g.items.length);
+  const figures = GROUPS.map(([group, keys]) => ({ group, items: keys.flatMap((key) => figureOf(key, iso)).map(told) })).filter((g) => g.items.length);
 
   const demog = DEMO.flatMap((key) => {
     const m = demographics.measures[key];
@@ -95,7 +100,7 @@ export const GET: APIRoute = async ({ props }) => {
   const notices = [
     ...own.map((e) => ({ disease: e.disease, date: e.latest.date, first: e.first, n: e.notices.length, url: e.latest.url, shared: e.latest.countries.length > 1, scope: 'country', over: e.over ? true : undefined })),
     ...regional.map((e) => ({ disease: e.disease, date: e.latest.date, first: e.first, n: e.notices.length, url: e.latest.url, shared: false, scope: 'region' })),
-    ...wider.map((w) => ({ disease: w.disease, date: w.date, first: w.date, n: 1, url: w.url, shared: false, scope: 'world' })),
+    ...wider.map((w) => ({ disease: w.disease, date: w.date, first: w.date, n: 1, url: w.url, shared: false, scope: 'world', ...(placeOutside(w.title) && { about: placeOutside(w.title) }) })),
   ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
 
   const people = await getCollection('people');

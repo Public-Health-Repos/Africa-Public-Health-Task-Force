@@ -8,10 +8,9 @@
  */
 import { readFileSync } from 'node:fs';
 import { drill } from './lib/drill.mjs';
-import { limitOf } from '../src/lib/atmost.ts';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../src/data/${f}.json`, import.meta.url), 'utf8'));
-const copies = { countries: read('countries'), areas: read('areas'), limitOf, ...Object.fromEntries(['indicators', 'demographics', 'ihr', 'rainfall', 'signals', 'subnational'].map((f) => [f, read(`generated/${f}`)])) };
+const copies = { countries: read('countries'), areas: read('areas'), ...Object.fromEntries(['indicators', 'demographics', 'ihr', 'rainfall', 'signals', 'subnational'].map((f) => [f, read(`generated/${f}`)])) };
 const { faults, caught, honest, passed } = drill(copies);
 console.log(`${caught} of ${faults.length} made-up faults caught, ${passed} of ${honest.length} honest updates let through`);
 for (const f of faults) if (f.how === 'missed') console.log(`  got through: ${f.name}. ${f.why}`);

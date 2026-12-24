@@ -110,7 +110,7 @@ export const plain = (v: number, d = 0): string => (v > 0 && v < 0.005 ? 'under 
 /** A figure with its unit. */
 export const figure = (q: Question, v: number, d: number): string => `${plain(v, d)}${q.suffix}`;
 /** WHO's own figure: "over 98%" where that is all it says (src/lib/atmost.ts). */
-export const official = (q: Question, v: number, d: number): string => sayLimit(q.key, v, figure(q, v, d));
+export const official = (q: Question, v: number, d: number): string => sayLimit(v, figure(q, v, d));
 
 /** What the figure did since the first year shown, to follow "WHO says 12, ". */
 export function since(q: Question, r: Round): string {
@@ -121,10 +121,13 @@ export function since(q: Question, r: Round): string {
   const pct = Math.round(Math.abs(change) * 100);
   return `${pct === 100 && change < 0 && v1 > 0 ? 'more than 99' : pct.toLocaleString('en-GB')}% ${change < 0 ? 'lower' : 'higher'} than in ${r.years[0]}`;
 }
-/** The answer in words, under its heading. `counted`: is a score kept where this is shown? */
-export function explain(q: Question, r: Round, m: Mark, counted = true): string {
+/**
+ * The answer in words, under its heading. `counted`: is a score kept where this is shown? `middle`: is it about the middle
+ * African country? WHO publishes no figure for that one. We work out the median, so "WHO says" would not be true.
+ */
+export function explain(q: Question, r: Round, m: Mark, counted = true, middle = false): string {
   const verdict = m.better ? ', so you saw the change coming' : m.same ? `. That is about the same${counted ? ', so this one does not count' : ''}` : ', so it was closer this time';
-  return `You said ${figure(q, m.end, r.d)} for ${m.year}. WHO says ${official(q, m.real, r.d)}, ${since(q, r)}. Your line was ${plain(m.off)} away on average. A flat line from ${r.years[r.known - 1]} would have been ${plain(m.flat)} away${verdict}.`;
+  return `You said ${figure(q, m.end, r.d)} for ${m.year}. ${middle ? 'By WHO’s figures the middle African country was at' : 'WHO says'} ${official(q, m.real, r.d)}, ${since(q, r)}. Your line was ${plain(m.off)} away on average. A flat line from ${r.years[r.known - 1]} would have been ${plain(m.flat)} away${verdict}.`;
 }
 /** "You beat “nothing changes” on 3 of 5." Drawings about as good as a flat line are left out, and the score says so. */
 export function score(marks: Mark[]): string {

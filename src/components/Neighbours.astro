@@ -22,8 +22,8 @@ const at = (v: number, max: number) => `${Math.min(100, Math.max(0, (v / max) * 
 /** The number under the median line stays inside the panel. */
 const clamp = (v: number, max: number) => `${Math.min(92, Math.max(6, (v / max) * 100)).toFixed(1)}%`;
 const sign = (key: string) => withSign(key, '');
-const say = (p: Panel, v: number) => figureText(p.key, v, p.ind.decimals, sign(p.key));
-const range = (p: Panel, s: Standing) => (s.mine?.lo != null && s.mine.hi != null ? `${figureText(p.key, s.mine.lo, p.ind.decimals)} to ${say(p, s.mine.hi)}` : '');
+const say = (p: Panel, v: number) => figureText(v, p.ind.decimals, sign(p.key));
+const range = (p: Panel, s: Standing) => (s.mine?.lo != null && s.mine.hi != null ? `${figureText(s.mine.lo, p.ind.decimals)} to ${say(p, s.mine.hi)}` : '');
 const beside = (s: Standing) => (s.word ? `${s.word} ${s.tone === 'same' ? 'beside' : 'than'} the African median` : 'Not compared');
 const tip = (p: Panel, id: string, s: Standing) =>
   s.mine ? [`${name(id)}: ${say(p, s.mine.value)}`, `in ${s.mine.year}`, range(p, s) && `WHO’s range ${range(p, s)}`, `${beside(s)}, ${say(p, p.median)}`].filter(Boolean).join('|') : `${name(id)}|No figure`;
@@ -51,7 +51,7 @@ const tip = (p: Panel, id: string, s: Standing) =>
             </li>
           ))}
         </ul>
-        <p class="nb-foot"><span class="nb-medtext" style={`left:${clamp(p.median, p.max)}`}><span class="visually-hidden">African median </span>{figureText(p.key, p.median, p.ind.decimals)}</span></p>
+        <p class="nb-foot"><span class="nb-medtext" style={`left:${clamp(p.median, p.max)}`}><span class="visually-hidden">African median </span>{figureText(p.median, p.ind.decimals)}</span></p>
       </section>
     );
   })}

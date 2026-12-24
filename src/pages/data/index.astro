@@ -8,7 +8,7 @@ import AfricaMap from '../../components/AfricaMap.astro';
 import DatasetMeta from '../../components/DatasetMeta.astro';
 import '../../styles/data.css';
 import { countries, olderMeasures } from '../../lib/data';
-import { tables, tableOf, measures, topics, summary, cardOf, csvOf, xlsxOf, jsonOf, fileOf, countryCsv, countryXlsx, allCsv, allZip, allRows, packageJson, outbreaksJson, size, bytesOf, full, searchText, placeText, termsText, creditAll, newest, type Table } from '../../lib/opendata';
+import { tables, tableOf, measures, topics, summary, cardOf, csvOf, xlsxOf, jsonOf, fileOf, countryCsv, countryXlsx, allCsv, allZip, unzipped, allRows, packageJson, outbreaksJson, size, bytesOf, full, searchText, placeText, termsText, allChanges, FILE_CHANGES, creditAll, CREDIT_ONE, newest, type Table } from '../../lib/opendata';
 import { MEASURE_COLUMNS } from '../../lib/dictionary';
 import { filesHtml, factsHtml, stripHtml, stripText, steady, rowsHtml, rowsNote, newestHtml, mapTitle, mapKey, figureText, examples, citation, COUNTRIES } from '../../lib/datacard';
 import { classes, keySteps } from '../../lib/breaks';
@@ -42,9 +42,9 @@ const cfg = { places: countries.map((c) => ({ iso: c.iso3, name: c.name, text: p
 
 // One real row, explained column by column.
 const t0 = tableOf.get('malaria_incidence')!;
-const row = t0.rows().filter((r) => r[0] === 'ZMB').at(-1)!;
+const row = t0.rows().filter((r) => r[0] === 'ZMB').at(-1) ?? t0.rows().at(-1)!;
 const at = (name: string) => row[MEASURE_COLUMNS.findIndex((c) => c.name === name)];
-const said = (name: string) => figureText(t0.id, at(name) as number, t0.measure!.decimals);
+const said = (name: string) => figureText(at(name) as number, t0.measure!.decimals);
 /** The columns most people need. The others are folded away. Each keeps its place in the file as a number. */
 const MAIN = new Set(['iso3', 'country', 'year', 'sex', 'value', 'unit', 'kind', 'low', 'high', 'value_is']);
 const cells = MEASURE_COLUMNS.map((c, i) => ({ ...c, place: i + 1, value: row[i] == null || row[i] === '' ? '' : String(row[i]) }));
@@ -162,7 +162,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
   </section>
 
   <Reading says={[
-      `There are ${measures.length + 1} measures here for ${COUNTRIES} countries: ${fmtNum(figures)} figures from the year 2000 on. WHO publishes ${measures.filter((t) => t.source === 'who').length} of them, the World Bank ${measures.filter((t) => t.source === 'bank').length}, and one is worked out from governments’ own reports to WHO.`,
+      `There are ${measures.length + 1} measures here for ${COUNTRIES} countries: ${fmtNum(figures)} figures from the year 2000 on. WHO publishes ${measures.filter((t) => t.source === 'who').length} of them, the World Bank ${measures.filter((t) => t.source === 'bank').length}, and one is WHO’s average of what governments report about themselves.`,
       `The last time a source changed a figure was ${fmtDate(lastChange)}. We last read ${olderMeasures() ? 'them' : 'all of them'} on ${fmtDate(newest())}.${olderMeasures() && ` ${olderMeasures()}`}`,
     ]}
     how="Choose a topic, or type the name of a measure and, if you like, a country. The small map shows where there are figures before you take the file. If some years have fewer countries, a row of bars shows that too."
@@ -176,7 +176,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
           <h3>Everything in one file</h3>
           <p>One long table with every measure, country and year: {fmtNum(figures)} rows. The ZIP also has the lists that go with it, and a note on how to read and credit it.</p>
           <p class="btn-row"><a class="btn" href={u('/data/all.zip')} download>Everything, ZIP <span class="dl-size">{size(zip.length)}</span></a></p>
-          <p class="dl-small">It unpacks to {size(bytesOf(allCsv()))}. The long table is also there <a href={u('/data/all.csv')} download>without the ZIP ({size(bytesOf(allCsv()))})</a>, for programs.</p>
+          <p class="dl-small">It unpacks to {size(await unzipped())}. The long table is also there <a href={u('/data/all.csv')} download>without the ZIP ({size(bytesOf(allCsv()))})</a>, for programs.</p>
         </div>
         <div class="figure">
           <h3>The newest figures</h3>
@@ -250,13 +250,14 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
           </details>
         </div>
         <aside class="dl-traps">
-          <h3>Seven easy mistakes</h3>
+          <h3>Eight easy mistakes</h3>
           <ol>
             <li><b>Opening a CSV file in French or Portuguese Excel.</b> It expects 2,5 and takes 2.5 for text, which sums and averages leave out. Take the Excel file.</li>
-            <li><b>Reading a gap as zero.</b> A year without a figure has no row. A zero is a real zero, or a figure too small to show with two decimals.</li>
-            <li><b>Counting people twice.</b> Some measures have rows for women, for men and for both. Keep only the rows where <code>sex</code> is <code>both</code>.</li>
+            <li><b>Reading a gap as zero.</b> A year without a figure has no row. A zero is the publisher’s own zero.</li>
+            <li><b>Counting people twice.</b> Some measures have rows for women, for men and for both. Keep only one of the three. Anaemia in women has <code>female</code> in every row, because it counts no men.</li>
             <li><b>Mixing two methods.</b> Where <code>year_method_changed</code> has a year, do not compare figures from before it with later ones.</li>
-            <li><b>Reading a limit as a figure.</b> For very small HIV figures WHO says only “less than 100”. Where <code>value_is</code> has a word in it, the number beside it is that limit.</li>
+            <li><b>Reading a limit as a figure.</b> For some HIV figures WHO prints only a limit, such as “&lt;100”. Where <code>value_is</code> says <code>less than</code>, the true figure lies below the number.</li>
+            <li><b>Passing over WHO’s remark.</b> Beside some figures WHO writes “interpret with caution”, or “This is a projection”. The column <code>remark</code> has its words.</li>
             <li><b>Joining tables by name.</b> Countries are spelt in many ways. Join by <code>iso3</code>.</li>
             <li><b>Reading reported cases as all cases.</b> Where <code>kind</code> is <code>country report</code>, a low number can mean that few cases were found.</li>
           </ol>
@@ -301,7 +302,9 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
         <ul class="checks">
           <li><b>Twice a day</b> we read the sources again and rebuild every file. Rain and outbreak notices change often. Health figures change when WHO or the World Bank change theirs.</li>
           <li><b>Old years can change too.</b> When WHO works out a measure again, it often changes the figures for past years. The day it last did so is in <code>measures.csv</code> and beside each measure above.</li>
-          <li><b>Columns stay where they are.</b> A new column is added at the end, so a program that reads the file keeps working.</li>
+          <li><b>Columns stay where they are.</b> A new column is added at the end. Words inside a column can change, and then we say so here.
+            {FILE_CHANGES.map((x) => <details class="dl-new"><summary>What changed on {fmtDate(x.day)}</summary><ul>{x.what.map((y) => <li>{y}</li>)}</ul></details>)}
+          </li>
           <li><b>Every CSV file now starts with an invisible mark,</b> so that Excel shows accents correctly. If a program finds odd letters before the first column name, tell it that the file is “UTF-8 with BOM”. In Python that is <code>encoding="utf-8-sig"</code>.</li>
           <li><b>Mistakes are corrected in public,</b> on the page of <a href={u('/corrections/')}>corrections</a> and in <a href={u('/data/corrections.json')}>corrections.json</a>.</li>
           <li><b>We keep no old versions online.</b> Save the file you used, with its date.</li>
@@ -309,7 +312,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
         <div id="credit">
           <h2>How to give credit</h2>
           <p>Copy the credit line under the measure you used. It has all that WHO asks for. That is its name, the title, the year, the day the figures were taken, and thanks to the countries that provided the data.</p>
-          <p>If you used a file with many measures, copy this one.</p>
+          <p>If you used a file with many measures, copy this one. {CREDIT_ONE}</p>
           <p class="dl-line" id="dl-cite-all">{creditAll()}, downloaded <span data-d="day">{fmtDate(today)}</span>.</p>
           <p><button type="button" class="btn ghost sm" data-copy="#dl-cite-all">Copy this credit</button></p>
         </div>
@@ -318,7 +321,7 @@ const ways = ['The map shows each country’s newest figure, if it is at most th
         <h2>Terms</h2>
         <dl class="dl-terms">
           {termsText().map((x) => <div><dt>{x.who}</dt><dd>{x.text} <a href={x.url.replace(full('/'), u('/'))} rel="noopener">Read the {x.url.includes('copyright-notice') ? 'notice' : 'terms'}<span class="visually-hidden">: {x.who}</span></a></dd></div>)}
-          <div><dt>What we changed</dt><dd>We kept the {COUNTRIES} African countries and the years from 2000 on. We rounded figures to at most two decimals, and added columns of our own. We left out any range that does not contain its own figure, or whose two ends are the same. The readiness scores for the 15 areas are averages we worked out from WHO’s questions. Every other figure is as published. For figures exactly as WHO or the World Bank gives them, follow the link to the source under each measure.</dd></div>
+          <div id="changed"><dt>What we changed</dt><dd><ul>{allChanges().map((x) => <li>{x}</li>)}<li>For all that WHO or the World Bank publishes, follow the link to the source under each measure.</li><li>An Excel or JSON file says inside what we changed. A CSV file holds only the table, so for CSV it stands here, and for single measures in <a href={u('/data/measures.csv')} download>measures.csv</a>.</li></ul></dd></div>
         </dl>
       </div>
     </div>

@@ -26,6 +26,9 @@ test('a publisher’s own change stays as it is, with its date in words, and onc
   assert.equal(all[1].note, undefined);
   assert.equal(all.filter((c) => c.text.startsWith('Income')).length, 2);
 });
+test('the World Bank’s GDP per person has its right name, also in the lines from before', () => {
+  assert.equal(changesOf([{ at: '2026-12-22T04:00:00Z', changes: ['Income per person (World Bank): 200 revised, in 33 countries'] }])[0].text, 'GDP per person (World Bank): 200 revised, in 33 countries');
+});
 test('the last change is the newest that a publisher gives or that we saw, never one of our own', () => {
   const at = (day, ...changes) => ({ at: `${day}T04:00:00Z`, changes });
   const record = [

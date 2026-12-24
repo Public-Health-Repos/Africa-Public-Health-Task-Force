@@ -56,6 +56,7 @@ const pct = (d: string) => +((daysBetween(from, d) / Math.max(1, daysBetween(fro
                 <div><dt>How it was found</dt><dd>{c.found}</dd></div>
                 <div><dt>What stops it now</dt><dd>{c.fix}</dd></div>
                 <div><dt>On the site</dt><dd>{fmtDate(c.wrongFrom)} to {fmtDate(c.wrongTo)}</dd></div>
+                {c.reworded && <div><dt>Reworded</dt><dd>{fmtDate(c.reworded.day)}. {c.reworded.why}</dd></div>}
                 <div><dt>Pages affected</dt><dd>{c.where.map((w, i) => <>{i > 0 && ', '}<a href={u(w.href)}>{w.label}</a></>)}</dd></div>
               </dl>
             </div>

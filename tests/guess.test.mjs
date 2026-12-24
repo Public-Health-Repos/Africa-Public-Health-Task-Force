@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { questions, toRound, put, blank, straight, finished, mark, figure, since, explain, score, SHOWN_TO, challenge } from '../src/lib/guess.ts';
+import { allForPages } from '../src/lib/figures.ts';
 
 const data = JSON.parse(readFileSync(new URL('../src/data/generated/indicators.json', import.meta.url)));
-const ind = data.indicators ?? data;
+const ind = allForPages(data.indicators);
 const q = questions[0];
 const line = (from, to, f) => Array.from({ length: to - from + 1 }, (_, i) => [from + i, f(from + i)]);
 
@@ -59,6 +60,9 @@ test('A drawing wins only when it is clearly closer than a flat line, and one ab
   assert.match(explain(q, r, at(100)), /A flat line from 2005 would have been 50 away\. That is about the same, so this one does not count\.$/);
   assert.match(explain(q, r, at(100), false), /50 away\. That is about the same\.$/);
   assert.match(explain(q, r, at(50)), /away, so you saw the change coming\.$/);
+  // WHO publishes no figure for "the middle African country". That is our own median, and the answer says so.
+  assert.match(explain(q, r, at(50)), /^You said 50 for 2020\. WHO says 50, /);
+  assert.match(explain(q, r, at(50), true, true), /^You said 50 for 2020\. By WHO’s figures the middle African country was at 50, /);
   assert.match(explain(q, r, at(140)), /away, so it was closer this time\.$/);
   // Nothing changed at all, and the reader drew just that.
   const still = toRound(q, line(2000, 2020, () => 30), 0), m = mark(q, still, straight(still, 30));
