@@ -109,7 +109,8 @@ export function countryStory(iso: string): string[] {
   const strong = ranks.filter((r) => r.best).sort((a, b) => a.rank / a.of - b.rank / b.of).slice(0, 3);
   const weak = ranks.filter((r) => r.worst).sort((a, b) => b.rank / b.of - a.rank / a.of).slice(0, 3);
   if (strong.length) out.push(`It is among the best-placed quarter of African countries on ${list(strong.map((r) => `${r.label} (${r.place})`))}.`);
-  if (weak.length) out.push(`It is among the worst-placed quarter on ${list(weak.map((r) => `${r.label} (${r.place})`))}.`);
+  // A country without a first sentence still has to hear a quarter of what.
+  if (weak.length) out.push(`It is among the worst-placed quarter${strong.length ? '' : ' of African countries'} on ${list(weak.map((r) => `${r.label} (${r.place})`))}.`);
   // One entry for each disease, with the last day a notice named this country for it.
   const { own, regional } = noticesOf(iso);
   const ev = own.filter((e, i, all) => all.findIndex((x) => x.disease === e.disease) === i).slice(0, 3);
