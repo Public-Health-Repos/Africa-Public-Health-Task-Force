@@ -142,7 +142,7 @@ export function zeroSince(series: [number, number][]): number {
 }
 /** Under a goal's name: the chance, and whether the country is there now. `at`: 1 there, 2 so near that WHO's range allows both answers. */
 export const cellText = (p: number, at: number): string => `${chanceShort(p)} in 100${at === 1 ? ', there now' : at === 2 ? ', at the line' : ''}`;
-export const gapShort: Record<Gap, string> = { free: 'none to reduce', few: 'too few cases', limit: 'only a limit known', none: 'no recent figure' };
+export const gapShort: Record<Gap, string> = { free: 'none to reduce', few: 'too few cases', limit: 'too few exact figures', none: 'no recent figure' };
 /** The same in a sentence. `who` is the country as it reads in a sentence. */
 export function gapText(m: OutlookMeasure, who: string, unit: string, series: [number, number][] | undefined, iso = ''): string {
   const Who = who.charAt(0).toUpperCase() + who.slice(1);

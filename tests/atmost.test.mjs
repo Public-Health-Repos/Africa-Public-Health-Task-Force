@@ -64,7 +64,7 @@ test('a country with only a limit gets no projection, and the reason is given', 
   // The baseline is known but the latest figure is not: the country may or may not be near its goal.
   const few = signed(0.1, '<'), fell = [[2010, 0.43], [2024, 0.12], [2025, few]];
   assert.equal(whyNone(hiv, fell), 'limit');
-  assert.equal(gapShort.limit, 'only a limit known', 'WHO does not say that it cannot be measured');
+  assert.equal(gapShort.limit, 'too few exact figures', 'true for Sudan too: 0.1 for 2025, and only limits before');
   assert.match(gapText(hiv, 'Benin', unit, fell), /WHO’s figure for Benin was under 0\.1 per 1,000 uninfected people in 2025\./);
   // A plain 0.1 is a figure like any other.
   assert.equal(whyNone(hiv, [[2010, 0.43], [2024, 0.12], [2025, 0.1]]) === 'limit', false);

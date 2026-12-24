@@ -252,7 +252,7 @@ export const FILE_CHANGES: { day: string; what: string[] }[] = [
     'In the file on anaemia in women, the column sex says “female”. Before, it said “both”.',
     'The column kind knows three more words: projection, worked out from country reports, and country report or estimate.',
     'Every file of a measure has a new last column, remark. latest.csv has two: stunting_remark and tobacco_remark.',
-    'In health_targets and outlook_2030, “too low to measure” is now “only a limit is known” or “only a limit known”. WHO gives a limit there, and does not say that nothing can be measured.',
+    'The words “too low to measure” are gone, because WHO does not say so. In health_targets they are now “only a limit is known”, and in outlook_2030 “too few exact figures”.',
     'New last columns in other files: who_score and made_by in readiness_capacities.csv, what_we_changed in measures.csv, and made_by in our own tables.',
   ] },
 ];
@@ -403,7 +403,7 @@ export const TABLES: Record<string, TableText> = {
       { name: 'low50_2030', type: 'number', text: 'Half of the outcomes for 2030 lie between this figure and high50_2030.' },
       { name: 'high50_2030', type: 'number', text: 'The upper end of that range.' },
       { name: 'chance_of_goal_percent', type: 'integer', text: 'The share of outcomes that meet the target in 2030, in percent. It is never below 5 or above 95, because the method is not that sure of anything.' },
-      { name: 'status', type: 'string', text: 'projected, or why there is no projection. none to reduce: the figure is already zero, or WHO lists the country as free of malaria. too few cases: it has been zero in some years. only a limit known: WHO gives only a limit for the newest figure, for the first one or for the years between. no recent figure: nothing recent has been published.' },
+      { name: 'status', type: 'string', text: 'projected, or why there is no projection. none to reduce: the figure is already zero, or WHO lists the country as free of malaria. too few cases: it has been zero in some years. too few exact figures: WHO gives only a limit for the newest figure, for the first one or for the years between. no recent figure: nothing recent has been published.' },
       REGION, RETRIEVED,
       { name: 'latest_value_is', type: 'string', text: 'Empty when latest_value is the figure itself. For some HIV figures WHO prints only a limit: less than or more than.', whose: OF_WHO },
       { name: 'chance_is', type: 'string', text: 'less than where the chance is under 5 percent, more than where it is over 95. Empty when the number itself is the chance.' },
