@@ -33,6 +33,8 @@ export type End = 'high' | 'low';
 export interface Measure {
   key: string; label: string; unit: string; group: string; dir: 'worse' | 'better'; kind: 'estimate' | 'reported';
   decimals: number; sex: boolean; code: string; sourceUpdated?: string; fetchedAt?: string;
+  /** WHO's own page about this measure, and the address its figures are read from. A copy from before 24 December 2026 lacks the first. */
+  whoPage?: string; api?: string;
   /** False for a measure where a higher figure is neither better nor worse. */
   rated?: boolean;
   newMethod?: { from: number; note: string } | null;
@@ -504,8 +506,8 @@ export function answer(v: View): Answer {
   return { lead, more: more.filter(Boolean), notes: notes.filter(Boolean) };
 }
 
-/** "12th of 49", "joint 12th of 49" */
-export const placeText = (v: View, r: Row, from: End): string => `${r.tied > 1 ? 'joint ' : ''}${ordinal(r[from])} of ${v.ranked}`;
+/** "12th highest of 49", "joint 12th lowest of 49", "highest of 49". Elsewhere on the site a place of 1st is the healthiest, so here the end is always said. */
+export const placeText = (v: View, r: Row, from: End): string => `${r.tied > 1 ? 'joint ' : ''}${r[from] === 1 ? '' : `${ordinal(r[from])} `}${from === 'high' ? 'highest' : 'lowest'} of ${v.ranked}`;
 /** "8th to 17th", "3rd or 4th" */
 export const placesText = ([lo, hi]: [number, number]): string => (lo === hi ? ordinal(lo) : `${ordinal(lo)} ${hi - lo === 1 ? 'or' : 'to'} ${ordinal(hi)}`);
 /** Where a country stands in the list, and how sure that is. */
@@ -519,7 +521,7 @@ function standing(v: View, r: Row, from: End, sure?: [number, number]): string {
   const list = `the ${v.ranked} countries${v.region ? ` of ${v.region} Africa` : ''}${v.ranked < v.scope.length ? ' in the list' : ''}`;
   const end = r.high === 1 ? 'highest' : r.low === 1 ? 'lowest' : '';
   const place = !end
-    ? `${Name} is ${placeText(v, r, from)}${v.region ? ` in ${v.region} Africa` : ''}${v.counts ? ` by ${thing}` : ''}, counting from the ${from === 'high' ? 'highest' : 'lowest'}.`
+    ? `${Name} is ${placeText(v, r, from)}${v.region ? ` in ${v.region} Africa` : ''}${v.counts ? ` by ${thing}` : ''}.`
     : r.tied > 1 ? `${Name} shares the ${end} ${thing} of ${list} with ${inWords(r.tied - 1)} other${r.tied > 2 ? 's' : ''}.` : `${Name} has the ${end} ${thing} of ${list}.`;
   if (!sure) return place;
   const [lo, hi] = sure;
@@ -711,15 +713,16 @@ export function neighbour(points: Point[], from: string, dx: number, dy: number)
 // ------------------------------------------------------------------ To take away
 
 /** Every year of a count as a CSV file, with the number, the population and the rate side by side. The columns have the names they have in the other files. */
-export function rateCsv(v: View): string {
+export function rateCsv(v: View, read = ''): string {
   const q = (s: string) => `"${s.replace(/"/g, '""')}"`;
   const short = (x?: number) => (x == null ? '' : Number(x.toPrecision(6)));
   // The same words as in the site's other files: for the figure, and for the two ends of its range.
   const is = { under: 'less than', 'or less': 'this or less', over: 'more than' };
   const end = (n?: number) => { const l = n == null ? undefined : limitOf(v.m.key, n); return !l ? '' : l === 'over' ? 'this or more' : 'this or less'; };
-  const lines = ['iso3,country,year,number,population,per_100000_people,low_per_100000,high_per_100000,value_is,low_is,high_is,title,who_gho_code,region'];
+  const lines = ['iso3,country,year,number,population,per_100000_people,low_per_100000,high_per_100000,value_is,low_is,high_is,title,who_gho_code,region,kind,source,source_url,retrieved,population_source,rate_worked_out_by'];
+  const from = [v.m.kind === 'estimate' ? 'estimate' : 'country report', 'WHO', v.m.api ?? '', (v.m.fetchedAt ?? read).slice(0, 10), q('World Bank, https://data.worldbank.org/indicator/SP.POP.TOTL'), q('Africa Public Health Task Force: number divided by population')];
   for (const p of v.scope)
     for (const [y, c] of [...(v.at.get(p.iso) ?? [])].sort((a, b) => a[0] - b[0]))
-      lines.push([p.iso, q(p.name), y, c.n, c.pop, short(c.v), short(c.lo), short(c.hi), c.edge ? is[c.edge] : '', end(c.nlo), end(c.nhi), q(titleOf(v)), v.m.code, q(regionName(p.region))].join(','));
+      lines.push([p.iso, q(p.name), y, c.n, c.pop, short(c.v), short(c.lo), short(c.hi), c.edge ? is[c.edge] : '', end(c.nlo), end(c.nhi), q(titleOf(v)), v.m.code, q(regionName(p.region)), ...from].join(','));
   return `\ufeff${lines.join('\r\n')}\r\n`;
 }

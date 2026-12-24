@@ -24,6 +24,8 @@ export interface Data {
   key: string;
   label: string;
   code: string;
+  /** WHO's own page about this measure. */
+  whoPage?: string;
   kind: string;
   decimals: number;
   series: Record<string, [number, number][]>;
@@ -683,7 +685,7 @@ export function csvOf(v: View, rows: Point[], places: Map<string, Place>, c: Cre
   const day = fetchedText(v);
   const foot = [
     '',
-    `Source: ${c.source}. ${sides.map(([s]) => `${s.d.label} (${s.d.code})`).join('; ')}. ${day && `Retrieved ${day}. `}${c.sourceUrl}`,
+    `Source: ${c.source}. ${sides.map(([s]) => `${s.d.label} (${s.d.code})`).join('; ')}. ${day && `Retrieved ${day}. `}${[...new Set(sides.map(([s]) => s.d.whoPage ?? c.sourceUrl))].join(' and ')}`,
     `Population: ${c.people}. ${c.peopleUrl}`,
     ...(sides.some(([s, f]) => limited(s, f)) ? ['Only a limit: WHO publishes a sign such as “under 100” in place of a figure. The number in the table is then the limit, not the figure.'] : []),
     ...(sides.some(([s]) => s.per) ? ['Rates per 100,000 people: the number divided by the population of the same year. Our calculation.'] : []),

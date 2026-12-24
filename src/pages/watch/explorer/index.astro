@@ -170,7 +170,7 @@ const quiet = { say: false } as object;
             <div class="table-wrap" data-x="table" set:html={numbersHtml(v, { by: 'name', down: false }, 'high', sure, profiles)} />
           </details>
           <p class="stamp">
-            <span><b>Source</b> <a href="https://www.who.int/data/gho" rel="noopener">WHO Global Health Observatory</a>, code <span data-x="code">{m.code}</span></span>
+            <span><b>Source</b> <a data-x="source" href={m.whoPage} rel="noopener">WHO’s page about this measure</a>, code <span data-x="code">{m.code}</span></span>
             <span data-x="people" hidden={!v.rate}><b>Population</b> <a href={demographics.sourceUrl} rel="noopener">World Bank</a></span>
             <span><b>Years</b> <span data-x="cover">{v.years[0]} to {v.years.at(-1)}</span></span>
             <span><b>Source updated</b> <span data-x="updated">{m.sourceUpdated ? fmtDate(m.sourceUpdated) : 'not stated'}</span></span>

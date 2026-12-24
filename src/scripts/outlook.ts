@@ -1,9 +1,8 @@
 import { mountChart } from './charts';
-import { scales, esc } from '../lib/linechart';
+import { legendHTML, renderLineChart, scales, esc } from '../lib/linechart';
 import { sampleFutures, reached, type Future } from '../lib/forecast';
 import { chanceText, cellColour, cellText, futuresText, gapShort, gapText, goalInText, type Gap } from '../lib/aims';
-import { viewOf, chartOf, goalText, needText, paceNote, paceFacts, jumpText, precedentText, chanceLine, careText, fanText, PLAY_HINT, playedText, trackText, betterText, pc, fmtV, type Goal, type Data, type Place, type View } from '../lib/outlookview';
-import { methodOf } from '../lib/methods';
+import { viewOf, chartOf, smallChart, goalText, needText, mixText, paceNote, paceFacts, jumpText, precedentText, chanceLine, careText, fanText, PLAY_HINT, playedText, trackText, betterText, pc, fmtV, type Goal, type Data, type Place, type View } from '../lib/outlookview';
 import { theName, soften } from '../lib/format';
 import { keepMine, mine } from './mine';
 import { sentenceOf } from '../lib/passon';
@@ -103,7 +102,9 @@ function init(root: HTMLElement) {
     setDots(100);
     els.play.querySelector('span')!.textContent = 'Play again';
     els.steps.hidden = false;
-    els.tally.innerHTML = `<b>${playedText(v.p)}</b> simulated futures reach the goal. Tap a dot to follow one of them.`;
+    const { yTop } = scales(chartOf(v, d, look()), lc.clientWidth || 720).L;
+    const over = futures.filter((f) => Math.max(...f.values) > yTop).length;
+    els.tally.innerHTML = `<b>${playedText(v.p)}</b> simulated futures reach the goal.${over ? ` ${over} of the 100 ${over === 1 ? 'rises' : 'rise'} above the top of this chart.` : ''} Tap a dot to follow one of them.`;
     speak(`${playedText(v.p)} simulated futures reach the goal.`);
   };
 
@@ -191,6 +192,12 @@ function init(root: HTMLElement) {
     els.pace.setAttribute('aria-valuetext', p < 0 ? `getting worse by ${pc(p)} a year` : `improving by ${pc(p)} a year`);
     $('pace-says').innerHTML = paceFacts(v, p).map((r) => `<div class="readout"><div class="label">${r.label}</div><div class="value">${r.value}</div><div class="note">${esc(r.note)}</div></div>`).join('');
     $('pace-hint').hidden = st.pace != null;
+    const mini = $('mini'), wide = mini.clientWidth;
+    if (wide) {
+      const small = smallChart(v, d, p);
+      mini.innerHTML = renderLineChart(small, wide);
+      $('mini-key').innerHTML = legendHTML(small);
+    }
     root.querySelectorAll<HTMLButtonElement>('[data-pace]').forEach((b) => {
       const val = paces()[b.dataset.pace as keyof ReturnType<typeof paces>];
       b.hidden = !Number.isFinite(val) || (b.dataset.pace === 'need' && v.met);
@@ -203,6 +210,7 @@ function init(root: HTMLElement) {
     chart.update(chartOf(v, d, look()));
     showPace();
     save();
+    cite();
     // Wait until the slider rests, or every step on the way would be read aloud.
     clearTimeout(later);
     later = window.setTimeout(() => speak(p == null ? '' : paceFacts(v, p).map((r) => `${r.label}: ${r.value}. ${r.note}.`).join(' ')), 600);
@@ -232,13 +240,18 @@ function init(root: HTMLElement) {
   }
 
   // ---- State
-  function save() {
+  function address() {
     const url = new URL(location.href);
     url.searchParams.set('c', st.iso.toLowerCase());
     url.searchParams.set('m', st.key);
     if (st.pace == null) url.searchParams.delete('p');
     else url.searchParams.set('p', (st.pace * 100).toFixed(1));
-    history.replaceState(null, '', url);
+    return url;
+  }
+  const save = () => history.replaceState(null, '', address());
+  function cite() {
+    const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    $('cite').textContent = `Africa Public Health Task Force. Road to 2030: ${$('title').textContent}. Our own projection from WHO’s figures up to ${v.o.base.year}. Accessed ${today}. ${address().href}`;
   }
   const load = (key: string): Promise<Loaded> => {
     if (!cache.has(key)) {
@@ -311,7 +324,9 @@ function init(root: HTMLElement) {
     $('better').textContent = betterText(d.track);
     $('meter').querySelector('i')!.style.width = `${d.track.caught * 100}%`;
     $('meter').setAttribute('aria-label', `The range held ${Math.round(d.track.caught * 100)} times in 100. The aim is 80.`);
-    document.getElementById('ol-assume')!.textContent = jumpText(v) ?? methodOf('projection').line;
+    document.getElementById('ol-assume')!.textContent = jumpText(v) ?? mixText(v);
+    $<HTMLAnchorElement>('source').href = g.whoPage ?? 'https://www.who.int/data/gho';
+    cite();
     showPace();
     showBest();
     if (!first) { save(); speak(`${$('title').textContent}. ${c.text}`); }
@@ -354,6 +369,13 @@ function init(root: HTMLElement) {
     if (!b) return;
     const val = paces()[b.dataset.pace as keyof ReturnType<typeof paces>];
     setPace(b.getAttribute('aria-pressed') === 'true' ? null : val);
+  });
+  // The small chart is drawn for the width it has.
+  addEventListener('resize', () => { if (v) showPace(); });
+  $('cite-copy').addEventListener('click', async () => {
+    const b = $('cite-copy');
+    try { await navigator.clipboard.writeText($('cite').textContent ?? ''); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text to copy it'; }
+    setTimeout(() => (b.textContent = 'Copy citation'), 1800);
   });
   shareButton($('share') as HTMLButtonElement, () => sentenceOf($('title').textContent, $('says').textContent, 'A projection by the Africa Public Health Task Force, not by WHO'), save);
 

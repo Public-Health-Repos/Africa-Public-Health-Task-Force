@@ -12,7 +12,7 @@ import { quantile, median } from './stats.ts';
 import { theName, capital, possessive, soften } from './format.ts';
 
 export interface Place { iso: string; name: string; births: number; population: number }
-export type Goal = OutlookMeasure & { label: string; unit: string };
+export type Goal = OutlookMeasure & { label: string; unit: string; /** WHO's own page about the measure. */ whoPage?: string };
 export interface Data { model: Slim; series: Record<string, [number, number][]>; /** The latest figure of a country for which WHO gives only a limit. */ limits?: Record<string, [number, number]>; range: Record<string, [number, number, number][]>; /** How sure WHO's range is meant to be: 80, 90 or 95. */ level: number; jumps: Record<string, [number, number]>; track: { n: number; typicalMiss: number; caught: number; ratio: number } }
 
 export interface View {
@@ -122,11 +122,23 @@ export function needText(v: View): string {
   if (v.met) return `${v.close ? `WHO’s figure for ${v.who} meets the goal.` : `${capital(v.who)} is already there.`} The task now is to stay there.${recent(v.goal.gap)}`;
   return `To reach the goal, ${v.goal.gap} has to fall ${pc(v.needPace)} every year until 2030.${recent('it')}`;
 }
-/** Why a country can be moving fast and still have a small chance: how much its own pace counts in our line. */
+const yearly = (cut: number): string => (pc(cut) === '0%' ? 'no change' : `${cut > 0 ? '' : 'getting worse by '}${pc(cut)} a year`);
+const ownCounts = (v: View): boolean => v.ownWeight >= 0.05 && Number.isFinite(v.own);
+/** What the middle path is made of, with both speeds as numbers. Nothing else decides so much about where it ends, so it stands under the chart. */
+export const mixText = (v: View): string =>
+  ownCounts(v)
+    ? `The middle path mixes ${possessive(v.who)} own recent pace (${yearly(v.own)}) with that of the middle African country (${yearly(v.africa)}).`
+    : `The middle path follows the pace of the middle African country (${yearly(v.africa)})${Number.isFinite(v.own) ? `, not ${possessive(v.who)} own (${yearly(v.own)})` : ''}.`;
+/** Why a country can be moving fast and still have a small chance: how much its own pace counts in our line. It stands above the buttons for both paces. */
 export const paceNote = (v: View): string =>
-  v.ownWeight < 0.05
-    ? 'Our projection does not use this country’s own pace. On past years, the pace of the middle African country was the better guide.'
-    : `In our projection a country’s own pace counts for about ${Math.round(v.ownWeight * 20) * 5} in 100: the mix that did best on past years.`;
+  ownCounts(v)
+    ? `Our middle path mixes the first two paces below. The country’s own counts for about ${Math.round(v.ownWeight * 20) * 5} in 100: the mix that did best on past years.`
+    : 'Our middle path does not use this country’s own pace. On past years, the pace of the middle African country was the better guide.';
+/** The same chart, small and without its shades, for the slider on a phone: there the big one has scrolled away. */
+export function smallChart(v: View, d: Data, pace: number): ChartSpec {
+  const spec = chartOf(v, d, { pace });
+  return { ...spec, height: 176, bands: [], ahead: undefined, yLabel: undefined, series: [...spec.series.slice(0, 2), { ...spec.series[2], name: 'At this pace' }] };
+}
 /** What happens at a pace: the 2030 figure against the goal, and what the difference means in people. */
 export function paceFacts(v: View, pace: number): { label: string; value: string; note: string; good?: boolean }[] {
   const { goal, o, aim } = v;

@@ -432,7 +432,8 @@ export const methods: Method[] = [
       'The chance of reaching a goal is the share of those futures that reach it. We say likely from 65 in 100, and unlikely below 35.',
     ],
     assumes: [
-      'What drove the last few years carries on. A war, an epidemic, a funding cut or a breakthrough larger than those already in the record would break the forecast.',
+      'Countries move towards the usual pace. The middle path mixes a country’s own recent pace with that of the middle African country. So one that has stood still is drawn improving a little, and a very fast one slowing down.',
+      'What drove both paces carries on. A war, an epidemic, a funding cut or a breakthrough larger than those already in the record would break the forecast.',
       'The outlook starts from the latest WHO figure, even when that year was unusual. When it jumped, we say so.',
       'In 2020 and 2021 many figures dipped during the COVID-19 pandemic and then came back. We measure the pace from 2019 instead, so that the return does not look like a trend. No past year can test this choice.',
       'One odd year at the start is not a trend. The pace starts from the middle of three years around its first year.',

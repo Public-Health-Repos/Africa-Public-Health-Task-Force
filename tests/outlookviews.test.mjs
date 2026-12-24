@@ -14,7 +14,7 @@ const demo = load('generated/demographics');
 const latest = (key, iso) => demo.measures[key].series[iso]?.at(-1)?.[1] ?? NaN;
 
 const sentences = (v, d) => [
-  V.goalText(v), V.needText(v), V.paceNote(v), V.careText(v, d.track), V.fanText(v), V.precedentText(v), V.jumpText(v), V.chanceLine(v).head, V.chanceLine(v).text, V.playedText(v.p), V.trackText(v.goal, d.track, v.years), V.betterText(d.track),
+  V.goalText(v), V.needText(v), V.mixText(v), V.paceNote(v), V.careText(v, d.track), V.fanText(v), V.precedentText(v), V.jumpText(v), V.chanceLine(v).head, V.chanceLine(v).text, V.playedText(v.p), V.trackText(v.goal, d.track, v.years), V.betterText(d.track),
   // A country without a figure for the year paces start from has no pace of its own. The page leaves that button out.
   ...[v.own, v.africa, v.fast, v.needPace, 0, v.paceMin / 100, v.paceMax / 100].filter(Number.isFinite).flatMap((p) => V.paceFacts(v, p).flatMap((r) => [r.label, r.value, r.note])),
 ].filter(Boolean);
@@ -39,6 +39,11 @@ for (const m of outlookMeasures) {
         // A goal of a third of almost nothing is still a number: never "0 or less".
         assert.doesNotMatch(s, /(?<![\d.])0(\.0+)?%? or less/, `${where}: “${s}”`);
       }
+      // The line under the chart names every pace that the middle path is made of.
+      if (v.ownWeight >= 0.05 && Number.isFinite(v.own)) assert.match(V.mixText(v), /own recent pace \(.+\) with that of the middle African country \(.+\)\.$/, where);
+      const small = V.smallChart(v, d, v.africa);
+      assert.equal(small.series.length, 3, where);
+      assert.ok(small.series[2].endLabel, where);
       const chart = V.chartOf(v, d, { pace: v.needPace > 0 && v.needPace < 1 ? v.needPace : 0.05 });
       assert.doesNotMatch(chart.target.label, /(?<![\d.])0(\.0+)?%? or less/, `${where}: “${chart.target.label}”`);
       for (const s of chart.series) assert.ok(s.values.every((x) => x == null || Number.isFinite(x)), `${where}: a gap in “${s.name}”`);

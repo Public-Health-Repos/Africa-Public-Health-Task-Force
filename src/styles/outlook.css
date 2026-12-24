@@ -52,7 +52,9 @@
 .ol-f.yes { stroke: var(--ok); opacity: 0.55; }
 .ol-f.on { stroke: var(--ink); stroke-width: 2.5; opacity: 1; }
 .ol-play svg { width: 0.8em; height: 0.8em; }
-/* the pace slider */
+/* the pace slider, with a small chart of its own where the big one is out of sight: on phones, upright or held sideways */
+.ol-mini { display: none; margin: 0.2rem 0 0.4rem; }
+@media screen and (max-width: 47.49em), screen and (max-height: 30em) { .ol-mini { display: block; } }
 .ol-pace > p { font-size: 0.92rem; margin: 0.25rem 0 0.7rem; }
 .ol-range { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.9rem; align-items: center; margin-bottom: 0.7rem; }
 .ol-range output { font: 600 1.05rem var(--font-mono); font-variant-numeric: tabular-nums; min-width: 8.5ch; text-align: right; }
@@ -62,7 +64,7 @@
 .ol-pace .readouts { margin: 0.9rem 0 0.6rem; }
 .ol-more .assume-more { font-size: 0.86rem; }
 .ol-empty { font-size: 1.02rem; max-width: 62ch; margin: 1rem 0 0.4rem; }
-.ol-none .ol-goal, .ol-none .ol-view, .ol-none .ol-more, .ol-none .ol-tools, .ol-none .ol-stage > .assume, .ol-none .ol-stage > .stamp { display: none; }
+.ol-none .ol-goal, .ol-none .ol-view, .ol-none .ol-more, .ol-none .ol-tools, .ol-none .ol-stage > .assume, .ol-none .ol-stage > .stamp, .ol-none .ol-stage > .cite { display: none; }
 /* has anyone done it */
 .ol-best { list-style: none; margin: 0.9rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
 .ol-best li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.6rem; font-size: 0.86rem; }

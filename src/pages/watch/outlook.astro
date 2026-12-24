@@ -9,11 +9,13 @@ import { countries, indicators, indicatorsFetchedAt, demo, byIso } from '../../l
 import Calibration from '../../components/Calibration.astro';
 import { fitted, fittedBy, chances, gapOfCell, birthsOf, payload, pastForecasts, separateChecks, tooSureText, tally, sayLikely, tone as toneOf } from '../../lib/outlooks';
 import { cellColour, cellText, chanceShort, chanceText, futuresText, gapShort, goalInText, inHundred } from '../../lib/aims';
-import { viewOf, chartOf, goalText, needText, paceNote, jumpText, precedentText, chanceLine, careText, fanText, PLAY_HINT, trackText, betterText, pc, paceFacts, type Goal } from '../../lib/outlookview';
+import { whoPage } from '../../lib/dictionary';
+import { renderLineChart, legendHTML } from '../../lib/linechart';
+import { viewOf, chartOf, smallChart, goalText, needText, mixText, paceNote, jumpText, precedentText, chanceLine, careText, fanText, PLAY_HINT, trackText, betterText, pc, paceFacts, type Goal } from '../../lib/outlookview';
 import { LIMITS } from '../../lib/limits';
 import { u } from '../../lib/paths';
 
-const goals: Goal[] = fitted.map((f) => ({ ...f.m, label: f.label, unit: f.unit }));
+const goals: Goal[] = fitted.map((f) => ({ ...f.m, label: f.label, unit: f.unit, whoPage: whoPage(f.m.key) }));
 const places = countries.map((c) => ({ iso: c.iso3, name: c.name, slug: c.slug, births: Math.round(birthsOf(c.iso3)), population: demo('population', c.iso3)?.value ?? NaN })).sort((a, b) => a.name.localeCompare(b.name));
 /** [chance, 1 when the country is there now and 2 when it is too close to call] for each goal, in the order of `goals`, or the reason why there is no projection. */
 const matrix = Object.fromEntries(places.map((p) => [p.iso, goals.map((g) => { const x = chances[p.iso][g.key]; return x ? ([inHundred(x.p) / 100, x.met ? (x.close ? 2 : 1) : 0] as [number, number]) : gapOfCell(g.key, p.iso); })]));
@@ -118,13 +120,14 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => goa
             </div>
           </div>
         </div>
-        <Assumptions id="projection" lineId="ol-assume" line={jumpText(v) ?? undefined} />
+        <Assumptions id="projection" lineId="ol-assume" line={jumpText(v) ?? mixText(v)} />
         <p class="stamp">
-          <span><b>Source</b> <a href={indicators[START.key].sourceUrl} rel="noopener">{indicators[START.key].source}</a></span>
+          <span><b>Source</b> <a href={goal.whoPage} rel="noopener" data-o="source">{indicators[START.key].source}</a></span>
           <span><b>Projection</b> ours, not WHO’s</span>
           <span><a href={u('/data/outlook_2030.csv')}>Download every projection (CSV)</a></span>
           <span><button type="button" class="linkish" data-o="share">Copy link to this view</button></span>
         </p>
+        <div class="cite" data-needs-script><b>Cite this view</b><span data-o="cite"></span><button type="button" class="btn ghost sm" data-o="cite-copy">Copy citation</button></div>
       </div>
 
       <div class="ol-more">
@@ -132,6 +135,10 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => goa
           <h2 class="ol-title">What if the pace changed?</h2>
           <p data-o="need">{needText(v)}</p>
           <p class="ol-sub" data-o="pace-note">{paceNote(v)}</p>
+          <div class="ol-mini" aria-hidden="true" data-needs-script>
+            <div class="lc-legend" data-o="mini-key" set:html={legendHTML(smallChart(v, d, pace))} />
+            <div data-o="mini" set:html={renderLineChart(smallChart(v, d, pace), 330)} />
+          </div>
           <div class="ol-range">
             <input type="range" id="ol-pace" data-o="pace" min={v.paceMin} max={v.paceMax} step="0.1" value={(pace * 100).toFixed(1)} aria-label="Yearly pace, in percent" />
             <output for="ol-pace" data-o="pace-out">{pc(pace)} a year</output>
@@ -143,7 +150,7 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => goa
             <button type="button" data-pace="need" aria-pressed="false">Enough to get there <small>{pc(v.needPace)}</small></button>
           </div>
           <div class="readouts" data-o="pace-says">{paceFacts(v, pace).map((r) => <div class="readout"><div class="label">{r.label}</div><div class="value">{r.value}</div><div class="note">{r.note}</div></div>)}</div>
-          <p class="ol-sub" data-o="pace-hint">Move the slider or pick a pace, and its path appears on the chart above.</p>
+          <p class="ol-sub" data-o="pace-hint">Move the slider or pick a pace, and its path appears on the chart.</p>
           <Assumptions id={['pace', 'lives']} />
         </div>
         <div class="figure">

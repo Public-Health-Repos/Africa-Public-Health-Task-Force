@@ -58,7 +58,7 @@ function init(root: HTMLElement) {
     picked: $('picked'), findLabel: $('find-label'), country: $<HTMLInputElement>('country'), found: $('found'), home: $<HTMLButtonElement>('home'),
     listTitle: $('list-title'), listNote: $('list-note'), list: $('list'), all: $<HTMLButtonElement>('all'), missing: $('missing'),
     trend: $('trend'), trendNote: $('trend-note'), numbers: $<HTMLDetailsElement>('numbers'), numbersTitle: $('numbers-title'), table: $('table'),
-    code: $('code'), people: $('people'), cover: $('cover'), updated: $('updated'), retrieved: $('retrieved'), older: $('older'), csv: $<HTMLAnchorElement>('csv'), cite: $('cite'), citeCopy: $<HTMLButtonElement>('cite-copy'),
+    source: $<HTMLAnchorElement>('source'), code: $('code'), people: $('people'), cover: $('cover'), updated: $('updated'), retrieved: $('retrieved'), older: $('older'), csv: $<HTMLAnchorElement>('csv'), cite: $('cite'), citeCopy: $<HTMLButtonElement>('cite-copy'),
     four: $<HTMLDialogElement>('four'), fourSays: $('four-says'), fourList: $('four-list'),
   };
   const mapBox = document.getElementById('explorer-map')!;
@@ -252,6 +252,7 @@ function init(root: HTMLElement) {
     set(els.numbersTitle, numbersTitle(v));
     paintTable();
     set(els.code, v.m.code);
+    els.source.href = v.m.whoPage ?? 'https://www.who.int/data/gho';
     els.people.hidden = !v.rate;
     set(els.cover, v.years.length > 1 ? `${v.years[0]} to ${v.years.at(-1)}` : String(v.year));
     set(els.updated, v.m.sourceUpdated ? fmtDate(v.m.sourceUpdated) : 'not stated');
@@ -485,7 +486,7 @@ function init(root: HTMLElement) {
     if (!v.rate) return;
     e.preventDefault();
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([rateCsv(v)], { type: 'text/csv;charset=utf-8' }));
+    a.href = URL.createObjectURL(new Blob([rateCsv(v, cfg.fetchedAt)], { type: 'text/csv;charset=utf-8' }));
     a.download = `${v.m.key}-per-100000-people.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);

@@ -268,7 +268,7 @@ function init(root: HTMLElement) {
     set($('within-says'), withinText(view, within) || 'Too few countries have figures for enough years to check this.');
     set($('gaps'), view.stops.length > 1 ? `Years with both measures in 25 countries or more: ${yearList(view.stops)}.` : `Only ${view.stops[0]} has both measures in 25 countries or more, so there are no years to play.`);
     paintTable(view);
-    els.sources.innerHTML = [view.y, view.x].map((s) => `${esc(s.d.label)} (${esc(s.d.code)})`).join('; ');
+    els.sources.innerHTML = [view.y, view.x].map((s) => `<a href="${esc(s.d.whoPage ?? cfg.credit.sourceUrl)}" rel="noopener">${esc(s.d.label)}</a> (${esc(s.d.code)})`).join('; ');
     set($('retrieved'), fetchedText(view));
     // Work out the other years while nobody is waiting, so that they play without a hitch.
     let i = p.stops.length;

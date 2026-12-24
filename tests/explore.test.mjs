@@ -88,7 +88,9 @@ test('a tie is never one winner by alphabet', () => {
   const v = X.look(m, null, places, { sex: 'B', region: '', year: 0, unit: 'rate' });
   assert.match(X.answer(v).more.join(' '), /highest in Kenya and Mali \(90% each\) and lowest in four countries \(60% each\)/);
   assert.match(X.aboutCountry(v, places.find((p) => p.iso === 'KEN'), 'high').join(' '), /Kenya shares the highest figure of the 7 countries in the list with one other\./);
-  assert.match(X.tipOf(v, places.find((p) => p.iso === 'GHA'), 'high'), /Joint 4th of 7/);
+  // On a profile a place of 1st is the healthiest. Here it is counted from one end of the list, so the end is said every time.
+  const tip = (iso, from) => X.tipOf(v, places.find((p) => p.iso === iso), from).split('|').at(-1);
+  assert.deepEqual([tip('GHA', 'high'), tip('KEN', 'high'), tip('EGY', 'high'), tip('EGY', 'low')], ['Joint 4th highest of 7', 'Joint highest of 7', '3rd highest of 7', '5th lowest of 7']);
 });
 
 test('the highest and the lowest are two sentences where one would have more than 25 words', () => {
@@ -392,6 +394,11 @@ test('the CSV of rates has a line for every figure', () => {
   const known = (iso, year) => population[iso]?.some(([y]) => y === year);
   assert.equal(lines.length - 1, Object.entries(indicators.malaria_deaths.series).reduce((n, [iso, s]) => n + s.filter(([y]) => known(iso, y)).length, 0));
   assert.ok(lines[0].startsWith('\ufeffiso3,country'));
+  // Whoever opens the file later still finds who published the figure, when it was read and who worked out the rate.
+  const head = lines[0].split(',');
+  for (const c of ['kind', 'source', 'source_url', 'retrieved', 'population_source', 'rate_worked_out_by']) assert.ok(head.includes(c), c);
+  const dated = X.rateCsv(v, '2026-12-24T05:01:00Z').split('\r\n')[1];
+  assert.match(dated, /,estimate,WHO,.*,2026-12-24,"World Bank, https:\/\/data\.worldbank\.org\/indicator\/SP\.POP\.TOTL","Africa Public Health Task Force: number divided by population"$/);
   assert.ok(lines.some((l) => l.includes("Côte d'Ivoire")) || !indicators.malaria_deaths.series.CIV);
   // Limits have the same marks as in the site's other files, for the figure and for both ends of its range.
   const hiv = X.rateCsv(then('hiv_deaths')).replace('\ufeff', '').split('\r\n');

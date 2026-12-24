@@ -198,6 +198,12 @@ test('a country with no projection says the right reason', () => {
   // Zero in the baseline year but back again: not free of it.
   assert.equal(whyNone(malaria, [[2015, 0], [2025, 0.8]]), 'few');
   assert.match(gapText(malaria, 'Cabo Verde', unit, [[2015, 0.05], [2018, 0], [2025, 0.8]]), /too few cases to project.*0\.8 cases per 1,000 people at risk in 2025/);
+  // Next to nothing in the baseline year: the same rule as the health targets, so that two pages never disagree about one country.
+  const tiny = [[2015, 0.31], [2020, 0.4], [2025, 1.96]];
+  assert.equal(aimFor(malaria, tiny), null);
+  assert.equal(whyNone(malaria, tiny), 'few');
+  assert.equal(gapText(malaria, 'Botswana', unit, tiny), 'This goal counts from 2015, and WHO’s figure for Botswana was only 0.31 cases per 1,000 people at risk in that year. A percentage of so small a number would mislead. In 2025 the figure was 1.96.');
+  assert.ok(aimFor(malaria, [[2015, 0.6], [2025, 0.5]]), 'a start that prints as 1 has a goal');
   assert.equal(whyNone(malaria, undefined), 'none');
   assert.equal(whyNone(malaria, [[2015, 40], [2020, 30]]), 'none');
   // A vaccine at 0% is not an achievement.

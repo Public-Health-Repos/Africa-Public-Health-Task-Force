@@ -13,6 +13,7 @@ import {
 import { axisText, layout, middle, mostPeople, picture, unusual } from '../../lib/comparechart';
 import { holdHtml, holdRows, hundredHtml, notesHtml, regionsHtml, sizeHtml, standoutsHtml, tableHtml, withinHtml } from '../../lib/comparehtml';
 import { countryText } from '../../lib/match';
+import { whoPage } from '../../lib/dictionary';
 import { LIMITS } from '../../lib/limits';
 import { u } from '../../lib/paths';
 
@@ -126,7 +127,7 @@ const cfg = {
           </details>
           <Assumptions id="together" />
           <p class="stamp">
-            <span><b>Source</b> <a href="https://www.who.int/data/gho" rel="noopener">{indicators[START.x].source}</a>: <span data-c="sources">{y.d.label} ({y.d.code}); {x.d.label} ({x.d.code})</span></span>
+            <span><b>Source</b> {indicators[START.x].source}: <span data-c="sources"><a href={whoPage(START.y)} rel="noopener">{y.d.label}</a> ({y.d.code}); <a href={whoPage(START.x)} rel="noopener">{x.d.label}</a> ({x.d.code})</span></span>
             <span><b>Population and income</b> <a href={demographics.sourceUrl} rel="noopener">World Bank</a></span>
             <span><b>Retrieved</b> <span data-c="retrieved">{fetchedText(v)}</span></span>
             <span data-needs-script><button type="button" class="linkish" data-c="csv">Download these numbers (CSV)</button></span>

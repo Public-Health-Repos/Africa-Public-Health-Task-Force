@@ -101,13 +101,15 @@ export const onlyLimit = (m: OutlookMeasure, v: number | undefined): boolean => 
 export const exactOnly = (m: OutlookMeasure, series: Record<string, [number, number][]>): Record<string, [number, number][]> =>
   Object.fromEntries(Object.entries(series).map(([iso, s]) => [iso, s.filter(([, v]) => !onlyLimit(m, v))] as const).filter(([, s]) => s.length));
 
-/** The figure one country is aiming for, or null when its baseline year is missing. */
+/** A start that the pages print as 0. A percentage of it would mislead: the health targets give no mark there either (goals.ts). */
+const tinyStart = (m: OutlookMeasure, base: number | undefined): boolean => m.aim.type === 'cut' && base != null && base > 0 && Number(base.toFixed(m.decimals)) === 0;
+/** The figure one country is aiming for, or null when its baseline year is missing or its figure for that year is next to nothing. */
 export function aimFor(m: OutlookMeasure, series: [number, number][] | undefined): Aim | null {
   if (m.aim.type !== 'cut') return m.aim;
   const from = m.aim.from;
   const base = series?.find(([y]) => y === from)?.[1];
   // Twelve digits, so that a tenth of 1.25 is 0.125 and prints like it, not 0.12499999999999997.
-  return base && !onlyLimit(m, base) ? { type: 'max', value: Number((base * (1 - m.aim.by)).toPrecision(12)) } : null;
+  return base && !tinyStart(m, base) && !onlyLimit(m, base) ? { type: 'max', value: Number((base * (1 - m.aim.by)).toPrecision(12)) } : null;
 }
 /** The same for the tests on past years (fit in forecast.ts): the goal's line, or NaN when its first year had not come yet. */
 export const lineAt = (m: OutlookMeasure) => (row: number[], years: number[], o: number): number => {
@@ -120,7 +122,7 @@ export const isLow = (m: OutlookMeasure): boolean => m.aim.type !== 'min';
 
 /**
  * Why a country has no projection. 'free': the figure was zero in the baseline year and is zero now, or WHO lists the
- * country as free of the disease, so there is nothing to reduce. 'few': it has been zero in some years, so a percentage change means nothing.
+ * country as free of the disease, so there is nothing to reduce. 'few': it has been zero in some years, or next to nothing in the baseline year, so a percentage change means nothing.
  * 'limit': WHO gives only a limit, such as "0.1 or less". 'none': no figure is published.
  */
 export type Gap = 'free' | 'few' | 'limit' | 'none';
@@ -128,6 +130,7 @@ export function whyNone(m: OutlookMeasure, series: [number, number][] | undefine
   if (!series?.length) return m.freeOf?.[iso] ? 'free' : 'none';
   const base = m.aim.type === 'cut' ? series.find(([y]) => y === (m.aim as { from: number }).from)?.[1] : undefined;
   if (onlyLimit(m, series.at(-1)![1]) || onlyLimit(m, base)) return 'limit';
+  if (tinyStart(m, base)) return 'few';
   if (m.scale !== 'log' || !series.some(([, v]) => v === 0)) return 'none';
   return base === 0 && series.at(-1)![1] === 0 ? 'free' : 'few';
 }
@@ -146,6 +149,11 @@ export function gapText(m: OutlookMeasure, who: string, unit: string, series: [n
   const why = whyNone(m, series, iso);
   if (why === 'free' && !series?.length) return `WHO has listed ${who} as free of malaria since ${m.freeOf![iso]}. There is nothing to reduce, and so nothing to project.`;
   if (why === 'free') return `${Who} has met this goal: WHO’s figure has been 0 since ${zeroSince(series!) === series![0][0] ? `at least ${zeroSince(series!)}` : zeroSince(series!)}. There is nothing to reduce, and so nothing to project.`;
+  if (why === 'few' && !series!.some(([, v]) => v === 0)) {
+    const [from, base] = series!.find(([y]) => y === (m.aim as { from: number }).from)!, [year, now] = series!.at(-1)!;
+    const said = (v: number) => v.toLocaleString('en-GB', { maximumFractionDigits: 2 });
+    return `This goal counts from ${from}, and WHO’s figure for ${who} was only ${said(base)} ${unit.replace(/ population at risk$/, ' people at risk')} in that year. A percentage of so small a number would mislead. In ${year} the figure was ${said(now)}.`;
+  }
   if (why === 'few') return `${Who} has too few cases to project. WHO’s figure has been 0 in some years and was ${series!.at(-1)![1].toLocaleString('en-GB', { maximumFractionDigits: 2 })} ${unit.replace(/ population at risk$/, ' people at risk')} in ${series!.at(-1)![0]}, so a yearly percentage means little.`;
   if (why === 'limit') {
     const [year, v] = series!.findLast(([, x]) => onlyLimit(m, x))!;

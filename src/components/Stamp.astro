@@ -3,6 +3,7 @@ import { fmtDate } from '../lib/format';
 import { u } from '../lib/paths';
 import { ihr, indicators, indicatorsFetchedAt, rainfall, signals, sourceStatus, span } from '../lib/data';
 import { whyOlder } from '../lib/ages';
+import { whoPage } from '../lib/dictionary';
 import { SOURCES } from '../../scripts/lib/review.mjs';
 /**
  * The provenance line under every chart and table: where the numbers came from,
@@ -29,7 +30,8 @@ const ind = Astro.props.indicator ? indicators[Astro.props.indicator] : undefine
 const yrs = ind ? span(ind.key) : undefined;
 const {
   source = ind?.source ?? '',
-  sourceUrl = ind?.sourceUrl,
+  // WHO's page about this one measure. The address in the data is the front door for all of them.
+  sourceUrl = ind && (whoPage(ind.key) ?? ind.sourceUrl),
   // A measure that could not be read today keeps its last figures, and the day they are from.
   fetchedAt = ind?.fetchedAt ?? indicatorsFetchedAt,
   updated = ind?.sourceUpdated,
