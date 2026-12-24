@@ -372,7 +372,7 @@ td a:hover { text-decoration: underline; }
   th, td { padding: 0.55rem 0.6rem; }
   /* The region is already a filter above these tables. */
   .col-region { display: none; }
-  .table-wrap[data-wide] :is(th, td):first-child { min-width: 6.75rem; max-width: 9.5rem; overflow-wrap: anywhere; }
+  .table-wrap[data-wide] :is(th, td):first-child { min-width: 7.1rem; max-width: 9.5rem; overflow-wrap: anywhere; }
   .table-wrap[data-wide] :is(th, td)[colspan]:first-child { max-width: none; }
 }
 details.data > summary { cursor: pointer; font: 500 0.8rem var(--font-mono); color: var(--ink-2); padding: 0.5rem 0; }

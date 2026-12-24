@@ -37,6 +37,8 @@
   .tcard-in a { min-height: 44px; }
   .tcard-next { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 0.9rem 0.95rem; }
 }
+/* The smallest phones: a long word in a name keeps its last letter. */
+@media screen and (max-width: 21.9em) { .tcard summary { column-gap: 0.45rem; padding-inline: 0.7rem 2.1rem; margin-inline: -0.95rem; } .tcard-short { max-width: 6.4rem; } }
 /* Very large letters on a small screen: the figure stands under the name and the word. */
 @media screen and (max-width: 19.9em) {
   .tcard summary { grid-template-columns: 1.3rem minmax(0, 1fr); column-gap: 0.4rem; padding-inline: 0.6rem 1.8rem; } .tcard .sc { width: 1.3rem; height: 1.3rem; grid-row: 1 / span 3; align-self: start; margin-top: 0.1rem; }

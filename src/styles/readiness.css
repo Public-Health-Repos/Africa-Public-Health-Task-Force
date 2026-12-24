@@ -70,10 +70,11 @@
   .rd-grid .rd-d { font-size: 0.82rem; }
   .rd-areas :is(th, td):nth-child(2), .rd-areas :is(th, td):nth-child(3), .rd-areas :is(th, td):nth-child(5) { display: none; }
 }
+@media screen and (max-width: 21.9em) { .rd-areas .num { min-width: 4.4rem; } }
 /* Very large letters on a small screen: the name comes first, and below it the bar, the score and the change. What the dashed line means
    is said in words above them. In the lists the bar has a line of its own. */
 @media screen and (max-width: 19.9em) {
-  .rd-grid tr:not([hidden], .ht-open) { display: grid; grid-template-columns: minmax(0, 1fr) 1rem 1.8rem; column-gap: 0; align-items: center; }
+  .rd-grid tr:not([hidden], .ht-open) { display: grid; grid-template-columns: minmax(0, 1fr) 1rem max(1.8rem, 44px); column-gap: 0; align-items: center; }
   .rd-grid tr::after { content: none; }
   .rd-grid .hn { grid-area: 1 / 1 / 2 / 3; } .rd-grid > tbody .hm { grid-area: 1 / 3; } .rd-grid > tbody .hm button { min-width: 44px; justify-content: flex-end; padding-right: 0.2rem; }
   .rd-grid .rd-v { grid-area: 2 / 1; align-self: stretch; } .rd-grid .rd-d { grid-area: 2 / 2 / 3 / 4; font-size: 0.92rem; }
