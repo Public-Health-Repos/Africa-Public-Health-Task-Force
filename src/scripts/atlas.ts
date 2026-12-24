@@ -12,7 +12,7 @@ import { sayLimit } from '../lib/atmost.ts';
 import { exact } from '../lib/chartwords.ts';
 import { capital, inWords, listed, theName } from '../lib/format.ts';
 import { closeTo, placeOf, ranked, regionId, shades, told, tone, unpack, type Found, type SurveyResults, type Told, type Why } from '../lib/survey.ts';
-import { areaName, caution, changeWord, kindOf, kindWords, mainKind, many as plural, sayChanges, sayMissing, sayMonths, sayNoSurvey, sayPlace, sayRegion, sayRegionChange, sayWhole, sayWhy, unitOf, type Kind, type Measure, type Setting } from '../lib/surveywords.ts';
+import { PARTLY, areaName, caution, changeWord, kindOf, kindWords, mainKind, many as plural, sayChanges, sayMissing, sayMonths, sayNoSurvey, sayPart, sayPlace, sayRegion, sayRegionChange, sayWhole, sayWhy, unitOf, type Kind, type Measure, type Setting } from '../lib/surveywords.ts';
 import { arrows } from './maparrows';
 import { asksFor } from '../lib/match';
 import { mine } from './mine';
@@ -32,7 +32,7 @@ interface Geo { box: number[]; areas: Area[] }
 interface Meta { iso3: string; slug: string; name: string; region: string; box: number[] | null }
 interface Layer { key: string; label: string; year: number; ramp: string; legend: [number, string][]; unit: string; v: Record<string, [number, string]>; say: string[] }
 /** One measure in the open country: the newest survey, the one it can be compared with, and every region. */
-interface View { m: Measure; survey: Survey; before: Survey | null; why: Why | null; regions: Found[]; set: Setting }
+interface View { m: Measure; survey: Survey; before: Survey | null; why: Why | null; doubt?: string; regions: Found[]; set: Setting }
 type Survey = SurveyResults['surveys'][string];
 
 /** Places around the middle of an area, nearest first, in lines of text. */
@@ -100,7 +100,7 @@ function init(el: HTMLElement) {
       const regions = found.r.map(unpack);
       const [survey, before] = [sub.surveys[found.s], found.b ? sub.surveys[found.b] : null];
       const kind = kindWords(iso, ranked(regions).map((r) => (r.area ? areaOf(r.area)?.type ?? null : null)));
-      v = { m: sub.catalogue.find((m) => m.key === key)!, survey, before, why: found.y, regions, set: { kind, type: (r) => (r.area ? kindOf(iso, areaOf(r.area)?.type) : null), year: survey.year, then: before?.year } };
+      v = { m: sub.catalogue.find((m) => m.key === key)!, survey, before, why: found.y, doubt: found.d, regions, set: { kind, type: (r) => (r.area ? kindOf(iso, areaOf(r.area)?.type) : null), year: survey.year, then: before?.year } };
       views.set(key, v);
     }
     return v;
@@ -113,6 +113,8 @@ function init(el: HTMLElement) {
   const colour = (m: Measure, c: Told) => { const t = tone(m, c); return c === 'apart' || c === 'unknown' ? 'q0' : c === 'none' ? 'c-none' : t ? `c-${t}` : `c-${c}`; };
   /** The survey drew regions of its own, which our map cannot show. */
   const drewOthers = (v: View) => v.regions.some((r) => !r.area);
+  /** Beside a region of which a survey reached only a part. With two surveys on the screen, it says which one. */
+  const partlyIn = (r: Found, v: View, change: boolean) => (r.part ? `${PARTLY}${change ? ` in ${v.survey.year}` : ''}` : change && r.partThen && v.before ? `${PARTLY} in ${v.before.year}` : '');
   const MARK: Record<string, string> = { rise: '▲', fall: '▼' };
   /** Green where more is better, red where more is a burden, blue where neither is true. */
   const rampOf = (m?: Measure) => (m?.dir === 'better' ? 'cover' : m?.dir === 'neutral' ? 'neutral' : 'burden');
@@ -271,7 +273,7 @@ function init(el: HTMLElement) {
       const x = layer?.v[iso];
       const cls = state.c ? 'ctx' : layer ? (x ? `q${x[0]}` : 'q0') : cfg.recent.includes(iso) ? 'hl' : cfg.mentioned.includes(iso) ? 'hm' : 'ctx';
       a.setAttribute('class', `${cls}${own ? ' here' : state.c ? ' away' : ''}`);
-      const tip = state.c ? `${c.name}|Go to this country` : `${c.name}|${layer ? (x ? `${x[1]}${layer.unit.startsWith('%') ? '' : ` ${layer.unit}`}|${layer.year}` : 'No data') : notice}`;
+      const tip = state.c ? `${c.name}|Go to this country` : `${c.name}|${layer ? (x ? `${x[1]}${layer.unit.startsWith('%') ? '' : ` ${layer.unit}`}|${layer.year}` : 'No figure') : notice}`;
       a.dataset.tip = tip;
       a.setAttribute('aria-label', tip.replaceAll('|', ', '));
     });
@@ -280,7 +282,7 @@ function init(el: HTMLElement) {
     if (state.c) return;
     ['cover', 'burden', 'neutral'].forEach((x) => mapbox.classList.toggle(x, x === (layer?.ramp ?? 'burden')));
     legend.className = `legend ${layer?.ramp ?? ''}`;
-    legend.innerHTML = layer ? `<span class="unit">${esc(capital(layer.unit))}, ${layer.year}</span>${layer.legend.map(([s, l]) => swatch(`q${s}`, l)).join('')}${cfg.countries.some((c) => !layer.v[c.iso3]) ? swatch('q0', 'No data') : ''}` : homeLegend;
+    legend.innerHTML = layer ? `<span class="unit">${esc(capital(layer.unit))}, ${layer.year}</span>${layer.legend.map(([s, l]) => swatch(`q${s}`, l)).join('')}${cfg.countries.some((c) => !layer.v[c.iso3]) ? swatch('q0', 'No figure') : ''}` : homeLegend;
     tell(layer ? layer.say : cfg.notices);
     show('as-events', !layer);
     show('as-typical', !!layer);
@@ -309,7 +311,8 @@ function init(el: HTMLElement) {
       if (cls === 'q0') striped.add(r ? told(r) : 'apart');
       a.setAttribute('class', cls);
       a.setAttribute('aria-pressed', String(g.id === state.a));
-      const fact = !v || !drawn.length ? kindOf(cur!.data.iso3, g.type) : !r ? (drewOthers(v) ? 'No figure for these borders' : 'No figure in this survey') : change ? (r.was ? `${col(m!, r.was.value)} in ${v.before!.year}, ${col(m!, r.value)} in ${v.survey.year}|${changeWord(m!, told(r))}` : `${col(m!, r.value)}|Not compared`) : `${col(m!, r.value)}${m!.unit.startsWith('%') ? '' : ` ${m!.unit}`}|${v.survey.year} survey`;
+      const part = r && v ? partlyIn(r, v, change) : '';
+      const fact = !v || !drawn.length ? kindOf(cur!.data.iso3, g.type) : !r ? (drewOthers(v) ? 'No figure for these borders' : 'No figure in this survey') : change ? (r.was ? `${col(m!, r.was.value)} in ${v.before!.year}, ${col(m!, r.value)} in ${v.survey.year}|${changeWord(m!, told(r))}` : `${col(m!, r.value)}|Not compared${part && `|${part}`}`) : `${col(m!, r.value)}${m!.unit.startsWith('%') ? '' : ` ${m!.unit}`}|${v.survey.year} survey${part && `|${part}`}`;
       a.dataset.tip = `${g.name}|${fact}`;
       a.setAttribute('aria-label', `${g.name}, ${fact.replaceAll('|', ', ')}`);
     });
@@ -361,7 +364,7 @@ function init(el: HTMLElement) {
       a.setAttribute('aria-pressed', String(!changing(v)));
       b.setAttribute('aria-pressed', String(changing(v)));
     }
-    if (v) tell([...sentences(v, state.a), caution(v.m.key, changing(v))].filter(Boolean));
+    if (v) tell([...sentences(v, state.a), caution(v.m.key, changing(v)), v.doubt ?? ''].filter(Boolean));
     else {
       const k = areasOf();
       tell(state.a
@@ -388,7 +391,7 @@ function init(el: HTMLElement) {
 
   const overview = (d: CountryData) => `
     <div class="atlas-story"><p class="kicker">In plain words</p>${d.story.map((t) => p(t)).join('')}</div>
-    ${d.hundred.length ? `<h3 class="atlas-h">Out of every 100</h3><div class="hunds">${d.hundred.map(hundredTile).join('')}</div><p class="small muted">Each picture has its own group of 100, named beneath it. Rounded to whole people. Shares that WHO adjusts for age, such as diabetes and high blood pressure, are close to but not exactly the share you would count on the street.</p>` : ''}
+    ${d.hundred.length ? `<h3 class="atlas-h">Out of every 100</h3><div class="hunds">${d.hundred.map(hundredTile).join('')}</div><p class="small muted">Each picture has its own group of 100, named beneath it. Rounded to whole people. A share that WHO adjusts for age, such as diabetes, is worked out as if every country had the same mix of young and old people. In most African countries the share you would count on the street is lower.</p>` : ''}
     <h3 class="atlas-h">People</h3>
     <dl class="atlas-demo">${d.demog.map((f) => `
       <div><dt>${esc(f.label)}</dt><dd>${f.key === 'population' ? big(f.v) : f.key === 'gdp_per_head' ? `$${num(f.v)}` : num(f.v, f.d)}<small>${f.key === 'population' ? `${f.y}` : `${esc(f.unit)}, ${f.y}`}</small>${f.key === 'population' ? spark(f.s, f.key) : ''}</dd></div>`).join('')}
@@ -416,7 +419,7 @@ function init(el: HTMLElement) {
   };
   const row = (r: Found, v: View, top: number, change: boolean, mapped: boolean) => {
     const id = regionId(r);
-    const note = r.inside ? `Part of ${r.inside}` : mapped && !r.area ? 'Not drawn on the map' : '';
+    const note = [r.inside ? `Part of ${r.inside}` : mapped && !r.area ? 'Not drawn on the map' : '', partlyIn(r, v, change)].filter(Boolean).join(' · ');
     return `<li data-r="${esc(id)}"><button type="button" class="region" data-act="region" data-v="${esc(id)}" aria-expanded="false"><span class="name">${esc(r.name)}${note && `<small>${esc(note)}</small>`}</span>${change && r.was ? twoDots(r, v, top) : oneBar(r, v, top)}<span class="val">${change && r.was ? `${col(v.m, r.was.value)} <span>to</span> ${col(v.m, r.value)}` : col(v.m, r.value)}</span></button></li>`;
   };
   const inside = (d: CountryData, geo: Geo) => {
@@ -455,6 +458,8 @@ function init(el: HTMLElement) {
     const top: string[] = [], bottom: string[] = [];
     let sure = true;
     const groups = new Map<string, string[]>();
+    /** What each survey left out here, said once for all of its figures. */
+    const cut = new Set<string>();
     for (const m of d.sub?.catalogue ?? []) {
       const w = viewOf(m.key)!;
       const r = find(w, id);
@@ -465,12 +470,13 @@ function init(el: HTMLElement) {
         (pl.high === 1 ? top : bottom).push(soften(m.label));
         sure &&= near != null;
       }
+      if (r.part) cut.add(sayPart(name, r.part, w.survey.year));
       const all = ranked(w.regions).map((x) => x.value);
       const [lo, hi] = [Math.min(...all), Math.max(...all)];
       const at = (x: number) => pct(x - lo, hi - lo || 1);
       const place = !pl ? (r.inside ? `Part of ${r.inside}` : '') : pl.n > 1 ? (pl.ties === pl.n - 1 ? 'The same everywhere' : `${capital(sayPlace(pl))} of ${pl.n}${pl.ties ? ', shared' : ''}`) : '';
       groups.set(m.group ?? '', [...(groups.get(m.group ?? '') ?? []), `<li${m.key === state.m ? ' class="on"' : ''}>
-        <div><b>${esc(m.label)}</b><small>${esc(m.unit.replace(/^% /, ''))}, ${w.survey.year}</small></div>
+        <div><b>${esc(m.label)}</b><small>${esc(m.unit.replace(/^% /, ''))}, ${w.survey.year}${r.part ? ` · ${soften(PARTLY)}` : ''}</small></div>
         <div class="val"><strong>${col(m, r.value)}</strong>${r.lo != null && r.hi != null ? `<small>${col(m, r.lo)} to ${col(m, r.hi)}</small>` : ''}</div>
         <div class="rg">${pl && pl.n > 1 && hi > lo ? `<span class="range"><i style="left:${at(r.value)}"></i></span>` : ''}<small>${esc(place)}</small></div>
         <div class="ch">${r.change && r.was ? `<span class="cmp ${tone(m, told(r))}">${changeWord(m, told(r))}</span><small>${col(m, r.was.value)} in ${w.before!.year}</small>` : ''}</div></li>`]);
@@ -479,8 +485,11 @@ function init(el: HTMLElement) {
     const said = (xs: string[]) => esc(xs.length > 4 ? `${xs.slice(0, 4).join(', ')} and ${inWords(xs.length - 4)} more` : listed(xs));
     const among = v ? v.set.kind.many : 'areas';
     const tagged = a ? d.writing.filter((w) => w.areas.includes(a.id)) : [];
+    const about = v ? sentences(v, id) : [];
+    const rest = [...cut].filter((t) => !about.some((s) => s.includes(t)));
     return `<div class="atlas-area-head"><div><h3 tabindex="-1">${esc(name)}</h3><p class="small muted">${a ? `${esc(kindOf(d.iso3, a.type))}, about ${num(a.km2)} square kilometres` : 'Survey region, not drawn on the map'}</p></div><button type="button" class="btn ghost sm" data-act="close">Close</button></div>
-      ${v ? `<div class="atlas-story">${sentences(v, id).map((t) => p(t)).join('')}${change || !top.length ? '' : `<p>${sure ? 'Clearly the' : 'The'} highest of all ${among} for ${said(top)}.</p>`}${change || !bottom.length ? '' : `<p>${sure ? 'Clearly the' : 'The'} lowest of all ${among} for ${said(bottom)}.</p>`}</div>` : ''}
+      ${v ? `<div class="atlas-story">${about.map((t) => p(t)).join('')}${change || !top.length ? '' : `<p>${sure ? 'Clearly the' : 'The'} highest of all ${among} for ${said(top)}.</p>`}${change || !bottom.length ? '' : `<p>${sure ? 'Clearly the' : 'The'} lowest of all ${among} for ${said(bottom)}.</p>`}</div>` : ''}
+      ${rest.map((t) => p(t, 'small')).join('')}
       ${[...groups].map(([g, list]) => `<details class="atlas-group" ${g === open ? 'open' : ''}><summary>${esc(g)}<span>${list.length} ${list.length === 1 ? 'measure' : 'measures'}</span></summary><ul class="atlas-rows">${list.join('')}</ul></details>`).join('')}
       ${groups.size ? `<p class="small muted">The mark shows where ${esc(name)} stands between the lowest and the highest figure. The small numbers under a figure are its margin of error. Source: ${esc(d.sources.sub)}.</p>` : v ? '' : p(`No survey from 2010 or later in our sources has figures for ${name}.`, 'small muted')}
       ${tagged.length ? `<h4 class="atlas-h">Writing about ${esc(name)}</h4>${writingList(tagged)}` : ''}`;

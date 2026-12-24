@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import '../../styles/corrections.css';
-import { LIMITS, BOUNDARY_NOTES, newerBoundaries } from '../../lib/limits';
+import { LIMITS, BOUNDARY_NOTES, newerBoundaries, partlyListed, surveyDoubts, surveyReach } from '../../lib/limits';
 import { countries, byIso, subnational, areas } from '../../lib/data';
 import { u } from '../../lib/paths';
 
@@ -32,6 +32,9 @@ const total = features.reduce((n, f) => n + f.limits.length, 0);
 // The map draws no survey older than this (src/pages/data/atlas), so a country with only older ones has no figures either.
 const noSurvey = countries.filter((c) => !Object.values(subnational.countries[c.iso3]?.surveys ?? {}).some((s) => s.year >= 2010));
 const newer = newerBoundaries();
+const partly = countries.map((c) => ({ c, surveys: partlyListed(c.iso3) })).filter((x) => x.surveys.length);
+const doubts = countries.flatMap((c) => surveyDoubts(c.iso3).map((d) => ({ c, d })));
+const partlyCount = partly.reduce((n, x) => n + x.surveys.length, 0);
 const notes = Object.entries(BOUNDARY_NOTES).map(([iso, note]) => ({ c: byIso.get(iso)!, note })).filter((x) => x.c).sort((a, b) => a.c.name.localeCompare(b.c.name));
 ---
 <Base title="Limits: what our maps and figures cannot tell you" description="Every map, chart and tool on this site, with a plain list of what it cannot tell you: old surveys, estimates, dated boundaries and gaps.">
@@ -63,6 +66,22 @@ const notes = Object.entries(BOUNDARY_NOTES).map(([iso, note]) => ({ c: byIso.ge
               ))}
             </ul>
             <p class="small muted mt1">Countries not listed use Natural Earth boundaries with no gap known to us. If you know of one, <a href={u('/corrections/#report')}>tell us</a> and we will correct it in public.</p>
+          </div>
+        </details>
+        <details class="fix lim" id="partly">
+          <summary><span><h2>Regions that a survey reached only in part</h2><span class="fix-meta">In {partlyCount} surveys of {partly.length} countries some places could not be visited, mostly because of fighting.</span></span></summary>
+          <div class="fix-body">
+            <p>A survey chooses a few hundred places all over a country. Where teams could not go, the figure of a region is for the rest of it. That is often its safer part, or its towns. We list a region here when a tenth or more of its chosen places or people were left out, or when the survey itself says that its figure does not stand for the whole region. We show these figures with a note, and do not compare them with another survey.</p>
+            <ul class="lim-map">
+              {partly.map(({ c, surveys }) => (
+                <li>
+                  <a href={u(`/watch/countries/?c=${c.slug}`)}><b>{c.name}</b></a>
+                  <dl>{surveys.map((s) => <><dt>Survey of {s.year} <a href={s.source} rel="noopener">Source<span class="sr"> for {c.name} {s.year}</span></a></dt>{s.regions.map((r) => <dd>{r.name}: {r.left}.</dd>)}</>)}</dl>
+                </li>
+              ))}
+            </ul>
+            <p class="small muted mt1">We searched for this for each of the {surveyReach.part + surveyReach.named + surveyReach.all + surveyReach.unknown} surveys that we show or compare with, in reports, catalogues and studies. We could not read every report in full. In {surveyReach.all} surveys, all or nearly all places were visited. For {surveyReach.unknown} we found nothing, or not in which region the missing places are, so more regions may belong here. Egypt’s survey of 2014 left out North and South Sinai, and says so in the name of the region. Where a report does not give the number of places chosen in a region, we worked it out from the number of homes visited, and write “about”.</p>
+            {doubts.map(({ c, d }) => <p><a href={u(`/watch/countries/?c=${c.slug}${d.measure ? `&m=${d.measure}` : ''}`)}><b>{c.name}</b></a>: {d.says} <a href={d.source} rel="noopener">Source<span class="sr"> for {c.name}</span></a></p>)}
           </div>
         </details>
         <details class="fix lim" id="surveys">

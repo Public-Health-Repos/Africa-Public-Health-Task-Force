@@ -43,7 +43,7 @@ const words: Record<string, string[]> = {
   hiv: ['aids'],
   'hepatitis-b': ['hepatitis'],
   'neglected-tropical-diseases': ['ntds'],
-  'water-sanitation-and-diarrhoeal-disease': ['cholera', 'diarrhoea', 'water', 'sanitation'],
+  'water-sanitation-and-diarrhoeal-disease': ['cholera', 'diarrhoea', 'water', 'sanitation', 'toilets'],
   'diphtheria-and-tetanus': ['diphtheria', 'tetanus'],
   'heart-disease-cancer-diabetes-lung-disease': ['heart-disease', 'cancer', 'chronic-disease'],
   hypertension: ['blood-pressure'],

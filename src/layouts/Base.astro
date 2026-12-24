@@ -185,9 +185,13 @@ const built = new Date().toISOString();
         tip.style.left = `${Math.min(window.innerWidth - w - 8, Math.max(8, x + 14))}px`;
         tip.style.top = `${Math.max(8, y - tip.offsetHeight - 12)}px`;
       };
+      // The mark that the keyboard stands on, if that is how the read-out was opened.
+      let byKey: Element | null = null;
+      const atMark = (el: Element) => { const r = el.getBoundingClientRect(); show(el, r.left + r.width / 2, r.top); };
       document.addEventListener('pointermove', (e) => {
         if (e.pointerType === 'touch') return;
         const el = (e.target as Element).closest?.('[data-tip]');
+        byKey = null;
         if (el) show(el, e.clientX, e.clientY);
         else tip.hidden = true;
       });
@@ -207,12 +211,13 @@ const built = new Date().toISOString();
         armed = el;
         show(el, e.clientX, e.clientY);
       }, true);
-      addEventListener('scroll', () => { if (touch && !tip.hidden) hideTip(); }, { passive: true, capture: true });
+      // When the page moves, a read-out would stay behind, so it goes. One that the keyboard opened moves along with its mark.
+      addEventListener('scroll', () => { if (tip.hidden) return; if (byKey) atMark(byKey); else hideTip(); }, { passive: true, capture: true });
       document.addEventListener('focusin', (e) => {
         const el = (e.target as Element).closest?.('[data-tip]');
+        byKey = el?.matches(':focus-visible') ? el : null;
         if (!el) return void (tip.hidden = true);
-        const r = el.getBoundingClientRect();
-        show(el, r.left + r.width / 2, r.top);
+        atMark(el);
       });
       // Theme: light by default; the button switches between light and dark and remembers the choice.
       const names: Record<string, string> = { light: 'Switch to dark theme', dark: 'Switch to light theme' };

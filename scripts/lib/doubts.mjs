@@ -87,7 +87,10 @@ export function bestTotal(cost) {
  * difference between that and the names as they are, as an average squared distance for each region and measure.
  *
  * On 23 December 2026, 92 surveys could be tested. The difference was 0.90 in that one and at most 0.45 in all others.
- * With all names mixed up on purpose the test noticed it in 96 of 100 tries, with half of them mixed up in 76.
+ * How often it notices names that were mixed up on purpose, of 100 tries: all of them, 96. Half of them, each with the
+ * name of another, 76. About half shuffled, so that some keep their own, 57. Only two exchanged, 19.
+ * 33 of the 118 surveys that the site shows or compares with cannot be tested: too few regions, or no other survey near
+ * enough with the same ones.
  *
  *   measures  { key: [{ survey, rows: [[name, figure, …]] }] }, as readSurveys gives them
  *   surveys   { id: { year } }

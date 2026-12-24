@@ -29,13 +29,15 @@ export interface Region {
   n: number | null;
   /** The region of the same list that this one lies in, such as the district around a city. */
   inside: string | null;
+  /** What was left out, where the survey reached only a part of this region: "two of its four provinces were left out". */
+  part: string | null;
 }
 
 /** Older copies of the file mix two levels in these countries: Kenya's counties with its former provinces, and Nigeria's states with its six zones. */
 const MIXED = new Set(['KEN', 'NGA']);
 
 /** The regions of one survey, one level only, so that nobody is counted twice. */
-export function regionsOf(run: SurveyRun, o: { iso?: string; inside?: Record<string, string> } = {}): Region[] {
+export function regionsOf(run: SurveyRun, o: { iso?: string; inside?: Record<string, string>; partly?: Record<string, string> } = {}): Region[] {
   const older = run.rows.some((r) => r.length < 6);
   const mapped = run.rows.some((r) => r[2]);
   const seen = new Set<string>();
@@ -45,7 +47,7 @@ export function regionsOf(run: SurveyRun, o: { iso?: string; inside?: Record<str
     .map((r) => {
       const area = r[2] && !seen.has(r[2]) ? r[2] : null;
       if (area) seen.add(area);
-      return { name: r[0], value: r[1], area, lo: r[3] ?? null, hi: r[4] ?? null, n: r[5] ?? null, inside: o.inside?.[r[0]] ?? null };
+      return { name: r[0], value: r[1], area, lo: r[3] ?? null, hi: r[4] ?? null, n: r[5] ?? null, inside: o.inside?.[r[0]] ?? null, part: o.partly?.[regionId({ area, name: r[0] })] ?? null };
     });
 }
 
@@ -163,16 +165,14 @@ export function sameSeason(a: Fieldwork | undefined, b: Fieldwork | undefined): 
 export const MOVED: Record<string, [year: number, regions: string[]][]> = {
   // The city of Abidjan, and from 2021 the whole district around it.
   CIV: [[2021, ['abidjan']]],
-  // In 2012 only the south of Mopti could be visited, so that survey stands alone there.
-  MLI: [[2012, ['mopti']], [2013, ['mopti']]],
   // The city of Lomé, and from 2013 all of the built-up area.
   TGO: [[2013, ['~lome', '~maritime-excluding-lome']]],
   // New regions were cut out of these in 2012.
   TZA: [[2012, ['shinyanga', 'rukwa', 'iringa', 'mwanza', 'kagera']]],
   // The AIDS survey of 2004 drew this region twice as large.
   UGA: [[2011, ['~east-central-ais-mis']]],
-  // Provincial borders moved in 2006.
-  ZAF: [[2006, ['north-west', 'northern-cape', 'limpopo', 'mpumalanga']]],
+  // Provincial borders moved in 2006 and once more in 2009. Gauteng had 8.84 million people in 2001 in its old borders and 9.39 million in today's.
+  ZAF: [[2006, ['north-west', 'northern-cape', 'limpopo', 'mpumalanga', 'gauteng']]],
   // The district of Chama went from Muchinga to Eastern Province after the survey of 2018.
   ZMB: [[2022, ['muchinga', 'eastern']]],
 };
@@ -195,17 +195,20 @@ export interface Found extends Region {
   was: Value | null;
   /** Null when there is nothing to compare with. */
   change: Change | null;
+  /** Not compared because the earlier survey reached only a part of the region: what it left out. */
+  partThen: string | null;
 }
 /** What a reader is told about one region: a clear change or none, that nobody can tell, or that it cannot be compared. */
 export type Told = Change | 'unknown' | 'apart';
 /** Without a range and without a number of people asked, a real change cannot be told from chance. */
 export const told = (r: Found): Told => (!r.was || !r.change ? 'apart' : r.lo == null || r.was.lo == null ? 'unknown' : r.change);
 /**
- * Why no earlier survey is shown, taken from the newest of them: there is none, it divided the country in another way
- * (fewer than a third of today's regions had the same borders), the ten-year periods overlap, the test changed, it was
- * done in another season, surveys count different things, or that survey is out of line with the ones around it.
+ * Why no earlier survey is shown: there is none, it divided the country in another way (fewer than a third of today's
+ * regions had the same borders), it had the same regions but a figure that can be compared for too few of them, the
+ * ten-year periods overlap, the test changed, it was done in another season, surveys count different things, or that
+ * survey is out of line with the ones around it.
  */
-export type Why = 'first' | 'regions' | 'periods' | 'test' | 'season' | 'kinds' | 'alone';
+export type Why = 'first' | 'regions' | 'gaps' | 'periods' | 'test' | 'season' | 'kinds' | 'alone';
 export interface Result {
   survey: string;
   /** Highest figure first. */
@@ -214,11 +217,16 @@ export interface Result {
   why: Why | null;
 }
 
-/** What is known about a country's surveys besides their figures. `alone` names the measures in which one stands far from its neighbours. */
-export interface About { iso?: string; inside?: Record<string, Record<string, string>>; alone?: Record<string, string[]> }
+/**
+ * What is known about a country's surveys besides their figures. `alone` names the measures in which one stands far from its
+ * neighbours. `partly` names, for each survey, the regions of which it reached only a part, mostly because of fighting, with
+ * what was left out. Such a figure stands for the part that was visited, often the safer one or the towns. So the page says
+ * so beside it, and it is compared with nothing. They are listed with their sources in src/data/surveys-partly.json.
+ */
+export interface About { iso?: string; inside?: Record<string, Record<string, string>>; alone?: Record<string, string[]>; partly?: Record<string, Record<string, string>> }
 /** Everything the atlas says about one measure in one country. `runs` start with the newest survey; `surveys` says when each was done. */
 export function resultOf(m: { key: string; unit: string }, runs: SurveyRun[], surveys: Record<string, Fieldwork>, o: About = {}): Result {
-  const read = (run: SurveyRun) => regionsOf(run, { iso: o.iso, inside: o.inside?.[run.survey] }).map((r) => {
+  const read = (run: SurveyRun) => regionsOf(run, { iso: o.iso, inside: o.inside?.[run.survey], partly: o.partly?.[run.survey] }).map((r) => {
     const [lo, hi] = rangeOf(r, m.key, m.unit) ?? [null, null];
     return { ...r, lo, hi };
   });
@@ -235,24 +243,38 @@ export function resultOf(m: { key: string; unit: string }, runs: SurveyRun[], su
     return o.alone?.[survey]?.includes(m.key) ? 'alone' : null;
   };
   let why: Why = 'first';
-  let best: { survey: string; pairs: Map<Region, Region> } | null = null;
+  let close = false;
+  /** The reason is told by the survey that came closest: the newest one with today's regions, and without one the newest of all. */
+  const because = (reason: Why, fits: boolean) => { if (why === 'first' || (fits && !close)) [why, close] = [reason, fits]; };
+  let best: { survey: string; old: Region[]; pairs: Map<Region, Region> } | null = null;
   for (const run of runs.slice(1)) {
     const then = surveys[run.survey].year;
     if (!(then < year)) continue;
-    const no = barrier(run.survey);
-    if (no) { if (why === 'first') why = no; continue; }
     const old = read(run);
     const pairs = new Map<Region, Region>();
-    for (const r of now) { const p = moved(o.iso, r, then, year) ? null : old.find((x) => same(r, x)); if (p) pairs.set(r, p); }
-    if (pairs.size < enough) { if (why === 'first') why = 'regions'; continue; }
+    let alike = 0;
+    for (const r of now) {
+      const p = moved(o.iso, r, then, year) ? null : old.find((x) => same(r, x));
+      if (!p) continue;
+      alike++;
+      if (!r.part && !p.part) pairs.set(r, p);
+    }
+    const fits = alike >= enough;
+    const no = barrier(run.survey);
+    if (no) { because(no, fits); continue; }
+    // Where every region of the earlier survey is one of today's, the borders are not the reason.
+    if (pairs.size < enough) { because(fits || alike === old.length ? 'gaps' : 'regions', fits); continue; }
     // The newest survey with at least half of today's regions. Failing that, the one with most of them.
-    if (!best || pairs.size > best.pairs.size) best = { survey: run.survey, pairs };
+    if (!best || pairs.size > best.pairs.size) best = { survey: run.survey, old, pairs };
     if (pairs.size * 2 >= now.length) break;
   }
   const clear = clearOnes(now.map((r) => { const p = best?.pairs.get(r); return p ? byChance(p, r) : null; }));
   const regions = now.map((r, i): Found => {
     const p = best?.pairs.get(r);
-    return { ...r, was: p ? { value: p.value, lo: p.lo, hi: p.hi } : null, change: !p ? null : !clear[i] ? 'none' : r.value > p.value ? 'rise' : 'fall' };
+    return {
+      ...r, was: p ? { value: p.value, lo: p.lo, hi: p.hi } : null, change: !p ? null : !clear[i] ? 'none' : r.value > p.value ? 'rise' : 'fall',
+      partThen: p ? null : best?.old.find((x) => same(r, x))?.part ?? null,
+    };
   });
   return { survey: runs[0].survey, regions: regions.sort((a, b) => b.value - a.value || a.name.localeCompare(b.name)), before: best?.survey ?? null, why: best ? null : why };
 }
@@ -343,8 +365,8 @@ export interface SurveyResults {
   first: string;
   surveys: Record<string, Fieldwork & { label: string }>;
   catalogue: { key: string; label: string; unit: string; group: string; dir: string; decimals: number }[];
-  /** For each measure: the survey, the one before it, or the reason why there is none, and the regions. */
-  results: Record<string, { s: string; b: string | null; y: Why | null; r: Packed[] }>;
+  /** For each measure: the survey, the one before it, or the reason why there is none, the regions, and what others doubt about the figure. */
+  results: Record<string, { s: string; b: string | null; y: Why | null; r: Packed[]; d?: string }>;
 }
 
 const MARK: Record<Change, number> = { rise: 1, fall: -1, none: 0 };
@@ -352,14 +374,15 @@ const MARK: Record<Change, number> = { rise: 1, fall: -1, none: 0 };
 export type Packed = (string | number | null)[];
 export function pack(r: Found, decimals: number): Packed {
   const x = (v: number | null | undefined) => (v == null ? null : asPrinted(v, decimals));
-  const out: Packed = [r.name, r.value, r.area, x(r.lo), x(r.hi), r.n, x(r.was?.value), x(r.was?.lo), x(r.was?.hi), r.change ? MARK[r.change] : null, r.inside];
+  const out: Packed = [r.name, r.value, r.area, x(r.lo), x(r.hi), r.n, x(r.was?.value), x(r.was?.lo), x(r.was?.hi), r.change ? MARK[r.change] : null, r.inside, r.part, r.partThen];
   while (out.at(-1) == null) out.pop();
   return out;
 }
 export function unpack(p: Packed): Found {
-  const [name, value, area, lo, hi, n, was, wasLo, wasHi, mark, inside] = p as [string, number, string | null, ...(number | null)[]];
+  const [name, value, area, lo, hi, n, was, wasLo, wasHi, mark] = p as [string, number, string | null, ...(number | null)[]];
+  const [inside, part, partThen] = [10, 11, 12].map((i) => (p[i] as string | undefined) ?? null);
   return {
-    name, value, area: area ?? null, lo: lo ?? null, hi: hi ?? null, n: n ?? null, inside: (inside as unknown as string) ?? null,
+    name, value, area: area ?? null, lo: lo ?? null, hi: hi ?? null, n: n ?? null, inside, part, partThen,
     was: was == null ? null : { value: was, lo: wasLo ?? null, hi: wasHi ?? null },
     change: mark == null ? null : mark > 0 ? 'rise' : mark < 0 ? 'fall' : 'none',
   };

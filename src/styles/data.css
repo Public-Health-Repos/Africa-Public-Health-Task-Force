@@ -138,7 +138,7 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 /* ---- Every file ---- */
 .dl-shelf { border-top: 1px solid var(--line); }
 .dl-shelf:last-of-type { border-bottom: 1px solid var(--line); }
-.dl-shelf > summary { display: flex; align-items: center; gap: 0.7rem; min-height: 50px; cursor: pointer; list-style: none; font-weight: 600; }
+.dl-shelf > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.7rem; min-height: 50px; cursor: pointer; list-style: none; font-weight: 600; }
 .dl-shelf > summary span { display: inline-flex; align-items: center; gap: 0.55rem; } .dl-shelf > summary small { font: 400 0.8rem var(--font-mono); color: var(--ink-3); }
 /* In em, so that with very large letters the count may break too. */
 @media (min-width: 20em) { .dl-shelf > summary small { white-space: nowrap; } }

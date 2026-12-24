@@ -8,7 +8,7 @@ import { changesOf, type Change } from '../../lib/changes';
 import { u } from '../../lib/paths';
 import reviewRaw from '../../data/generated/review.json';
 import historyRaw from '../../data/generated/history.json';
-import { indicators, sourceStatus } from '../../lib/data';
+import { byIso, indicators, sourceStatus } from '../../lib/data';
 import { corrections } from '../../data/corrections';
 
 interface Check { id: string; group: string; level: 'flag' | 'note' | 'ok'; title: string; detail: string; items: string[]; more: number; fullAt?: string }
@@ -38,7 +38,7 @@ const CELL: Record<string, string> = { ok: 'Read', part: 'Read, some parts kept 
 const changed = Object.entries(Object.groupBy(changesOf(history.runs, fmtDate), (c) => c.day)).slice(0, 12) as [string, Change[]][];
 const daysRead = calendar.filter((d) => d.runs > 0).length;
 // Parts that are older than the rest, with the reason.
-const older = Object.entries(sourceStatus).flatMap(([k, s]) => Object.entries(s.carried ?? {}).map(([part, c]) => ({ source: SOURCE_NAMES[k] ?? k, part: indicators[part]?.label ?? part, ...c })));
+const older = Object.entries(sourceStatus).flatMap(([k, s]) => Object.entries(s.carried ?? {}).map(([part, c]) => ({ source: SOURCE_NAMES[k] ?? k, part: indicators[part]?.label ?? byIso.get(part)?.name ?? part, ...c })));
 
 const { totals } = review;
 const all = totals.flag + totals.note + totals.ok;

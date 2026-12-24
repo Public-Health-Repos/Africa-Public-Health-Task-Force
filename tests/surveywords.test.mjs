@@ -67,11 +67,29 @@ test('since the earlier survey: only clear changes are named, and grey means tha
   assert.match(sayRegionChange(net, some.regions.find((x) => x.name === 'Northern'), setting(5, 2014)), /we cannot tell whether the change is real\.$/);
 });
 
+test('a region that a survey reached only in part: what was left out stands beside its figure', () => {
+  const now = rows({ Luapula: 90, Lusaka: 45, Eastern: 60, Northern: 20, Western: 50 });
+  const was = rows({ Luapula: 60, Lusaka: 44, Eastern: 61, Northern: 55, Western: 51 });
+  const partly = { NEW: { luapula: '28 of the 41 places chosen there were left out' }, OLD: { northern: 'only its towns were visited' } };
+  const r = resultOf(net, [{ survey: 'NEW', rows: now }, { survey: 'OLD', rows: was }], years, { partly });
+  const at = (name) => r.regions.find((x) => x.name === name);
+  const s = setting(5, 2014);
+  assert.match(sayRegion(net, r.regions, at('Luapula'), s), /^In Luapula, 90% of children under 5 slept under a treated net \(about 9 in 10\)\. .*The 2024 survey reached only a part of Luapula: 28 of the 41 places chosen there were left out\.$/);
+  assert.doesNotMatch(sayRegion(net, r.regions, at('Northern'), s), /reached only a part/, 'the newest survey went everywhere there');
+  assert.match(sayWhole(net, r.regions, s), /The lowest is 20%, in Northern Province\. The survey reached only a part of Luapula\./);
+  assert.equal(sayRegionChange(net, at('Luapula'), s), 'In Luapula, 90% of children under 5 slept under a treated net. The 2024 survey reached only a part of Luapula: 28 of the 41 places chosen there were left out. So we do not compare the two surveys there.');
+  assert.equal(sayRegionChange(net, at('Northern'), s), 'In Northern Province, 20% of children under 5 slept under a treated net. The 2014 survey reached only a part of Northern: only its towns were visited. So we do not compare the two surveys there.');
+  assert.equal(sayChanges(net, r.regions, s), 'Since 2014 there is no clear change in any of the three provinces that can be compared. The differences can be chance. Two provinces (Luapula and Northern) cannot be compared: a survey reached only a part of them.');
+  // One more is new, so there are two reasons.
+  const more = resultOf(net, [{ survey: 'NEW', rows: [...now, ['Muchinga', 30, 'muchinga', null, null, 600]] }, { survey: 'OLD', rows: was }], years, { partly: { OLD: partly.OLD } });
+  assert.match(sayChanges(net, more.regions, setting(6, 2014)), /One province \(Northern\) cannot be compared: a survey reached only a part of it\. One province cannot be compared: the borders changed, or one of the surveys has no figure\.$/);
+});
+
 test('why a figure is missing or not compared, and when people were visited', () => {
   assert.equal(sayMissing('Kidal', 2024, false), 'The 2024 survey gives no figure for Kidal.');
   assert.equal(sayMissing('Sidama', 2024, true), 'The 2024 survey has no figure for Sidama with the borders on this map. The survey’s own regions are in the list.');
-  for (const why of ['first', 'regions', 'periods', 'test', 'season', 'kinds', 'alone']) assert.match(sayWhy(why, 2024), /^No change is shown: .*\.$|^This is the first|^\S.*\.$/, why);
-  assert.equal(new Set(['first', 'regions', 'periods', 'test', 'season', 'kinds', 'alone'].map((w) => sayWhy(w, 2024))).size, 7, 'every reason has words of its own');
+  for (const why of ['first', 'regions', 'gaps', 'periods', 'test', 'season', 'kinds', 'alone']) assert.match(sayWhy(why, 2024), /^No change is shown: .*\.$|^This is the first|^\S.*\.$/, why);
+  assert.equal(new Set(['first', 'regions', 'gaps', 'periods', 'test', 'season', 'kinds', 'alone'].map((w) => sayWhy(w, 2024))).size, 8, 'every reason has words of its own');
   assert.equal(sayMonths({ year: 2019, from: '2019-05', to: '2019-09' }), 'from May to September');
   assert.equal(sayMonths({ year: 2023, from: '2023-11', to: '2024-02' }), 'from November 2023 to February 2024');
   assert.equal(sayMonths({ year: 2020, from: '2019-06', to: '2019-06' }), 'in June 2019');

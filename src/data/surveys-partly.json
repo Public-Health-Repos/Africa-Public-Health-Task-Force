@@ -1,0 +1,293 @@
+{
+ "part": [
+  {
+   "iso": "BFA",
+   "survey": "BF2021DHS",
+   "year": 2021,
+   "looked": "2026-12-24",
+   "left": {
+    "sahel": "28 of the 41 places chosen there were left out",
+    "est": "14 of the 41 places chosen there were left out",
+    "centre-nord": "10 of the 45 places chosen there were left out",
+    "cascades": "8 of the 36 places chosen there were left out",
+    "nord": "9 of the 48 places chosen there were left out",
+    "boucle-du-mouhoun": "7 of the 52 places chosen there were left out"
+   },
+   "source": "https://dhsprogram.com/pubs/pdf/PR139/PR139.pdf"
+  },
+  {
+   "iso": "BFA",
+   "survey": "BF2017MIS",
+   "year": 2017,
+   "looked": "2026-12-24",
+   "left": {
+    "sahel": "about 7 of the 20 places chosen there are missing from its data"
+   },
+   "source": "https://doi.org/10.3389/ijph.2023.1605347"
+  },
+  {
+   "iso": "CMR",
+   "survey": "CM2022MIS",
+   "year": 2022,
+   "looked": "2026-12-24",
+   "left": {
+    "southwest": "11 of the 40 places chosen there were left out, ten of them in the countryside",
+    "northwest": "11 of the 41 places chosen there were left out, most of them in the countryside"
+   },
+   "source": "https://dhsprogram.com/pubs/pdf/MIS42/MIS42.pdf"
+  },
+  {
+   "iso": "CMR",
+   "survey": "CM2018DHS",
+   "year": 2018,
+   "looked": "2026-12-24",
+   "left": {
+    "southwest": "24 of the 40 places chosen there were left out, and nearly all those visited were in towns",
+    "northwest": "13 of the 41 places chosen there were left out"
+   },
+   "source": "https://dhsprogram.com/pubs/pdf/SR266/SR266.pdf"
+  },
+  {
+   "iso": "ETH",
+   "survey": "ET2024DHS",
+   "year": 2024,
+   "looked": "2026-12-24",
+   "left": {
+    "amhara": "8 of the 75 places chosen there were left out"
+   },
+   "source": "https://dhsprogram.com/pubs/pdf/FR399/FR399.pdf"
+  },
+  {
+   "iso": "ETH",
+   "survey": "ET2011DHS",
+   "year": 2011,
+   "looked": "2026-12-24",
+   "left": {
+    "somali": "28 of the 65 places chosen there were left out, and three of its nine zones from the start"
+   },
+   "source": "https://dhsprogram.com/pubs/pdf/FR255/FR255.pdf"
+  },
+  {
+   "iso": "MLI",
+   "survey": "ML2023DHS",
+   "year": 2023,
+   "looked": "2026-12-24",
+   "left": {
+    "gao": "3 in 10 of its chosen places were left out, and 7 in 10 in Ménaka, counted with it"
+   },
+   "source": "https://dhsprogram.com/pubs/pdf/PR158/PR158.pdf"
+  },
+  {
+   "iso": "MLI",
+   "survey": "ML2021MIS",
+   "year": 2021,
+   "looked": "2026-12-24",
+   "left": {
+    "mopti": "12 of the 31 places chosen there were left out",
+    "tombouctou": "8 of the 28 places chosen there were left out",
+    "gao": "7 of about 25 places chosen there were left out",
+    "kidal": "5 of the 24 places chosen there were left out"
+   },
+   "source": "https://dhsprogram.com/pubs/pdf/MIS40/MIS40.pdf"
+  },
+  {
+   "iso": "MLI",
+   "survey": "ML2018DHS",
+   "year": 2018,
+   "looked": "2026-12-24",
+   "left": {
+    "mopti": "22 of the 51 places chosen there were left out",
+    "gao": "6 of the 28 places chosen there were left out",
+    "kidal": "only its towns were visited"
+   },
+   "source": "https://dhsprogram.com/pubs/pdf/FR358/FR358.pdf"
+  },
+  {
+   "iso": "MLI",
+   "survey": "ML2012DHS",
+   "year": 2012,
+   "looked": "2026-12-24",
+   "left": {
+    "mopti": "three of its eight districts were left out"
+   },
+   "source": "https://dhsprogram.com/pubs/pdf/FR286/FR286.pdf"
+  },
+  {
+   "iso": "MLI",
+   "survey": "ML2006DHS",
+   "year": 2006,
+   "looked": "2026-12-24",
+   "left": {
+    "kidal": "3 of the 14 places chosen there were left out"
+   },
+   "source": "https://dhsprogram.com/pubs/pdf/FR199/FR199.pdf"
+  },
+  {
+   "iso": "MOZ",
+   "survey": "MZ2022DHS",
+   "year": 2022,
+   "looked": "2026-12-24",
+   "left": {
+    "cabo-delgado": "8 of its 17 districts were left out"
+   },
+   "source": "https://dhsprogram.com/pubs/pdf/FR389/FR389Eng.pdf"
+  },
+  {
+   "iso": "NGA",
+   "survey": "NG2024DHS",
+   "year": 2024,
+   "looked": "2026-12-24",
+   "left": {
+    "zamfara-state": "10 of the 35 places chosen there were left out"
+   },
+   "source": "https://dhsprogram.com/pubs/pdf/PR157/PR157.pdf"
+  },
+  {
+   "iso": "NGA",
+   "survey": "NG2018DHS",
+   "year": 2018,
+   "looked": "2026-12-24",
+   "left": {
+    "borno-state": "11 of its 27 local government areas were left out",
+    "zamfara-state": "4 of the 36 places chosen there were left out"
+   },
+   "source": "https://dhsprogram.com/pubs/pdf/FR359/FR359.pdf"
+  },
+  {
+   "iso": "NGA",
+   "survey": "NG2013DHS",
+   "year": 2013,
+   "looked": "2026-12-24",
+   "left": {
+    "borno-state": "4 of about 24 places chosen there were left out"
+   },
+   "source": "https://dhsprogram.com/pubs/pdf/FR293/FR293.pdf"
+  }
+ ],
+ "named": [
+  "EG2014DHS"
+ ],
+ "all": [
+  "AO2015DHS",
+  "AO2023DHS",
+  "BF2003DHS",
+  "BF2010DHS",
+  "BF2014MIS",
+  "BU2016DHS",
+  "CD2013DHS",
+  "CD2023DHS",
+  "CG2009AIS",
+  "CG2011DHS",
+  "CI2005AIS",
+  "CI2012DHS",
+  "CI2021DHS",
+  "CM2004DHS",
+  "CM2011DHS",
+  "ET2016DHS",
+  "ET2019DHS",
+  "GA2012DHS",
+  "GA2019DHS",
+  "GH2008DHS",
+  "GH2019MIS",
+  "GH2022DHS",
+  "KE2020MIS",
+  "KE2022DHS",
+  "KE2025DHS",
+  "LB2007DHS",
+  "LB2016MIS",
+  "LS2014DHS",
+  "LS2023DHS",
+  "MD2008DHS",
+  "MD2021DHS",
+  "MR2020DHS",
+  "MW2010DHS",
+  "MW2024DHS",
+  "MZ2018MIS",
+  "NG2025DHS",
+  "NI2006DHS",
+  "NI2012DHS",
+  "NI2021MIS",
+  "RW2015DHS",
+  "RW2019DHS",
+  "SL2019DHS",
+  "SN2010DHS",
+  "SN2023DHS",
+  "TD2014DHS",
+  "TG1998DHS",
+  "TG2013DHS",
+  "TG2017MIS",
+  "TZ2010DHS",
+  "TZ2015DHS",
+  "TZ2017MIS",
+  "UG2016DHS",
+  "ZA1998DHS",
+  "ZA2016DHS",
+  "ZM2013DHS"
+ ],
+ "unknown": [
+  "BJ2006DHS",
+  "BJ2012DHS",
+  "BJ2017DHS",
+  "EG2000DHS",
+  "EG2008DHS",
+  "GH2003DHS",
+  "GH2014DHS",
+  "GM2013DHS",
+  "GM2019DHS",
+  "GN2012DHS",
+  "GN2018DHS",
+  "GN2021MIS",
+  "GN2024DHS",
+  "KE2014DHS",
+  "KM1996DHS",
+  "KM2012DHS",
+  "LB2013DHS",
+  "LB2019DHS",
+  "LB2022MIS",
+  "LS2009DHS",
+  "MW2015DHS",
+  "MZ2011DHS",
+  "MZ2015AIS",
+  "NG2021MIS",
+  "NI1992DHS",
+  "NI1998DHS",
+  "NM2000DHS",
+  "NM2006DHS",
+  "NM2013DHS",
+  "RW2023MIS",
+  "RW2025DHS",
+  "SL2016MIS",
+  "SN2005DHS",
+  "SN2017DHS",
+  "TZ2007AIS",
+  "TZ2012AIS",
+  "TZ2022DHS",
+  "UG2004AIS",
+  "UG2011AIS",
+  "UG2011DHS",
+  "UG2018MIS",
+  "UG2024MIS",
+  "ZM2018DHS",
+  "ZM2024DHS",
+  "ZW2005DHS",
+  "ZW2010DHS",
+  "ZW2015DHS"
+ ],
+ "doubts": [
+  {
+   "iso": "BFA",
+   "survey": "BF2021DHS",
+   "year": 2021,
+   "measure": "under5",
+   "says": "The United Nations group that estimates child deaths did not use the survey of 2021, because of doubts about its quality.",
+   "source": "https://doi.org/10.1111/tmi.70176"
+  },
+  {
+   "iso": "MLI",
+   "survey": "ML2023DHS",
+   "year": 2023,
+   "says": "The survey of 2023 could not visit 93 of its 500 chosen places. Some of them were in Koulikoro, Mopti, Ségou or Sikasso, and we could not find out how many.",
+   "source": "https://dhsprogram.com/pubs/pdf/PR158/PR158.pdf"
+  }
+ ]
+}
