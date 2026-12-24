@@ -119,7 +119,7 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 .dl-cols > div, .dl-cols { margin: 0; }
 .dl-cols > div { display: grid; gap: 0.1rem 1rem; padding: 0.5rem 0; border-top: 1px solid var(--line); font-size: 0.9rem; line-height: 1.45; }
 .dl-cols dt { font: 500 0.82rem var(--font-mono); overflow-wrap: anywhere; } .dl-cols dd { margin: 0; color: var(--ink-2); }
-@media screen and (min-width: 42.5em), print and (min-width: 680px) { .dl-cols > div { display: flex; flex-wrap: wrap; } .dl-cols dt { flex: 0 1 14rem; } .dl-cols dd { flex: 1 1 10rem; } }
+@media screen and (min-width: 42.5em), print and (min-width: 680px) { .dl-cols > div { grid-template-columns: 14rem minmax(0, 1fr); } }
 .dl-cite { margin-top: 0.9rem; padding-top: 0.8rem; border-top: 1px solid var(--line); font-size: 0.88rem; line-height: 1.5; color: var(--ink-2); }
 .dl-cite p { margin: 0 0 0.6rem; overflow-wrap: anywhere; } .dl-cite p:last-child { margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; }
 .dl-cite b { color: var(--ink); }
@@ -195,10 +195,11 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 @media print { .dl-pick, .dl-files, .dl-next, .dl-use, .dl-three { display: none; } }
 
 /* ---- Templates and files (/library/) ---- */
-.lib-grid { align-items: start; } .lib-rules span { white-space: nowrap; }
+/* As .g2 in global.css, but the width of a card follows the letters. */
+.grid.lib-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 26.25rem), 1fr)); align-items: start; } .lib-rules span { white-space: nowrap; }
 .lib h2 { font: 560 clamp(1.3rem, 2.2vw, 1.6rem)/1.2 var(--font-display); margin: 0; }
 .lib .kicker { margin: 0; color: var(--ink-2); font-size: 0.75rem; }
-.lib-files { margin: 0.4rem 0 0; } .lib-files[data-n='2'] { grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); } .lib-files[data-n='1'] { grid-template-columns: minmax(0, 1fr); }
+.lib-files { margin: 0.4rem 0 0; } .lib-files[data-n='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lib-files[data-n='1'] { grid-template-columns: minmax(0, 1fr); }
 .lib .dl-file small { color: var(--ink-2); font-size: 0.8rem; } .lib .dl-file[data-kind='xlsx'] small { color: inherit; }
 .lib .dl-fold { margin-top: 0.2rem; }
 .lib-parts { margin: 0; padding: 0 0 0.6rem 1.2rem; display: grid; gap: 0.45rem; font-size: 0.94rem; color: var(--ink-2); } .lib-parts b { color: var(--ink); font-weight: 600; }
