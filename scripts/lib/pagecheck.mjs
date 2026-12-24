@@ -32,12 +32,15 @@ const TWICE = /\b(the|a|an|of|in|to|and|for|is|are|by|with|on) \1\b/i;
 const MARKS = /%%|,,|;;|\(\s*\)|(?<![.\s])\.\.(?!\.)|[a-z] ,|,\.|\.,(?! ?\d)(?!\w)/;
 const SECRETS = /gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|\bsk-[A-Za-z0-9_-]{32,}|xox[abprs]-[A-Za-z0-9-]{20,}/;
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-zA-Z]{2,}/g;
+/** An address that a browser runs instead of opening it. It reads such an address without spaces and invisible letters. */
+const RUNS = (href) => /^(?:javascript|vbscript|data:text\/html|data:image\/svg)/i.test(decode(href).replace(/[\s\u0000-\u001f\u007f-\u00a0\u00ad\u200b-\u200f\u2028-\u202f\u2060\ufeff]/g, '')) && /^[^:]*:/.test(decode(href));
 
 const around = (text, re) => { const m = text.match(re); if (!m) return ''; const line = text.slice(text.lastIndexOf('\n', m.index) + 1).split('\n')[0]; const at = m.index - text.lastIndexOf('\n', m.index) - 1; return line.slice(Math.max(0, at - 40), at + m[0].length + 40).trim(); };
 
 export const RULES = {
   holes: 'No missing number or name is printed as text',
   private: 'No private address, key or password is on a page or in a download',
+  code: 'No link runs a program when somebody presses it',
   downloads: 'Every download opens and has rows in it',
   missing: 'Every country, disease and menu page is there',
   links: 'Every link inside the site leads to a page, and to the right place on it',
@@ -50,10 +53,15 @@ export const RULES = {
 /**
  * @param {Map<string, string>} pages  address ('/watch/') → HTML
  * @param {Set<string>} files          every file on the site, as '/data/x.csv'
- * @param {{ base?: string, allowed?: string[], expected?: string[], skip?: string[] }} o
+ * @param {{ base?: string, allowed?: string[], expected?: string[], skip?: string[], quoted?: string[] }} o
+ *   quoted: texts we take over from a source word for word, such as WHO's notices. An e-mail address or the word
+ *   "undefined" in one of them is WHO's own word. It is listed, and it never holds back the site.
  */
-export function checkPages(pages, files, { base = '', allowed = [], expected = [], skip = ['/admin/', '/members/'] } = {}) {
+export function checkPages(pages, files, { base = '', allowed = [], expected = [], skip = ['/admin/', '/members/'], quoted = [] } = {}) {
   const root = base.replace(/\/$/, '');
+  const theirs = quoted.map((q) => q.replace(/\s+/g, ' ')), theirMails = new Set(theirs.join('\n').match(EMAIL) ?? []);
+  /** Each such word in a quoted text, with up to 20 letters on both sides. */
+  const theirWords = theirs.flatMap((q) => [...q.matchAll(new RegExp(HOLES.source, 'g'))].map((m) => q.slice(Math.max(0, m.index - 20), m.index + m[0].length + 20)));
   const stop = [], note = [];
   const add = (list, rule, page, what) => list.push({ rule, page, what });
   const ids = new Map([...pages].map(([p, t]) => [p, [...t.matchAll(/\sid="([^"]+)"/g)].map((m) => decode(m[1]))]));
@@ -76,9 +84,12 @@ export function checkPages(pages, files, { base = '', allowed = [], expected = [
 
   for (const [page, html] of pages) {
     const own = (list, rule, what) => add(list, rule, page, what);
-    const mails = [...new Set((html.match(EMAIL) ?? []).filter((m) => !allowed.includes(m.toLowerCase())))];
-    if (mails.length) own(stop, 'private', `${mails.length} address${mails.length > 1 ? 'es' : ''} that should not be public`);
+    const mails = [...new Set((html.match(EMAIL) ?? []).filter((m) => !allowed.includes(m.toLowerCase())))], ours = mails.filter((m) => !theirMails.has(m));
+    if (ours.length) own(stop, 'private', `${ours.length} address${ours.length > 1 ? 'es' : ''} that should not be public`);
+    if (ours.length < mails.length) own(note, 'private', 'an e-mail address in words we quote from a source');
     if (SECRETS.test(html)) own(stop, 'private', 'something that looks like a key or password');
+    const runs = [...html.matchAll(/<[a-z][^>]*?\s(?:href|xlink:href|action|formaction)=(?:"([^"]*)"|'([^']*)')/gi)].map((m) => m[1] ?? m[2]).find(RUNS);
+    if (runs) own(stop, 'code', `a link to ${decode(runs).slice(0, 40)}`);
     if (skip.some((s) => page.startsWith(s))) continue;
     const forward = html.match(/http-equiv="refresh" content="[^"]*url=([^"]+)"/i);
     if (forward) {
@@ -90,7 +101,9 @@ export function checkPages(pages, files, { base = '', allowed = [], expected = [
     count.pages++;
     const seen = wordsOn(html), heard = hiddenWords(html);
     for (const text of [seen, heard]) {
-      if (HOLES.test(text)) own(stop, 'holes', around(text, HOLES));
+      const without = theirWords.reduce((t, w) => t.split(w).join(' '), text);
+      if (HOLES.test(without)) own(stop, 'holes', around(without, HOLES));
+      else if (HOLES.test(text)) own(note, 'wording', `an odd word in a text we quote from a source: ${around(text, HOLES)}`);
       if (BROKEN.test(text)) own(note, 'names', around(text, BROKEN));
     }
     for (const re of [PLURAL, TWICE, MARKS]) if (re.test(seen)) own(note, 'wording', around(seen, re));

@@ -24,6 +24,18 @@ test('private addresses and keys stop the publishing; the public contact address
   assert.deepEqual(rules(run('<p>Write to Hello@example.org</p>', { allowed: ['hello@example.org'] })), []);
   assert.deepEqual(rules(run(`<p>${'ghp_'}${'a'.repeat(36)}</p>`)), ['stop:private']);
 });
+test('an odd word that WHO wrote is listed and does not hold back an outbreak notice', () => {
+  const quoted = ['The cause of 12 deaths is still undefined, and samples were sent to the laboratory.', 'Write to  outbreak@who.example for details.'];
+  assert.deepEqual(rules(run('<blockquote>The cause of 12 deaths is still <b>undefined</b>, and samples were sent to the laboratory.</blockquote>', { quoted })), ['note:wording']);
+  assert.deepEqual(rules(run('<p>Write to outbreak@who.example for details.</p>', { quoted })), ['note:private']);
+  // The same word in a sentence of ours is still a hole, also on a page that shows WHO's text.
+  assert.deepEqual(rules(run('<p>The cause of 12 deaths is still undefined, and samples were sent to the laboratory.</p><p>12 deaths in undefined</p>', { quoted })), ['stop:holes']);
+  assert.deepEqual(rules(run('<p>Write to outbreak@who.example or to someone@example.org</p>', { quoted })), ['stop:private', 'note:private']);
+});
+test('a link that runs a program stops the publishing', () => {
+  for (const bad of ['<a href="javascript:alert(1)">x</a>', '<a class="x" href="JaVa\tScRiPt:alert(1)">x</a>', '<a href="java&#115;cript:alert(1)">x</a>', "<a href='vbscript:x'>x</a>", '<form action="javascript:x"></form>', '<a href="data:text/html;base64,AAAA">x</a>']) assert.ok(rules(run(bad)).includes('stop:code'), bad);
+  for (const good of ['<a href="https://example.org/javascript:1">x</a>', '<a href="mailto:hello@example.org">x</a>', '<a href="/b/">javascript: a language</a>']) assert.ok(!rules(run(good, { allowed: ['hello@example.org'] })).includes('stop:code'), good);
+});
 test('a page that was not made stops the publishing', () => {
   assert.deepEqual(rules(run('<p>x</p>', { expected: ['/b/', '/zambia/'] })), ['stop:missing']);
 });

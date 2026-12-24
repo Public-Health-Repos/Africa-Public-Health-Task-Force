@@ -50,7 +50,7 @@ const bare = (s) => s
 export function codeIn(text) {
   const tag = /<(?!https?:\/\/|[\w.+-]+@[\w.-]+>)[a-z!/?][^>\n]{0,30}>?/i.exec(text ?? '');
   if (tag) return `the text holds HTML code (${tag[0].trim()}). Use the buttons of the editor for bold, links and pictures`;
-  const links = [...(text ?? '').matchAll(/\]\(\s*(<[^>\n]*>|[^)]*)/g), ...(text ?? '').matchAll(/^\s{0,3}\[[^\]]+\]:\s*(\S.*)$/gm)].map((m) => bare(m[1].replace(/^<|>$/g, '')));
+  const links = [...(text ?? '').matchAll(/\]\(\s*(<[^>\n]*>|[^)]*)/g), ...(text ?? '').matchAll(/^[\s>*+\-\d.)]*\[(?:\\.|[^\]\\])+\]:\s*(\S.*)$/gm)].map((m) => bare(m[1].replace(/^<|>$/g, '')));
   const odd = links.find((l) => /^[a-z][a-z0-9+.-]*:/.test(l) && !/^(https?|mailto|tel):/.test(l));
   // In the fields above the text any value can end up as a link. A title such as "Data: what we know" is no link.
   const field = (/^---\r?\n([\s\S]*?)\r?\n---/.exec(text ?? '')?.[1] ?? '').split(/\r?\n/).map((l) => bare(l.replace(/^\s*(?:-\s+)?(?:[\w-]+:\s*)?(?:-\s+)?["']?/, ''))).find((v) => /^(javascript|vbscript|file|blob):|^data:(?:[a-z-]+\/[a-z0-9.+-]+)?[;,]/.test(v));

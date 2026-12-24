@@ -77,7 +77,7 @@ test('places are within the chosen region, and the words say so', () => {
   const v = look('malaria_incidence', { region: 'West' });
   assert.ok(v.rows.every((r) => r.region === 'West') && v.rows.length < 20);
   assert.equal(v.rows[0].high, 1);
-  assert.match(X.aboutCountry(v, places.find((p) => p.iso === 'GHA'), 'high').join(' '), /of West Africa|in West Africa/);
+  assert.match(X.aboutCountry(v, places.find((p) => p.region === 'West' && v.at.has(p.iso)), 'high').join(' '), /of West Africa|in West Africa/);
   assert.match(X.aboutCountry(v, places.find((p) => p.iso === 'ZMB'), 'high').join(' '), /no place in the list for West Africa/);
   assert.match(X.answer(v).lead, /^In the middle country of West Africa/);
 });
@@ -231,8 +231,9 @@ test('the trend: one country has WHO’s range, two have none, a region shows al
   assert.equal(two.yMax, Math.max(...two.series.flatMap((s) => s.values).filter((x) => x != null)));
   const west = look('malaria_incidence', { region: 'West' });
   // A country without a figure for the newest year is not in the list, and still has its line.
-  assert.equal(X.trend(west, ['GHA'], places).ghosts.length, west.scope.filter((p) => west.at.has(p.iso)).length - 1);
-  assert.equal(X.trend(west, ['GHA'], places).series.at(-1).name, 'West Africa median');
+  const [first, ...others] = west.scope.filter((p) => west.at.has(p.iso));
+  assert.equal(X.trend(west, [first.iso], places).ghosts.length, others.length);
+  assert.equal(X.trend(west, [first.iso], places).series.at(-1).name, 'West Africa median');
   // A total would dwarf single countries.
   assert.equal(X.trend(look('measles_cases', { unit: 'number' }), ['ZMB'], places).series.length, 1);
   assert.equal(X.trend(look('measles_cases'), ['ZMB'], places).series.at(-1).name, 'Africa as a whole');

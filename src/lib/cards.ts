@@ -29,14 +29,16 @@ const read = `WHO figures, read ${fmtDate(indicatorsFetchedAt)}`;
 const LIFE = 'life_expectancy';
 
 export function countryCard(c: Country): Card {
-  const v = latest(LIFE, c.iso3)!;
+  const v = latest(LIFE, c.iso3), file = `/share/countries/${c.slug}.png`, kicker = `Country profile · ${c.region} Africa`, onMap = `${capital(theName(c.name))} on a map of Africa.`;
+  // WHO can take back the figures of one country. The picture then shows the country alone, and the site still goes out.
+  if (!v) return { file, look: 'paper', kicker, title: c.name, line: 'Health figures, each with its year and source', map: { one: c.iso3 }, foot: read, alt: onMap };
   const mid = median(Object.values(latestMap(LIFE).values).map((x) => x.value));
   const [value, middle] = [v.value, mid].map((x) => fmtNum(x, indicators[LIFE].decimals));
   return {
-    file: `/share/countries/${c.slug}.png`, look: 'paper', kicker: `Country profile · ${c.region} Africa`, title: c.name,
+    file, look: 'paper', kicker, title: c.name,
     figure: { value, unit: 'years', what: `Life expectancy at birth, ${v.year}`, beside: `The middle African country: ${middle} years` },
     map: { one: c.iso3 }, foot: read,
-    alt: `${capital(theName(c.name))} on a map of Africa. Life expectancy at birth in ${v.year}: ${value} years. The middle African country: ${middle}.`,
+    alt: `${onMap} Life expectancy at birth in ${v.year}: ${value} years. The middle African country: ${middle}.`,
   };
 }
 

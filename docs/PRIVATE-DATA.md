@@ -26,7 +26,7 @@ for health records, and bring only counts and rates here.
 1. Put a `.json` file in `published/`, for example `published/cholera-weekly.json`.
 2. Check it holds only totals, rates or other aggregates, and that small counts
    (fewer than 5 in a district) are grouped or hidden.
-3. Commit. The figure reaches the website at the next daily rebuild, or sooner if
+3. Commit. The figure reaches the website at the next rebuild, or sooner if
    someone runs the "Refresh data and deploy" workflow by hand.
 
 A page reads it with:
@@ -46,7 +46,11 @@ the figure out.
    → Fine-grained tokens → Generate new token, with the account that owns
    `APHTF-PRIVATE-REPO` as the resource owner. Give it access to **only**
    `APHTF-PRIVATE-REPO`, with **Contents: Read-only**.
-3. In the public repository: Settings → Secrets and variables → Actions → New
-   repository secret, named `PRIVATE_DATA_TOKEN`, with the token as its value.
+3. In the public repository: Settings → Environments → `publish` (it appears by itself
+   after the first run; otherwise New environment) → Add environment secret, named
+   `PRIVATE_DATA_TOKEN`, with the token as its value. Under "Deployment branches and
+   tags" of the same page, allow only `main`.
+   Do not save it under Settings → Secrets and variables → Actions. Anyone with the
+   Write role can read a secret kept there from a workflow on a branch of their own.
 
 Until the secret exists the website builds exactly as before.

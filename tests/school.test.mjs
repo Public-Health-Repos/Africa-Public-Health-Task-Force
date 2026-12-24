@@ -28,9 +28,10 @@ const whole = (text, what) => {
 };
 const sentence = (text, what) => { whole(text, what); assert.match(text, /^[A-Z“][^]*[.?]$/, `${what}: ${text}`); };
 
-test('every African country has what the page needs', () => {
+test('the page has what it needs, with a country or two that WHO has no recent figure for', () => {
   assert.equal(countries.length, 54);
-  assert.equal(places.length, 54, `without: ${countries.filter((c) => !places.some((p) => p.iso === c.iso3)).map((c) => c.name)}`);
+  // All 54 today. A country without a figure stands in the list as "no recent estimate" and cannot be chosen.
+  assert.ok(places.length >= 48, `without: ${countries.filter((c) => !places.some((p) => p.iso === c.iso3)).map((c) => c.name)}`);
   for (const p of places) assert.ok(p.d2 <= p.d1 && p.d1 <= 100 && p.d2 >= 0, p.name);
 });
 

@@ -13,7 +13,7 @@
  *   - half of the measures get a figure for one more year, and all older figures move by a few percent;
  *   - the figures for women and for men move with the figure for everybody, which always lies between them;
  *   - a figure that WHO gives only as a limit, such as "<500", mostly stays one, and nothing exact lies below it;
- *   - a few countries lose their newest figure;
+ *   - a few countries lose their newest figure, and in some measures one country is gone altogether;
  *   - WHO publishes one to five new outbreak notices, some about a whole region, and the oldest ones drop out;
  *   - it rains differently in every city;
  *   - the World Bank adds a year that goes on as the last one did, and WHO a year of readiness scores;
@@ -45,6 +45,15 @@ function luck(seed) {
   return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
+/** One country leaves a measure, with all that belongs to its figures. After three days such a version is let in. */
+function drop(m, at) {
+  const names = Object.keys(m.series);
+  if (at == null || names.length < 40) return;
+  const iso = names[Math.floor(at * names.length)];
+  for (const l of [m.series, m.range, m.bySex?.F, m.bySex?.M, m.rangeBySex?.F, m.rangeBySex?.M, m.lastSurvey]) if (l) delete l[iso];
+  if (m.signs) m.signs = m.signs.filter((s) => !s.includes(iso));
+}
+
 function revised(number) {
   const r = luck(number), d = structuredClone(real);
   /** Around 0, seldom beyond 2 or -2. */
@@ -57,6 +66,7 @@ function revised(number) {
     const print = (v) => { const x = Number(Math.min(most, Math.max(0, v)).toFixed(m.decimals)); return x >= over ? over : under.find((l) => x <= l) ?? x; };
     /** A limit stays the same limit in 19 of 20 cases. An exact figure moves with the others. */
     const moved = (v, by) => (limitOf(key, v) && r() < 0.95 ? v : print(v * by));
+    drop(m, r() < 0.4 ? r() : null);
     for (const [iso, s] of Object.entries(m.series)) {
       const range = m.range?.[iso], sexes = ['F', 'M'].map((x) => m.bySex?.[x]?.[iso]).filter(Boolean), [year, was] = s.at(-1), shift = 1 + 0.04 * z();
       if (r() < 0.02 && s.length > 3) { for (const l of [s, range, ...sexes]) if (l?.at(-1)?.[0] === year) l.pop(); continue; }
@@ -83,6 +93,7 @@ function revised(number) {
     const [[, before], [year, now]] = s.slice(-2), next = Number((2 * now - before).toFixed(2));
     s.push([year + 1, now < 0 ? next : Math.max(0, next)]);
   }
+  for (const m of Object.values(d.demographics.measures)) drop(m, r() < 0.15 ? r() : null);
   if (r() < 0.5) {
     const year = ++d.ihr.latestYear;
     // One country in twenty has not sent its report yet.
@@ -139,7 +150,7 @@ async function trial(number) {
     if (build) {
       const made = await run(join(root, 'node_modules/astro/bin/astro.mjs'), 'build');
       const seen = made.ok && (await run('scripts/check-site.mjs', 'dist'));
-      if (!made.ok) pages.push(`the pages could not be built\n      ${made.text.match(/\[ERROR\] \[build\][^\n]*/)?.[0] ?? made.text.trim().split('\n').at(-1)}`);
+      if (!made.ok) pages.push(`the pages could not be built\n      ${made.text.match(/^\s*(?:\[?\w*Error\b|\[ERROR\])[^\n]*(?:\n[^\n]*){0,5}/m)?.[0].replace(/\s*\n\s*/g, '\n      ') ?? made.text.trim().split('\n').at(-1)}`);
       else if (!seen.ok) pages.push(`the finished pages did not pass\n      ${seen.text.split('\n').filter((l) => /^STOP/.test(l)).slice(0, 5).join('\n      ')}`);
     }
     return [...pages, ...[...out.matchAll(/^not ok \d+ - ([^\n]*)\n[\s\S]*?error: ([\s\S]{0,300})/gm)].map(([, name, why]) => `${name}\n      ${why.replace(/^[|>]-?/, '').replace(/\s+/g, ' ').trim()}`)];

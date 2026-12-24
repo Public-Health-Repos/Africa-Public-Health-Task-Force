@@ -35,12 +35,15 @@ const countries = JSON.parse(readFileSync(new URL('../src/data/countries.json', 
 // The members' own addresses are theirs to publish on their profile. Nobody else's may appear.
 const people = new URL('../src/content/people/', import.meta.url);
 const theirs = readdirSync(people).flatMap((f) => readFileSync(new URL(f, people), 'utf8').match(/^email:\s*['"]?([^\s'"]+@[^\s'"]+)/m)?.[1] ?? []);
+// What WHO writes in its outbreak notices, as we show it.
+const { items, wider = [] } = JSON.parse(readFileSync(new URL('../src/data/generated/signals.json', import.meta.url), 'utf8'));
+const quoted = [...items, ...wider].flatMap((n) => [n.title, n.summary, n.count?.says, ...(n.quotes ?? []).map((q) => q.text)]).filter((t) => typeof t === 'string');
 const expected = [
   ...countries.flatMap((c) => [`/watch/countries/${c.slug}/`, `/watch/countries/${c.slug}/brief/`]),
   ...topics.map((t) => `/watch/diseases/${t.slug}/`),
   ...[...sections.flatMap((s) => s.pages), ...trustPages].map((p) => p.href.split(/[?#]/)[0]),
 ];
-const { stop, note: every, count } = checkPages(pages, files, { base, allowed: [site.contactEmail, ...theirs].filter(Boolean).map((m) => m.toLowerCase()), expected: [...new Set(expected)] });
+const { stop, note: every, count } = checkPages(pages, files, { base, allowed: [site.contactEmail, ...theirs].filter(Boolean).map((m) => m.toLowerCase()), expected: [...new Set(expected)], quoted });
 for (const [at, path] of downloads) { const bad = checkDownload(at, readFileSync(path, 'utf8')); if (bad) stop.push({ rule: 'downloads', page: at, what: bad }); }
 
 const note = grouped(every);
