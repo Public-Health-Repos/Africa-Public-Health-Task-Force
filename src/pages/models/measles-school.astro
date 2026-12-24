@@ -17,7 +17,8 @@ import { LIMITS } from '../../lib/limits';
 import { fmtDate } from '../../lib/format';
 import { u } from '../../lib/paths';
 
-const newest = Math.max(...countries.map((c) => latest('mcv1', c.iso3)?.year ?? 0));
+/** The newest year with both doses. They come as two files, and one can wait for days while the other is in use already. */
+const newest = Math.max(...countries.map((c) => Math.min(latest('mcv1', c.iso3)?.year ?? 0, latest('mcv2', c.iso3)?.year ?? 0)));
 const years = { ...schoolYears(newest), latest: newest };
 const setup = (d1: number, d2: number, size: number): Setup => ({ size, dose1: d1 / 100, dose2: d2 / 100 });
 const places: Place[] = [];
@@ -26,18 +27,18 @@ const without: string[] = [];
 for (const c of countries) {
   const [one, two] = [seriesOf('mcv1', c.iso3), seriesOf('mcv2', c.iso3)];
   const [d1, d2] = [yearsAverage(one, years.from, years.to), yearsAverage(two, years.from, years.to)];
-  const [l1, l2] = [latest('mcv1', c.iso3), latest('mcv2', c.iso3)];
-  if (d1 == null || d2 == null || l1?.year !== newest || l2?.year !== newest) { without.push(c.name); continue; }
+  const [l1, l2] = [one, two].map((s) => s.find(([y]) => y === newest)?.[1]);
+  if (d1 == null || d2 == null || l1 == null || l2 == null) { without.push(c.name); continue; }
   places.push({
-    iso: c.iso3, name: c.name, d1, d2: Math.min(d1, d2), l1: Math.round(l1.value), l2: Math.round(l2.value),
+    iso: c.iso3, name: c.name, d1, d2: Math.min(d1, d2), l1: Math.round(l1), l2: Math.round(l2),
     ...(d2 === 0 && two.some(([y, v]) => y >= years.from && y <= years.to && v > 0) ? { few: true } : {}),
     runs: SIZES.map((n) => { const s = studyNow(setup(d1, Math.min(d1, d2), n), { who: true }); return middleRun(s.here, s.who); }),
   });
 }
 
 // What the page shows before its script runs: one country, a school of 100, and the child still at the door.
-const START = { iso: 'ETH', size: 100 as const };
-const place = places.find((p) => p.iso === START.iso)!;
+const place = places.find((p) => p.iso === 'ETH') ?? places[0];
+const START = { iso: place.iso, size: 100 as const };
 const here = setup(place.d1, place.d2, START.size);
 const there = atWho(here);
 const run = place.runs[SIZES.indexOf(START.size)];

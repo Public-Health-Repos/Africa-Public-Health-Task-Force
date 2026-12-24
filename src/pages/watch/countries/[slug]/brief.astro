@@ -10,7 +10,8 @@ import Crumbs from '../../../../components/Crumbs.astro';
 import CountryPicker from '../../../../components/CountryPicker.astro';
 import '../../../../styles/targets.css';
 import '../../../../styles/brief.css';
-import { countries, seriesOf, sparkPath, median, newMethod, ihr, ihrLatest, noticesOf, isNamed, rainSummary, signals, indicatorsFetchedAt, refreshedAt } from '../../../../lib/data';
+import { countries, seriesOf, sparkPath, median, newMethod, ihr, ihrLatest, noticesOf, isNamed, rainfall, rainSummary, signals, indicatorsFetchedAt, refreshedAt } from '../../../../lib/data';
+import { forecastDays } from '../../../../lib/ages';
 import { targets, read, kindOf, kindMark } from '../../../../lib/targets';
 import { standingOf, extremesOf, tenYears, tallyOf, HEADLINE, type Standing } from '../../../../lib/standing';
 import { ordinal, spanText, placeText, measuredText, figureText, changeWord, changeTone } from '../../../../lib/places';
@@ -149,7 +150,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
               {low && high && <p><strong>Lowest, {fmtNum(low.value)}:</strong> {areasText(low.ids)}. <strong>Highest, {fmtNum(high.value)}:</strong> {areasText(high.ids)}.</p>}
             </>
           ) : <p class="muted">WHO publishes no recent score for {the}.</p>}
-          {rain && <p><strong>Rain in {rain.city}:</strong> {fmtNum(rain.last7)} mm estimated in the last 7 days, {fmtNum(rain.next7)} mm forecast for the next 7.</p>}
+          {rain && <p><strong>Rain in {rain.city}:</strong> {fmtNum(rain.last7)} mm estimated in the last 7 days, {fmtNum(rain.next7)} mm forecast for {forecastDays(rainfall.today)}.</p>}
         </div>
       </div>
 

@@ -136,6 +136,9 @@ export function sentences(text) {
     .filter(Boolean);
 }
 
+/** The sentences of a page. A heading or a list item ends where its block ends, so "Chad" above a paragraph never runs into it. */
+const statements = (html) => String(html ?? '').split(/<\/(?:p|li|h\d|div|tr|td|th)>|<br\s*\/?>/i).map(stripHtml).filter(Boolean).flatMap(sentences);
+
 /** WHO also posts reports about its own work in this feed. They are not outbreaks. */
 const NOT_AN_OUTBREAK = /public health intelligence activities|^trends of /i;
 /** Captions and table text that run into the first sentence after them. */
@@ -178,9 +181,48 @@ export function readCount(says, out, find, title) {
   return undefined;
 }
 
+const GIVES_NUMBER = /([^(),;]{2,80})\((?:\d|one\b|two\b|three\b|four\b|five\b|six\b|seven\b|eight\b|nine\b|ten\b|eleven\b|twelve\b)/gi;
+/** A sentence about one patient is never repeated on this site, although WHO has published it. */
+const ONE_PERSON = /^case \d|\b(?:an?|the|one|another|this) (?:(?:adult|elderly|young|pregnant|male|female|confirmed|suspected|hospitali[sz]ed|critically ill|unvaccinated|first|index|deceased) )*(?:male|female|man|woman|boy|girl|child|infant|baby|newborn|patient|traveller|passenger|crew member|(?:health|healthcare) worker|index case)\b|\b(?:he|she|his|her|him)\b|\bone (?:of the (?:cases|patients|passengers|contacts)|in intensive care)\b|\bthe case (?:was|is|had|has|developed|presented|died|travelled)\b|\b\d+[- ](?:year|month|week|day)s?[- ]old\b/i;
+/** "From 1 January to 2 November 2025, Chad reported ..." is about Chad: the part before the first comma only says when. */
+const WHEN = /^(?:from|between|as of|since|on|during|in \d{4})\b[^,]*,\s*/i;
+
+/**
+ * The African countries that a notice names in its text, and for each of them the one sentence
+ * by WHO that says most about it: first one that gives its number of cases, then one that is
+ * about that country, then the first that names it. A country's page can quote it. The words
+ * are WHO's, unchanged; a sentence of more than 420 letters is cut, and only used if there is
+ * no shorter one. A country that is only the neighbour of a place in the text is not named.
+ * `only` limits the search to the countries given.
+ */
+function quoteEach(find, htmls, only) {
+  const here = (text) => find(text.replace(NEXT_DOOR, ' '));
+  const all = [...new Set(htmls.flatMap(statements))]
+    // A sentence that carries the caption of a table or a figure comes last, without the caption.
+    .map((s) => (/\b(table|figure)\s*\d/i.test(s) ? { text: s.replace(caption, ''), last: 1 } : { text: s, last: 0 }))
+    .map((q, i) => ({ ...q, i, names: here(q.text) }))
+    .filter((q) => q.names.length && q.text.length >= 25);
+  const named = only ?? [...new Set(all.flatMap((q) => q.names))];
+  for (const q of all) {
+    const about = find(q.text.replace(WHEN, '').slice(0, 45));
+    const cases = /\b(case|death)s?\b/i.test(q.text);
+    const counted = cases ? [...q.text.matchAll(GIVES_NUMBER)].flatMap((m) => find(m[1])) : [];
+    if (cases && q.names.length === 1 && about.length && /\d/.test(q.text)) counted.push(...q.names);
+    q.rank = (c) => [q.text.length > 420, q.last, !counted.includes(c), !about.includes(c), q.i].map(Number);
+  }
+  const quotes = new Map();
+  const usable = all.filter((q) => !ONE_PERSON.test(q.text));
+  for (const c of named) {
+    const best = usable.filter((q) => q.names.includes(c)).sort((a, b) => { const [x, y] = [a.rank(c), b.rank(c)]; const k = x.findIndex((v, j) => v !== y[j]); return x[k] - y[k]; })[0];
+    if (best) quotes.set(best, [...(quotes.get(best) ?? []), c]);
+  }
+  return { named, quotes: [...quotes].sort((a, b) => a[0].i - b[0].i).map(([q, countries]) => ({ text: clip(q.text, 420), countries })) };
+}
+
 /**
  * Reads WHO's Disease Outbreak News into two lists.
- *   items  notices whose headline names an African country or the African Region
+ *   items  notices whose headline names an African country or the African Region. One for
+ *          the Region also carries the countries it names and WHO's own sentence about each.
  *   wider  notices about many countries, or another continent, whose text names an
  *          African country. They carry WHO's own sentence and are never counted.
  */
@@ -211,34 +253,15 @@ export function readNotices(rows, countries, now = Date.now()) {
       url: `https://www.who.int/emergencies/disease-outbreak-news/item/${r.UrlName}`,
     };
     const short = sentences(stripHtml(r.Summary));
-    // Every sentence that names an African country, summary first, without repeats.
-    const quote = () => {
-      const seen = new Set();
-      const covered = new Set();
-      const out = [];
-      const all = [...short, ...sentences(overview)];
-      // Plain sentences first; one that carries a table or figure caption only if nothing else names the country.
-      const plain = all.filter((s) => !/\b(table|figure)\s*\d/i.test(s));
-      for (const s of [...plain, ...all.filter((s) => !plain.includes(s)).map((s) => s.replace(caption, ''))]) {
-        const named = find(s);
-        if (!named.length || seen.has(s)) continue;
-        seen.add(s);
-        // Keep a sentence only when it names a country not already quoted.
-        if (!named.some((c) => !covered.has(c))) continue;
-        named.forEach((c) => covered.add(c));
-        out.push({ text: clip(s, 420), countries: named });
-      }
-      return { quotes: out.slice(0, 6), named: [...covered] };
-    };
     if (iso.length || regional) {
       const item = { ...base, countries: iso, regional, summary: clip(summary, 360) };
       // A notice for the whole region names its countries in the text, not the headline. WHO's summary lists the
       // countries with cases. The longer text is read only when the summary names none.
       if (!iso.length) {
         const about = (list) => [...new Set(list.flatMap((s) => find(s.replace(NEXT_DOOR, ' '))))];
-        const named = about(short);
-        const all = named.length ? named : about(sentences(overview));
-        if (all.length) item.named = all;
+        const inSummary = about(short);
+        const named = inSummary.length ? inSummary : about(sentences(overview));
+        if (named.length) Object.assign(item, { named, quotes: quoteEach(find, [r.Summary, r.Overview], named).quotes });
       }
       // Outbreaks that WHO's summary says have been declared over: the country in that sentence, or the one in the headline.
       const over = [...new Set(short.filter((s) => ENDED.test(s)).flatMap((s) => (find(s).length ? find(s) : iso)))];
@@ -248,7 +271,7 @@ export function readNotices(rows, countries, now = Date.now()) {
       items.push(item);
       continue;
     }
-    const { quotes, named } = quote();
+    const { quotes, named } = quoteEach(find, [r.Summary, r.Overview]);
     if (named.length) wider.push({ ...base, named, quotes });
   }
   // WHO's list is in order of the last upload. Ours is in order of the day each notice came out.
@@ -259,21 +282,47 @@ export function readNotices(rows, countries, now = Date.now()) {
 // ------------------------------------------------------------------ WHO indicators
 
 const SEXES = { SEX_BTSX: 'B', SEX_FMLE: 'F', SEX_MLE: 'M' };
+/** The sign in front of a figure in WHO's own text. "<100" is not 100, and the number beside it has lost the sign. */
+export const signOf = (text) => ({ '<': '<', '&lt;': '<', '≤': '<', '>': '>', '&gt;': '>', '≥': '>' })[/^\s*(&[lg]t;|[<>≤≥])/.exec(String(text ?? ''))?.[1]] ?? '';
+
+const NAMED_SEX = { SEX_FMLE: 'women', SEX_MLE: 'men' };
+
+/** "The most recent national survey was conducted in 2018. This is a projection." One that ran from 2023 to 2024 is written "2023–24": its last year counts. */
+const SURVEYED = /most recent national survey was conducted in (\d{4})(?:\s?[–-]\s?(\d{4}|\d{2})\b)?/i;
+export function surveyYear(comment) {
+  const m = SURVEYED.exec(comment ?? '');
+  if (!m) return null;
+  const from = Number(m[1]), to = m[2]?.length === 2 ? Number(m[1].slice(0, 2) + m[2]) : Number(m[2] ?? from);
+  return to < from ? to + 100 : to;
+}
 
 /**
  * Turns WHO's rows for one indicator into one value per country, year and sex.
  *
- * It stops with an error when WHO returns several different values for the same
- * country, year and sex. That means the figures are split by something else (an
- * age group, a place of residence) and we have not asked for the total.
+ * It stops with an error when the rows are not what we asked for: another breakdown, women
+ * only where we want everybody, text where a number belongs, or several different values for
+ * the same country, year and sex. The last one means that the figures are split by something
+ * else (an age group, a place of residence) and we have not asked for the total.
+ *
+ * `outside` lists the figures that lie outside WHO's own lower and upper bound. `lastSurvey` gives
+ * the year of each country's last survey, where WHO's comments tell it.
  */
 export function readIndicator(rows, ind, isos) {
   const out = { B: {}, F: {}, M: {} };
   const range = {};
   const clash = [];
+  const outside = [];
+  const signed = new Map();
+  const lastSurvey = {};
   let sourceUpdated = '';
   for (const r of rows) {
     if (!isos.has(r.SpatialDim) || r.NumericValue == null) continue;
+    if (typeof r.NumericValue !== 'number' || !Number.isFinite(r.NumericValue) || !Number.isInteger(r.TimeDim)) throw new Error(`${ind.code}: a figure or a year is not a number (${r.SpatialDim} ${r.TimeDim}: ${String(r.NumericValue).slice(0, 20)})`);
+    for (const [dim, value] of Object.entries(ind.pin ?? {})) if (r[dim] !== value) throw new Error(`${ind.code}: we asked for ${value} and got ${r[dim]}`);
+    if (!ind.sex && !ind.pin?.Dim1 && NAMED_SEX[r.Dim1]) throw new Error(`${ind.code}: the figures are for ${NAMED_SEX[r.Dim1]} only`);
+    // The comment stands beside projections, so it is read before those are left out.
+    const survey = ind.lastSurvey ? surveyYear(r.Comments) : null;
+    if (survey) lastSurvey[r.SpatialDim] = Math.max(survey, lastSurvey[r.SpatialDim] ?? 0);
     if (ind.maxYear && r.TimeDim > ind.maxYear) continue;
     const s = ind.sex ? SEXES[r.Dim1] : 'B';
     if (!s) continue;
@@ -281,8 +330,14 @@ export function readIndicator(rows, ind, isos) {
     const value = round(r.NumericValue, 2);
     if (years.has(r.TimeDim) && Math.abs(years.get(r.TimeDim) - value) > 0.011) clash.push(`${r.SpatialDim} ${r.TimeDim}`);
     years.set(r.TimeDim, value);
-    if (s === 'B' && r.Low != null && r.High != null && r.Low <= r.NumericValue + 1e-9 && r.High >= r.NumericValue - 1e-9 && r.High > r.Low) {
-      (range[r.SpatialDim] ??= new Map()).set(r.TimeDim, [round(r.Low, 2), round(r.High, 2)]);
+    const of = signed.get(value) ?? signed.set(value, { '<': 0, '>': 0, all: 0 }).get(value);
+    of.all++;
+    if (signOf(r.Value)) of[signOf(r.Value)]++;
+    if (r.Low != null && r.High != null) {
+      // A little room: WHO rounds some bounds to whole numbers.
+      const room = Math.max(0.51, Math.abs(r.NumericValue) * 0.005);
+      if (r.NumericValue < r.Low - room || r.NumericValue > r.High + room) outside.push(`${r.SpatialDim} ${r.TimeDim}`);
+      else if (s === 'B' && r.Low <= r.NumericValue + 1e-9 && r.High >= r.NumericValue - 1e-9 && r.High > r.Low) (range[r.SpatialDim] ??= new Map()).set(r.TimeDim, [round(r.Low, 2), round(r.High, 2)]);
     }
     // WHO stamps each value with the date it last changed; keep the newest.
     const changed = r.Date ? new Date(r.Date).toISOString().slice(0, 10) : '';
@@ -291,7 +346,49 @@ export function readIndicator(rows, ind, isos) {
   if (clash.length) throw new Error(`${ind.code}: several different values for the same country and year (${clash.slice(0, 3).join(', ')}${clash.length > 3 ? ` and ${clash.length - 3} more` : ''}); a breakdown is not fixed`);
   const tidy = (m) => Object.fromEntries(Object.entries(m).map(([iso, ys]) => [iso, [...ys.entries()].sort((a, b) => a[0] - b[0])]));
   const ranges = Object.fromEntries(Object.entries(range).map(([iso, ys]) => [iso, [...ys.entries()].sort((a, b) => a[0] - b[0]).map(([y, [lo, hi]]) => [y, lo, hi])]));
-  return { series: tidy(out.B), F: tidy(out.F), M: tidy(out.M), range: ranges, sourceUpdated };
+  const signs = [...signed].flatMap(([v, of]) => ['<', '>'].filter((k) => of[k]).map((k) => [v, k, of[k], of.all])).sort((a, b) => a[0] - b[0]);
+  return { series: tidy(out.B), F: tidy(out.F), M: tidy(out.M), range: ranges, outside: [...new Set(outside)], signs, lastSurvey, sourceUpdated };
+}
+
+/** The same, as it is kept in indicators.json. It also stops when hardly any country came back. */
+export function indicatorRecord(rows, ind, isos) {
+  const { series, F, M, range, outside, signs, lastSurvey, sourceUpdated } = readIndicator(rows, ind, isos);
+  const n = Object.keys(series).length;
+  if (n < 10) throw new Error(`${ind.code}: only ${n} ${n === 1 ? 'country' : 'countries'} returned`);
+  return {
+    sourceUpdated,
+    series,
+    ...(ind.sex && { bySex: { F, M } }),
+    // WHO's own lower and upper bounds, for the measures that have them.
+    ...(Object.keys(range).length && { range }),
+    ...(outside.length && { outside }),
+    // Figures for years after a country's last survey are projections (catalogue.mjs).
+    ...(Object.keys(lastSurvey).length && { lastSurvey }),
+    // The figures that WHO gives only as a limit: [figure, sign, how many times with the sign, how many times in all].
+    signs,
+  };
+}
+
+// ------------------------------------------------------------------ World Bank
+
+/** One World Bank measure. It stops when the answer is cut off, is about another measure or gives a country and year two values. */
+export function readWorldBank(answer, { code, decimals }, isos) {
+  if (!Array.isArray(answer) || !Array.isArray(answer[1])) throw new Error(`World Bank ${code}: unexpected reply`);
+  const [head, rows] = answer;
+  if (head.pages > 1) throw new Error(`World Bank ${code}: only page 1 of ${head.pages} came back`);
+  const by = {};
+  for (const r of rows) {
+    if (r.indicator?.id && r.indicator.id !== code) throw new Error(`World Bank ${code}: the answer is about ${r.indicator.id}`);
+    if (!isos.has(r.countryiso3code) || r.value == null) continue;
+    const [year, value] = [Number(r.date), Number(Number(r.value).toFixed(decimals + 1))];
+    if (!Number.isInteger(year) || !Number.isFinite(value)) throw new Error(`World Bank ${code}: a figure or a year is not a number (${r.countryiso3code} ${r.date})`);
+    const years = (by[r.countryiso3code] ??= new Map());
+    if (years.has(year) && years.get(year) !== value) throw new Error(`World Bank ${code}: two values for ${r.countryiso3code} ${year}`);
+    years.set(year, value);
+  }
+  const n = Object.keys(by).length;
+  if (n < 45) throw new Error(`World Bank ${code}: only ${n} countries returned`);
+  return { series: Object.fromEntries(Object.entries(by).map(([iso, ys]) => [iso, [...ys].sort((a, b) => a[0] - b[0])])), updated: head.lastupdated ?? '' };
 }
 
 // ------------------------------------------------------------------ Emergency readiness
@@ -344,6 +441,15 @@ export function readReadiness(rows, isos) {
 
 /** One city's daily rain. A day the source has no figure for stays empty; it is never shown as dry. */
 export const readRain = (daily) => daily.time.map((t, k) => [t, daily.precipitation_sum[k] ?? null]);
+
+/** The answer for one city: it must be in millimetres, and for the place we asked about. */
+export function readCity(answer, city) {
+  const unit = answer.daily_units?.precipitation_sum;
+  if (unit && unit !== 'mm') throw new Error(`rain in ${unit} where we expect millimetres`);
+  const away = Math.max(Math.abs((answer.latitude ?? city.lat) - city.lat), Math.abs((answer.longitude ?? city.lon) - city.lon));
+  if (away > 1) throw new Error(`the answer for ${city.city} is for another place`);
+  return { iso3: city.iso3, city: city.city, days: readRain(answer.daily) };
+}
 
 // ------------------------------------------------------------------ Surveys by region
 

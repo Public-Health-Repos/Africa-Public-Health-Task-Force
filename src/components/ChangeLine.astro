@@ -1,0 +1,8 @@
+---
+import { u } from '../lib/paths';
+import type { Change } from '../lib/changes';
+/** One line of the record of changes, with whose doing it was when it was ours (src/lib/changes.ts). */
+type Props = Omit<Change, 'day'> & { day?: string };
+const { text, note, href } = Astro.props;
+---
+<li>{text}{note && <>. {href ? <a href={u(href)}>{note}</a> : note}</>}</li>

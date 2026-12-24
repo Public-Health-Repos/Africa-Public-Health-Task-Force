@@ -77,7 +77,7 @@ The build stops if a reviewer is not a member, or is also an author. If the piec
 
 ## Adding a health measure
 
-Add one line to the `INDICATORS` list in `scripts/fetch-data.mjs` with the WHO Global Health Observatory code, then run `npm run data`. The measure becomes available to pages and as a CSV download at `/data/<key>.csv`. List its key under a topic in `src/lib/topics.ts`, and give its range a level in `src/lib/levels.ts` with the page where WHO states it.
+Add one line to the `INDICATORS` list in `scripts/lib/catalogue.mjs` with the WHO Global Health Observatory code, then run `npm run data`. The measure becomes available to pages and as a CSV download at `/data/<key>.csv`. List its key under a topic in `src/lib/topics.ts`, and give its range a level in `src/lib/levels.ts` with the page where WHO states it.
 
 ## Adding a model
 
@@ -151,6 +151,27 @@ When geoBoundaries publishes a newer file for a country, the review says so. Reb
 
 Scheduled jobs run only from the repository's default branch.
 
+## When new figures are kept back
+
+Every new copy is compared with the one we have before it is used. The rules are in `scripts/lib/gate.mjs`.
+
+- What cannot be right is refused. The old copy stays, with its own date.
+- What is unusual waits. It is used when the source has repeated it on three days.
+- What changes most countries at once, or contradicts itself, waits until a person has looked.
+- New outbreak notices are never kept back.
+
+The issue "Source review" names each version that waits. It also gives the line to add to `src/data/review-acknowledged.json`, to accept that version or to refuse it. Look at the source first.
+
+A survey that is wrong at the source goes into `src/data/surveys-checked.json`, with the reason and `"keep": false`. It is then left out everywhere. With `"keep": true` it stays, although the test of its regions doubts it.
+
+Before every publication `scripts/lib/drill.mjs` breaks our figures on purpose, in many ways, and the gate must catch every one. If one gets through, nothing is published. The page `/sources/` shows the result. To add a fault, add one entry to `FAULTS` in that file.
+
+## When the refresh stops
+
+An issue called "The site is not being refreshed" opens when no source has been read for 36 hours, when one source is more than two days behind, or when the site could not be built, published or saved. It says what happened and what to do. It closes by itself when all is well again.
+
+`.github/workflows/watch.yml` looks once more at 04:23 and 16:23 UTC, in case the refresh itself never starts. If GitHub runs nothing at all, no issue can open. Readers then see a bar at the top of every page after three days.
+
 ## The last look at the finished pages
 
 After every refresh, `scripts/save-forecasts.mjs` puts new 2030 projections on the record: one file per goal and day in `src/data/generated/forecasts/`. Never edit or delete one. They are what the site is marked on when WHO publishes later figures ([/methods/#on-record](https://public-health-repos.github.io/Africa-Public-Health-Task-Force/methods/#on-record)). If you change how a projection is made, change `METHOD` in `src/lib/forecast.ts` to the day of the change, and the new projections are saved beside the old ones.
@@ -163,6 +184,8 @@ After every build, and before anything goes online, `scripts/check-site.mjs` rea
 The tests in `tests/` run before every refresh and stop the publishing if one fails, so they must hold for any data a source could honestly send. A check that a source may break by adding something new belongs in `tests/today/`: it only raises a warning on the run.
 
 After you write or change such a test, run `npm run test:revised`. It copies the project, changes the data the way the sources change them, and runs every test on each copy. A test that fails there would stop the site from being published on some later day. The changed data are made up and never leave the copies.
+
+`npm run test:revised -- 4 1 build` also builds each copy and reads its finished pages. A page that cannot be built stops the publishing just as a failed test does. It takes about a minute for each copy.
 
 Run the last look yourself after `npm run build` with `npm run check:site`. If it stops a version, put the fault right; do not switch the check off.
 

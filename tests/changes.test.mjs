@@ -43,8 +43,9 @@ test('every day on the list is still in the record, and every link goes to an en
   const first = history.runs.at(-1).at.slice(0, 10);
   const entries = readFileSync(new URL('../src/data/corrections.ts', import.meta.url), 'utf8');
   for (const o of OURS) {
-    // The record keeps a limited number of refreshes. A day that has left it needs no note any more.
-    if (o.day >= first) assert.ok(history.runs.some((r) => r.at.startsWith(o.day) && r.changes.some((c) => c.startsWith(o.starts))), `${o.day} ${o.starts}`);
+    // The record keeps a limited number of refreshes. A day that has left it needs no note any more, and the oldest
+    // day may be cut in half: some of its refreshes are gone already, and the one with this change can be among them.
+    if (o.day > first) assert.ok(history.runs.some((r) => r.at.startsWith(o.day) && r.changes.some((c) => c.startsWith(o.starts))), `${o.day} ${o.starts}`);
     if (o.href) assert.ok(entries.includes(`id: '${o.href.split('#')[1]}'`), o.href);
   }
 });

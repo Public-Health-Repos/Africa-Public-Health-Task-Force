@@ -1,121 +1,61 @@
 #!/usr/bin/env node
 /**
- * Gatekeeper for the member workspace.
+ * Gatekeeper for the member workspace: did this person touch anything but their own content?
+ * The rules are in scripts/lib/members.mjs. scripts/publish-members.mjs asks this for every save.
  *
- * Members save to the "members" branch. Before anything reaches the live site,
- * this script compares that branch with main and allows the change only if the
- * person who pushed it touched nothing but their own content:
+ *   node scripts/check-member-changes.mjs --actor <github username> [--base origin/main] [--head HEAD] [--people origin/main]
  *
- *   src/content/people/<their id>.md     their profile (admin-only fields unchanged)
- *   src/content/projects/*.md            where owner is their id
- *   src/content/notes/*.md               where owner is their id
- *   src/content/publications/*.md        where they are listed in members
- *   public/uploads/members/**            uploaded files (added or replaced, size-limited)
- *
- * Admins (access: admin in their profile) are not restricted.
- *
- *   node scripts/check-member-changes.mjs --actor <github username> [--base origin/main] [--head HEAD]
+ * base    the site before the change
+ * head    the site after the change; only read as data, never run
+ * people  where the profiles are read that say who is who: always the main branch
  *
  * Exits 0 when every change is allowed, 1 otherwise, printing one line per problem.
  */
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { personOf, problemsOf } from './lib/members.mjs';
 
-const arg = (name, fallback) => {
-  const i = process.argv.indexOf(`--${name}`);
-  return i > -1 ? process.argv[i + 1] : fallback;
-};
-const actor = (arg('actor', process.env.GITHUB_ACTOR) ?? '').toLowerCase();
-const base = arg('base', 'origin/main');
-const head = arg('head', 'HEAD');
-const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-const show = (ref, file) => {
-  try {
-    return execFileSync('git', ['show', `${ref}:${file}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-  } catch {
-    return null;
-  }
-};
+const git = (...a) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 256 * 1024 * 1024 });
+const show = (ref, file) => { try { return git('show', `${ref}:${file}`); } catch { return null; } };
+const lines = (s) => s.split('\0').filter(Boolean);
 
-/** Minimal front-matter reader: top-level scalars and lists are all we need. */
-function frontMatter(text) {
-  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text ?? '');
-  const out = {};
-  if (!m) return out;
-  let key = null;
-  for (const line of m[1].split(/\r?\n/)) {
-    const top = /^([A-Za-z_][\w-]*):\s*(.*)$/.exec(line);
-    if (top) {
-      key = top[1];
-      const v = top[2].trim();
-      if (v === '') out[key] = [];
-      else if (v.startsWith('[')) out[key] = v.replace(/^\[|\]$/g, '').split(',').map((s) => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
-      else out[key] = v.replace(/\s+#.*$/, '').replace(/^["']|["']$/g, '');
-    } else if (key && /^\s+-\s+/.test(line) && Array.isArray(out[key])) {
-      out[key].push(line.replace(/^\s+-\s+/, '').trim().replace(/^["']|["']$/g, ''));
-    }
+export const readPeople = (ref) => lines(git('ls-tree', '-r', '-z', '--name-only', ref, 'src/content/people/')).filter((f) => f.endsWith('.md')).map((f) => ({ id: f.split('/').pop().replace(/\.md$/, ''), text: show(ref, f) }));
+
+/** What changed between two commits, as [{ status, file, link }]. `link`: the new version is no ordinary file. */
+function changesBetween(base, head) {
+  const raw = lines(git('diff', '--raw', '-z', '--no-renames', '--no-abbrev', base, head));
+  const out = [];
+  for (let i = 0; i + 1 < raw.length; i += 2) {
+    const [, mode, , , status] = raw[i].split(' ');
+    out.push({ status, file: raw[i + 1], link: status !== 'D' && mode !== '100644' && mode !== '100755' });
   }
   return out;
 }
-const scalar = (v) => (Array.isArray(v) ? JSON.stringify(v) : String(v ?? ''));
 
-// Who is pushing? Identity always comes from main, so nobody can grant themselves access on the members branch.
-const people = git('ls-tree', '-r', '--name-only', base, 'src/content/people/').split('\n').filter((f) => f.endsWith('.md'));
-let me = null;
-for (const file of people) {
-  const fm = frontMatter(show(base, file));
-  if ((fm.github ?? '').toLowerCase() === actor && actor) me = { id: file.split('/').pop().replace(/\.md$/, ''), access: fm.access ?? 'member' };
+/** → { me, changes, problems }. `me` is null when the account belongs to no profile. */
+export function checkChange({ actor, base, head, people }) {
+  const me = personOf(actor, people);
+  const changes = changesBetween(base, head);
+  if (!me) return { me, changes, problems: [`${actor || 'This account'} is not linked to a member profile. An admin must write "github: ${actor || '…'}" on the profile first.`] };
+  const problems = problemsOf(me, changes, {
+    before: (f) => show(base, f),
+    after: (f) => show(head, f),
+    size: (f) => Number(git('cat-file', '-s', `${head}:${f}`)),
+    usedBy: (f) => { let hits; try { hits = lines(git('grep', '-l', '-z', '-F', '-e', f.replace(/^public/, ''), base, '--', 'src/content')); } catch { hits = []; } return hits.map((h) => { const p = h.slice(h.indexOf(':') + 1); return [p, show(base, p)]; }); },
+  });
+  if (!me.admin) for (const c of changes) if (c.link) problems.push(`${c.file}: this is a link to another file, not a file.`);
+  return { me, changes, problems };
 }
 
-const problems = [];
-const changes = git('diff', '--name-status', '--no-renames', `${base}...${head}`).split('\n').filter(Boolean).map((l) => {
-  const [status, ...rest] = l.split('\t');
-  return { status, file: rest.join('\t') };
-});
-
-if (!changes.length) {
-  console.log('No changes to check.');
-  process.exit(0);
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i > -1 ? process.argv[i + 1] : fallback; };
+  const actor = arg('actor', process.env.GITHUB_ACTOR) ?? '';
+  const main = arg('base', 'origin/main'), head = arg('head', 'HEAD');
+  const base = git('merge-base', main, head).trim();
+  const { me, changes, problems } = checkChange({ actor, base, head, people: readPeople(arg('people', main)) });
+  if (!changes.length) console.log('No changes to check.');
+  else if (problems.length) {
+    console.error(`✗ This change by ${actor} is not allowed:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
+    process.exitCode = 1;
+  } else console.log(`✓ ${changes.length} ${changes.length === 1 ? 'change' : 'changes'} by ${actor} (${me.id}): ${me.admin ? 'an admin may change everything' : 'all within their own content'}.`);
 }
-if (!me) {
-  console.error(`✗ ${actor || 'This account'} is not linked to a member profile. An admin must set "github: ${actor}" on the profile first.`);
-  process.exit(1);
-}
-if (me.access === 'admin') {
-  console.log(`✓ ${actor} is an admin (${me.id}); ${changes.length} change(s) allowed.`);
-  process.exit(0);
-}
-
-const LOCKED = ['github', 'access', 'role', 'group', 'founder', 'order', 'joined'];
-const MAX_UPLOAD = 8 * 1024 * 1024;
-const UPLOAD_OK = /\.(jpe?g|png|webp|gif|pdf|csv|xlsx?|docx?|pptx?|txt|mp4|webm)$/i;
-
-for (const { status, file } of changes) {
-  const before = frontMatter(show(base, file));
-  const after = status === 'D' ? null : frontMatter(show(head, file));
-  let m;
-  if ((m = /^src\/content\/people\/([^/]+)\.md$/.exec(file))) {
-    if (m[1] !== me.id) problems.push(`${file}: you can only edit your own profile (${me.id}).`);
-    else if (status !== 'M') problems.push(`${file}: a profile can be edited, not created or deleted, from the member workspace.`);
-    else for (const k of LOCKED) if (scalar(before[k]) !== scalar(after[k])) problems.push(`${file}: "${k}" can only be changed by an admin.`);
-  } else if ((m = /^src\/content\/(projects|notes)\/[^/]+\.md$/.exec(file))) {
-    if (status !== 'A' && before.owner !== me.id) problems.push(`${file}: this ${m[1] === 'notes' ? 'note' : 'project'} belongs to ${before.owner}.`);
-    if (after && after.owner !== me.id) problems.push(`${file}: owner must be your own member ID (${me.id}).`);
-  } else if (/^src\/content\/publications\/[^/]+\.md$/.test(file)) {
-    const mine = (fm) => [].concat(fm.members ?? []).includes(me.id);
-    if (status !== 'A' && !mine(before)) problems.push(`${file}: you are not listed as an author of this publication.`);
-    if (after && !mine(after)) problems.push(`${file}: the members list must include your own ID (${me.id}).`);
-  } else if (/^public\/uploads\/members\//.test(file)) {
-    if (status === 'D') continue;
-    if (!UPLOAD_OK.test(file)) problems.push(`${file}: this file type is not allowed.`);
-    else if (Number(git('cat-file', '-s', `${head}:${file}`)) > MAX_UPLOAD) problems.push(`${file}: larger than 8 MB.`);
-  } else {
-    problems.push(`${file}: only admins can change this part of the site.`);
-  }
-}
-
-if (problems.length) {
-  console.error(`✗ ${problems.length} change(s) by ${actor} (${me.id}) are not allowed:`);
-  for (const p of problems) console.error(`  - ${p}`);
-  process.exit(1);
-}
-console.log(`✓ ${changes.length} change(s) by ${actor} (${me.id}) are within their own content.`);

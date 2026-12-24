@@ -8,10 +8,16 @@ name: Refresh data and deploy
 # arrives, the site is refreshed at least once in every half day.
 #
 # The midnight run (22:07 UTC, just after midnight in Zambia) also runs the full
-# source review: it asks a second publisher whether it agrees with our figures,
-# looks for new surveys and newer boundary files, and keeps one issue up to date
-# with anything a person should look at. The midday run and builds started by a
-# push run the quick review only, so the review issue is updated once a day.
+# source review: it reads figures again from WHO, asks a second publisher whether
+# it agrees with them, and looks for new surveys and newer boundary files. The
+# midday run and builds started by a push run the quick review only.
+#
+# Two issues tell the owner what needs a person. "Source review" is about the
+# figures. "The site is not being refreshed" is about this workflow: it opens when
+# a refresh fails, is late, or a source is more than two days behind, and closes
+# by itself. GitHub sends an e-mail only when something new is wrong and when all
+# is well again (scripts/lib/alarm.mjs). A second workflow, watch.yml, looks at the
+# age of the last refresh at other hours, in case this one no longer starts.
 on:
   push:
     branches: [main]
@@ -45,6 +51,7 @@ jobs:
   forward:
     if: github.event_name != 'schedule' && github.ref_name != github.event.repository.default_branch
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       DEFAULT: ${{ github.event.repository.default_branch }}
       SOURCE: ${{ github.ref_name }}
@@ -71,8 +78,22 @@ jobs:
   build:
     if: (github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch)
     runs-on: ubuntu-latest
+    # Only one run at a time may publish, so a run that hangs would keep an urgent correction waiting.
+    # A good run takes about ten minutes. On the worst honest day the sources take 15 and the browser 8.
+    timeout-minutes: 45
+    # The key that may push to a protected main is kept in this environment, which only runs
+    # on main may use (docs/MEMBERS.md, one-time setup). Without it the ordinary token is used.
+    environment: publish
+    # How the steps that may fail without stopping the site have ended. The alarm below reads them.
+    outputs:
+      data: ${{ steps.data.outcome }}
+      own: ${{ steps.own.outcome }}
+      review: ${{ steps.review.outcome }}
+      saved: ${{ steps.save.outcome }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ssh-key: ${{ secrets.MAIN_DEPLOY_KEY }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -85,9 +106,18 @@ jobs:
         run: npm test
 
       # A failed fetch keeps the previous snapshot, so the build below still succeeds.
+      # Each source has its own time limit (scripts/fetch-data.mjs), and what was read
+      # before the limit of this step is kept.
       - name: Refresh open data snapshots
+        id: data
         run: npm run data
+        timeout-minutes: 15
         continue-on-error: true
+
+      # The fault drill once more, now with the figures that were just read. If a
+      # made-up fault gets past the gate, nothing is saved and nothing is published.
+      - name: Break the new figures on purpose
+        run: node --test tests/drill.test.mjs
 
       # Every 2030 projection is saved on the day it first appears on the site, in a file that is
       # never changed afterwards, so that WHO's later figures can prove it right or wrong.
@@ -100,60 +130,10 @@ jobs:
       - name: See whether our words still fit today's data
         run: npm run test:today || echo "::warning title=Words to add::A source changed its shape. The step before this line says which words are missing."
 
-      # Checks the snapshots and writes what it finds for the /sources/ page.
-      # It reports; it never changes a figure.
-      - name: Review the sources
-        id: review
-        run: |
-          if [ "${{ github.event.schedule }}" = "7 22 * * *" ] || [ "${{ inputs.full_review }}" = "true" ]; then
-            node scripts/review-sources.mjs --full --summary "$RUNNER_TEMP/review.md"
-            echo "full=true" >> "$GITHUB_OUTPUT"
-          else
-            node scripts/review-sources.mjs
-          fi
-          echo "flags=$(node -p "require('./src/data/generated/review.json').totals.flag")" >> "$GITHUB_OUTPUT"
-        continue-on-error: true
-
-      # One standing issue holds the latest result. It is open while there is a
-      # flag and closed when there is none. A comment (and so an email) is sent
-      # only when the number of flags goes up, not every day.
-      - name: Report the review
-        if: steps.review.outputs.full == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          FLAGS: ${{ steps.review.outputs.flags }}
-        run: |
-          number=$(gh issue list --state all --search "Source review in:title" --json number,title --jq '[.[] | select(.title == "Source review")][0].number')
-          if [ -z "$number" ]; then
-            url=$(gh issue create --title "Source review" --body-file "$RUNNER_TEMP/review.md")
-            [ "$FLAGS" = "0" ] && gh issue close "$url" || true
-          else
-            before=$(gh issue view "$number" --json body --jq '.body' | head -1 | grep -o '[0-9]* flag' | grep -o '[0-9]*' || echo 0)
-            gh issue edit "$number" --body-file "$RUNNER_TEMP/review.md"
-            if [ "$FLAGS" = "0" ]; then
-              gh issue close "$number" || true
-            else
-              gh issue reopen "$number" || true
-              if [ "$FLAGS" -gt "${before:-0}" ]; then
-                gh issue comment "$number" --body "Today's review raised $FLAGS flag(s), up from ${before:-0}. The details are in the issue text above and on the site at /sources/."
-              fi
-            fi
-          fi
-        continue-on-error: true
-
-      - name: Save refreshed snapshots to the repository
-        run: |
-          if [ -n "$(git status --porcelain src/data/generated)" ]; then
-            git config user.name "aphtf-data-bot"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add src/data/generated
-            git commit -m "data: refresh snapshots $(date -u +%F)"
-            git push || echo "Could not push snapshots (someone else pushed first); the next run will retry."
-          fi
-
       # Optional: figures approved for release in the private data repository.
       # Skipped until the PRIVATE_DATA_TOKEN secret exists. Only the published/
-      # folder is ever read. See docs/PRIVATE-DATA.md.
+      # folder is ever read. See docs/PRIVATE-DATA.md. When the token has expired the
+      # site is still updated, without these figures, and the review says so.
       - name: Check for private data access
         id: private
         env:
@@ -161,6 +141,7 @@ jobs:
         run: echo "enabled=$([ -n "$TOKEN" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
       - name: Fetch published figures from the private repository
+        id: own
         if: steps.private.outputs.enabled == 'true'
         uses: actions/checkout@v4
         with:
@@ -170,14 +151,65 @@ jobs:
           path: .private
           sparse-checkout: published
           persist-credentials: false
+        continue-on-error: true
 
       - name: Copy published figures into the build
-        if: steps.private.outputs.enabled == 'true'
+        if: steps.own.outcome == 'success'
         run: |
           mkdir -p src/data/private
-          find .private/published -type f -name '*.json' -exec cp {} src/data/private/ \;
+          if [ -d .private/published ]; then find .private/published -type f -name '*.json' -exec cp {} src/data/private/ \;; fi
           rm -rf .private
           ls src/data/private
+
+      # Checks the snapshots and writes what it finds for the /sources/ page.
+      # It reports; it never changes a figure.
+      - name: Review the sources
+        id: review
+        env:
+          FULL: ${{ github.event.schedule == '7 22 * * *' || format('{0}', inputs.full_review) == 'true' }}
+          OWN: ${{ steps.own.outcome }}
+        run: |
+          full=""
+          if [ "$FULL" = "true" ]; then full="--full"; fi
+          node scripts/review-sources.mjs $full --own "${OWN:-skipped}" --summary "$RUNNER_TEMP/review.md"
+        continue-on-error: true
+
+      # One standing issue holds the latest result. It is open while there is a flag
+      # and closed when there is none.
+      - name: Report the review
+        if: steps.review.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+        run: node scripts/alarm.mjs review "$RUNNER_TEMP/review.md"
+        continue-on-error: true
+
+      # The record of each refresh, and the days counted for versions that are kept
+      # back, live in these files, so a save that fails must not pass unnoticed: the
+      # site is still updated, and the last job turns the run red.
+      - name: Save refreshed snapshots to the repository
+        id: save
+        run: |
+          rm -f src/data/generated/*.next # left behind when the refresh was stopped in the middle of a write
+          if [ -z "$(git status --porcelain src/data/generated)" ]; then echo "Nothing new to save."; exit 0; fi
+          git config user.name "aphtf-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/generated
+          # [skip ci]: a push made with the key MAIN_DEPLOY_KEY would otherwise start this workflow again, for ever.
+          git commit -q -m "data: refresh snapshots $(date -u +%F) [skip ci]"
+          tested=$(git rev-parse HEAD)
+          saved=1
+          for try in 1 2 3; do
+            if git push; then saved=0; break; fi
+            # Somebody else pushed first. Put our copies on top of their work and try again.
+            if ! git pull --rebase; then git rebase --abort || true; break; fi
+            sleep 5
+          done
+          # The build below uses exactly the files that were tested. A change that arrived meanwhile has a run of its own.
+          git checkout --quiet --detach "$tested"
+          if [ "$saved" = 1 ]; then echo "::error::The new snapshots were not saved in the repository."; fi
+          exit "$saved"
+        continue-on-error: true
 
       - id: pages
         uses: actions/configure-pages@v5
@@ -213,9 +245,43 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Tells the owner when the site did not get its new figures.
+  alarm:
+    needs: [build, deploy]
+    if: always() && needs.build.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      # The branch as it is now, with the snapshots that were just saved.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Open, update or close the alarm
+        run: node scripts/alarm.mjs refresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          STEP_BUILD: ${{ needs.build.result }}
+          STEP_DEPLOY: ${{ needs.deploy.result }}
+          STEP_DATA: ${{ needs.build.outputs.data }}
+          STEP_REVIEW: ${{ needs.build.outputs.review }}
+          STEP_SAVED: ${{ needs.build.outputs.saved }}
+          STEP_OWN: ${{ needs.build.outputs.own }}
+      - name: Turn the run red when the snapshots were not saved
+        if: needs.build.outputs.saved == 'failure'
+        run: exit 1

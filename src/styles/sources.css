@@ -1,0 +1,137 @@
+/* Today's data check (/sources/) */
+
+/* The answers at the top. In five narrow columns the words stand under the sign, not beside it. */
+.dc-answers { list-style: none; margin: 1.4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr)); gap: 0 clamp(1.2rem, 3vw, 2.2rem); }
+.dc-answers li { --state: var(--ok); position: relative; display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: 0.75rem; padding: 0.85rem 0; border-top: 2px solid var(--ink); }
+.dc-answers li[data-state='watch'] { --state: var(--accent); }
+.dc-answers li[data-state='bad'] { --state: var(--alert); }
+.dc-answers svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: var(--surface); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.dc-answers circle { fill: var(--state); stroke: none; }
+.dc-answers .mark, .dc-answers li:not([data-state='good']) .tick { display: none; }
+.dc-answers li:not([data-state='good']) .mark { display: inline; }
+.dc-answers h2 { margin: 0.1rem 0 0.3rem; font: 500 0.88rem/1.35 var(--font-body); letter-spacing: 0; color: var(--ink-2); }
+.dc-answers p { margin: 0; font-size: 0.95rem; line-height: 1.45; }
+.dc-answers b { font: 560 1.5rem/1.15 var(--font-display); letter-spacing: -0.02em; display: block; margin-bottom: 0.25rem; }
+.dc-answers a { display: inline-block; margin-top: 0.45rem; font-size: 0.88rem; }
+/* The whole answer can be touched, not only the line at its foot. */
+.dc-answers a::after { content: ''; position: absolute; inset: 0; }
+.dc-answers li:hover a { text-decoration-thickness: 2px; }
+@media (min-width: 1080px) {
+  .dc-answers { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 clamp(1rem, 1.8vw, 1.6rem); }
+  .dc-answers li { gap: 0 0.6rem; align-content: start; }
+  .dc-answers li > div { display: contents; }
+  .dc-answers h2 { align-self: center; margin: 0; }
+  .dc-answers p { grid-column: 1 / -1; margin-top: 0.55rem; }
+  .dc-answers a { grid-column: 1 / -1; }
+}
+
+#freshness { padding-top: 0.4rem; }
+.dc-h3 { margin: 1.6rem 0 0.5rem; font: 600 1.05rem/1.3 var(--font-body); letter-spacing: 0; }
+.dc-h3 span { font: 500 0.8rem var(--font-mono); color: var(--ink-3); margin-left: 0.3rem; }
+.dc-more > summary { cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; list-style: none; font-size: 0.9rem; font-weight: 500; color: var(--brand); }
+.dc-more > summary::-webkit-details-marker { display: none; }
+.dc-more > summary::after { content: ''; width: 0.45em; height: 0.45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+.dc-more[open] > summary::after { transform: translateY(1px) rotate(-135deg); }
+.dc-more > :is(ul, ol) { margin: 0 0 0.8rem; padding-left: 1.2rem; font-size: 0.9rem; line-height: 1.5; color: var(--ink-2); }
+.dc-raw { font: 400 0.8rem/1.55 var(--font-mono) !important; overflow-wrap: anywhere; }
+
+/* The record: one row for each source, one mark for each day. A full mark is a good day. */
+.dc-row { display: grid; grid-template-columns: 11.5rem 6.6rem minmax(0, 1fr); gap: 0 1.2rem; align-items: center; }
+.dc-record .dc-row + .dc-row:not(.dc-axis) { border-top: 1px solid var(--line); }
+.dc-record .uptime { gap: 0; }
+.dc-row p { margin: 0; padding-block: 0.5rem; line-height: 1.3; font-size: 0.8rem; color: var(--ink-3); }
+.dc-name b { display: block; font-size: 0.98rem; font-weight: 600; color: var(--ink); }
+.dc-last time { display: block; font-variant-numeric: tabular-nums; }
+.dc-state { display: flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 500; color: var(--ink); }
+.dc-state::before { content: ''; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--ok); }
+.dc-state.wait::before { background: var(--accent); border-radius: 2px; }
+.dc-state.bad::before { background: var(--alert); border-radius: 0; transform: rotate(45deg) scale(0.9); }
+.dc-row > .up-cells, .dc-row > .up-ends, .dc-pick input { grid-column: 3; }
+.dc-record .up-cells i { height: 24px; border-radius: 2px; cursor: pointer; }
+.dc-record .up-cells i.on { outline: 2px solid var(--ink); outline-offset: 1px; }
+/* Colour is never the only sign: each kind of day has its own shape. */
+.dc-record :is(.uptime, .up-key) i.part { background: linear-gradient(to top, var(--cover-4) 50%, transparent 0); box-shadow: inset 0 0 0 1.5px var(--cover-4); }
+.dc-record :is(.uptime, .up-key) i.held { background: linear-gradient(90deg, var(--accent) 36%, transparent 0 64%, var(--accent) 0); }
+.dc-record :is(.uptime, .up-key) i.fail { background: linear-gradient(to top, var(--alert) 26%, transparent 0); box-shadow: inset 0 0 0 1.5px var(--alert); }
+.dc-record :is(.uptime, .up-key) i.idle { background: linear-gradient(var(--line-2), var(--line-2)) center / 100% 2px no-repeat; }
+.dc-pick { margin-top: 0.3rem; font-size: 0.88rem; }
+.dc-pick label { grid-column: 1 / 3; color: var(--ink-2); }
+/* The thumb stands under the middle of its day. */
+.dc-pick input { width: auto; margin: 0 calc(50% / var(--n) - 8px); height: 44px; accent-color: var(--ink); }
+.dc-say { margin: 0.2rem 0 0; font-size: 0.98rem; min-height: 1.5em; max-width: 76ch; }
+.dc-record .up-key { margin-top: 0.7rem; }
+
+/* Lists of single cases */
+.dc-list { list-style: none; margin: 0; padding: 0; }
+.dc-list li { padding: 0.75rem 0; border-top: 1px solid var(--line); }
+.dc-list p { margin: 0.15rem 0 0; color: var(--ink-2); max-width: 76ch; }
+
+/* What the check found */
+.dc-found { display: grid; gap: 0 clamp(1.4rem, 4vw, 3rem); align-items: start; }
+@media (min-width: 900px) { .dc-found.note { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dc-found > details { border-top: 1px solid var(--line); }
+.dc-found.flag > details { border-left: 3px solid var(--alert); padding-left: 0.9rem; }
+.dc-found > details > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 0.9rem; min-height: 48px; padding: 0.6rem 0; font-size: 0.98rem; line-height: 1.35; font-weight: 500; }
+.dc-found > details > summary::-webkit-details-marker { display: none; }
+.dc-found > details > summary::after { content: ''; flex: none; width: 0.5em; height: 0.5em; margin-right: 0.3rem; border: solid var(--ink-3); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.dc-found > details[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.dc-found > details > summary:hover { color: var(--brand); }
+.dc-found small { display: block; font: 500 0.7rem/1.5 var(--font-mono); letter-spacing: 0.05em; color: var(--ink-3); }
+.dc-found > details > div { padding-bottom: 1rem; font-size: 0.93rem; color: var(--ink-2); }
+.dc-found > details > div > p { margin: 0 0 0.6rem; max-width: 70ch; }
+.dc-found > details > div > ul { margin: 0; padding-left: 1.1rem; line-height: 1.5; max-height: 19rem; overflow: auto; overscroll-behavior: contain; }
+.dc-found .dc-passed { max-height: none !important; columns: 2 24rem; column-gap: 3rem; }
+.dc-passed li { break-inside: avoid; margin-bottom: 0.45rem; }
+.dc-passed b { font-weight: 500; color: var(--ink); }
+
+/* The drill */
+.dc-two { display: grid; gap: clamp(1rem, 2vw, 1.5rem); align-items: start; }
+@media (min-width: 900px) { .dc-two { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } }
+.dc-stack { display: grid; gap: clamp(1rem, 2vw, 1.5rem); }
+.dc-big { margin: 0 0 0.9rem; color: var(--ink-2); }
+.dc-big b { display: block; font: 560 clamp(2.1rem, 4vw, 3rem)/1.05 var(--font-display); letter-spacing: -0.03em; color: var(--ink); }
+.dc-ex { width: 100%; min-width: 0; font-size: 0.92rem; }
+.dc-ex :is(th, td) { padding: 0.55rem 0.8rem 0.55rem 0; vertical-align: top; white-space: normal; }
+.dc-ex td:last-child { color: var(--ink-2); }
+.dc-more h4 { margin: 1rem 0 0.4rem; font: 600 0.92rem/1.3 var(--font-body); letter-spacing: 0; }
+.dc-faults li { margin-bottom: 0.3rem; color: var(--ink); }
+.dc-faults span { color: var(--ink-3); }
+.dc-bar { display: flex; gap: 2px; height: 16px; margin: 0.4rem 0 0.7rem; }
+.dc-bar i { min-width: 5px; border-radius: 3px; }
+.dc-bar .a, .dc-key .a { background: var(--cover-5); }
+.dc-bar .b, .dc-key .b { background: var(--cover-4); }
+.dc-bar .c, .dc-key .c { background: var(--cover-3); }
+.dc-bar .d, .dc-key .d { background: var(--alert); }
+.dc-key .nil { box-shadow: inset 0 0 0 1.5px var(--line-2); }
+.dc-key { list-style: none; margin: 0 0 0.9rem; padding: 0; font-size: 0.92rem; }
+.dc-key li { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0; border-top: 1px solid var(--line); }
+.dc-key i { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.dc-key b { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dc-past { margin: 0.4rem 0 0; padding: 0; list-style: none; font-size: 0.93rem; line-height: 1.5; color: var(--ink-2); }
+.dc-past li { padding: 0.6rem 0; border-top: 1px solid var(--line); }
+.dc-past b { color: var(--ink); font-weight: 600; }
+.dc-rules li { margin-bottom: 0.4rem; overflow-wrap: anywhere; }
+.dc-rules .tag { margin-left: 0.4rem; }
+.dc-rules ul { margin: 0.3rem 0 0.6rem; padding-left: 1.1rem; font-size: 0.86rem; }
+.dc-earlier { display: block !important; padding-block: 0 !important; }
+
+@media (max-width: 700px) {
+  .dc-answers li { border-top: 1px solid var(--line-2); gap: 0.65rem; padding: 0.65rem 0; }
+  .dc-answers h2 { margin-bottom: 0.1rem; }
+  .dc-answers b { display: inline; font-size: 1.12rem; letter-spacing: -0.01em; }
+  .dc-answers a { position: absolute; inset: 0; margin: 0; opacity: 0; }
+  .dc-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .dc-row > .up-cells, .dc-row > .up-ends, .dc-pick input, .dc-pick label { grid-column: 1 / -1; }
+  .dc-row .up-cells { gap: 1.5px; margin-bottom: 0.7rem; }
+  .dc-row p { padding-block: 0.55rem 0.35rem; }
+  .dc-last { text-align: right; }
+  .dc-state { justify-content: flex-end; }
+  .dc-record .up-cells i { height: 20px; }
+  .dc-found small { display: none; }
+  .dc-ex, .dc-ex :is(tbody, tr, td) { display: block; }
+  .dc-ex thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .dc-ex tr { padding: 0.5rem 0; border-top: 1px solid var(--line); }
+  .dc-ex td { padding: 0; border: 0; }
+  #how .steps li { grid-template-columns: 1.8rem 1fr; }
+}
+@media print { .dc-pick, .dc-say[data-day-says] { display: none !important; } }

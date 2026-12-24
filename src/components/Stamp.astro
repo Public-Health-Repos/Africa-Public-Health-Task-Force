@@ -1,11 +1,17 @@
 ---
 import { fmtDate } from '../lib/format';
 import { u } from '../lib/paths';
-import { indicators, indicatorsFetchedAt, span } from '../lib/data';
+import { ihr, indicators, indicatorsFetchedAt, rainfall, signals, sourceStatus, span } from '../lib/data';
+import { whyOlder } from '../lib/ages';
+import { SOURCES } from '../../scripts/lib/review.mjs';
 /**
  * The provenance line under every chart and table: where the numbers came from,
  * which years they cover, when the source last changed them and when we fetched them.
  * Pass `indicator` to fill everything in from the catalogue.
+ *
+ * "Retrieved" is the day this very figure was read. One measure can be older than the rest,
+ * when the source did not answer or sent something that did not pass our checks. Then the
+ * line says so.
  */
 interface Props {
   indicator?: string;
@@ -31,6 +37,15 @@ const {
   note = ind ? (ind.kind === 'estimate' ? 'Modelled estimate' : 'Reported by countries') : undefined,
   download = ind ? `/data/${ind.key}.csv` : undefined,
 } = Astro.props;
+
+// Older than the rest, and why. A single measure has its own entry; the other sources are read as a whole.
+const whole = ({ [ihr.source]: 'ihr', [rainfall.source]: 'rainfall', [signals.source]: 'signals' } as Record<string, string>)[source];
+const st = whole ? sourceStatus[whole] : undefined;
+const older = ind
+  ? whyOlder(sourceStatus.indicators?.carried?.[ind.key] ?? {}, SOURCES.indicators.who)
+  : st && !st.ok ? whyOlder({ since: fetchedAt, tried: st.lastAttempt, kind: (st as { kind?: string }).kind }, SOURCES[whole].who) : null;
+// Several WHO measures under one line: say that some of them are older, and where to see which.
+const some = !ind && !whole && fetchedAt === indicatorsFetchedAt ? Object.values(sourceStatus.indicators?.carried ?? {}).filter((c) => whyOlder(c)).length : 0;
 ---
 <p class="stamp">
   <span><b>Source</b> {sourceUrl ? <a href={sourceUrl} rel="noopener">{source}</a> : source}</span>
@@ -40,4 +55,11 @@ const {
   {note && <span>{note}</span>}
   {download && <span><a href={u(download)}>Download data (CSV)</a></span>}
   {Astro.slots.has('default') && <span><slot /></span>}
+  {older && <span class="older">{older}</span>}
+  {some > 0 && <span class="older">{some} of our {Object.keys(indicators).length} WHO measures {some === 1 ? 'is' : 'are'} older than this date. <a href={u('/sources/#older')}>See which</a></span>}
 </p>
+
+<style>
+  /* A line of its own, so that nobody reads the date without the reason. */
+  .older { flex-basis: 100%; color: var(--ink-2); }
+</style>

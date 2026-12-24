@@ -4,16 +4,23 @@
  *   npm run test:revised            six copies
  *   npm run test:revised -- 12      twelve copies
  *   npm run test:revised -- 1 9     one copy, number 9 (the same number gives the same copy)
+ *   npm run test:revised -- 1 9 build   the same copy, and its pages are built and read as well (about a minute more)
  *
  * A test in tests/ that fails stops all publishing. Most of these tests read our real data, so a test can be right
  * today and wrong after the next refresh: "Morocco is at 99%", "nobody is above 100". This script makes copies of
  * the project in a folder of the system for passing files, changes the data in each the way the sources change them,
  * and runs every test there:
  *   - half of the measures get a figure for one more year, and all older figures move by a few percent;
+ *   - the figures for women and for men move with the figure for everybody, which always lies between them;
  *   - a figure that WHO gives only as a limit, such as "<500", mostly stays one, and nothing exact lies below it;
  *   - a few countries lose their newest figure;
  *   - WHO publishes one to five new outbreak notices, some about a whole region, and the oldest ones drop out;
- *   - it rains differently in every city.
+ *   - it rains differently in every city;
+ *   - the World Bank adds a year that goes on as the last one did, and WHO a year of readiness scores;
+ *   - up to three countries have a new survey of the same regions;
+ *   - the record of refreshes goes on, so its oldest ones drop out, sometimes in the middle of a day;
+ *   - in every second copy it is a bad day: two versions are held back, a source is silent and the review found something.
+ * The last one, and a measure that is a year ahead of the others, show only when the pages are built.
  * The changed data are made up. They never touch src/data, and nothing is published from here.
  *
  * It is not part of publishing. Run it after you write or change a test, or a rule in src/lib.
@@ -26,9 +33,9 @@ import { fileURLToPath } from 'node:url';
 import { limitOf } from '../src/lib/atmost.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), data = 'src/data/generated';
-const [copies = 6, first = 1] = process.argv.slice(2).map(Number);
+const [copies = 6, first = 1] = process.argv.slice(2).filter((x) => /^\d+$/.test(x)).map(Number), build = process.argv.includes('build');
 const read = (f) => JSON.parse(readFileSync(join(root, f), 'utf8'));
-const real = Object.fromEntries(['indicators', 'signals', 'rainfall'].map((f) => [f, read(`${data}/${f}.json`)]));
+const real = Object.fromEntries(['indicators', 'signals', 'rainfall', 'demographics', 'ihr', 'subnational', 'history', 'status', 'review'].map((f) => [f, read(`${data}/${f}.json`)]));
 const countries = read('src/data/countries.json').map((c) => c.iso3);
 const DAY = 86_400_000, day = (ms) => new Date(ms).toISOString().slice(0, 10);
 
@@ -51,13 +58,13 @@ function revised(number) {
     /** A limit stays the same limit in 19 of 20 cases. An exact figure moves with the others. */
     const moved = (v, by) => (limitOf(key, v) && r() < 0.95 ? v : print(v * by));
     for (const [iso, s] of Object.entries(m.series)) {
-      const range = m.range?.[iso], [year, was] = s.at(-1), shift = 1 + 0.04 * z();
-      if (r() < 0.02 && s.length > 3) { s.pop(); if (range?.at(-1)?.[0] === year) range.pop(); continue; }
-      for (const p of s) p[1] = moved(p[1], shift);
+      const range = m.range?.[iso], sexes = ['F', 'M'].map((x) => m.bySex?.[x]?.[iso]).filter(Boolean), [year, was] = s.at(-1), shift = 1 + 0.04 * z();
+      if (r() < 0.02 && s.length > 3) { for (const l of [s, range, ...sexes]) if (l?.at(-1)?.[0] === year) l.pop(); continue; }
+      for (const l of [s, ...sexes]) for (const p of l) p[1] = moved(p[1], shift);
       for (const p of range ?? []) { p[1] = moved(p[1], shift); p[2] = moved(p[2], shift); }
       if (!moreYears) continue;
-      const now = print(s.at(-1)[1] * (jumpy ? Math.exp(z()) : 1 + 0.05 * z())), times = now / (was || 1) || 1;
-      s.push([year + 1, now]);
+      const step = jumpy ? Math.exp(z()) : 1 + 0.05 * z(), now = print(s.at(-1)[1] * step), times = now / (was || 1) || 1;
+      for (const l of [s, ...sexes]) if (l.at(-1)?.[0] === year) l.push([year + 1, print(l.at(-1)[1] * step)]);
       if (range?.length) { const [, lo, hi] = range.at(-1); range.push([year + 1, print(Math.min(now, lo * times)), print(Math.max(now, hi * times))]); }
     }
   }
@@ -71,20 +78,69 @@ function revised(number) {
   // We read after WHO writes. In every third copy the newest notice carries tomorrow's date.
   d.signals.fetchedAt = `${day(newest + (extra + (number % 3 ? 1 : -1)) * DAY)}T22:09:00.000Z`;
   for (const c of d.rainfall.cities) for (const p of c.days) p[1] = r() < 0.6 ? 0 : Math.round(-Math.log(1 - r()) * 80) / 10;
+
+  if (r() < 0.5) for (const m of Object.values(d.demographics.measures)) for (const s of Object.values(m.series)) if (s.length > 1) {
+    const [[, before], [year, now]] = s.slice(-2), next = Number((2 * now - before).toFixed(2));
+    s.push([year + 1, now < 0 ? next : Math.max(0, next)]);
+  }
+  if (r() < 0.5) {
+    const year = ++d.ihr.latestYear;
+    // One country in twenty has not sent its report yet.
+    for (const c of Object.values(d.ihr.countries)) if (r() < 0.95) {
+      for (const k of Object.keys(c.caps)) c.caps[k] = Math.min(100, Math.max(0, c.caps[k] + 10 * Math.round(z())));
+      const all = Object.values(c.caps);
+      c.capYear = year;
+      c.total.push([year, Math.round(all.reduce((a, b) => a + b, 0) / all.length)]);
+    }
+  }
+  const surveyed = Object.values(d.subnational.countries), unitOf = Object.fromEntries(d.subnational.catalogue.map((m) => [m.key, m.unit]));
+  for (let i = Math.floor(r() * 4); i > 0; i--) {
+    const c = surveyed[Math.floor(r() * surveyed.length)], year = 1 + Math.max(2025, ...Object.values(c.surveys).map((x) => x.year)), id = `NEW${year}DHS`;
+    c.surveys[id] = { year, label: `${year} DHS` };
+    for (const [key, lists] of Object.entries(c.measures)) {
+      const [list] = lists, top = unitOf[key].startsWith('%') ? 100 : Infinity;
+      if (c.inside?.[list.survey]) c.inside[id] = c.inside[list.survey];
+      const rows = list.rows.map(([name, v, area, lo, hi, n]) => { const k = 1 + 0.1 * z(), to = (x) => (x == null ? null : Math.min(top, Math.max(0, Number((x * k).toFixed(1))))); return [name, to(v), area, to(lo), to(hi), n]; });
+      c.measures[key] = [{ ...list, survey: id, rows }, ...lists].slice(0, 3);
+    }
+  }
+  const { runs } = d.history, now = Date.parse(runs[0].at);
+  runs.unshift(...[2, 1].map((i) => ({ at: new Date(now + i * DAY / 2).toISOString(), sources: runs[0].sources, changes: [] })));
+  runs.splice(2 + Math.ceil(r() * (runs.length - 2)));
+
+  const read = Date.parse(runs[0].at), ago = (days) => new Date(read - days * DAY).toISOString();
+  for (const s of Object.values(d.status)) Object.assign(s, { lastSuccess: ago(0), lastAttempt: ago(0) });
+  if (number % 2) return d;
+  const carried = (kind, days) => ({ since: ago(days).slice(0, 10), tried: ago(0).slice(0, 10), kind, why: 'made up' });
+  Object.assign(d.status.indicators, {
+    held: { dtp3: { days: [ago(1).slice(0, 10)], reasons: ['made up'] }, malaria_deaths: { person: true, days: [ago(2).slice(0, 10)], reasons: ['made up'] } },
+    carried: { dtp3: carried('held', 2), malaria_deaths: carried('held', 3), tb_incidence: carried('no-answer', 1) },
+  });
+  Object.assign(d.status.rainfall, { lastSuccess: ago(4), ok: false, kind: 'no-answer', error: 'made up' });
+  d.review.checks[0].level = 'flag';
+  for (const level of ['flag', 'note', 'ok']) d.review.totals[level] = d.review.checks.filter((c) => c.level === level).length;
   return d;
 }
 
-/** Runs all tests on one copy and gives back the names of those that failed, each with its reason. */
+/** Runs all tests on one copy, builds it when asked, and gives back what failed, each with its reason. */
 async function trial(number) {
   const dir = mkdtempSync(join(tmpdir(), 'revised-'));
   try {
     for (const f of readdirSync(root)) if (!['node_modules', '.git', '.astro', 'dist'].includes(f)) cpSync(join(root, f), join(dir, f), { recursive: true });
     symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'));
     for (const [f, v] of Object.entries(revised(number))) writeFileSync(join(dir, data, `${f}.json`), JSON.stringify(v));
+    const run = (...args) => new Promise((done) => execFile(process.execPath, args, { cwd: dir, maxBuffer: 2 ** 26 }, (err, text, more) => done({ ok: !err, text: `${text}${more}` })));
     const tests = readdirSync(join(dir, 'tests')).filter((f) => f.endsWith('.test.mjs')).map((f) => `tests/${f}`);
-    const out = await new Promise((done) => execFile(process.execPath, ['--test', '--test-concurrency=2', '--test-reporter=tap', ...tests], { cwd: dir, maxBuffer: 2 ** 26 }, (_, text) => done(text)));
+    const { text: out } = await run('--test', '--test-concurrency=2', '--test-reporter=tap', ...tests);
     if (!/^# pass [1-9]/m.test(out)) return ['the tests did not run'];
-    return [...out.matchAll(/^not ok \d+ - ([^\n]*)\n[\s\S]*?error: ([\s\S]{0,300})/gm)].map(([, name, why]) => `${name}\n      ${why.replace(/^[|>]-?/, '').replace(/\s+/g, ' ').trim()}`);
+    const pages = [];
+    if (build) {
+      const made = await run(join(root, 'node_modules/astro/bin/astro.mjs'), 'build');
+      const seen = made.ok && (await run('scripts/check-site.mjs', 'dist'));
+      if (!made.ok) pages.push(`the pages could not be built\n      ${made.text.match(/\[ERROR\] \[build\][^\n]*/)?.[0] ?? made.text.trim().split('\n').at(-1)}`);
+      else if (!seen.ok) pages.push(`the finished pages did not pass\n      ${seen.text.split('\n').filter((l) => /^STOP/.test(l)).slice(0, 5).join('\n      ')}`);
+    }
+    return [...pages, ...[...out.matchAll(/^not ok \d+ - ([^\n]*)\n[\s\S]*?error: ([\s\S]{0,300})/gm)].map(([, name, why]) => `${name}\n      ${why.replace(/^[|>]-?/, '').replace(/\s+/g, ' ').trim()}`)];
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 

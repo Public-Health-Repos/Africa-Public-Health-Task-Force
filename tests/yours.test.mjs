@@ -37,9 +37,9 @@ test('a notice exactly at the edge of the period still counts', () => {
 });
 test('rain: missing days are said, a trace is not rounded to nothing, and dry is dry', () => {
   const r = { city: 'Lusaka', past30: 120.4, next7: 45.2, missing: 0, missingNext: 0 };
-  assert.equal(rainLine(r), 'Lusaka: 45 mm of rain forecast for the next 7 days, after 120 mm in the last 30.');
-  assert.equal(rainLine({ ...r, city: 'Cairo', past30: 0, next7: 0 }), 'Cairo: no rain forecast for the next 7 days, after none in the last 30.');
-  assert.match(rainLine({ ...r, next7: 0.2, missing: 1 }), /less than 1 mm of rain forecast.*\(1 day missing\)\.$/);
+  assert.equal(rainLine(r, '2026-12-23'), 'Lusaka: 45 mm of rain forecast for 23 to 29 December 2026, after 120 mm in the 30 days before.');
+  assert.equal(rainLine({ ...r, city: 'Cairo', past30: 0, next7: 0 }, '2026-12-23'), 'Cairo: no rain forecast for 23 to 29 December 2026, after none in the 30 days before.');
+  assert.match(rainLine({ ...r, next7: 0.2, missing: 1 }, '2026-12-23'), /less than 1 mm of rain forecast.*\(1 day missing\)\.$/);
 });
 test('readiness is always called the country’s own scoring', () => {
   assert.equal(readyLine(69, 2025, 50), 'Emergency readiness 69 out of 100 by its own scoring in 2025. The middle African country scores 50.');

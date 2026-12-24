@@ -3,6 +3,7 @@ import Base from '../../../layouts/Base.astro';
 import Share from '../../../components/Share.astro';
 import { getCollection } from 'astro:content';
 import { countries, byIso, signals, isOver, endedIn, recentEvents, recentCountries, recentNamed, rainSummary, rainfall, indicatorList, indicatorsFetchedAt, refreshedAt, familyOf, ihr } from '../../../lib/data';
+import { forecastDays } from '../../../lib/ages';
 import { targets, scorecard } from '../../../lib/targets';
 import { fmtDate, fmtNum, isoWeek, daysBetween, inSentence, listed } from '../../../lib/format';
 import { RAIN_PLACES } from '../../../lib/facts';
@@ -59,7 +60,7 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
       <div class="numbers b-glance">
         <div><b>{events.length}</b><span>outbreak {events.length === 1 ? 'event' : 'events'} with a WHO notice in the last {window} days</span></div>
         <div><b>{named.length}</b><span>African {named.length === 1 ? 'country' : 'countries'} named in those notices{named.length > ownNotice && `, ${named.length - ownNotice} of them only in a regional one`}</span></div>
-        <div><b>{heavy}</b><span>{heavy === 1 ? 'city' : 'cities'} of {rain.length} with {HEAVY} mm of rain or more forecast for the next 7 days</span></div>
+        <div><b>{heavy}</b><span>{heavy === 1 ? 'city' : 'cities'} of {rain.length} with {HEAVY} mm of rain or more forecast for {forecastDays(rainfall.today)}</span></div>
         <div><b>{revised}</b><span>of our {indicatorList.length} measures revised by WHO in the last 90 days</span></div>
       </div>
 

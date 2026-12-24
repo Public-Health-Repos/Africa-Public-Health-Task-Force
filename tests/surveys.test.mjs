@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dropSurveys, readSurveys } from '../scripts/lib/parse.mjs';
-import { CITY_APART, SUBNATIONAL, OLD_MAP } from '../scripts/fetch-data.mjs';
+import { CITY_APART, SUBNATIONAL, OLD_MAP } from '../scripts/lib/catalogue.mjs';
 
 const { columns, surveys } = JSON.parse(readFileSync(new URL('./fixtures/surveys.json', import.meta.url)));
 const areas = JSON.parse(readFileSync(new URL('../src/data/areas.json', import.meta.url)));

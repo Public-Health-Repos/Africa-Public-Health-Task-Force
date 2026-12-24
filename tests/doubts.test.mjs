@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { LASTING, SLOW, bestTotal, outOfLine, strangeNames } from '../scripts/lib/doubts.mjs';
-import { SUBNATIONAL } from '../scripts/fetch-data.mjs';
+import { SUBNATIONAL } from '../scripts/lib/catalogue.mjs';
 import { NEVER, SEASONAL } from '../src/lib/survey.ts';
 
 const { countries } = JSON.parse(readFileSync(new URL('./fixtures/survey-names.json', import.meta.url)));

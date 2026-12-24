@@ -1,189 +1,276 @@
 ---
+/**
+ * Today's data check. Everything here is worked out while the page is made: from the records our programs
+ * keep (status, history, review), and by running the fault drill and the replay of real updates again.
+ */
+import '../../styles/sources.css';
+import { readFileSync } from 'node:fs';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
+import OnThisPage from '../../components/OnThisPage.astro';
+import ChangeLine from '../../components/ChangeLine.astro';
 import Reading from '../../components/Reading.astro';
+import Assumptions from '../../components/Assumptions.astro';
 import { LIMITS } from '../../lib/limits';
-import { fmtDate } from '../../lib/format';
-import { changesOf, type Change } from '../../lib/changes';
+import { capital, fmtDate, inSentence, inWords, listed } from '../../lib/format';
+import { longDate } from '../../lib/ages';
+import { limitOf } from '../../lib/atmost';
+import { CELLS, answers, calendar, changesByDay, dayWords, forReaders, gapDays, keptBack, olderWords, recordWords, type Gap, type Run, type Status } from '../../lib/datacheck';
+import { indicators, refreshedAt } from '../../lib/data';
+import { READ_OFTEN } from '../../lib/facts';
 import { u } from '../../lib/paths';
-import reviewRaw from '../../data/generated/review.json';
-import historyRaw from '../../data/generated/history.json';
-import { indicators, sourceStatus } from '../../lib/data';
 import { corrections } from '../../data/corrections';
+import { SOURCES, sourceStates } from '../../../scripts/lib/review.mjs';
+import { OUTCOMES, blindSpots, drill, smallSlips } from '../../../scripts/lib/drill.mjs';
+import { replay, updatesIn } from '../../../scripts/lib/replay.mjs';
+import { RULES } from '../../../scripts/lib/pagecheck.mjs';
+import statusRaw from '../../data/generated/status.json';
+import historyRaw from '../../data/generated/history.json';
+import reviewRaw from '../../data/generated/review.json';
+import indicatorsRaw from '../../data/generated/indicators.json';
+import demographics from '../../data/generated/demographics.json';
+import ihr from '../../data/generated/ihr.json';
+import rainfall from '../../data/generated/rainfall.json';
+import signals from '../../data/generated/signals.json';
+import subnational from '../../data/generated/subnational.json';
+import countries from '../../data/countries.json';
+import areas from '../../data/areas.json';
 
-interface Check { id: string; group: string; level: 'flag' | 'note' | 'ok'; title: string; detail: string; items: string[]; more: number; fullAt?: string }
-interface Source { key: string; publisher: string; what: string; lastSuccess: string | null; ok: boolean; ageDays: number | null; error: string | null }
-const review = reviewRaw as unknown as { checkedAt: string; fullCheckedAt: string | null; totals: { flag: number; note: number; ok: number }; sources: Source[]; checks: Check[] };
+interface Check { group: string; level: 'flag' | 'note' | 'ok'; title: string; detail: string; items: string[]; more?: number; fullAt?: string; tech?: string[] }
+const review = reviewRaw as unknown as { checkedAt: string; fullCheckedAt: string | null; totals: { flag: number; note: number; ok: number }; checks: Check[] };
+const history = historyRaw as unknown as { gaps: Gap[]; runs: Run[] };
+const status = statusRaw as unknown as Record<string, Status>;
+type Source = keyof typeof SOURCES;
 
-// ---- The record of refreshes: every attempt, what each source answered, and what changed.
-interface Run { at: string; sources: Record<string, string>; changes: string[] }
-const history = historyRaw as unknown as { gaps: { from: string; to: string; kind: 'none' | 'unsaved'; why: string }[]; runs: Run[] };
-const SOURCE_KEYS = ['signals', 'indicators', 'ihr', 'rainfall', 'demographics', 'subnational'];
-const SOURCE_NAMES: Record<string, string> = { signals: 'Outbreak notices', indicators: 'Health indicators', ihr: 'Readiness', rainfall: 'Rainfall', demographics: 'Population', subnational: 'Surveys' };
-const DAY = 86_400_000;
-const lastDay = Date.parse(history.runs[0].at.slice(0, 10));
-const firstDay = Math.max(lastDay - 29 * DAY, Date.parse(history.runs.at(-1)!.at.slice(0, 10)));
-const calendar = Array.from({ length: Math.round((lastDay - firstDay) / DAY) + 1 }, (_, i) => {
-  const day = new Date(firstDay + i * DAY).toISOString().slice(0, 10);
-  const runs = history.runs.filter((r) => r.at.startsWith(day));
-  // The best answer of the day counts: a source that failed at noon but answered at midnight was read that day.
-  const cell = (k: string) => {
-    const got = runs.map((r) => r.sources[k]).filter(Boolean);
-    if (!got.length) return runs.length ? 'idle' : 'none';
-    return got.some((s) => s === 'ok') ? 'ok' : got.some((s) => s.startsWith('ok')) ? 'part' : got.some((s) => s === 'hold' || s === 'refuse') ? 'held' : 'fail';
-  };
-  return { day, runs: runs.length, cells: Object.fromEntries(SOURCE_KEYS.map((k) => [k, cell(k)])) };
+// ---- The sources, one row each
+const NAMES: Record<string, string> = { signals: 'Outbreak notices', indicators: 'Health figures', ihr: 'Emergency readiness', rainfall: 'Rainfall', demographics: 'Population', subnational: 'Surveys' };
+const small = Object.fromEntries(Object.entries(NAMES).map(([k, n]) => [k, inSentence(n)]));
+const states = sourceStates(status, Date.now());
+const STATE: Record<string, [string, string]> = { read: ['ok', 'Read'], late: ['bad', 'Late'], 'no-answer': ['bad', 'No answer'], held: ['wait', 'Kept back'], refused: ['wait', 'Not used'] };
+const days = calendar(history.runs, Object.keys(NAMES), new Date().toISOString());
+const rows = Object.keys(NAMES).map((k) => {
+  const s = states.find((x) => x.key === k)!;
+  const [cls, word] = STATE[s.kind ?? (s.behind ? 'late' : 'read')];
+  return { k, name: NAMES[k], s, cls, word };
 });
-const CELL: Record<string, string> = { ok: 'Read', part: 'Read, some parts kept from before', held: 'New version held back', fail: 'No answer', none: 'No refresh that day', idle: 'Not read that day' };
-const changed = Object.entries(Object.groupBy(changesOf(history.runs, fmtDate), (c) => c.day)).slice(0, 12) as [string, Change[]][];
-const daysRead = calendar.filter((d) => d.runs > 0).length;
-// Parts that are older than the rest, with the reason.
-const older = Object.entries(sourceStatus).flatMap(([k, s]) => Object.entries(s.carried ?? {}).map(([part, c]) => ({ source: SOURCE_NAMES[k] ?? k, part: indicators[part]?.label ?? part, ...c })));
 
-const { totals } = review;
-const all = totals.flag + totals.note + totals.ok;
-const of = (level: Check['level']) => review.checks.filter((c) => c.level === level);
-const groups = [
-  { level: 'flag' as const, tag: 'Flag', cls: 'alert', title: 'Flags', sub: 'Something looks wrong. A person should look before the figure is quoted.', empty: 'No flags. Nothing in this review needs a person to step in.' },
-  { level: 'note' as const, tag: 'Note', cls: 'warn', title: 'Notes', sub: 'Known gaps and oddities. Not errors, but worth knowing before you rely on a figure.', empty: 'No notes this time.' },
-  { level: 'ok' as const, tag: 'Passed', cls: 'brand', title: 'Passed', sub: 'Listed so you can see what was looked at, not only what went wrong.', empty: 'Nothing passed. See the flags above.' },
+// ---- What is not the newest, and why
+const label = (source: string, part: string) => (part === 'all' ? SOURCES[source as Source].what : source === 'indicators' ? indicators[part]?.label : source === 'demographics' ? (demographics.measures as Record<string, { label: string }>)[part]?.label : source === 'subnational' ? `Surveys of ${countries.find((c) => c.iso3 === part)?.name}` : undefined) ?? part;
+const kept = keptBack(status, label, (k) => SOURCES[k as Source].who);
+
+// ---- The drill, run again here
+const copies = { countries, areas, indicators: indicatorsRaw, demographics, ihr, rainfall, signals, subnational, limitOf };
+const result = drill(copies);
+const groups = [...new Set(result.faults.map((f) => f.group))].map((name) => ({ name, faults: result.faults.filter((f) => f.group === name) }));
+const EXAMPLES = ['rate-hundred', 'decimal-point', 'half-gone', 'old-as-new', 'cut-in-half', 'notice-gone'];
+const examples = EXAMPLES.flatMap((id) => result.faults.filter((f) => f.id === id));
+const real = replay(updatesIn(readFileSync('tests/fixtures/editions.json.gz')));
+const waits = [
+  { id: 'a', name: 'Used the same day', n: real.atOnce.length },
+  { id: 'b', name: 'Used after three days', n: real.waited.length },
+  { id: 'c', name: 'Kept back until a person had looked', n: real.person.length },
+  { id: 'd', name: 'Never used', n: real.refused.length },
 ];
+const month = (m: string) => longDate(`${m}-01`).replace(/^1 /, '');
+// What gets past the gate, worked out as well.
+const blind = blindSpots(copies), hardest = blind.filter((b) => b.noticed / b.of < 0.25).slice(0, 2);
+const slips = [1.1, 1.2, 1.3, 1.5, 2, 3].map((t) => smallSlips(copies, t));
+const first = slips[0], sure = slips.find((s) => s.noticed === s.of);
+const per = (t: number) => `${Math.round((t - 1) * 100)}%`;
 
-// The full review is scheduled every day at 00:07 in Zambia (22:07 UTC the day before).
-// The refresh also runs at 12:47 in Zambia with the quick review. See .github/workflows/deploy.yml.
-const now = new Date();
-const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 22, 7));
-if (next <= now) next.setUTCDate(next.getUTCDate() + 1);
-const nextRun = new Date(next.getTime() + 2 * 3600 * 1000);
-
-/** How many figures to list under one finding before pointing to the spreadsheet. */
+// ---- What the check found
+const of = (level: Check['level']) => review.checks.filter((c) => c.level === level);
+const flags = of('flag'), notes = of('note'), passed = of('ok');
 const SHOW = 40;
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const total = (c: Check) => c.items.length + (c.more ?? 0);
+
+const top = answers({ states, kept, doubtfulList: Boolean(status.signals?.held?.all), totals: review.totals, checkedAt: review.checkedAt, drill: { faults: result.faults.length, caught: result.caught } });
+const changes = changesByDay(history.runs);
+const older = olderWords(kept, states.length);
 const says = [
-  totals.flag
-    ? `${plural(totals.flag, 'check needs', 'checks need')} a person to look, out of ${all} run on ${fmtDate(review.checkedAt)}.`
-    : `None of the ${all} checks run on ${fmtDate(review.checkedAt)} needs a person to step in.`,
-  `${plural(totals.note, 'is a known gap', 'are known gaps')} we are watching, such as old surveys and figures two publishers do not agree on. ${plural(totals.ok, 'check', 'checks')} passed.`,
-  review.sources.every((s) => s.ok)
-    ? `All ${review.sources.length} sources answered on their last refresh.`
-    : `${plural(review.sources.filter((s) => !s.ok).length, 'source', 'sources')} did not answer on the last refresh. The last good copy is still shown, with its date.`,
+  older.says,
+  `${notes.length} known ${notes.length === 1 ? 'gap is' : 'gaps are'} listed below. They are not mistakes in our copy. Look there before you quote a figure.`,
+];
+const onPage = [
+  { id: 'freshness', label: 'Source by source' },
+  ...(kept.length ? [{ id: 'older', label: 'Older than the rest' }] : []),
+  { id: 'found', label: 'What the check found' },
+  { id: 'drill', label: 'We break it on purpose' },
+  { id: 'pages', label: 'The finished pages' },
+  { id: 'changes', label: 'What changed' },
+  { id: 'how', label: 'How it works' },
 ];
 ---
-<Base title="Source review: what today's check of our data found" description="Every day our sources are checked for stale data, gaps, impossible values, disagreement with a second publisher, new surveys and newer boundaries. The results are published here, flags included.">
-  <PageHero eyebrow={`Trust · reviewed ${fmtDate(review.checkedAt)}`} title="Source review" lede="Every figure on this site is a copy of something a public body has published. A machine refreshes those copies twice a day and reviews them in depth once a day. This page shows what the last review found, flags included." crumbs={[{ href: '/standards/', label: 'Standards' }, { href: '/sources/', label: 'Source review' }]} />
-
-  <Reading says={says} how="Start with the flags. Then read the notes for the country or measure you care about. Open any line to see the exact figures behind it." limits={LIMITS.review} />
-
-  <section class="section tight">
-    <div class="wrap">
-      <div class="stats review-stats">
-        <div class={`stat ${totals.flag ? 'bad' : 'good'}`}><div class="label">Flags</div><div class="value">{totals.flag}</div><div class="note">A person should look</div></div>
-        <div class="stat"><div class="label">Notes</div><div class="value">{totals.note}</div><div class="note">Known, worth watching</div></div>
-        <div class="stat good"><div class="label">Passed</div><div class="value">{totals.ok}</div><div class="note">Checked and in order</div></div>
-        <div class="stat"><div class="label">Last full review</div><div class="value sm">{review.fullCheckedAt ? fmtDate(review.fullCheckedAt) : 'Not yet run'}</div><div class="note">Includes a second publisher</div></div>
-        <div class="stat"><div class="label">Next full review</div><div class="value sm">{fmtDate(nextRun)}</div><div class="note">Scheduled for just after midnight in Zambia</div></div>
-      </div>
-    </div>
-  </section>
-
-  {groups.map((g) => (
-    <section class="section tight review-group" id={g.level === 'ok' ? 'passed' : `${g.level}s`}>
-      <div class="wrap">
-        <div class="section-head"><div><p class="eyebrow">{of(g.level).length} in this review</p><h2>{g.title}</h2><p>{g.sub}</p></div></div>
-        {of(g.level).length === 0 ? <p class="review-empty">{g.empty}</p> : (
-          <div class="review-list">
-            {of(g.level).map((c) => (
-              <article class={`review-item ${g.level}`}>
-                <div class="review-head">
-                  <span class={`tag ${g.cls}`}>{g.tag}</span>
-                  <span class="review-group-name">{c.group}{c.fullAt && c.fullAt.slice(0, 10) !== review.checkedAt.slice(0, 10) && ` · checked ${fmtDate(c.fullAt)}`}</span>
-                </div>
-                <h3>{c.title}</h3>
-                <p>{c.detail}</p>
-                {c.items.length > 0 && (
-                  <details>
-                    <summary>Show {c.items.length + c.more === 1 ? 'the figure' : c.items.length + c.more > SHOW ? `the first ${SHOW} of ${c.items.length + c.more}` : `all ${c.items.length + c.more}`}</summary>
-                    <ul class="limits-list">
-                      {c.items.slice(0, SHOW).map((i) => <li>{i}</li>)}
-                      {c.items.length + c.more > SHOW && <li>and {c.items.length + c.more - SHOW} more, in the <a href={u('/data/review.csv')}>spreadsheet of this review</a>.</li>}
-                    </ul>
-                  </details>
-                )}
-              </article>
-            ))}
+<Base title="Today’s data check" description={`${capital(READ_OFTEN)} we ask our sources for new figures and check them before they are used. This page shows how that went the last time.`}>
+  <PageHero compact title="Today’s data check" lede={`The figures on this site are copies of what public bodies publish. ${capital(READ_OFTEN)} a program asks for newer ones and checks them before they are used. This is how it went the last time.`}>
+    <ul class="dc-answers">
+      {top.map((a) => (
+        <li data-state={a.state} data-answer={a.id} data-read={a.id === 'fresh' ? refreshedAt : undefined}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" /><path class="tick" d="M7 12.5l3.4 3.4L17 9" /><path class="mark" d="M12 6.4v7M12 17.2v.1" /></svg>
+          <div>
+            <h2>{a.asks}</h2>
+            <p><b>{a.word}.</b> <span data-says>{a.says}</span></p>
+            <a href={a.href}>{a.go}</a>
           </div>
-        )}
-      </div>
-    </section>
-  ))}
+        </li>
+      ))}
+    </ul>
+  </PageHero>
 
   <section class="section tight" id="freshness">
     <div class="wrap">
-      <div class="section-head"><div><p class="eyebrow">Freshness</p><h2>When each source last answered</h2><p>If a source is down, the last good copy stays on the site and its date is shown. Nothing is filled in or guessed.</p></div></div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Publisher</th><th>Used for</th><th>Last good copy</th><th>Age</th><th>Status</th></tr></thead>
-          <tbody>
-            {review.sources.map((s) => (
-              <tr>
-                <td><strong>{s.publisher}</strong></td>
-                <td>{s.what}</td>
-                <td>{s.lastSuccess ? fmtDate(s.lastSuccess) : 'n/a'}</td>
-                <td class="num">{s.ageDays == null ? 'n/a' : s.ageDays === 0 ? 'today' : plural(s.ageDays, 'day', 'days')}</td>
-                <td>{s.ok ? <span class="tag brand">Answered</span> : <span class="tag alert">No answer</span>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <OnThisPage items={onPage} />
+      <div class="section-head"><div><h2>When each source last answered</h2><p>{recordWords(days).join(' ')}</p></div></div>
+      <div class="figure dc-record" data-record style={`--n:${days.length}`}>
+        <div class="uptime">
+          {rows.map((r) => (
+            <div class="dc-row">
+              <p class="dc-name"><b>{r.name}</b><span>{r.s.publisher}</span></p>
+              <p class="dc-last"><span class={`dc-state ${r.cls}`}>{r.word}</span>{r.s.lastSuccess ? <time datetime={r.s.lastSuccess}>{fmtDate(r.s.lastSuccess)}</time> : 'no copy yet'}</p>
+              <div class="up-cells" aria-hidden="true">{days.map((d) => <i class={d.cells[r.k]} data-tip={`${fmtDate(d.day)}|${r.name}|${CELLS[d.cells[r.k]]}`}></i>)}</div>
+            </div>
+          ))}
+          <div class="dc-row dc-axis" aria-hidden="true"><span class="up-ends"><span>{fmtDate(days[0].day)}</span><span>{fmtDate(days.at(-1)!.day)}</span></span></div>
+        </div>
+        <div class="dc-row dc-pick" data-pick hidden>
+          <label for="dc-day">Pick a day</label>
+          <input id="dc-day" type="range" min="0" max={days.length - 1} value={days.length - 1} />
+        </div>
+        <p class="dc-say" data-day-says></p>
+        <p class="up-key">{(Object.keys(CELLS) as (keyof typeof CELLS)[]).filter((c) => c === 'ok' || days.some((d) => Object.values(d.cells).includes(c))).map((c) => <span><i class={c}></i>{CELLS[c]}</span>)}</p>
+        <details class="dc-more">
+          <summary>Day by day, in words</summary>
+          <ol data-day-words>{days.map((d) => <li>{dayWords(d, small, history.gaps)}</li>)}</ol>
+        </details>
+        {history.gaps.length > 0 && (
+          <details class="dc-more">
+            <summary>{history.gaps.length === 1 ? 'One gap in this record, and why' : `${capital(inWords(history.gaps.length))} gaps in this record, and why`}</summary>
+            <ul>{history.gaps.map((g) => <li><b>{gapDays(g)}: {g.kind === 'none' ? 'no refresh' : 'read, but no copy kept'}.</b> {g.why}</li>)}</ul>
+          </details>
+        )}
       </div>
     </div>
   </section>
 
-  {older.length > 0 && (
+  {kept.length > 0 && (
     <section class="section tight" id="older">
       <div class="wrap">
-        <div class="section-head"><div><p class="eyebrow">Older than the rest</p><h2>{plural(older.length, 'part is', 'parts are')} still shown from an earlier day</h2><p>A new version failed to arrive, or looked wrong and was held back. The last good copy stays on the site.</p></div></div>
-        <div class="table-wrap"><table><thead><tr><th>Source</th><th>Part</th><th>Copy from</th><th>Why</th></tr></thead><tbody>{older.map((o) => <tr><td>{o.source}</td><td><strong>{o.part}</strong></td><td>{o.since ? fmtDate(o.since) : 'n/a'}</td><td>{o.why}</td></tr>)}</tbody></table></div>
+        <div class="section-head"><div><h2>{older.title}</h2><p>The last good copy stays on the site until a newer one passes. Nothing is filled in or guessed.</p></div></div>
+        <ul class="dc-list">{kept.map((k) => <li><b>{k.label}</b><p>{k.says}{k.person && ' It will be used only after a person has looked at it.'}</p></li>)}</ul>
+        <details class="dc-more"><summary>What the program wrote down</summary><ul class="dc-raw">{kept.map((k) => <li>{k.label}: {k.raw ?? 'nothing'}</li>)}</ul></details>
       </div>
     </section>
   )}
 
-  <section class="section tight" id="record">
+  <Reading says={says} limits={LIMITS.review} />
+
+  <section class="section tight" id="found">
     <div class="wrap">
-      <div class="section-head"><div><p class="eyebrow">Record of refreshes</p><h2>Read on {daysRead} of the last {calendar.length} days</h2><p>One column for each day. A gap is shown as a gap.</p></div></div>
-      <div class="figure">
-        <div class="uptime" role="table" aria-label={`Whether each source was read, day by day, from ${fmtDate(calendar[0].day)} to ${fmtDate(calendar.at(-1)!.day)}`}>
-          {SOURCE_KEYS.map((k) => (
-            <div class="up-row" role="row">
-              <span class="up-name" role="rowheader">{SOURCE_NAMES[k]}</span>
-              <span class="up-cells">{calendar.map((d) => <i role="cell" class={d.cells[k]} data-tip={`${fmtDate(d.day)}|${SOURCE_NAMES[k]}|${CELL[d.cells[k]]}`}><span class="visually-hidden">{fmtDate(d.day)}: {CELL[d.cells[k]]}</span></i>)}</span>
-            </div>
-          ))}
-          <div class="up-row up-axis" aria-hidden="true"><span></span><span class="up-ends"><span>{fmtDate(calendar[0].day)}</span><span>{fmtDate(calendar.at(-1)!.day)}</span></span></div>
+      <div class="section-head"><div>
+        <h2>What the check found</h2>
+        <p>{flags.length ? `${flags.length} of ${review.checks.length} findings ${flags.length === 1 ? 'needs' : 'need'} a person to look.` : `None of the ${review.checks.length} findings needs a person to step in.`} Last run on {longDate(review.checkedAt)}{review.fullCheckedAt && review.fullCheckedAt.slice(0, 10) !== review.checkedAt.slice(0, 10) && `; the longer one, which asks a second publisher, on ${longDate(review.fullCheckedAt)}`}.</p>
+      </div></div>
+      {[{ list: flags, name: 'A person should look', cls: 'flag', open: true }, { list: notes, name: 'Known gaps, worth knowing before you quote', cls: 'note', open: false }].filter((g) => g.list.length).map((g) => (
+        <>
+          <h3 class="dc-h3">{g.name} <span>{g.list.length}</span></h3>
+          <div class={`dc-found ${g.cls}`}>
+            {g.list.map((c) => (
+              <details open={g.open}>
+                <summary><span><small>{forReaders(c.group)}{c.fullAt && c.fullAt.slice(0, 10) !== review.checkedAt.slice(0, 10) && `, checked ${fmtDate(c.fullAt)}`}</small>{forReaders(c.title)}</span></summary>
+                <div>
+                  <p>{forReaders(c.detail)}</p>
+                  {c.items.length > 0 && <ul>{c.items.slice(0, SHOW).map((i) => <li>{forReaders(i)}</li>)}{total(c) > SHOW && <li>and {total(c) - SHOW} more, in the <a href={u('/data/review.csv')}>spreadsheet of this check</a></li>}</ul>}
+                  {c.tech && c.tech.length > 0 && <details class="dc-more"><summary>What the program wrote down</summary><ul class="dc-raw">{c.tech.map((t) => <li>{t}</li>)}</ul></details>}
+                </div>
+              </details>
+            ))}
+          </div>
+        </>
+      ))}
+      {passed.length > 0 && (
+        <>
+          <h3 class="dc-h3">In order <span>{passed.length}</span></h3>
+          <div class="dc-found ok">
+            <details><summary><span>See what was looked at</span></summary><div><ul class="dc-passed">{passed.map((c) => <li><b>{forReaders(c.title)}.</b> {forReaders(c.detail)}</li>)}</ul></div></details>
+          </div>
+        </>
+      )}
+      <Assumptions id="second-look" />
+    </div>
+  </section>
+
+  <section class="section tight" id="drill">
+    <div class="wrap">
+      <div class="section-head"><div>
+        <h2>We break the data on purpose</h2>
+        <p>Before every publication, a program damages our figures in {result.faults.length} ways, one after the other. It sends each through the same gate as a real refresh. If one got through, nothing would be published.</p>
+      </div></div>
+      <div class="dc-two">
+        <div class="figure">
+          <p class="dc-big"><b>{result.caught} of {result.faults.length}</b> made-up faults caught today</p>
+          <table class="dc-ex">
+            <thead><tr><th>What we did</th><th>What happened</th></tr></thead>
+            <tbody>{examples.map((f) => <tr><td>{f.name}</td><td>{OUTCOMES[f.how as keyof typeof OUTCOMES]}</td></tr>)}</tbody>
+          </table>
+          <details class="dc-more">
+            <summary>All {result.faults.length} faults</summary>
+            {groups.map((g) => <><h4>{g.name}: {g.faults.filter((f) => f.how !== 'missed').length} of {g.faults.length}</h4><ul class="dc-faults">{g.faults.map((f) => <li>{f.name}. <span>{OUTCOMES[f.how as keyof typeof OUTCOMES]}</span></li>)}</ul></>)}
+          </details>
+          <Assumptions id="gate" />
         </div>
-        <p class="up-key"><span><i class="ok"></i>Read</span><span><i class="part"></i>Partly read</span><span><i class="held"></i>Held back</span><span><i class="fail"></i>No answer</span><span><i class="none"></i>No refresh</span>{calendar.some((d) => SOURCE_KEYS.some((k) => d.cells[k] === 'idle')) && <span><i class="idle"></i>Not read that day</span>}</p>
+        <div class="dc-stack">
+          <div class="figure">
+            <h3>Real changes have to get through</h3>
+            <p class="sub">{real.total} real yearly updates of {real.measures} measures, {month(real.from)} to {month(real.to)}, sent through the same gate</p>
+            <div class="dc-bar" role="img" aria-label={waits.map((w) => `${w.name}: ${w.n || 'none'}`).join('. ')}>{waits.filter((w) => w.n).map((w) => <i class={w.id} style={`flex:${w.n}`} data-tip={`${w.name}|${w.n} of ${real.total}`}></i>)}</div>
+            <ul class="dc-key">{waits.map((w) => <li><i class={w.n ? w.id : 'nil'}></i>{w.name} <b>{w.n || 'none'}</b></li>)}</ul>
+            <p class="small muted">We also try {result.honest.length} made-up honest updates, such as {inSentence(result.honest.find((h) => h.id === 'new-survey')!.name)}. {result.passed === result.honest.length ? `All ${result.honest.length} pass.` : `${result.passed} of ${result.honest.length} pass.`}</p>
+            <p class="stamp"><span><b>Source</b> <a href="https://api.worldbank.org/v2/sources/57?format=json" rel="noopener">World Bank, WDI Database Archives</a> (CC BY 4.0)</span></p>
+          </div>
+          <div class="figure">
+            <h3>What can still get past us</h3>
+            <ul class="dc-past">
+              {first.noticed < first.of && <li><b>Small mistakes.</b> If everything WHO sent for one measure were {per(first.times)} too high, we would notice in {first.noticed} of {first.of} measures.{sure && ` From ${per(sure.times)} on, we would notice in all ${sure.of}.`}</li>}
+              {hardest.length > 0 && <li><b>One country in an outbreak.</b> Cases can rise tenfold within a year, so a figure ten times too high looks like news. We would notice it for {listed(hardest.map((b, i) => `${inSentence(b.label)} in ${b.noticed} of ${b.of}${i ? '' : ' countries'}`))}.</li>}
+              <li><b>Figures that were wrong from the start.</b> The gate compares a new copy with the last one. It cannot tell whether the first was right.</li>
+            </ul>
+          </div>
+        </div>
       </div>
-      {history.gaps.map((g) => <p class="callout mt1"><strong>{fmtDate(g.from)} to {fmtDate(g.to)}: {g.kind === 'none' ? 'no refresh' : 'read, but no copy kept'}.</strong> {g.why}</p>)}
+    </div>
+  </section>
+
+  <section class="section tight" id="pages" data-page-check={u('/data/page-check.json')} data-base={u('/')}>
+    <div class="wrap">
+      <div class="section-head"><div>
+        <h2>The finished pages are read too</h2>
+        <p>Before a new version goes online, a program opens every page. Then a browser uses every tool once, on a phone and on a laptop. A missing number, a private address or a broken tool keeps the new version offline.</p>
+      </div></div>
+      <p class="dc-say" data-pages-say>The result comes last, after this page is made. It is kept in a file of its own, /data/page-check.json.</p>
+      <details class="dc-more"><summary><span>What it looks for<span data-pages-more></span></span></summary><ul class="dc-rules">{Object.entries(RULES).map(([id, says]) => <li data-rule={id}>{says.replace('or “1 countries”', 'or plural after “1”')} <span></span></li>)}</ul></details>
     </div>
   </section>
 
   <section class="section tight" id="changes">
     <div class="wrap split">
       <div>
-        <p class="eyebrow">What changed</p>
-        <h2>Figures move. This is when, and how many.</h2>
-        <p class="muted">WHO and others revise past years as well as adding new ones. Each time we read a source we compare the new copy with the last and write down the difference. Where a change was our doing, the line says so.</p>
-        <p class="muted">If a change looks impossible, it is refused. If it looks doubtful, it is held back until the source has repeated it on three different days.</p>
+        <h2>What changed in the figures</h2>
+        <p class="muted">WHO and others add new years and revise old ones. Each time we read a source, we compare the new copy with the last and write down the difference. Where a change was our doing, the line says so.</p>
         <p><a class="btn ghost sm" href={u('/corrections/')}>{corrections.length} corrections on record</a></p>
       </div>
       <ol class="changes">
-        {changed.map(([day, lines]) => (
+        {changes.slice(0, 3).map((r) => (
           <li>
-            <time datetime={day}>{fmtDate(day)}</time>
-            <ul>{lines.slice(0, 4).map((c) => <li>{c.text}{c.note && <>. {c.href ? <a href={u(c.href)}>{c.note}</a> : c.note}</>}</li>)}</ul>
-            {lines.length > 4 && <details><summary>{lines.length - 4} more</summary><ul>{lines.slice(4).map((c) => <li>{c.text}{c.note && <>. {c.href ? <a href={u(c.href)}>{c.note}</a> : c.note}</>}</li>)}</ul></details>}
+            <time datetime={r.day}>{fmtDate(r.day)}</time>
+            <ul>{r.lines.slice(0, 4).map((c) => <ChangeLine {...c} />)}</ul>
+            {r.lines.length > 4 && <details class="dc-more"><summary>{r.lines.length - 4} more</summary><ul>{r.lines.slice(4).map((c) => <ChangeLine {...c} />)}</ul></details>}
           </li>
         ))}
+        {changes.length > 3 && (
+          <li class="dc-earlier">
+            <details class="dc-more"><summary>Earlier changes</summary><ol class="changes">{changes.slice(3).map((r) => <li><time datetime={r.day}>{fmtDate(r.day)}</time><ul>{r.lines.map((c) => <ChangeLine {...c} />)}</ul></li>)}</ol></details>
+          </li>
+        )}
       </ol>
     </div>
   </section>
@@ -191,23 +278,23 @@ const says = [
   <section class="section" id="how">
     <div class="wrap split">
       <div>
-        <p class="eyebrow">How it works</p>
-        <h2>Refreshed daily, reviewed daily, changed by a person</h2>
-        <p class="muted">A few rules keep the figures current without letting a machine redraw a map on its own.</p>
+        <h2>How it works</h2>
+        <p class="muted">Figures renew themselves. Anything that looks wrong waits, and maps are changed only by a person.</p>
         <div class="btn-row mt2">
-          <a class="btn sm" href={u('/data/review.csv')} download="aphtf-source-review.csv">Download as a spreadsheet</a>
+          <a class="btn sm" href={u('/data/review.csv')} download="aphtf-data-check.csv">This check as a spreadsheet</a>
           <a class="btn ghost sm" href={u('/data/review.json')}>Data file for developers</a>
-          <a class="btn ghost sm" href={u('/limitations/')}>All limitations</a>
           <a class="btn ghost sm" href={u('/standards/#data')}>Sources and licences</a>
         </div>
       </div>
       <ol class="steps">
-        <li><div><strong>Twice a day: refresh</strong><span>Each source is read again and the site is rebuilt, on a schedule set for just after midnight and just after midday in Zambia. GitHub, which runs the schedule, sometimes starts it hours late, so a new outbreak notice or a revised figure usually appears within half a day. The date of the last refresh is shown at the top of every page.</span></div></li>
-        <li><div><strong>Every day: full review</strong><span>After the midnight refresh, our figures are compared with a second publisher, each survey is checked against the map, and we look for new surveys and newer boundary files. The result is published here and sent to the task force when a new flag appears.</span></div></li>
-        <li><div><strong>Figures update on their own. Structure does not.</strong><span>A newer number replaces an older one without anyone touching it. A change of structure, such as a new set of provinces or a survey that reports by different regions, is flagged for a person to make, so no map is ever redrawn silently.</span></div></li>
-        <li><div><strong>Every new copy passes a gate</strong><span>Before a new copy replaces the old one, it must have the countries, years and units it had before, and no impossible values. A copy that fails is refused or held back, and the last good one stays with its date.</span></div></li>
-        <li><div><strong>Nothing is hidden</strong><span>A flag stays on this page until it is fixed or explained. When a flag is explained rather than fixed, the explanation is shown beside the figures. Errors that reached the site are written up under <a href={u('/corrections/')}>Corrections</a>.</span></div></li>
+        <li><div><strong>{capital(READ_OFTEN)} we ask every source</strong><span>The times are just after midnight and just after midday in Zambia. The service that runs our programs can start them hours late, so a new outbreak notice usually appears here within half a day.</span></div></li>
+        <li><div><strong>Every new copy goes through the gate</strong><span>It is compared with the copy we have, country by country and year by year. The limits come from how each measure has moved before. Impossible figures are never used. If a few countries moved too far, the new copy waits until the source has sent it on three different days. If most did, it waits for a person. New outbreak notices never wait. <a href={u('/methods/#gate')}>The gate, step by step</a>.</span></div></li>
+        <li><div><strong>Every night a second program looks again</strong><span>It reads part of WHO’s figures again and compares them with ours. It compares some with the World Bank, and looks for new surveys and newer maps. <a href={u('/methods/#second-look')}>The second look</a>.</span></div></li>
+        <li><div><strong>When something stops, an alarm goes to the task force</strong><span>That happens when a refresh fails, when a source is silent for more than two days, or when nothing was read for 36 hours. If the service itself stops, no alarm can be sent. Then the bar at the top of every page tells you, because your browser compares the dates.</span></div></li>
       </ol>
     </div>
   </section>
 </Base>
+<script>
+  import '../../scripts/datacheck.ts';
+</script>

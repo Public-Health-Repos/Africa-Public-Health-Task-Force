@@ -10,25 +10,40 @@
  *   --accept-boundaries   record today's boundary files as the ones on the map
  *                         (run after scripts/build-geo.mjs)
  *   --summary <file>      also write a short Markdown summary (used for the standing issue)
+ *   --own <outcome>       how the step that reads the task force's own figures ended: success, failure or skipped
  *
  * It never changes a figure. Figures refresh themselves (scripts/fetch-data.mjs);
  * this script only reports, so that a person decides what to do about a flag.
  *
  * Levels:  flag = a person should look.  note = known and worth watching.  ok = passed.
+ * What it says about the sources themselves is in scripts/lib/review.mjs.
  */
-import { readFile, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { INDICATORS } from './lib/catalogue.mjs';
+import { readCopy, writeCopy } from './lib/files.mjs';
 import { sharedJumps } from './lib/jumps.mjs';
+import { date, limitChecks, noticeChecks, peopleChecks, sourceChecks, sourceStates, summary, surveyChecks } from './lib/review.mjs';
+import { limitOf } from '../src/lib/atmost.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const gen = path.join(root, 'src/data/generated');
 const args = process.argv.slice(2);
 const FULL = args.includes('--full');
 const ACCEPT = args.includes('--accept-boundaries');
-const summaryPath = args.includes('--summary') ? args[args.indexOf('--summary') + 1] : null;
+const valueOf = (flag) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : null);
+const summaryPath = valueOf('--summary');
 
-const load = async (p, fallback) => { try { return JSON.parse(await readFile(p, 'utf8')); } catch { return fallback; } };
+// A copy that cannot be read is a finding of its own. It must never look like a copy in which nothing is wrong.
+const FILES = { 'indicators.json': 'Health indicators', 'ihr.json': 'Emergency readiness scores', 'signals.json': 'Outbreak notices', 'rainfall.json': 'Rainfall', 'demographics.json': 'Population', 'subnational.json': 'Survey results', 'status.json': 'The record of when each source was read', 'review.json': 'The result of the last review' };
+const broken = [];
+const load = async (p, fallback) => {
+  const file = path.basename(p);
+  const copy = await readCopy(p, fallback);
+  if (copy.broken) broken.push({ file, what: FILES[file] ?? file, why: copy.broken });
+  return copy.data;
+};
 const [indicatorsRaw, ihr, signals, rainfall, demographics, subnational, status, previous, countries, areas] = await Promise.all([
   load(path.join(gen, 'indicators.json'), { indicators: {} }), load(path.join(gen, 'ihr.json'), {}), load(path.join(gen, 'signals.json'), { items: [] }),
   load(path.join(gen, 'rainfall.json'), { cities: [] }), load(path.join(gen, 'demographics.json'), { measures: {} }), load(path.join(gen, 'subnational.json'), { countries: {}, catalogue: [] }),
@@ -36,7 +51,7 @@ const [indicatorsRaw, ihr, signals, rainfall, demographics, subnational, status,
 ]);
 // Flags a person has already looked at, with the reason. They are reported as notes.
 const acknowledged = await load(path.join(root, 'src/data/review-acknowledged.json'), []);
-const looked = (item) => acknowledged.find((a) => item.startsWith(a.starts));
+const looked = (item) => acknowledged.find((a) => a.starts && item.startsWith(a.starts));
 const methodChanges = await load(path.join(root, 'src/data/method-changes.json'), {});
 // Surveys that a person has taken out of the site, or has found right although a test doubted them.
 const surveysLooked = await load(path.join(root, 'src/data/surveys-checked.json'), []);
@@ -48,36 +63,19 @@ const YEAR = now.getUTCFullYear();
 const days = (iso) => Math.floor((now - new Date(iso)) / 864e5);
 const memory = previous?.memory ?? {};
 const checks = [];
-const add = (group, level, title, detail, items = []) => checks.push({ id: `${group}-${checks.length + 1}`, group, level, title, detail, items: items.slice(0, 2000), more: Math.max(0, items.length - 2000) });
+// `more` holds what readers do not need at once: tech = what the program wrote down, todo = what a person can do (see scripts/lib/review.mjs).
+const curly = (s) => s.replace(/'/g, '’');
+const add = (group, level, title, detail, items = [], more = {}) => checks.push({ id: `${group}-${checks.length + 1}`, group, level, title: curly(title), detail: curly(detail), items: items.slice(0, 2000), more: Math.max(0, items.length - 2000), ...Object.fromEntries(Object.entries(more).filter(([, v]) => v?.length)) });
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
-const getJson = async (url) => { const r = await fetch(url, { signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error(`${r.status} ${url}`); return r.json(); };
+const fig = (v) => v.toLocaleString('en-GB', { maximumFractionDigits: 3 });
+const getJson = async (url) => { const r = await fetch(url, { headers: { 'user-agent': 'open-data-check/1.0' }, signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error(`${r.status} ${url}`); return r.json(); };
+
+const put = (list) => { for (const c of list) add(c.group, c.level, c.title, c.detail, c.items, { tech: c.tech, todo: c.todo }); };
 
 // ---------------------------------------------------------------- 1. Sources
-const SOURCES = {
-  indicators: ['WHO Global Health Observatory', 'Health indicators for every country'],
-  ihr: ['WHO e-SPAR', 'Emergency readiness scores'],
-  signals: ['WHO Disease Outbreak News', 'Outbreak notices'],
-  rainfall: ['Open-Meteo', 'Rainfall for each capital'],
-  demographics: ['World Bank World Development Indicators', 'Population and age structure'],
-  subnational: ['The DHS Program', 'Survey results by province and county'],
-};
-const sources = Object.entries(SOURCES).map(([key, [publisher, what]]) => {
-  const s = status[key] ?? {};
-  const age = s.lastSuccess ? days(s.lastSuccess) : null;
-  return { key, publisher, what, lastSuccess: s.lastSuccess ?? null, ok: s.ok !== false && age != null, ageDays: age, error: s.error ?? null };
-});
-const stale = sources.filter((s) => s.ageDays == null || s.ageDays > 8);
-const failing = sources.filter((s) => status[s.key]?.ok === false);
-// One missed answer is ordinary, and the next refresh is hours away. It needs a person only when it lasts.
-if (failing.length) add('Sources', failing.some((s) => s.ageDays == null || s.ageDays > 2) ? 'flag' : 'note', `${failing.length} ${failing.length === 1 ? 'source' : 'sources'} did not answer on the last attempt`, 'The site is still showing the last good copy, with its date. This becomes a flag if it lasts more than two days: the source may have moved or changed format.', failing.map((s) => `${s.publisher}: ${s.error ?? 'no detail'}`));
-if (stale.length) add('Sources', 'flag', `${stale.length} ${stale.length === 1 ? 'source has' : 'sources have'} not refreshed for more than eight days`, 'Sources are fetched every day. A gap this long means the fetch is failing quietly.', stale.map((s) => `${s.publisher}: ${s.ageDays == null ? 'never fetched' : `${s.ageDays} days ago`}`));
-// Parts that failed on their own, or that the gate held back, keep an older copy. Say which, and for how long.
-const partName = (k, part) => (k === 'indicators' ? indicators[part]?.label : name[part]) ?? part;
-const carried = Object.entries(status).flatMap(([k, s]) => Object.entries(s?.carried ?? {}).map(([part, c]) => ({ line: `${SOURCES[k]?.[0] ?? k}, ${partName(k, part)}: copy from ${c.since || 'an earlier day'} (${c.why})`, age: c.since ? days(c.since) : 99 })));
-const heldNow = Object.entries(status).filter(([, s]) => s?.held && Object.keys(s.held).length);
-if (carried.length) add('Sources', carried.some((c) => c.age > 8) ? 'flag' : 'note', `${carried.length} ${carried.length === 1 ? 'part of a source is' : 'parts of our sources are'} older than the rest`, 'A new version failed to arrive or did not pass our checks, so the last good copy is still shown with its date. A person should look if this lasts more than eight days.', carried.map((c) => c.line));
-if (heldNow.length) add('Sources', 'note', `A new version is being held back for ${heldNow.length} ${heldNow.length === 1 ? 'source' : 'sources'}`, 'It changed more than we expect. It will be accepted if the source repeats it on three different days.', heldNow.map(([k]) => SOURCES[k]?.[0] ?? k));
-if (!failing.length && !stale.length) add('Sources', 'ok', `All ${sources.length} sources refreshed within the last eight days`, 'Every source answered and returned data in the expected shape.');
+const sources = sourceStates(status, now.getTime());
+const label = (key, part) => (key === 'indicators' ? indicators[part]?.label : key === 'demographics' ? demographics.measures?.[part]?.label : name[part] && `Surveys of ${name[part]}`) ?? part;
+put(sourceChecks({ status, broken, label, own: valueOf('--own') ?? 'skipped', now: now.getTime() }));
 
 // ------------------------------------------------------------- 2. Indicators
 const keys = Object.keys(indicators);
@@ -95,13 +93,13 @@ for (const k of keys) {
   const isPct = /^%/.test(ind.unit);
   for (const iso of isos) {
     for (const [y, v] of series[iso]) {
-      if (v < 0 || (isPct && v > 100.5) || (k === 'life_expectancy' && (v < 30 || v > 90))) odd.push(`${ind.label}, ${name[iso]}, ${y}: ${v}`);
+      if (v < 0 || (isPct && v > 100.5) || (k === 'life_expectancy' && (v < 30 || v > 90))) odd.push(`${ind.label}, ${name[iso]}, ${y}: ${fig(v)}`);
     }
     // A sudden move between the last two published years, however far apart, is usually a revision or a real shock; either way worth a look.
     const s = series[iso];
     if (ind.kind === 'estimate' && s.length >= 2) {
       const [y1, a] = s.at(-2), [y2, b] = s.at(-1);
-      if (a > 0 && Math.abs(b - a) / a > 0.5 && Math.abs(b - a) > (isPct ? 5 : 0)) jumps.push(`${ind.label}, ${name[iso]}: ${a} in ${y1} to ${b} in ${y2}`);
+      if (a > 0 && Math.abs(b - a) / a > 0.5 && Math.abs(b - a) > (isPct ? 5 : 0)) jumps.push(`${ind.label}, ${name[iso]}: ${fig(a)} in ${y1} to ${fig(b)} in ${y2}`);
     }
   }
   for (const j of sharedJumps(ind)) {
@@ -116,22 +114,25 @@ const oddSeen = odd.filter(looked);
 const oddOpen = odd.filter((o) => !looked(o));
 if (oddSeen.length) add('Health indicators', 'note', `${oddSeen.length} out-of-range ${oddSeen.length === 1 ? 'value has' : 'values have'} been looked at and explained`, [...new Set(oddSeen.map((o) => looked(o).why))].join(' '), oddSeen);
 odd.length = 0; odd.push(...oddOpen);
-if (odd.length) add('Health indicators', 'flag', `${odd.length} ${odd.length === 1 ? 'value is' : 'values are'} outside the possible range`, 'A percentage above 100, a negative number or an impossible life expectancy. These are almost always errors at the source or in our reading of it.', odd);
-else add('Health indicators', 'ok', `${oddSeen.length ? 'All other values' : 'All values'} in ${keys.length} indicators are within their possible range`, 'No negative numbers, no percentages above 100, no impossible life expectancies.');
-if (dropped.length) add('Health indicators', 'flag', `${dropped.length} ${dropped.length === 1 ? 'indicator has' : 'indicators have'} lost countries since the last review`, 'WHO may have withdrawn figures, or our fetch may be missing part of the data.', dropped);
-if (lagging.length) add('Health indicators', 'note', `${lagging.length} of ${keys.length} indicators have no figure newer than five years`, 'WHO has not published a newer year. Pages that use these say which year they show.', lagging);
-if (thin.length) add('Health indicators', 'note', `${thin.length} estimated ${thin.length === 1 ? 'indicator covers' : 'indicators cover'} fewer than 40 countries`, 'Continental medians for these rest on a subset of countries.', thin);
-if (everywhere.length) add('Health indicators', 'flag', `${everywhere.length} ${everywhere.length === 1 ? 'estimate' : 'estimates'} jumped in most countries at once`, 'Health does not change that fast everywhere. A new method is far more likely, so the years on either side should not be compared. If so, add the measure to src/data/method-changes.json.', everywhere);
+if (!keys.length) add('Health indicators', 'flag', 'There are no health indicators in our copy', 'The file is empty or damaged. No other check of the measures means anything until it is repaired.');
+else if (odd.length) add('Health indicators', 'flag', `${odd.length} ${odd.length === 1 ? 'value is' : 'values are'} outside the possible range`, 'A percentage above 100, a negative number or an impossible life expectancy. These are almost always errors at the source or in our reading of it.', odd);
+else add('Health indicators', 'ok', `${oddSeen.length ? 'All other values' : 'All values'} in ${keys.length} measures are within their possible range`, 'No negative numbers, no percentages above 100, no impossible life expectancies.');
+if (dropped.length) add('Health indicators', 'flag', `${dropped.length} ${dropped.length === 1 ? 'measure has' : 'measures have'} lost countries since the last review`, 'WHO may have withdrawn figures, or our program may have missed part of the data.', dropped);
+if (lagging.length) add('Health indicators', 'note', `${lagging.length} of ${keys.length} measures have no figure newer than five years`, 'WHO has not published a newer year. Pages that use these say which year they show.', lagging);
+if (thin.length) add('Health indicators', 'note', `${thin.length} estimated ${thin.length === 1 ? 'measure covers' : 'measures cover'} fewer than 40 countries`, 'The African median for these leaves the other countries out.', thin);
+if (everywhere.length) add('Health indicators', 'flag', `${everywhere.length} ${everywhere.length === 1 ? 'estimate' : 'estimates'} jumped in most countries at once`, 'Health does not change that fast everywhere. A new method is far more likely, and then the years on either side should not be compared. A person looks this up before we say so on the pages.', everywhere, { todo: ['Look up whether WHO changed its method. If so, add the measure to src/data/method-changes.json, and the site stops comparing the years on either side.'] });
 if (knownChange.length) add('Health indicators', 'note', `${knownChange.length} ${knownChange.length === 1 ? 'estimate has' : 'estimates have'} changed method, and the site does not compare the years on either side`, 'Pages that show the measure say so.', knownChange);
-if (settled.length) add('Health indicators', 'flag', `${settled.length} ${settled.length === 1 ? 'measure is' : 'measures are'} listed as having changed method, but no jump is left in the figures`, 'WHO has probably recalculated the earlier years. If so, take the measure off src/data/method-changes.json, so that the site compares its years again.', settled);
+if (settled.length) add('Health indicators', 'flag', `${settled.length} ${settled.length === 1 ? 'measure is' : 'measures are'} listed as having changed method, but no jump is left in the figures`, 'WHO has probably recalculated the earlier years, and they can be compared again. A person looks this up first.', settled, { todo: ['If WHO recalculated the earlier years, take the measure off src/data/method-changes.json, so that the site compares its years again.'] });
 if (jumps.length) add('Health indicators', 'note', `${jumps.length} ${jumps.length === 1 ? 'figure' : 'figures'} moved by more than half between the last two published years`, 'Often a revision of the method rather than a change on the ground. Check before quoting.', jumps);
+put(limitChecks(indicators, limitOf));
+put(peopleChecks(indicators, demographics.measures?.population?.series, (iso) => name[iso] ?? iso));
 
 // ----------------------------------------------------------- 3. Demographics
 const pop = demographics.measures?.population?.series ?? {};
 const popTotal = Object.values(pop).reduce((t, s) => t + (s.at(-1)?.[1] ?? 0), 0);
 const popYear = Math.max(0, ...Object.values(pop).map((s) => s.at(-1)?.[0] ?? 0));
 if (Object.keys(pop).length < N) add('Demographics', 'flag', `Population is missing for ${N - Object.keys(pop).length} ${N - Object.keys(pop).length === 1 ? 'country' : 'countries'}`, 'Every country should have a population figure.', countries.filter((c) => !pop[c.iso3]).map((c) => c.name));
-if (memory.popTotal && Math.abs(popTotal - memory.popTotal) / memory.popTotal > 0.03) add('Demographics', 'flag', 'Africa\'s total population moved by more than 3% since the last review', `From ${Math.round(memory.popTotal / 1e6)} million to ${Math.round(popTotal / 1e6)} million. A change this size in a week points to a revision or a fetch problem.`);
+if (memory.popTotal && Math.abs(popTotal - memory.popTotal) / memory.popTotal > 0.03) add('Demographics', 'flag', 'Africa\'s total population moved by more than 3% since the last review', `From ${Math.round(memory.popTotal / 1e6)} million to ${Math.round(popTotal / 1e6)} million. A change this size in a week points to a revision, or to a fault in what we read.`);
 else add('Demographics', YEAR - popYear >= 3 ? 'note' : 'ok', `Population figures are for ${popYear}`, `${Object.keys(pop).length} of ${N} countries, about ${(popTotal / 1e9).toFixed(2)} billion people in total.`);
 
 // --------------------------------------------------------------- 4. Readiness
@@ -148,15 +149,16 @@ if (mismatch) add('Readiness', 'note', `WHO\'s ready-made score for one capacity
 const newestNotice = signals.items?.[0]?.date;
 if (!newestNotice || days(newestNotice) > 45) add('Outbreak notices', 'flag', newestNotice ? `No new WHO notice about Africa for ${days(newestNotice)} days` : 'No outbreak notices found', 'WHO rarely goes this long without a notice naming an African country. The feed address or format may have changed.');
 else add('Outbreak notices', 'ok', `Newest notice is ${days(newestNotice)} ${days(newestNotice) === 1 ? 'day' : 'days'} old`, `${signals.items.length} notices naming African countries are on the board, out of ${signals.scanned} read.`);
-const unplaced = (signals.items ?? []).filter((s) => !s.countries?.length && !s.regional).map((s) => `${s.date}: ${s.title}`);
+const unplaced = (signals.items ?? []).filter((s) => !s.countries?.length && !s.regional).map((s) => `${date(s.date)}: ${s.title}`);
 if (unplaced.length) add('Outbreak notices', 'flag', `${unplaced.length} ${unplaced.length === 1 ? 'notice names' : 'notices name'} no country we could recognise`, 'The software that reads notices could not place these. They need a person to read them.', unplaced);
+put(noticeChecks(signals, now.getTime()));
 
 // ----------------------------------------------------------------- 6. Rainfall
 const noRain = countries.filter((c) => !(rainfall.cities ?? []).some((x) => x.iso3 === c.iso3 && x.days?.length >= 30)).map((c) => c.name);
 const dry = (rainfall.cities ?? []).flatMap((c) => { const n = c.days.filter(([, v]) => v == null).length; return n ? [`${c.city}: ${n} ${n === 1 ? 'day' : 'days'}`] : []; });
 if (dry.length) add('Rainfall', 'note', `The weather service sent no figure for some days in ${dry.length} ${dry.length === 1 ? 'capital' : 'capitals'}`, 'These days are shown as missing. They are never counted as dry days.', dry);
 if (noRain.length) add('Rainfall', 'flag', `Rainfall is missing or short for ${noRain.length} ${noRain.length === 1 ? 'capital' : 'capitals'}`, 'Each capital should have 30 days behind and a forecast ahead.', noRain);
-else add('Rainfall', 'ok', `All ${N} capitals have rainfall for the last 30 days and a forecast`, `Read on ${rainfall.today}.`);
+else add('Rainfall', 'ok', `All ${N} capitals have rainfall for the last 30 days and a forecast`, `Read on ${date(rainfall.today)}.`);
 
 // --------------------------------------------------- 7. Surveys and the map
 const surveyIds = {};
@@ -182,12 +184,13 @@ for (const c of countries) {
 }
 const none = countries.filter((c) => !subnational.countries?.[c.iso3]).map((c) => c.name);
 if (fresh.length) add('Surveys and maps', 'flag', `${fresh.length} new ${fresh.length === 1 ? 'survey has' : 'surveys have'} been published since the last review`, 'The figures are already on the site. Check that the survey\'s regions still line up with the map for that country.', fresh);
-if (worse.length) add('Surveys and maps', 'flag', `The map fits the newest survey less well in ${worse.length} ${worse.length === 1 ? 'country' : 'countries'}`, 'A country has probably redrawn its provinces. Its boundaries need updating (scripts/build-geo.mjs).', worse);
+if (worse.length) add('Surveys and maps', 'flag', `The map fits the newest survey less well in ${worse.length} ${worse.length === 1 ? 'country' : 'countries'}`, 'A country has probably redrawn its provinces. Our map of it has to be brought up to date by a person.', worse, { todo: ['Bring the boundaries up to date with scripts/build-geo.mjs.'] });
 if (poorFit.length) add('Surveys and maps', 'note', `In ${poorFit.length} ${poorFit.length === 1 ? 'country' : 'countries'} fewer than 7 in 10 survey regions match the map`, 'Usually because the survey reports by broad zones rather than provinces. Unmatched figures are listed without shading, never drawn on the wrong area.', poorFit);
 if (oldSurvey.length) add('Surveys and maps', 'note', `The newest survey is more than six years old in ${oldSurvey.length} ${oldSurvey.length === 1 ? 'country' : 'countries'}`, 'The atlas marks these as old. Only a new survey can fix this.', oldSurvey);
 if (none.length) add('Surveys and maps', 'note', `${none.length} countries have no survey results below national level`, 'Their provinces are drawn without figures.', none);
 const setAside = surveysLooked.filter((s) => !s.keep);
 if (setAside.length) add('Surveys and maps', 'note', `${setAside.length} ${setAside.length === 1 ? 'survey is' : 'surveys are'} left out, because a person found that the figures cannot be right`, 'The page of the country says so too.', setAside.map((s) => `${name[s.iso]}: survey of ${s.year} (${s.survey}). ${s.why}`));
+put(surveyChecks(subnational, (iso) => name[iso] ?? iso));
 if (!fresh.length && !worse.length) add('Surveys and maps', 'ok', `Survey regions and map areas are in step for ${Object.keys(surveyIds).length} countries`, 'No new survey and no drop in how well regions match the map since the last review.');
 
 // -------------------------------- 8. Province figures against national figures
@@ -214,13 +217,12 @@ let fullCheckedAt = previous?.fullCheckedAt ?? null;
 let boundaries = previous?.boundaries ?? {};
 const beforeFull = checks.length;
 // A quick review keeps the last full review's findings on the page, marked with their date.
-if (!FULL) for (const c of previous?.checks ?? []) if (c.fullAt) checks.push(c);
+if (!FULL) for (const c of previous?.checks ?? []) if (c.fullAt) checks.push({ ...c, ...(memory.todo?.[c.title] && { todo: memory.todo[c.title] }) });
 if (FULL) {
   fullCheckedAt = now.toISOString();
 
   // Read a share of our figures again, straight from WHO, with separate code from the
   // refresh. A different share each night, so every indicator is checked every six days.
-  const { INDICATORS } = await import('./fetch-data.mjs');
   const night = Math.floor(now.getTime() / 864e5);
   const tonight = INDICATORS.filter((_, i) => i % 6 === night % 6);
   const wrong = [], unread = [];
@@ -247,12 +249,12 @@ if (FULL) {
         if (theirs.length && theirs.every((t) => Math.abs(t - v) <= slack)) same++;
         else wrong.push(`${label}, ${name[iso]}, ${y}: we show ${v}, WHO gives ${theirs.length ? theirs.slice(0, 4).join(' and ') : 'nothing'}`);
       }
-    } catch (err) { unread.push(`${ind.label}: ${err.message}`); }
+    } catch (err) { unread.push([ind.label, err.message]); }
   }
   const n = (v) => v.toLocaleString('en-GB');
   if (wrong.length) add('Cross-checks', 'flag', `${n(wrong.length)} of ${n(same + wrong.length)} figures read again tonight do not match WHO`, 'Tonight\'s share of our figures was read again from WHO with separate code. A difference means WHO changed the figure in the last few hours, or that we are reading it wrongly.', wrong);
-  else if (same) add('Cross-checks', 'ok', `${n(same)} figures read again from WHO, and all match`, `Tonight's share: ${tonight.length} of ${INDICATORS.length} indicators, read with separate code from the daily refresh. Every indicator is checked this way every six days.`);
-  if (unread.length) add('Cross-checks', 'note', `${unread.length} ${unread.length === 1 ? 'indicator' : 'indicators'} could not be read again tonight`, 'They will be tried again in six days.', unread);
+  else if (same) add('Cross-checks', 'ok', `${n(same)} figures read again from WHO, and all match`, `Tonight’s share is ${tonight.length} of ${INDICATORS.length} measures, read by a separate program. Every measure has its turn every six days.`);
+  if (unread.length) add('Cross-checks', 'note', `${unread.length} ${unread.length === 1 ? 'measure' : 'measures'} could not be read again tonight`, 'WHO did not answer our second program. It tries again in six days.', unread.map(([what]) => what), { tech: unread.map((x) => x.join(': ')) });
 
   const WB = [['life_expectancy', 'SP.DYN.LE00.IN', 4, 'years'], ['under5_mortality', 'SH.DYN.MORT', 0.2, 'ratio'], ['maternal_mortality', 'SH.STA.MMRT', 0.3, 'ratio'], ['tb_incidence', 'SH.TBS.INCD', 0.2, 'ratio']];
   const disagree = [];
@@ -284,7 +286,7 @@ if (FULL) {
   await Promise.all(countries.map(async (c) => {
     const level = ['UGA', 'SLE'].includes(c.iso3) ? 'ADM2' : 'ADM1';
     try {
-      const r = await fetch(`https://raw.githubusercontent.com/wmgeolab/geoBoundaries/main/releaseData/gbOpen/${c.iso3}/${level}/geoBoundaries-${c.iso3}-${level}_simplified.geojson`, { signal: AbortSignal.timeout(30000) });
+      const r = await fetch(`https://raw.githubusercontent.com/wmgeolab/geoBoundaries/main/releaseData/gbOpen/${c.iso3}/${level}/geoBoundaries-${c.iso3}-${level}_simplified.geojson`, { headers: { 'user-agent': 'open-data-check/1.0' }, signal: AbortSignal.timeout(30000) });
       const oid = (await r.text()).match(/oid sha256:([0-9a-f]{12})/)?.[1];
       if (!r.ok || !oid) throw new Error(String(r.status));
       seenNow[c.iso3] = oid;
@@ -297,7 +299,7 @@ if (FULL) {
     if (!base || ACCEPT) boundaries[c.iso3] = oid;
     else if (base !== oid) changed.push(`${c.name}: a newer boundary file has been published${/^Natural Earth/.test(areas[c.iso3]?.credit ?? 'Natural Earth') ? ' (this country is still drawn from Natural Earth)' : ''}`);
   }
-  if (changed.length) add('Surveys and maps', 'flag', `Newer boundary files are available for ${changed.length} ${changed.length === 1 ? 'country' : 'countries'}`, 'Compare the new file with the map, rebuild with scripts/build-geo.mjs if it is better, then run this review with --accept-boundaries.', changed);
+  if (changed.length) add('Surveys and maps', 'flag', `Newer boundary files are available for ${changed.length} ${changed.length === 1 ? 'country' : 'countries'}`, 'A person compares the new file with our map before anything is redrawn.', changed, { todo: ['Compare the new file with the map. If it is better, rebuild with scripts/build-geo.mjs, then run scripts/review-sources.mjs with --accept-boundaries.'] });
   else if (unreachable.length < N) add('Surveys and maps', 'ok', 'No newer boundary files have been published', `Checked ${N - unreachable.length} countries against geoBoundaries.`);
   if (unreachable.length) add('Surveys and maps', 'note', `Boundary files could not be checked for ${unreachable.length} ${unreachable.length === 1 ? 'country' : 'countries'}`, 'They will be checked again tomorrow.', unreachable);
   for (const c of checks.slice(beforeFull)) c.fullAt = fullCheckedAt;
@@ -308,18 +310,19 @@ const order = { flag: 0, note: 1, ok: 2 };
 checks.sort((a, b) => order[a.level] - order[b.level]);
 const totals = { flag: checks.filter((c) => c.level === 'flag').length, note: checks.filter((c) => c.level === 'note').length, ok: checks.filter((c) => c.level === 'ok').length };
 const review = {
-  checkedAt: now.toISOString(), fullCheckedAt, totals, sources, checks, boundaries,
-  memory: { coverage, popTotal, surveyIds, matchRate },
+  checkedAt: now.toISOString(), fullCheckedAt, totals, sources, checks: checks.map(({ todo: _, ...c }) => c), boundaries,
+  // What the next review compares with. A copy that could not be read, or is empty, leaves the memory as it was.
+  memory: {
+    coverage: keys.length ? coverage : memory.coverage ?? {},
+    popTotal: popTotal || memory.popTotal || 0,
+    surveyIds: Object.keys(surveyIds).length ? surveyIds : memory.surveyIds ?? {},
+    matchRate: Object.keys(matchRate).length ? matchRate : memory.matchRate ?? {},
+    // What a person can do about a finding of the full review. For the issue, which the midday review writes again.
+    todo: Object.fromEntries(checks.filter((c) => c.fullAt && c.todo).map((c) => [c.title, c.todo])),
+  },
 };
-await writeFile(path.join(gen, 'review.json'), JSON.stringify(review, null, 1) + '\n');
+await writeCopy(path.join(gen, 'review.json'), review, 1);
 console.log(`Source review: ${totals.flag} ${totals.flag === 1 ? 'flag' : 'flags'}, ${totals.note} ${totals.note === 1 ? 'note' : 'notes'}, ${totals.ok} passed${FULL ? ' (full)' : ''}.`);
 for (const c of checks.filter((x) => x.level === 'flag')) console.log(`  FLAG  ${c.title}`);
 
-if (summaryPath) {
-  const block = (level, heading) => {
-    const list = checks.filter((c) => c.level === level);
-    if (!list.length) return '';
-    return `## ${heading}\n\n${list.map((c) => `**${c.title}** (${c.group})\n${c.detail}\n${c.items.map((i) => `- ${i}`).join('\n')}${c.more ? `\n- and ${c.more} more` : ''}`).join('\n\n')}\n\n`;
-  };
-  await writeFile(summaryPath, `Source review, ${now.toISOString().slice(0, 10)}: ${totals.flag} ${totals.flag === 1 ? 'flag' : 'flags'}, ${totals.note} ${totals.note === 1 ? 'note' : 'notes'}, ${totals.ok} passed.\n\n${block('flag', 'Flags: a person should look')}${block('note', 'Notes: known, worth watching')}The full review is on the site at /sources/.\n`);
-}
+if (summaryPath) await writeFile(summaryPath, summary(checks, now.toISOString().slice(0, 10)));

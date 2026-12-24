@@ -67,6 +67,11 @@ export interface Measure {
 const people = demographics.measures.population.series;
 const peopleBy = new Map(Object.entries(people).map(([iso, s]) => [iso, new Map(s)]));
 const peopleIn = (iso: string, year: number) => peopleBy.get(iso)?.get(year);
+/**
+ * The years a page can show. A count is shown for every 100,000 people as well, so it needs the population of the same year.
+ * WHO can be a year ahead of the World Bank for days or weeks. Until the World Bank follows, the page keeps the last year with both.
+ */
+const shownYears = (key: string): number[] => (isCount(key) ? fullYears(key).filter((y) => countries.filter((c) => peopleIn(c.iso3, y)).length > countries.length / 2) : fullYears(key));
 /** The short form of a unit: "%", "cases per 1,000 people at risk". */
 export const shortUnit = (unit: string) => (unit.startsWith('%') ? '%' : unit === 'index, 0 to 100' ? 'out of 100' : unit.replace(/, .*$/, '').replace('1,000 population at risk', '1,000 people at risk').replace(/0 population$/, '0 people').replace('uninfected population', 'uninfected people'));
 const place = (iso: string) => byIso.get(iso)!;
@@ -162,11 +167,14 @@ function plainView(key: string, ind: Indicator, year: number, neutral: boolean):
   };
 }
 
+/** WHO's own description of the measure: https://www.who.int/data/gho/indicator-metadata-registry/imr-details/4671 */
+const SAME_PERSON = 'WHO counts each person once and takes these numbers from the countries’ own district reports. So the two sources disagree about how many people live there.';
+
 /** A count: Africa is taken together, first for every 100,000 people and then as a number. */
 function countViews(key: string, ind: Indicator, year: number): { views: View[]; lead: string; limits: Measure['limits'] } {
   const of = counted(key);
   const estimate = ind.kind === 'estimate';
-  const full = fullYears(key);
+  const full = shownYears(key);
   const totals = full.map((y) => ({ y, ...together(Object.entries(atYear(key, y)).map(([iso, v]) => ({ n: v.value, people: peopleIn(iso, y) }))) }));
   const now = totals.find((x) => x.y === year)!;
   const was = estimate ? totals[0] : null;
@@ -219,7 +227,7 @@ function countViews(key: string, ind: Indicator, year: number): { views: View[];
         sayEnds(places, rate ? rateText : (n) => bigSay(n), rate ? `${of} per 100,000 people` : of, limited.length ? { such: `fewer than ${exact(Math.max(...limited.map((x) => x.n)))} ${of}`, what: rate ? 'rate' : 'number' } : undefined),
         ...(lo && hi && !rate ? [saySwing([lo.y, lo.n], [hi.y, hi.n], of)] : []),
         ...(!rate && zeros && ends(places, say).low.length !== none ? [zeros] : []),
-        ...(over.length ? [`In ${list(over.map((c) => theName(c.name)))} the number is larger than the population (${over.map((c) => `${bigSay(c.n)} against ${bigSay(c.pop!)}`).join('; ')}). At least one of the two figures is off, or some people were counted twice.`] : []),
+        ...(over.length ? [`In ${list(over.map((c) => theName(c.name)))} the number is larger than the population (${over.map((c) => `${bigSay(c.n)} against ${bigSay(c.pop!)}`).join('; ')}). ${key === 'ntd_interventions' ? SAME_PERSON : 'At least one of the two figures is off, or some people were counted twice.'}`] : []),
       ],
       top: top.map((c) => ({ name: c.name, value: val(c)!, href: href(c.iso), note: rate && over.includes(c) ? 'more than the population' : undefined })),
       topTitle: top.length < 10 ? `The ${top.length} ${top.length === 1 ? 'country' : 'countries'} above zero, ${year}` : `Highest ten countries, ${year}`,
@@ -249,7 +257,7 @@ function countViews(key: string, ind: Indicator, year: number): { views: View[];
 export function measuresOf(t: Topic): Measure[] {
   return t.indicators.map((key) => {
     const ind = indicators[key];
-    const year = fullYear(key);
+    const year = shownYears(key).at(-1)!, newest = fullYear(key);
     const count = isCount(key);
     const neutral = notRated.has(key);
     const has = atYear(key, year);
@@ -260,6 +268,7 @@ export function measuresOf(t: Topic): Measure[] {
     const views = made?.views ?? [plain!.view];
     for (const v of views) {
       v.detail.push(sayMissing(missing, countries.length, year));
+      if (newest > year) v.detail.push(`WHO’s figures for ${newest} are out. This page moves on when the population for that year is known, because a rate needs both.`);
       if (method) v.detail.push(method.note);
       if (neutral) v.detail.push('A higher figure is not simply worse: it stays high where treatment keeps people alive.');
     }

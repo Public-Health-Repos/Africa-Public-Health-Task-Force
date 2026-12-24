@@ -1,79 +1,73 @@
+name: Member workspace
+
 # Publishes what members save in the member workspace (/members/).
 #
-# Members save to the "members" branch. This workflow checks that each push
-# only touches the pusher's own profile, projects, notes, publications and
-# uploads. If it does, the change is merged into main, which publishes it.
-# If it does not, the members branch is put back to match main and the member
-# is told why. See docs/MEMBERS.md.
-name: Member workspace
+# Members save to the branch "members". This workflow looks at everything that waits
+# there, checks for each save who made it and whether it is theirs to change, and
+# merges what is allowed into main. What is not allowed is left out, and its author
+# is told why. The rules and the reasons are in scripts/publish-members.mjs and
+# docs/MEMBERS.md.
+#
+# It runs after every save (through member-save.yml), after a change on main (to put
+# the branch level again, and to try again what could not be published before), and by
+# hand. In all three cases GitHub takes this file and the programs it runs from main,
+# never from the branch that is being checked.
 on:
+  workflow_run:
+    workflows: [Member save]
+    types: [completed]
   push:
-    branches: [members, main]
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
-  contents: write
-  actions: write
-
-concurrency:
-  group: members
-  cancel-in-progress: false
+  contents: read
 
 jobs:
   publish:
-    if: github.ref_name == 'members'
+    # Only for this repository and its main branch: a copy of the repository, or another
+    # branch with a workflow of the same name, cannot start it.
+    if: >-
+      github.ref_name == github.event.repository.default_branch &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_branch == 'members' &&
+         github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # One at a time. GitHub keeps only the newest of the waiting runs, and that is enough:
+    # every run looks at everything that waits on the branch.
+    concurrency:
+      group: members
+      cancel-in-progress: false
+    # The keys that may push to a protected main are kept in this environment, which only
+    # runs on main may use (docs/MEMBERS.md, one-time setup).
+    environment: publish
+    permissions:
+      contents: write
+      actions: write
+      issues: write
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
-          # A personal access token or app token of an admin, stored as a repository
-          # secret, lets this job push to a protected main branch and start the deploy.
+          ssh-key: ${{ secrets.MAIN_DEPLOY_KEY }}
           token: ${{ secrets.MEMBERS_PUBLISH_TOKEN || github.token }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - name: Check that the change stays inside the member's own content
-        id: check
-        run: node scripts/check-member-changes.mjs --actor "${{ github.actor }}" --base origin/main --head HEAD 2>&1 | tee check.log
-        shell: bash -eo pipefail {0}
-      - name: Check that the site still builds
-        run: |
-          npm ci
-          npm run build
-      - name: Publish to main
-        run: |
-          git config user.name "aphtf-members-bot"
-          git config user.email "members-bot@users.noreply.github.com"
-          git fetch origin main
-          git checkout -B main origin/main
-          git merge --no-ff --no-edit -m "members: publish changes by ${{ github.actor }}" "${{ github.sha }}"
-          git push origin main
-          git push --force origin main:refs/heads/members
-      - name: Start the deploy
+      - name: Judge each save and publish what is allowed
+        id: publish
+        run: node scripts/publish-members.mjs
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run deploy.yml --ref main
-      - name: Put the members branch back if the change was not allowed
-        if: failure()
-        run: |
-          {
-            echo "### This change was not published"
-            echo
-            echo '```'
-            cat check.log 2>/dev/null || echo "The site did not build with this change."
-            echo '```'
-            echo "The members branch has been reset. Nothing on the live site changed."
-          } >> "$GITHUB_STEP_SUMMARY"
-          git fetch origin main
-          git push --force origin origin/main:refs/heads/members
-
-  # Keep the members branch level with main, so the workspace always shows the live content.
-  sync:
-    if: github.ref_name == 'main'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - run: git push --force origin origin/main:refs/heads/members
+      - name: Tell the owner when this did not work
+        if: always()
+        run: node scripts/alarm.mjs members
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          STEP_MEMBERS: ${{ steps.publish.outcome }}

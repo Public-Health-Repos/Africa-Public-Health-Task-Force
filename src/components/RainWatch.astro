@@ -35,7 +35,7 @@ const key = [0.1, 0.5, 1].map((k) => k * FULL.next);
 const label = (r: string) => (r === 'Southern' ? 'Southern' : r);
 const data = { today, dates, cities: cities.map(({ iso, ...c }) => c) };
 ---
-<div class="rw" data-rain>
+<div class="rw" data-rain data-forecast-from={rainfall.today}>
   <div class="figure rw-map">
     <div class="rw-top">
       <h2 class="h3" data-r-title>Rain in the next 7 days</h2>

@@ -13,16 +13,17 @@ import { viewOf, chartOf, goalText, needText, paceNote, jumpText, precedentText,
 import { LIMITS } from '../../lib/limits';
 import { u } from '../../lib/paths';
 
-const START = { iso: 'ETH', key: 'maternal_mortality' };
 const goals: Goal[] = fitted.map((f) => ({ ...f.m, label: f.label, unit: f.unit }));
 const places = countries.map((c) => ({ iso: c.iso3, name: c.name, slug: c.slug, births: Math.round(birthsOf(c.iso3)), population: demo('population', c.iso3)?.value ?? NaN })).sort((a, b) => a.name.localeCompare(b.name));
 /** [chance, 1 when the country is there now and 2 when it is too close to call] for each goal, in the order of `goals`, or the reason why there is no projection. */
 const matrix = Object.fromEntries(places.map((p) => [p.iso, goals.map((g) => { const x = chances[p.iso][g.key]; return x ? ([inHundred(x.p) / 100, x.met ? (x.close ? 2 : 1) : 0] as [number, number]) : gapOfCell(g.key, p.iso); })]));
-const cfg = { goals, places, matrix, start: START, data: u('/data/outlook/'), csv: u('/data/') };
 
-const goal = goals.find((g) => g.key === START.key)!;
-const place = places.find((p) => p.iso === START.iso)!;
-const d = payload(fittedBy.get(START.key)!);
+const goal = goals.find((g) => g.key === 'maternal_mortality')!;
+const d = payload(fittedBy.get(goal.key)!);
+/** The page opens with Ethiopia. Without its newest figure there is no projection for it, and the next country takes its place. */
+const place = [places.find((p) => p.iso === 'ETH')!, ...places].find((p) => viewOf(goal, p, d))!;
+const START = { iso: place.iso, key: goal.key };
+const cfg = { goals, places, matrix, start: START, data: u('/data/outlook/'), csv: u('/data/') };
 const v = viewOf(goal, place, d)!;
 const say = chanceLine(v);
 const yes = inHundred(v.p);

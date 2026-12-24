@@ -2,6 +2,7 @@
  * "Your country first": one or two sentences about the country a reader has chosen, on pages about all 54.
  * No data in here. Tested in tests/yours.test.mjs.
  */
+import { forecastDays } from './ages.ts';
 import { capital, fmtDate, fmtNum, inSentence, listed } from './format.ts';
 import type { CountryEvent } from './events.ts';
 
@@ -61,11 +62,12 @@ export function nextDoorLine(near: Near[], now: string | number, days = 120): st
 }
 
 /** Rain in the capital. Days the weather service sent nothing for are said, never counted as dry. */
-export function rainLine(r: { city: string; past30: number; next7: number; missing: number; missingNext: number }): string {
+export function rainLine(r: { city: string; past30: number; next7: number; missing: number; missingNext: number }, from: string): string {
   const mm = (v: number) => (v > 0 && v < 0.5 ? 'less than 1 mm' : `${fmtNum(v)} mm`);
   const gone = r.missing + r.missingNext;
-  const next = r.next7 > 0 ? `${mm(r.next7)} of rain forecast for the next 7 days` : 'no rain forecast for the next 7 days';
-  return `${r.city}: ${next}, after ${r.past30 > 0 ? mm(r.past30) : 'none'} in the last 30${gone ? ` (${gone} ${gone === 1 ? 'day' : 'days'} missing)` : ''}.`;
+  // With its days, because a page can be read long after it was made.
+  const next = `${r.next7 > 0 ? `${mm(r.next7)} of` : 'no'} rain forecast for ${forecastDays(from)}`;
+  return `${r.city}: ${next}, after ${r.past30 > 0 ? mm(r.past30) : 'none'} in the 30 days before${gone ? ` (${gone} ${gone === 1 ? 'day' : 'days'} missing)` : ''}.`;
 }
 
 export const readyLine = (score: number, year: number, middle: number): string =>

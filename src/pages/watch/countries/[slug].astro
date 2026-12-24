@@ -24,6 +24,7 @@ import { countries, indicators, families, familyOf, sparkPath, indicatorsFetched
 import { topicFor } from '../../../lib/topics';
 import { fmtNum, fmtDate, theName, possessive, capital, inWords } from '../../../lib/format';
 import { u } from '../../../lib/paths';
+import { forecastDays } from '../../../lib/ages';
 import { targets, read, kinds, kindLabel, kindMark } from '../../../lib/targets';
 import { allStandings, standingOf, tallyOf } from '../../../lib/standing';
 import { spanText, ordinal } from '../../../lib/places';
@@ -367,9 +368,9 @@ const parts = [
   {rain && (
     <section class="section tight" id="rain">
       <div class="wrap">
-        <div class="section-head"><div><h2>Rain in {rain.city}</h2><p>{fmtNum(rain.past30, 0)} mm estimated in the last 30 days{rain.missing > 0 && ` (${rain.missing} missing)`}, and {fmtNum(rain.next7, 0)} mm forecast for the next 7.</p></div><a class="more" href={u('/watch/climate/')}>Rain in all the main cities</a></div>
-        <div class="figure">
-          <div class="rain pr-rain" role="img" aria-label={`Daily rain in ${rain.city}: ${fmtNum(rain.past30, 0)} millimetres estimated in the last 30 days, ${fmtNum(rain.next7, 0)} forecast for the next 7`}>
+        <div class="section-head"><div><h2>Rain in {rain.city}</h2><p>{fmtNum(rain.past30, 0)} mm estimated in the last 30 days{rain.missing > 0 && ` (${rain.missing} missing)`}, and {fmtNum(rain.next7, 0)} mm forecast for {forecastDays(rainfall.today)}.</p></div><a class="more" href={u('/watch/climate/')}>Rain in all the main cities</a></div>
+        <div class="figure" data-forecast-from={rainfall.today}>
+          <div class="rain pr-rain" role="img" aria-label={`Daily rain in ${rain.city}: ${fmtNum(rain.past30, 0)} millimetres estimated in the last 30 days, ${fmtNum(rain.next7, 0)} forecast for ${forecastDays(rainfall.today)}`}>
             {rain.days.map(([d, v]) => <i class:list={[d >= rainfall.today && 'fc', v == null && 'gap']} style={`height:${Math.max(1, ((v ?? 0) / rainScale) * 100).toFixed(0)}%`} data-tip={v == null ? `${fmtDate(d)}|no figure from the weather service` : `${fmtDate(d)}|${fmtNum(v, 1)} mm|${d >= rainfall.today ? 'forecast' : 'estimate'}`}></i>)}
           </div>
           <p class="pr-days" aria-hidden="true" style={`--today:${((rain.days.filter(([d]) => d < rainfall.today).length / rain.days.length) * 100).toFixed(1)}%`}><span>{fmtDate(rain.days[0][0])}</span><span>Forecast</span></p>

@@ -1,0 +1,20 @@
+name: Member save
+
+# Only a doorbell. It rings when somebody saves in the member workspace (/members/),
+# and the workflow "Member workspace" answers.
+#
+# GitHub takes this file from the branch "members", where every member can change it.
+# So it does nothing and may do nothing. What decides is members.yml, which GitHub
+# always takes from the main branch.
+on:
+  push:
+    branches: [members]
+
+permissions: {}
+
+jobs:
+  ring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "Saved. The workflow Member workspace looks at it now."

@@ -3,7 +3,8 @@
  * visual comes with its reading. Nothing here is typed by hand: when the data
  * change, the sentences change with them.
  */
-import { countries, byIso, ihr, ihrLatest, median, outbreakEvents, everNamed, endedIn, recentEvents, recentNamed, rainSummary, signals, africaPopulation, latestMap, type OutbreakEvent } from './data';
+import { countries, byIso, ihr, ihrLatest, median, outbreakEvents, everNamed, endedIn, recentEvents, recentNamed, rainfall, rainSummary, signals, africaPopulation, latestMap, type OutbreakEvent } from './data';
+import { forecastDays } from './ages';
 import { targets, dated, benchmarks, scorecard } from './targets';
 import { fmtNum, fmtDate, theName, inSentence, inWords, capital } from './format';
 import { running, sayCount } from './counts';
@@ -123,8 +124,8 @@ export function sayClimate(): string[] {
   const behind = all.slice().sort((a, b) => b.past30 - a.past30)[0];
   const dry = all.filter((c) => c.next7 < 5).length;
   return [
-    `The most rain forecast for the coming week is in ${ahead.city}, ${ahead.country.name}: ${fmtNum(ahead.next7)} mm.`,
+    `The most rain forecast for ${forecastDays(rainfall.today)} is in ${ahead.city}, ${ahead.country.name}: ${fmtNum(ahead.next7)} mm.`,
     `Over the last 30 days the most rain is estimated to have fallen in ${behind.city}, ${behind.country.name}: ${fmtNum(behind.past30)} mm.`,
-    `${dry} of ${all.length} cities expect less than 5 mm this week.`,
+    `${dry} of ${all.length} cities expect less than 5 mm in those seven days.`,
   ];
 }

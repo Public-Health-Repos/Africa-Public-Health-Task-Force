@@ -27,11 +27,15 @@ const small = (spec: ChartSpec) => renderLineChart({ ...spec, height: SHAPE.h, x
 interface Card { href: string; title: string; asks: string; tag: string; caption: string; picture: string; key?: string; shows: string }
 
 // Measles in one school: Ethiopia beside WHO's 95%, the two schools its page opens with.
-const place = byIso.get('ETH')!;
-const newest = Math.max(...countries.map((c) => latest('mcv1', c.iso3)?.year ?? 0));
+/** The newest year with both doses. They come as two files, and one can wait for days while the other is in use already. */
+const newest = Math.max(...countries.map((c) => Math.min(latest('mcv1', c.iso3)?.year ?? 0, latest('mcv2', c.iso3)?.year ?? 0)));
 const born = schoolYears(newest);
-const mean = (key: string) => yearsAverage(seriesOf(key, place.iso3), born.from, born.to)! / 100;
-const here = { size: 100, dose1: mean('mcv1'), dose2: Math.min(mean('mcv1'), mean('mcv2')) };
+const mean = (key: string, iso: string) => yearsAverage(seriesOf(key, iso), born.from, born.to);
+/** Ethiopia first. When a figure it needs is missing, the next country that has them all takes its place. */
+const inTurn = [byIso.get('ETH')!, ...countries];
+const place = inTurn.find((c) => mean('mcv1', c.iso3) != null && mean('mcv2', c.iso3) != null)!;
+const [one, two] = [mean('mcv1', place.iso3)! / 100, mean('mcv2', place.iso3)! / 100];
+const here = { size: 100, dose1: one, dose2: Math.min(one, two) };
 const there = atWho(here);
 const both = studyNow(here, { who: true });
 const run = middleRun(both.here, both.who!);
@@ -61,11 +65,13 @@ const lab: Card[] = list.map((m) => {
 // Road to 2030: the country and the goal its page opens with.
 const fit = fittedBy.get('maternal_mortality')!;
 const data = payload(fit);
-const view = viewOf({ ...fit.m, label: fit.label, unit: fit.unit }, { iso: place.iso3, name: place.name, births: Math.round(birthsOf(place.iso3)), population: demo('population', place.iso3)?.value ?? NaN }, data)!;
+const roadOf = (c: (typeof countries)[number]) => viewOf({ ...fit.m, label: fit.label, unit: fit.unit }, { iso: c.iso3, name: c.name, births: Math.round(birthsOf(c.iso3)), population: demo('population', c.iso3)?.value ?? NaN }, data);
+const onRoad = inTurn.find((c) => roadOf(c))!;
+const view = roadOf(onRoad)!;
 const road: Card = {
   href: '/watch/outlook/', title: tools.outlook.title, tag: 'Projected',
   asks: 'If the past carries on, will a country reach its health goals by 2030?',
-  caption: `${fit.label} in ${place.name}, ${fit.unit}`, picture: small(chartOf(view, data)),
+  caption: `${fit.label} in ${onRoad.name}, ${fit.unit}`, picture: small(chartOf(view, data)),
   shows: chanceLine(view).text,
 };
 

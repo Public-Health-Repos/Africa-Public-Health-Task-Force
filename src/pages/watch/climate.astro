@@ -6,14 +6,14 @@ import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import RainWatch from '../../components/RainWatch.astro';
 import YourCountry from '../../components/YourCountry.astro';
-import { countries } from '../../lib/data';
+import { countries, rainfall } from '../../lib/data';
 import { READ_OFTEN, RAIN_PLACES } from '../../lib/facts';
 import { u } from '../../lib/paths';
 ---
 <Base wide title="Rain watch: rainfall across Africa" description={`Rain in the last 30 days and the forecast for the next 7, in ${RAIN_PLACES}. Read ${READ_OFTEN}.`}>
   <PageHero compact eyebrow={`${countries.length} cities · Read ${READ_OFTEN}`} title="Rain watch" lede={`Heavy rain can help cholera and malaria spread. See the last 30 days and the next 7 for ${RAIN_PLACES}. This page does not predict outbreaks.`} />
   <YourCountry page="rain" />
-  <Reading says={sayClimate()} how="The larger the circle, the more rain. Press “Day by day” to watch the last 30 days and the next 7." limits={LIMITS.climate} />
+  <div data-forecast-from={rainfall.today}><Reading says={sayClimate()} how="The larger the circle, the more rain. Press “Day by day” to watch the last 30 days and the next 7." limits={LIMITS.climate} /></div>
 
   <section class="section tight">
     <div class="wrap"><RainWatch /></div>
