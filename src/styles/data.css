@@ -211,5 +211,5 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 /* The word stands above what it says, and a button may take two lines. */
 @media screen and (max-width: 19.9em) {
   .dl-facts > div, .dl-row1 > div { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; } .dl-row1 dd.v { grid-column: 1; }
-  .dl-three .btn, .dl-tools .btn { white-space: normal; flex-wrap: wrap; } .lib-parts { overflow-wrap: break-word; }
+  .dl-three .btn, .dl-tools .btn { white-space: normal; flex-wrap: wrap; } .lib-parts { grid-template-columns: minmax(0, 1fr); padding-left: 1rem; overflow-wrap: break-word; }
 }
