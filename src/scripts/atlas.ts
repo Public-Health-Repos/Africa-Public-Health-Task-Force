@@ -139,7 +139,8 @@ function init(el: HTMLElement) {
     if (!animate || calm.matches) { draw(box); labels(); return; }
     const t0 = performance.now();
     const step = (now: number) => {
-      const k = Math.min(1, (now - t0) / 650);
+      // A busy browser can hand over the time of a picture that began before we did.
+      const k = Math.min(1, Math.max(0, now - t0) / 650);
       const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
       draw(from.map((v, i) => v + (box[i] - v) * e));
       if (k < 1) raf = requestAnimationFrame(step); else labels();

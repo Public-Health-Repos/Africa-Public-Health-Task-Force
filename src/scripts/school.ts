@@ -283,7 +283,7 @@ function init(root: HTMLElement) {
     const before = both((id) => soFar(pics[id], r - 1));
     const begin = performance.now();
     const tick = (time: number) => {
-      const t = (time - begin) / pace;
+      const t = Math.max(0, time - begin) / pace;
       for (const id of SIDES) {
         if (r === 0) walk(id, t);
         else if (now[id].length) count(id, before[id] + fall(id, now[id], wait[id], t));
