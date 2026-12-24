@@ -23,7 +23,8 @@
 
 /* ---- In plain words, and where it is ---- */
 body.wide .pr-first { padding-top: 0.4rem; }
-.pr-plain { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.4rem clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
+.pr-plain { display: grid; gap: 1.4rem clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
+@media screen { .pr-plain { grid-template-columns: minmax(0, 1fr); } }
 @media screen and (min-width: 56.25em), print and (min-width: 900px) { .pr-plain { grid-template-columns: minmax(0, 1fr) minmax(340px, 26rem); } }
 .pr-story > p { max-width: 64ch; font-size: 1.08rem; line-height: 1.6; margin: 0 0 0.7rem; }
 .pr-story .kicker { margin: 0 0 0.6rem; }
@@ -113,7 +114,8 @@ body.wide .pr-first { padding-top: 0.4rem; }
 }
 
 /* ---- Outbreak notices ---- */
-.pr-out { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.4rem 2.5rem; align-items: start; }
+.pr-out { display: grid; gap: 1.4rem 2.5rem; align-items: start; }
+@media screen { .pr-out { grid-template-columns: minmax(0, 1fr); } }
 @media screen and (min-width: 56.25em), print and (min-width: 900px) { .pr-out { grid-template-columns: minmax(0, 1fr) 20rem; } }
 .pr-out .board { margin-top: 0; } .pr-out .callout + .board { margin-top: 1.4rem; }
 .pr-out .board-row a { color: inherit; text-decoration-color: var(--line-2); }

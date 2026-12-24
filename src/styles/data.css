@@ -195,8 +195,9 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 @media print { .dl-pick, .dl-files, .dl-next, .dl-use, .dl-three { display: none; } }
 
 /* ---- Templates and files (/library/) ---- */
-/* As .g2 in global.css, but the width of a card follows the letters. */
-.grid.lib-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 26.25rem), 1fr)); align-items: start; } .lib-rules span { white-space: nowrap; }
+/* As .g2 in global.css, but on a screen the width of a card follows the letters. */
+@media screen { .grid.lib-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 26.25rem), 1fr)); } }
+.lib-grid { align-items: start; } .lib-rules span { white-space: nowrap; }
 .lib h2 { font: 560 clamp(1.3rem, 2.2vw, 1.6rem)/1.2 var(--font-display); margin: 0; }
 .lib .kicker { margin: 0; color: var(--ink-2); font-size: 0.75rem; }
 .lib-files { margin: 0.4rem 0 0; } .lib-files[data-n='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lib-files[data-n='1'] { grid-template-columns: minmax(0, 1fr); }
