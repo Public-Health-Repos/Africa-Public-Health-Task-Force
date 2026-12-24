@@ -101,10 +101,12 @@ test('WHO ranges are kept only when they make sense', () => {
     row('ZMB', 2020, 5, { Low: 4, High: 7 }),
     row('ZMB', 2021, 5, { Low: 6, High: 7 }), // does not contain the value
     row('ZMB', 2022, 5, { Low: 5, High: 5 }), // no width
-    row('ZMB', 2020, 6, { Dim1: 'SEX_FMLE', Low: 1, High: 9 }), // not both sexes
+    row('ZMB', 2020, 6, { Dim1: 'SEX_FMLE', Low: 1, High: 9 }), // for women, kept apart
+    row('ZMB', 2020, 4, { Dim1: 'SEX_MLE', Low: 5, High: 9 }), // for men, and does not contain the value
     row('FRA', 2020, 1, { Low: 0, High: 2 }), // not an African country
   ], { code: 'X', sex: true }, isos);
   assert.deepEqual(got.range, { ZMB: [[2020, 4, 7]] });
+  assert.deepEqual([got.rangeF, got.rangeM], [{ ZMB: [[2020, 1, 9]] }, {}]);
   assert.deepEqual(got.F, { ZMB: [[2020, 6]] });
   assert.equal(got.sourceUpdated, '2026-05-01');
   assert.equal(got.series.FRA, undefined);

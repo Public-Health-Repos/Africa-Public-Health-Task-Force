@@ -381,7 +381,7 @@ export function compareIndicator(prev, next, { people = null, name = same } = {}
   return v.result();
 }
 /** What makes one version of an indicator different from another. */
-export const versionOf = (ind) => ({ series: ind.series, bySex: ind.bySex ?? null, range: ind.range ?? null });
+export const versionOf = (ind) => ({ series: ind.series, bySex: ind.bySex ?? null, range: ind.range ?? null, ...(ind.rangeBySex && { rangeBySex: ind.rangeBySex }) });
 
 // ------------------------------------------------------------------ Outbreak notices
 

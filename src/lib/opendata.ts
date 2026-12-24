@@ -56,6 +56,9 @@ export interface Measure {
   women?: Series;
   men?: Series;
   range?: Record<string, [number, number, number][]>;
+  /** The ranges for women and for men. */
+  womenRange?: Record<string, [number, number, number][]>;
+  menRange?: Record<string, [number, number, number][]>;
   level: number | null;
   levelNote?: string;
   methodFrom?: number;
@@ -89,13 +92,13 @@ const once = <T,>(make: () => T) => {
 function measureRows(id: string, title: string, source: SourceId, api: string, retrieved: string, m: Measure): Cell[][] {
   const out: Cell[][] = [];
   const code = source === 'who' ? m.code : '';
-  for (const [sex, series] of [['both', m.series], ['female', m.women], ['male', m.men]] as const) {
+  for (const [sex, series, range] of [['both', m.series, m.range], ['female', m.women, m.womenRange], ['male', m.men, m.menRange]] as const) {
     if (!series) continue;
     // By name, as a person looks for a country, whatever order the source uses.
     for (const { iso3: iso } of countries) {
       const points = series[iso];
       if (!points) continue;
-      const bounds = new Map(sex === 'both' ? (m.range?.[iso] ?? []).map(([y, low, high]) => [y, [low, high]]) : []);
+      const bounds = new Map((range?.[iso] ?? []).map(([y, low, high]) => [y, [low, high]]));
       for (const [year, value] of points) {
         const b = bounds.get(year);
         out.push([iso, nameOf(iso), year, sex, value, title, m.unit, code, region(iso), m.kind, b?.[0], b?.[1], b ? m.level : null, m.methodFrom, api, retrieved, id, SOURCES[source].short, valueIs(id, value), endIs(id, b?.[0]), endIs(id, b?.[1])]);
@@ -110,7 +113,7 @@ const who: Table[] = indicatorList.map((ind) => {
   const change = newMethod(ind.key);
   const measure: Measure = {
     unit: ind.unit, decimals: ind.decimals, code: ind.code, official: MEANINGS[ind.key].official, kind: ind.kind === 'reported' ? 'country report' : 'estimate', dir: ind.dir,
-    count: isCount(ind.key), series: ind.series, women: ind.bySex?.F, men: ind.bySex?.M, range: ind.range,
+    count: isCount(ind.key), series: ind.series, women: ind.bySex?.F, men: ind.bySex?.M, range: ind.range, womenRange: ind.rangeBySex?.F, menRange: ind.rangeBySex?.M,
     // A level we only assume is not passed on as a fact.
     level: ind.range && level && level.stated !== 'no' ? level.level : null, levelNote: ind.range ? level?.note : undefined,
     methodFrom: change?.from, methodNote: change?.note, updated: ind.sourceUpdated,

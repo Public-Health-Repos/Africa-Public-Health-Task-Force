@@ -25,6 +25,22 @@ export interface Correction {
 
 export const corrections: Correction[] = [
   {
+    id: 'data-check-promise', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-23', wrongTo: '2026-12-24',
+    title: 'We said that broken data could not get in, and it could',
+    wrong: 'Our page about the data check said that a new copy must have the countries, years and units it had before, and no impossible values. Our program did not check all of that. In our audit we made 13 kinds of broken data, such as figures ten times too high, and sent them through. All 13 would have gone on the site.',
+    found: 'In our audit of December 2026, by damaging our own figures on purpose. In the same week we read all 56,030 figures of the 48 WHO measures again, and none was different from WHO’s.',
+    fix: 'The check is new. How far a figure may move now depends on how far that measure moved before. Before every publication a program damages our figures in more than 70 ways. If one gets through, nothing is published. The page shows the result, and it says what can still get past us.',
+    where: [{ label: 'Today’s data check', href: '/sources/#drill' }],
+  },
+  {
+    id: 'second-publisher', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-23', wrongTo: '2026-12-24',
+    title: 'We compare four measures with the World Bank, not every one that it has',
+    wrong: 'The methods page said that our figures are compared with a second publisher, the World Bank, wherever both cover the same thing. The program compares four measures: life expectancy, deaths before the age of five, maternal deaths and tuberculosis.',
+    found: 'In December 2026, by reading the program beside the page.',
+    fix: 'The page now names the four measures.',
+    where: [{ label: 'How we work it out', href: '/methods/' }],
+  },
+  {
     id: 'too-close-to-call', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-24',
     title: 'We said “better” or “worse” where WHO’s range leaves the answer open',
     wrong: 'Country profiles and briefs set each figure beside the African median. We wrote “Better” or “Worse” whenever the two were 5% or more apart. Most of these figures are estimates, and WHO gives a range for many of them. For 574 of the 1,622 verdicts on the profiles, that range also holds the median. So nobody can say on which side the country is. In the briefs this concerns 353 of 1,069 verdicts. The briefs also called 993 changes over ten years “Improved” or “Got worse”. For 251 of them the direction is not clear.',

@@ -40,6 +40,8 @@ export interface Indicator {
   fetchedAt?: string;
   /** WHO's own lower and upper bounds, [year, low, high], for the measures that have them. */
   range?: Record<string, [number, number, number][]>;
+  /** The same for women and for men, where WHO gives it. */
+  rangeBySex?: { F: Record<string, [number, number, number][]>; M: Record<string, [number, number, number][]> };
   source: string;
   sourceUrl: string;
   api: string;

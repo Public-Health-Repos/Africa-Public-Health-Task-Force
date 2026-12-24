@@ -309,7 +309,7 @@ export function surveyYear(comment) {
  */
 export function readIndicator(rows, ind, isos) {
   const out = { B: {}, F: {}, M: {} };
-  const range = {};
+  const range = { B: {}, F: {}, M: {} };
   const clash = [];
   const outside = [];
   const signed = new Map();
@@ -337,7 +337,7 @@ export function readIndicator(rows, ind, isos) {
       // A little room: WHO rounds some bounds to whole numbers.
       const room = Math.max(0.51, Math.abs(r.NumericValue) * 0.005);
       if (r.NumericValue < r.Low - room || r.NumericValue > r.High + room) outside.push(`${r.SpatialDim} ${r.TimeDim}`);
-      else if (s === 'B' && r.Low <= r.NumericValue + 1e-9 && r.High >= r.NumericValue - 1e-9 && r.High > r.Low) (range[r.SpatialDim] ??= new Map()).set(r.TimeDim, [round(r.Low, 2), round(r.High, 2)]);
+      else if (r.Low <= r.NumericValue + 1e-9 && r.High >= r.NumericValue - 1e-9 && r.High > r.Low) (range[s][r.SpatialDim] ??= new Map()).set(r.TimeDim, [round(r.Low, 2), round(r.High, 2)]);
     }
     // WHO stamps each value with the date it last changed; keep the newest.
     const changed = r.Date ? new Date(r.Date).toISOString().slice(0, 10) : '';
@@ -345,14 +345,14 @@ export function readIndicator(rows, ind, isos) {
   }
   if (clash.length) throw new Error(`${ind.code}: several different values for the same country and year (${clash.slice(0, 3).join(', ')}${clash.length > 3 ? ` and ${clash.length - 3} more` : ''}); a breakdown is not fixed`);
   const tidy = (m) => Object.fromEntries(Object.entries(m).map(([iso, ys]) => [iso, [...ys.entries()].sort((a, b) => a[0] - b[0])]));
-  const ranges = Object.fromEntries(Object.entries(range).map(([iso, ys]) => [iso, [...ys.entries()].sort((a, b) => a[0] - b[0]).map(([y, [lo, hi]]) => [y, lo, hi])]));
+  const ranges = (of) => Object.fromEntries(Object.entries(of).map(([iso, ys]) => [iso, [...ys.entries()].sort((a, b) => a[0] - b[0]).map(([y, [lo, hi]]) => [y, lo, hi])]));
   const signs = [...signed].flatMap(([v, of]) => ['<', '>'].filter((k) => of[k]).map((k) => [v, k, of[k], of.all])).sort((a, b) => a[0] - b[0]);
-  return { series: tidy(out.B), F: tidy(out.F), M: tidy(out.M), range: ranges, outside: [...new Set(outside)], signs, lastSurvey, sourceUpdated };
+  return { series: tidy(out.B), F: tidy(out.F), M: tidy(out.M), range: ranges(range.B), rangeF: ranges(range.F), rangeM: ranges(range.M), outside: [...new Set(outside)], signs, lastSurvey, sourceUpdated };
 }
 
 /** The same, as it is kept in indicators.json. It also stops when hardly any country came back. */
 export function indicatorRecord(rows, ind, isos) {
-  const { series, F, M, range, outside, signs, lastSurvey, sourceUpdated } = readIndicator(rows, ind, isos);
+  const { series, F, M, range, rangeF, rangeM, outside, signs, lastSurvey, sourceUpdated } = readIndicator(rows, ind, isos);
   const n = Object.keys(series).length;
   if (n < 10) throw new Error(`${ind.code}: only ${n} ${n === 1 ? 'country' : 'countries'} returned`);
   return {
@@ -361,6 +361,8 @@ export function indicatorRecord(rows, ind, isos) {
     ...(ind.sex && { bySex: { F, M } }),
     // WHO's own lower and upper bounds, for the measures that have them.
     ...(Object.keys(range).length && { range }),
+    // The same for women and for men. WHO gives them for nearly every measure that it splits.
+    ...(Object.keys(rangeF).length + Object.keys(rangeM).length && { rangeBySex: { F: rangeF, M: rangeM } }),
     ...(outside.length && { outside }),
     // Figures for years after a country's last survey are projections (catalogue.mjs).
     ...(Object.keys(lastSurvey).length && { lastSurvey }),

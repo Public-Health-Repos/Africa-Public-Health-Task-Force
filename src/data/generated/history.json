@@ -10,7 +10,7 @@
    "from": "2026-12-07",
    "to": "2026-12-08",
    "kind": "unsaved",
-   "why": "The sources were read and the site was updated, but our software did not yet keep a copy of what it had read on scheduled days. It has kept one since 10 December."
+   "why": "The sources were read and the site was updated. Our software did not yet keep a copy of what it had read on scheduled days. It has kept one since 10 December."
   }
  ],
  "runs": [
