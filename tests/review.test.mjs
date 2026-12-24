@@ -32,11 +32,17 @@ test('one missed answer is a note, more than two days is a flag', () => {
 });
 
 test('a version that is kept back is a flag on the first day, and says what a person can do', () => {
-  const list = checks(status({ indicators: fresh(holding()) }));
+  const look = (key, part) => [`https://who.example/${part}`, `https://api.example/${part}`];
+  const list = checks(status({ indicators: fresh(holding({ figures: ['Zambia, 2024: 84, now 8.4'] })) }), { look });
   const c = find(list, /1 new version is kept back for up to three days/);
   assert.equal(c.level, 'flag');
   assert.deepEqual(c.items, ['DTP3 vaccine coverage: kept back since 22 December 2026']);
-  assert.match(c.todo[0], /seen on 2 of 3 days\. If the new figures are wrong, add `\{ "refuse": "indicators\.dtp3", "version": "abc123", "why": "…" \}`/);
+  assert.match(c.todo[0], /\*\*DTP3 vaccine coverage\*\*: Zambia, 2024: 84, now 8\.4\. Look at \[WHO Global Health Observatory\]\(https:\/\/who\.example\/dtp3\), \[the figures as the program reads them\]\(https:\/\/api\.example\/dtp3\)\. Seen on 2 of 3 days\./);
+  assert.match(c.todo[1], /^If the new figures are right, do nothing\./);
+  // The line can be pasted as it stands, at the top of the list, and the file still opens.
+  assert.match(c.todo[2], /open \[the list of decisions\]\(https:\/\/github\.com\/[\w-]+\/[\w-]+\/edit\/main\/src\/data\/review-acknowledged\.json\)/);
+  const pasted = JSON.parse(`[\n  ${c.todo[2].match(/`(\{ "refuse".*?\},)`/)[1]}\n  { "starts": "x", "why": "y" }\n]`);
+  assert.deepEqual(pasted[0], { refuse: 'indicators.dtp3', version: 'abc123', why: '…' });
   // It is not said a second time as "older than the rest".
   assert.ok(!list.some((x) => /older than the rest/.test(x.title)));
 });
@@ -44,7 +50,10 @@ test('a version that is kept back is a flag on the first day, and says what a pe
 test('a version that only a person can accept is a flag for as long as it takes', () => {
   const c = find(checks(status({ indicators: fresh(holding({ person: true, days: ['2026-12-01'] })) })), /1 new version will be used only after a person has looked/);
   assert.equal(c.level, 'flag');
-  assert.match(c.todo[0], /"accept": "indicators\.dtp3", "version": "abc123"/);
+  // Without figures side by side, what the program wrote down stands there, and the publisher's own page.
+  assert.match(c.todo[0], /5 countries disappeared \(A, B, C and 2 more\)\. Look at \[WHO Global Health Observatory\]\(https:\/\/www\.who\.int\/data\/gho\/data\/indicators\)\.$/);
+  assert.match(c.todo[1], /not sure, do nothing/);
+  assert.match(c.todo[2], /"accept": "indicators\.dtp3", "version": "abc123"/);
   const no = find(checks(status({ indicators: fresh(holding({ person: true, refused: 'WHO confirmed a mistake.' })) })), /looked at by a person and not used/);
   assert.equal(no.level, 'note');
   assert.match(no.items[0], /WHO confirmed a mistake\./);
@@ -52,8 +61,16 @@ test('a version that only a person can accept is a flag for as long as it takes'
 
 test('a list of notices that is kept back: new ones are still published, and the page says so', () => {
   const list = checks(status({ signals: fresh({ ok: false, kind: 'held', held: { all: { fingerprint: 'x', days: ['2026-12-23'], reasons: ['7 notices are gone'] } } }) }));
-  assert.match(find(list, /we take nothing off ours/).detail, /New notices are still added/);
-  assert.match(find(list, /kept back/).todo[0], /"refuse": "signals"/);
+  const c = find(list, /^WHO’s list of outbreak notices looks incomplete$/);
+  assert.match(c.detail, /We take nothing off our own list for now\. .* New notices are still added/);
+  assert.deepEqual(c.items, ['7 notices are gone']);
+  assert.match(c.todo.at(-1), /"refuse": "signals"/);
+  // It is told once, in its own words, and not among the figures that are kept back.
+  assert.ok(!list.some((x) => /kept back/.test(x.title)));
+  const asked = find(checks(status({ signals: fresh({ ok: false, kind: 'held', held: { all: { fingerprint: 'x', person: true, days: ['2026-12-23'], reasons: ['the newest notice went back from 2026-12-18 to 2026-12-04'] } } }) })), /^A person has to look at WHO’s list of outbreak notices$/);
+  assert.equal(asked.level, 'flag');
+  assert.deepEqual(asked.items, ['The newest notice went back from 18 December 2026 to 4 December 2026']);
+  assert.match(asked.todo.at(-1), /"accept": "signals"/);
 });
 
 test('single measures and countries that are older than the rest', () => {
@@ -114,7 +131,7 @@ test('surveys whose regions overlap', () => {
 test('the text for the issue on GitHub begins with the count and holds what to do', () => {
   const text = summary([...checks(status({ indicators: fresh(holding({ person: true })) }))], '2026-12-23');
   assert.match(text, /^Source review, 2026-12-23: 1 flag, 0 notes, 1 passed\.\n/);
-  assert.match(text, /What to do:\n- DTP3 vaccine coverage: look at the source\./);
+  assert.match(text, /What to do:\n- Compare the figure we show with the new one\.\n  - \*\*DTP3 vaccine coverage\*\*: /);
   assert.match(text, /<details><summary>What the program wrote down<\/summary>/);
 });
 

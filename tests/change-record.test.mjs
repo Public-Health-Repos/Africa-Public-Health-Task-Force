@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { measureLines, noticeLines, readinessLines, surveyChanges, surveyLines } from '../scripts/lib/record.mjs';
+import { examples, measureLines, noticeLines, readinessLines, surveyChanges, surveyLines } from '../scripts/lib/record.mjs';
 import { changesOf, lastFigureChange } from '../src/lib/changes.ts';
 
 const NAMES = { COD: 'DR Congo', UGA: 'Uganda', TCD: 'Chad', ZMB: 'Zambia' };
@@ -89,6 +89,18 @@ test('a measure has one line: the figures for everybody, for women and men, and 
   assert.deepEqual(now((x) => { x.range = {}; delete x.rangeBySex; }), ['Obesity, WHO’s ranges: 2 withdrawn, in 1 country']);
   assert.deepEqual(now((x) => { x.series.ZMB.push([2022, 12]); x.series.TCD[0][1] = 9; x.bySex.F.ZMB.push([2022, 15]); x.bySex.M.ZMB.push([2022, 9]); x.range.ZMB.push([2022, 10, 14]); }),
     ['Obesity: 1 new figure (to 2022), 1 revised, in 2 countries. Women and men: 2 new figures (to 2022). WHO’s ranges: 1 new range (to 2022)']);
+});
+
+test('for a version that is kept back, old and new figures stand side by side, the furthest apart first', () => {
+  const was = { series: { ZMB: [[2020, 10], [2021, 11]], TCD: [[2021, 8]], UGA: [[2021, 5]], COD: [[2021, 1234.5]] }, bySex: { F: { ZMB: [[2021, 14]] } }, range: { ZMB: [[2021, 9, 13]] } };
+  const now = (f) => { const x = structuredClone(was); f(x); return examples(was, x, name); };
+  assert.deepEqual(now((x) => { x.series.ZMB[1][1] = 12; x.series.TCD[0][1] = 80; x.series.UGA = []; x.series.COD[0][1] = 1235; }), ['Uganda: 5 in 2021, now no figure', 'Chad, 2021: 8, now 80', 'Zambia, 2021: 11, now 12']);
+  // A new year is set beside the last one we had, and an old year that moved is found too.
+  assert.deepEqual(now((x) => { x.series.ZMB.push([2022, 110]); }), ['Zambia: 11 in 2021, now 110 in 2022']);
+  assert.deepEqual(now((x) => { x.series.ZMB[0][1] = 1; }), ['Zambia, 2020: 10, now 1']);
+  assert.deepEqual(now((x) => { x.bySex.F.ZMB[0][1] = 1.4; }), ['Zambia, women, 2021: 14, now 1.4']);
+  assert.deepEqual(now((x) => { x.range.ZMB[0] = [2021, 10, 12]; }), ['Zambia, WHO’s range, 2021: 9 to 13, now 10 to 12']);
+  assert.deepEqual(now(() => {}), []);
 });
 
 test('a score for one area of readiness that moved is on record, and a new year withdraws nothing', () => {

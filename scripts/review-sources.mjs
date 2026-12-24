@@ -26,6 +26,7 @@ import { readCopy, writeCopy } from './lib/files.mjs';
 import { sharedJumps } from './lib/jumps.mjs';
 import { date, limitChecks, noticeChecks, peopleChecks, sourceChecks, sourceStates, summary, surveyChecks } from './lib/review.mjs';
 import { limitOf } from '../src/lib/atmost.ts';
+import { bankPage, whoPage } from '../src/lib/dictionary.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const gen = path.join(root, 'src/data/generated');
@@ -75,7 +76,9 @@ const put = (list) => { for (const c of list) add(c.group, c.level, c.title, c.d
 // ---------------------------------------------------------------- 1. Sources
 const sources = sourceStates(status, now.getTime());
 const label = (key, part) => (key === 'indicators' ? indicators[part]?.label : key === 'demographics' ? demographics.measures?.[part]?.label : name[part] && `Surveys of ${name[part]}`) ?? part;
-put(sourceChecks({ status, broken, label, own: valueOf('--own') ?? 'skipped', now: now.getTime() }));
+// Where a person can see a measure at its publisher, and the address we read it from.
+const look = (key, part) => (key === 'indicators' ? [whoPage(part), indicators[part]?.api] : key === 'demographics' && demographics.measures?.[part]?.code ? [bankPage(demographics.measures[part].code)] : []).filter(Boolean);
+put(sourceChecks({ status, broken, label, look, own: valueOf('--own') ?? 'skipped', now: now.getTime() }));
 
 // ------------------------------------------------------------- 2. Indicators
 const keys = Object.keys(indicators);

@@ -94,7 +94,7 @@ test('other numbers are not news, another case is', () => {
   const two = flag('2 new versions are kept back for up to three days', 'DTP3: kept back since 22 December 2026', 'Maternal mortality: kept back since 23 December 2026');
   const three = flag('3 new versions are kept back for up to three days', ...two.items, 'Obesity: kept back since 23 December 2026');
   assert.deepEqual(next([one], [one]), []);
-  assert.deepEqual(next([one], [two]), ['New since the last run:\n- 2 new versions are kept back for up to three days: Maternal mortality: kept back since 23 December 2026']);
+  assert.deepEqual(next([one], [two]), ['New since the last run:\n- 2 new versions are kept back for up to three days: Maternal mortality: kept back since 23 December 2026\n\nWhat to do stands at the top of this page.']);
   assert.equal(next([two], [three]).length, 1);
   assert.deepEqual(next([three], [two]), []);
   assert.deepEqual(reviewNews([{ level: 'note', title: 'x', items: ['a'] }]).keys, []);

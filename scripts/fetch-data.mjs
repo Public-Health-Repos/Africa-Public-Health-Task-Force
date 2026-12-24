@@ -36,7 +36,7 @@ import { dropSurveys, indicatorRecord, noticeRows, readCity, readNotices, readRe
 import { strangeNames } from './lib/doubts.mjs';
 import { describe, diffSeries, missingNotices } from './lib/gate.mjs';
 import { judgeIndicator, judgeMeasure, judgeNotices, judgeRain, judgeReadiness, judgeSurveys } from './lib/judge.mjs';
-import { measureLines, noticeLines, readinessLines, surveyChanges, surveyLines } from './lib/record.mjs';
+import { examples, measureLines, noticeLines, readinessLines, surveyChanges, surveyLines } from './lib/record.mjs';
 import { parseText, readCopy, writeCopy } from './lib/files.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -119,7 +119,7 @@ async function byPart(parts, { old, readOn, held = {}, approved = [], workers = 
             const after = v.approved ? ' (a person looked at it and accepted it)' : v.afterHold ? ` (accepted after the source repeated it on ${v.afterHold} days)` : '';
             for (const line of [p.line?.(old[p.key], next)].flat().filter(Boolean)) report.changes.push(line + after);
           } else {
-            if (v.held) report.held[p.key] = v.held;
+            if (v.held) report.held[p.key] = { ...v.held, ...(p.show && { figures: p.show(old[p.key], next) }) };
             keep(p, v.action === 'hold' ? 'held' : 'refused', v.reasons.join('; '));
             console.error(`  ! ${p.key} ${v.action === 'hold' ? 'held back' : 'refused'}: ${v.reasons.join('; ')}`);
           }
@@ -157,6 +157,7 @@ async function fetchIndicators(prev, { held, approved }) {
       },
       judge: (a, b, c) => judgeIndicator(a, b, { ...c, people }),
       line: (a, b) => measureLines(a, b, ind.label),
+      show: (a, b) => examples(a, b, name),
     })),
     // A few requests at a time: quick, without leaning on the WHO service.
     { old: prev?.indicators ?? {}, readOn: prev?.fetchedAt, held, approved, workers: 5, giveUp: 6 },
@@ -176,6 +177,7 @@ async function fetchDemographics(prev, { held, approved }) {
       },
       judge: (a, b, c) => judgeMeasure(a, { ...b, key: m.key }, c),
       line: (a, b) => describe(`${m.label} (World Bank)`, diffSeries(a?.series, b.series)),
+      show: (a, b) => examples(a, b, name),
     })),
     { old: prev?.measures ?? {}, readOn: prev?.fetchedAt, held, approved, giveUp: 3 },
   );

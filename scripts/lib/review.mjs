@@ -11,16 +11,19 @@
  */
 import { abovePopulation, missingNotices } from './gate.mjs';
 import { compareSigns } from './signs.mjs';
+import { site } from '../../src/site.ts';
 
-/** Every source: who publishes it, how we call them at the start of a sentence, and what we take from it. */
+/** Every source: who publishes it, how we call them at the start of a sentence, what we take from it, and where a person can look. */
 export const SOURCES = {
-  indicators: { publisher: 'WHO Global Health Observatory', who: 'WHO', what: 'Health indicators for every country' },
-  ihr: { publisher: 'WHO e-SPAR', who: 'WHO', what: 'Emergency readiness scores' },
-  signals: { publisher: 'WHO Disease Outbreak News', who: 'WHO', what: 'Outbreak notices' },
-  rainfall: { publisher: 'Open-Meteo', who: 'The weather service', what: 'Rainfall for one city in each country' },
-  demographics: { publisher: 'World Bank, World Development Indicators', who: 'The World Bank', what: 'Population and age structure' },
-  subnational: { publisher: 'The DHS Program', who: 'The survey programme', what: 'Survey results by province or county' },
+  indicators: { publisher: 'WHO Global Health Observatory', who: 'WHO', what: 'Health indicators for every country', page: 'https://www.who.int/data/gho/data/indicators' },
+  ihr: { publisher: 'WHO e-SPAR', who: 'WHO', what: 'Emergency readiness scores', page: 'https://extranet.who.int/e-spar' },
+  signals: { publisher: 'WHO Disease Outbreak News', who: 'WHO', what: 'Outbreak notices', page: 'https://www.who.int/emergencies/disease-outbreak-news' },
+  rainfall: { publisher: 'Open-Meteo', who: 'The weather service', what: 'Rainfall for one city in each country', page: 'https://open-meteo.com/' },
+  demographics: { publisher: 'World Bank, World Development Indicators', who: 'The World Bank', what: 'Population and age structure', page: 'https://data.worldbank.org/' },
+  subnational: { publisher: 'The DHS Program', who: 'The survey programme', what: 'Survey results by province or county', page: 'https://www.dhsprogram.com/' },
 };
+/** The page on GitHub where a person writes down a decision. It opens the file ready for typing. */
+export const DECIDE = `${site.repo}/edit/main/src/data/review-acknowledged.json`;
 /** A source that has not answered for longer than this is behind. It is asked at least twice a day. */
 export const BEHIND_DAYS = 2;
 
@@ -45,8 +48,9 @@ export function sourceStates(status, now) {
  *   broken   [{ file, what, why }] our own copies that could not be read
  *   label    turns a source and a part of it into words: ('indicators', 'dtp3') → 'DTP3 coverage'
  *   own      how it went with figures from the task force's own data store: 'success', 'failure' or 'skipped'
+ *   look     addresses where a person can see a part of a source at its publisher: ('indicators', 'dtp3') → ['https://…']
  */
-export function sourceChecks({ status, broken = [], label = (_, part) => part, own = 'skipped', now }) {
+export function sourceChecks({ status, broken = [], label = (_, part) => part, own = 'skipped', look = () => [], now }) {
   const out = [];
   const states = sourceStates(status, now);
   const said = (key, part) => (part === 'all' ? SOURCES[key].what : label(key, part));
@@ -70,17 +74,37 @@ export function sourceChecks({ status, broken = [], label = (_, part) => part, o
   // 2. New versions that we do not use.
   const held = Object.entries(status).flatMap(([key, s]) => Object.entries(s?.held ?? {}).map(([part, h]) => ({ key, part, ...h })));
   const since = (h) => `${said(h.key, h.part)}: kept back since ${date(h.days[0])}`;
-  const line = (h, word) => `\`{ "${word}": "${h.key}${h.part === 'all' ? '' : `.${h.part}`}", "version": "${h.fingerprint}", "why": "…" }\``;
-  const needs = held.filter((h) => h.person && !h.refused), waits = held.filter((h) => !h.person), no = held.filter((h) => h.refused);
+  // Everything a person needs who has never seen a program: the figures side by side, where to look, and what to press.
+  const line = (h, word) => `\`{ "${word}": "${h.key}${h.part === 'all' ? '' : `.${h.part}`}", "version": "${h.fingerprint}", "why": "…" },\``;
+  const where = (h) => { const [first, raw] = [...look(h.key, h.part), SOURCES[h.key].page]; return `[${SOURCES[h.key].publisher}](${first})${raw && raw !== SOURCES[h.key].page ? `, [the figures as the program reads them](${raw})` : ''}`; };
+  const side = (h) => `**${said(h.key, h.part)}**: ${(h.figures?.length ? h.figures : h.reasons).join('; ')}. Look at ${where(h)}.`;
+  const under = (l) => l.map((t) => `\n  - ${t}`).join('');
+  const paste = (l, word) => `open [the list of decisions](${DECIDE}). Click at the end of its first line, which holds nothing but a bracket, and press Enter. Paste this there, with the comma at its end, and write your reason in place of the dots.${under(l.map((h) => `${said(h.key, h.part)}: ${line(h, word)}`))}\n\n  Then press "Commit changes".`;
+  const list = held.filter((h) => h.key === 'signals'), rest = held.filter((h) => h.key !== 'signals');
+  const needs = rest.filter((h) => h.person && !h.refused), waits = rest.filter((h) => !h.person), no = held.filter((h) => h.refused);
   if (needs.length) out.push(check('Sources', 'flag', `${needs.length} new ${one(needs.length, 'version', 'versions')} will be used only after a person has looked`,
     'The figures changed so much, or in such a way, that a mistake is more likely than news. The last good figures stay on the site.',
-    needs.map(since), { tech: needs.map((h) => `${said(h.key, h.part)}: ${h.reasons.join('; ')}`), todo: needs.map((h) => `${said(h.key, h.part)}: look at the source. If the new figures are right, add ${line(h, 'accept')} to src/data/review-acknowledged.json. If they are wrong, leave everything as it is.`) }));
+    needs.map(since), { tech: needs.map((h) => `${said(h.key, h.part)}: ${h.reasons.join('; ')}`), todo: [
+      `Compare the figure we show with the new one.${under(needs.map(side))}`,
+      'If the new figures are wrong, or if you are not sure, do nothing. The last good figures stay on the site.',
+      `If they are right, ${paste(needs, 'accept')} The next refresh uses them.`,
+    ] }));
   if (waits.length) out.push(check('Sources', 'flag', `${waits.length} new ${one(waits.length, 'version is', 'versions are')} kept back for up to three days`,
     'Something changed more than we expect. A slip at the source is usually put right within days, so we use the new figures only when the source gives them again on three different days. The last good figures stay on the site.',
-    waits.map(since), { tech: waits.map((h) => `${said(h.key, h.part)}: ${h.reasons.join('; ')}`), todo: waits.map((h) => `${said(h.key, h.part)}: seen on ${h.days.length} of 3 days. If the new figures are wrong, add ${line(h, 'refuse')} to src/data/review-acknowledged.json, or they will be used on the third day.`) }));
+    waits.map(since), { tech: waits.map((h) => `${said(h.key, h.part)}: ${h.reasons.join('; ')}`), todo: [
+      `Compare the figure we show with the new one.${under(waits.map((h) => `${side(h)} Seen on ${h.days.length} of 3 days.`))}`,
+      'If the new figures are right, do nothing. They are used on the third day on which the source sends them.',
+      `If they are wrong, stop them before that day: ${paste(waits, 'refuse')}`,
+    ] }));
   if (no.length) out.push(check('Sources', 'note', `${no.length} new ${one(no.length, 'version', 'versions')} looked at by a person and not used`,
     'The last good figures stay on the site until the source sends other ones.', no.map((h) => `${since(h)}. ${h.refused}`), { tech: no.map((h) => `${said(h.key, h.part)}: ${h.reasons.join('; ')}`) }));
-  if (status.signals?.held?.all) out.push(check('Outbreak notices', 'note', 'WHO’s list of notices looks incomplete, so we take nothing off ours', 'New notices are still added on the day they appear.'));
+  // The list of notices is another matter: a new notice is published whatever we think of the list it came in.
+  for (const h of list.filter((x) => !x.refused)) out.push(check('Outbreak notices', 'flag', h.person ? 'A person has to look at WHO’s list of outbreak notices' : 'WHO’s list of outbreak notices looks incomplete',
+    `We take nothing off our own list ${h.person ? 'until then' : 'for now. If WHO’s list is still the same on the third day, ours follows it'}. New notices are still added on the day they appear.`, h.reasons.map((w) => `${w[0].toUpperCase()}${w.slice(1).replace(/\d{4}-\d\d-\d\d/g, date)}`), { todo: [
+      `Look at [WHO’s list](${SOURCES.signals.page}). Is a notice gone there that we still show?`,
+      ...(h.person ? ['If WHO’s list is broken, or if you are not sure, do nothing.', `If WHO really took these notices down, ${paste([h], 'accept')} They then leave our list three days after they went missing.`]
+        : ['If WHO really took these notices down, do nothing.', `If WHO’s list is broken, ${paste([h], 'refuse')} Our list then keeps every notice until WHO’s changes again.`]),
+    ] }));
 
   // 3. Parts of a source that are older than the rest.
   const parts = Object.entries(status).flatMap(([key, s]) => (states.find((x) => x.key === key)?.behind ? [] : Object.entries(s?.carried ?? {}).filter(([, c]) => c.kind !== 'held').map(([part, c]) => ({ key, part, refused: c.kind === 'refused', age: c.since ? (now - Date.parse(c.since)) / DAY : 99, ...c }))));
@@ -101,7 +125,7 @@ export function noticeChecks(signals, now) {
   const gone = missingNotices(signals);
   const tomorrow = new Date(now + DAY).toISOString().slice(0, 10);
   const ahead = [...(signals?.items ?? []), ...(signals?.wider ?? [])].filter((s) => s.date > tomorrow);
-  if (gone.length) out.push(check('Outbreak notices', 'note', `${gone.length} ${one(gone.length, 'notice is', 'notices are')} no longer on WHO’s list`, 'WHO may have taken them down, or its list may be incomplete. We keep them for three days and then follow WHO.', gone.map((s) => `${s.title}, ${date(s.date)}: missing since ${date(s.missing)}`)));
+  if (gone.length) out.push(check('Outbreak notices', 'note', `${gone.length} ${one(gone.length, 'notice is', 'notices are')} no longer on WHO’s list`, 'WHO may have taken them down, or its list may be incomplete. One or two leave our list too after three days. When more are gone at once, they stay until WHO’s list is clear, or until a person has looked.', gone.map((s) => `${s.title}, ${date(s.date)}: missing since ${date(s.missing)}`)));
   if (ahead.length) out.push(check('Outbreak notices', 'flag', `${ahead.length} ${one(ahead.length, 'notice carries', 'notices carry')} a date that has not come yet`, 'This is a slip at WHO. The notice is shown with the date WHO gave it.', ahead.map((s) => `${s.title}: ${date(s.date)}`)));
   return out;
 }

@@ -17,7 +17,7 @@ const list = (a) => (a.length <= 1 ? a.join('') : `${a.slice(0, -1).join(', ')} 
 
 /** What each step of the run means when it did not end well. Keys as in .github/workflows/deploy.yml. */
 const STEPS = {
-  build: 'The last run stopped before the site was finished. The last good version of the site stays online, without the newest figures and notices. The log of the run says which step failed. When it is a test, the test names the rule that was broken.',
+  build: 'The last run stopped before the site was finished. The last good version of the site stays online, without the newest figures and notices. The next run, within half a day, often goes well by itself. If this is still here tomorrow, send this page to the person who looks after the program. For them: the log of the run says which step failed, and a test that failed names the rule that was broken.',
   deploy: 'The site was built, and GitHub Pages did not publish it. The last good version stays online.',
   data: 'No source could be read in the last run. The site keeps the last good copies.',
   review: 'The review of the sources did not finish, so the page "Today\'s data check" shows an older result.',
@@ -102,6 +102,6 @@ export function issueSteps(issue, { body, keys, news = keys, keepBody = false, a
   let known = [];
   try { known = open ? JSON.parse(MARK.exec(issue.body ?? '')?.[1] ?? '[]') : []; } catch { /* a text that a person has changed: treat everything as new */ }
   const fresh = news.filter((_, i) => !known.includes(stable(keys[i]))).slice(0, 30);
-  if (addOnly && open) return fresh.length ? [{ do: 'edit', body: withMark(`${(issue.body ?? '').replace(MARK, '').trimEnd()}\n${fresh.map((t) => `- ${t}`).join('\n')}`, [...known, ...keys]) }, { do: 'comment', body: `New since the last run:\n${fresh.map((t) => `- ${t}`).join('\n')}` }] : [];
-  return [{ do: 'edit', body: text }, ...(open ? [] : [{ do: 'reopen' }]), ...(fresh.length ? [{ do: 'comment', body: `New since the last run:\n${fresh.map((t) => `- ${t}`).join('\n')}` }] : [])];
+  if (addOnly && open) return fresh.length ? [{ do: 'edit', body: withMark(`${(issue.body ?? '').replace(MARK, '').trimEnd()}\n${fresh.map((t) => `- ${t}`).join('\n')}`, [...known, ...keys]) }, { do: 'comment', body: `New since the last run:\n${fresh.map((t) => `- ${t}`).join('\n')}\n\nWhat to do stands at the top of this page.` }] : [];
+  return [{ do: 'edit', body: text }, ...(open ? [] : [{ do: 'reopen' }]), ...(fresh.length ? [{ do: 'comment', body: `New since the last run:\n${fresh.map((t) => `- ${t}`).join('\n')}\n\nWhat to do stands at the top of this page.` }] : [])];
 }

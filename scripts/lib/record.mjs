@@ -76,6 +76,32 @@ export function measureLines(a, b, label) {
   return [[all, ...more.flatMap(([what, one, d]) => { const said = describeParts(d, one); return said ? [`${what[0].toUpperCase()}${what.slice(1)}: ${said}`] : []; })].join('. ')];
 }
 
+/**
+ * For the person who has to decide about a version that is kept back: up to three figures, the one we show beside the new one.
+ * The countries whose newest figure moved furthest come first. Where nothing moved there, WHO's figures for women and men are
+ * looked at, and then its ranges.
+ */
+export function examples(a, b, name) {
+  const fig = (v) => v.toLocaleString('en-GB', { maximumFractionDigits: 3 });
+  const far = (x, y) => (x > 0 && y > 0 ? Math.abs(Math.log(y / x)) : 9);
+  const band = (r) => r && Object.fromEntries(Object.entries(r).map(([iso, l]) => [iso, l.map(([y, lo, hi]) => [y, hi - lo, `${fig(lo)} to ${fig(hi)}`])]));
+  const lists = [['', (m) => m?.series], ['women', (m) => m?.bySex?.F], ['men', (m) => m?.bySex?.M], ['WHO’s range', (m) => band(m?.range)]];
+  for (const [who, of] of lists) {
+    const now = of(b) ?? {};
+    const rows = Object.entries(of(a) ?? {}).flatMap(([iso, l]) => {
+      const say = ([, v, text]) => text ?? fig(v), at = new Map((now[iso] ?? []).map((p) => [p[0], p])), last = l.at(-1), newer = now[iso]?.at(-1);
+      const where = [name(iso), who].filter(Boolean).join(', ');
+      if (!last) return [];
+      if (!newer) return [[9, `${where}: ${say(last)} in ${last[0]}, now no figure`]];
+      const same = l.filter((p) => at.has(p[0]) && say(at.get(p[0])) !== say(p)).sort((p, q) => q[0] - p[0])[0];
+      if (same) return [[far(same[1], at.get(same[0])[1]), `${where}, ${same[0]}: ${say(same)}, now ${say(at.get(same[0]))}`]];
+      return newer[0] === last[0] ? [] : [[far(last[1], newer[1]), `${where}: ${say(last)} in ${last[0]}, now ${say(newer)} in ${newer[0]}`]];
+    });
+    if (rows.length) return rows.sort((p, q) => q[0] - p[0]).slice(0, 3).map(([, says]) => says);
+  }
+  return [];
+}
+
 /** Readiness: the average of each country, and its scores for the single areas. Of those we keep the newest year only. */
 export function readinessLines(a, b) {
   const totals = (d) => Object.fromEntries(Object.entries(d?.countries ?? {}).map(([k, c]) => [k, c.total]));
