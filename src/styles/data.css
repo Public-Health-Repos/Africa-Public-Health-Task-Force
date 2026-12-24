@@ -37,7 +37,7 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
   .dl-list { flex: 1 1 0; min-height: 12rem; }
 }
 @media screen and (min-width: 70em), print and (min-width: 1120px) { .dl { grid-template-columns: 21.5rem minmax(0, 1fr); } }
-@media screen and (max-width: 56.19em), print and (max-width: 899px) {
+@media screen and (max-width: 56.24em), print and (max-width: 899px) {
   .dl-tools .btn, .dl-cite .btn, #credit .btn { min-height: 44px; }
   .dl-topics { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gut)); padding: 2px var(--gut); }
   .dl-topics::-webkit-scrollbar { display: none; }
@@ -64,7 +64,7 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 .dl-file[data-kind='xlsx'] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
 .dl-file[data-kind='xlsx'] small { color: inherit; opacity: 0.92; }
 .dl-file[data-kind='xlsx']:hover { background: var(--brand-2); border-color: var(--brand-2); color: var(--on-brand); }
-@media screen and (max-width: 38.69em), print and (max-width: 619px) { .dl-files { grid-template-columns: repeat(auto-fit, minmax(min(7.6rem, 100%), 1fr)); } .dl-file[data-kind='xlsx'] { grid-column: 1 / -1; } }
+@media screen and (max-width: 38.74em), print and (max-width: 619px) { .dl-files { grid-template-columns: repeat(auto-fit, minmax(min(7.6rem, 100%), 1fr)); } .dl-file[data-kind='xlsx'] { grid-column: 1 / -1; } }
 .dl-next { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1.6rem; margin: 0; }
 .dl-next > * { min-height: 44px; display: inline-flex; align-items: center; } .dl-next [hidden] { display: none; } .dl-next .more::after { white-space: pre; }
 .dl-next .linkish { font-size: 0.88rem; overflow-wrap: anywhere; text-align: left; }
@@ -90,8 +90,8 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 .dl-ends span:nth-child(2) { text-align: center; } .dl-ends span:not(:nth-child(2)) { font-family: var(--font-mono); font-size: 0.76rem; }
 .dl-map .map { max-width: 17.5rem; margin-inline: auto; }
 .dl-map .legend { justify-content: flex-start; gap: 0.25rem 0.8rem; }
-@media screen and (max-width: 42.44em), print and (max-width: 679px) { .dl-map .map { max-width: 15rem; } }
-@media screen and (max-width: 29.94em), print and (max-width: 479px) { .dl-ask { grid-template-columns: minmax(0, 1fr); } }
+@media screen and (max-width: 42.49em), print and (max-width: 679px) { .dl-map .map { max-width: 15rem; } }
+@media screen and (max-width: 29.99em), print and (max-width: 479px) { .dl-ask { grid-template-columns: minmax(0, 1fr); } }
 /* Figures that are neither good nor bad get a neutral ramp: steps of the first chart colour. */
 .map.dl-plain { --p1: color-mix(in srgb, var(--s1) 24%, var(--surface)); --p2: color-mix(in srgb, var(--s1) 47%, var(--surface)); --p3: color-mix(in srgb, var(--s1) 72%, var(--surface)); --p4: var(--s1); --p5: color-mix(in srgb, var(--s1) 62%, var(--ink)); }
 .legend.dl-plain { --p1: color-mix(in srgb, var(--s1) 24%, var(--surface)); --p2: color-mix(in srgb, var(--s1) 47%, var(--surface)); --p3: color-mix(in srgb, var(--s1) 72%, var(--surface)); --p4: var(--s1); --p5: color-mix(in srgb, var(--s1) 62%, var(--ink)); }
@@ -166,7 +166,7 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 .dl-traps ol { margin: 0 0 1rem; padding-left: 1.2rem; display: grid; gap: 0.7rem; font-size: 0.94rem; line-height: 1.5; color: var(--ink-2); } .dl-traps li b { color: var(--ink); }
 @media screen and (min-width: 62.5em), print and (min-width: 1000px) { .dl-traps { position: sticky; top: 9rem; } }
 .dl-use .seg { margin-bottom: 1rem; } .dl-use .seg button { min-height: 40px; padding-inline: 0.95rem; }
-@media screen and (max-width: 56.19em), print and (max-width: 899px) { .dl-use .seg button { min-height: 44px; } }
+@media screen and (max-width: 56.24em), print and (max-width: 899px) { .dl-use .seg button { min-height: 44px; } }
 .dl-tool h3 { font: 600 1rem/1.3 var(--font-body); letter-spacing: 0; margin: 0 0 0.4rem; }
 .dl-tool ol { margin: 0 0 0.9rem; padding-left: 1.2rem; } .dl-tool p { font-size: 0.94rem; color: var(--ink-2); } .dl-tool .dl-small { margin: 0.8rem 0 0; font-size: 0.86rem; max-width: 80ch; }
 .dl-tool .dl-then { margin: 0.9rem 0 0.5rem; }
@@ -206,7 +206,7 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 .lib-parts { margin: 0; padding: 0 0 0.6rem 1.2rem; display: grid; gap: 0.45rem; font-size: 0.94rem; color: var(--ink-2); } .lib-parts b { color: var(--ink); font-weight: 600; }
 .card .lib-meta { font-size: 0.86rem; line-height: 1.5; padding-top: 0.7rem; border-top: 1px solid var(--line); } .lib .dl-fold[open] + .lib-meta, .lib .dl-fold + .lib-meta { margin-top: -0.6rem; }
 .lib-page > p:not(.btn-row) { color: var(--ink-2); max-width: 56ch; }
-@media screen and (max-width: 29.94em), print and (max-width: 479px) { .lib-files[data-n='2'] { grid-template-columns: minmax(0, 1fr); } .lib-files .dl-file { grid-column: 1 / -1; } }
+@media screen and (max-width: 29.99em), print and (max-width: 479px) { .lib-files[data-n='2'] { grid-template-columns: minmax(0, 1fr); } .lib-files .dl-file { grid-column: 1 / -1; } }
 
 /* ---- Very large letters on a small screen ---- */
 /* The word stands above what it says, and a button may take two lines. */

@@ -187,7 +187,7 @@ export function chooser<L extends Line>(root: HTMLElement, page: Page<L>): Choos
     if (below) $('[data-h-title]').focus({ preventScroll: true });
   }));
   // Other cells are in view where the layout changes: on a phone, and on a phone with very large letters.
-  for (const width of ['43.69em', '19.9em']) matchMedia(`(max-width: ${width})`).addEventListener('change', settle);
+  for (const width of ['43.74em', '19.9em']) matchMedia(`(max-width: ${width})`).addEventListener('change', settle);
   document.addEventListener('country', paint);
   addEventListener('popstate', () => { read(); paint(); });
   addEventListener('pageshow', (e) => { if (e.persisted) { read(); paint(); } });

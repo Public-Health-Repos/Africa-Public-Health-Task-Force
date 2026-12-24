@@ -58,8 +58,8 @@
   .rd-two { grid-template-columns: minmax(0, 0.88fr) minmax(0, 1fr); }
   .rd-map { position: sticky; top: calc(var(--top) + 11.6px); }
 }
-@media screen and (min-width: 43.75em) and (max-width: 77.44em), print and (min-width: 700px) and (max-width: 1239px) { .rd-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: center; } }
-@media screen and (max-width: 43.69em), print and (max-width: 699px) {
+@media screen and (min-width: 43.75em) and (max-width: 77.49em), print and (min-width: 700px) and (max-width: 1239px) { .rd-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: center; } }
+@media screen and (max-width: 43.74em), print and (max-width: 699px) {
   .rd-map .map { max-width: 19rem; }
   .rd-grid tr { grid-template-columns: 7.2rem minmax(0, 1fr) 3rem 1.6rem; column-gap: 0.35rem; }
   .rd-grid > thead .rd-d { white-space: normal; } .rd-grid > thead .rd-d > * { text-align: right; line-height: 1.15; }

@@ -75,7 +75,7 @@
 .b-notes p { overflow-wrap: anywhere; margin-bottom: 1mm; }
 .sheet-foot { margin-top: auto; padding-top: 1.6mm; border-top: 0.5pt solid var(--line-2); display: flex; justify-content: space-between; gap: 4mm; font-size: 7.4pt; color: var(--ink-2); }
 
-@media screen and (max-width: 45.94em) {
+@media screen and (max-width: 45.99em) {
   .brief-tools > .btn { flex: 1 1 auto; justify-content: center; }
   .sheets { padding: 0 var(--gut) 2.5rem; background: none; gap: 0; }
   .sheet { font-size: 1rem; line-height: 1.5; padding-top: 1.2rem; }
