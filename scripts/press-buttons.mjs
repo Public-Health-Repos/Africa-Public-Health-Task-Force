@@ -749,6 +749,12 @@ const TOOLS = [
               choices[0]?.[1]();
             }
             const search = root.querySelector('[data-f-search]');
+            // People type the name they know, and not always the one we print.
+            if (/countr/i.test(search?.placeholder ?? '')) for (const [word, name] of [['ivory', 'Côte d’Ivoire'], ['Côte d’Ivoire', 'Côte d’Ivoire'], ['DRC', 'Democratic Republic of the Congo'], ['Swaziland', 'Eswatini']]) {
+              const own = (s) => s.replaceAll('’', "'"), its = [...root.querySelectorAll('[data-f-item]')].filter((e) => own(e.textContent).includes(own(name)));
+              set(search, word, 'input');
+              if (its.length && its.every((e) => e.hidden)) out.push(`“${word}” does not find ${name}`);
+            }
             if (search) for (const word of ['zambia', 'qqxyz', '']) { set(search, word, 'input'); check(word || 'everything'); }
           }
           return out;

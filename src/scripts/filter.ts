@@ -3,6 +3,7 @@
  *
  *   <div data-filter>
  *     <input data-f-search>                      free-text search
+ *     <input data-f-search="names">              finds countries by any of their names: give each item data-text={countryText(c)}
  *     <div data-f-key="region">                  chip group: <button data-value="West">
  *     <select data-f-key="disease">              or a select
  *     <span data-f-count></span>                 "12 of 54"
@@ -16,7 +17,7 @@
  * The chosen filters are kept in the address bar, so a filtered view can be shared. A value in the
  * address that is not among the choices is ignored, so that no address gives an empty page.
  */
-const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+import { fits, norm } from '../lib/match';
 
 function setup(root: HTMLElement) {
   const items = [...root.querySelectorAll<HTMLElement>('[data-f-item]')];
@@ -37,11 +38,11 @@ function setup(root: HTMLElement) {
   };
 
   const apply = (sync = true) => {
-    const tokens = norm(search?.value ?? '').split(/\s+/).filter(Boolean);
+    const typed = search?.value ?? '', tokens = norm(typed).split(' ').filter(Boolean), names = search?.dataset.fSearch === 'names';
     let shown = 0;
     for (const el of items) {
       const t = text.get(el)!;
-      let ok = tokens.every((tok) => t.includes(tok));
+      let ok = names ? fits(typed, t) : tokens.every((tok) => t.includes(tok));
       for (const [key, want] of Object.entries(state)) {
         if (!ok || !want) continue;
         ok = (el.dataset[key] ?? '').split('|').includes(want);

@@ -22,6 +22,7 @@ import { ageUnit, isAdjusted, WHY_ADJUSTED } from '../../../lib/adjusted';
 import { sayListProjected } from '../../../lib/projected';
 import { capital, fmtDate, inSentence, listed as names, theName } from '../../../lib/format';
 import { u } from '../../../lib/paths';
+import { countryText } from '../../../lib/match';
 
 export function getStaticPaths() {
   return topics.map((t) => ({ params: { disease: t.slug }, props: { t } }));
@@ -30,7 +31,11 @@ const { t } = Astro.props;
 const fam = familyOf(t.family);
 const siblings = topics.filter((x) => x.family === t.family);
 const measures = measuresOf(t);
-const table = countries.filter((c) => measures.some((m) => m.views[0].values[c.iso3]));
+/** Countries that WHO gives no figure for. They stay in the table: a reader who looks for one should learn that, and not find it left out. */
+const without = countries.filter((c) => !measures.some((m) => m.views[0].values[c.iso3])).map((c) => theName(c.name));
+const noFigures = without.length
+  ? ` WHO publishes no figure here for ${without.length > 6 ? `${without.length} countries` : names(without)}.${t.slug === 'malaria' ? ' For malaria this usually means that it is not passed on in the country.' : ''}`
+  : '';
 const notice = noticesFor(t.slug);
 const counts = measures.some((m) => m.count);
 // Reported numbers and estimates have different weak points. A page only warns of the ones it has.
@@ -218,9 +223,9 @@ const off = (as: As) => as === 'number';
 
   <section class="section tight" id="countries">
     <div class="wrap" data-filter="t">
-      <div class="section-head"><div><h2>All countries</h2><p>The last year with figures from most countries, for each measure. Select a column heading to sort.</p></div></div>
+      <div class="section-head"><div><h2>All countries</h2><p>The last year with figures from most countries, for each measure. Select a column heading to sort.{noFigures}</p></div></div>
       <div class="filterbar">
-        <label class="fgroup wide"><span class="flabel">Find a country</span><input type="search" data-f-search placeholder="Type a country name" /></label>
+        <label class="fgroup wide"><span class="flabel">Find a country</span><input type="search" data-f-search="names" placeholder="Type a country name" /></label>
         <div class="fgroup"><span class="flabel">Region</span>
           <div class="seg" data-f-key="region"><button type="button" data-value="">All</button>{regions.map((r) => <button type="button" data-value={r}>{r}</button>)}</div>
         </div>
@@ -230,8 +235,8 @@ const off = (as: As) => as === 'number';
         <table>
           <thead><tr><th data-sort="text">Country</th><th data-sort="text" class="col-region">Region</th>{measures.flatMap((m) => m.views.map((v) => <th class="num" data-sort="num">{v.as ? v.title : named(v.title, `${columnUnit(m.ind.unit, v.unit)}${v.unit === '%' && isAdjusted(m.key) ? ' (adjusted for age)' : ''}`)}, {m.year}</th>))}</tr></thead>
           <tbody>
-            {table.map((c) => (
-              <tr data-f-item data-iso={c.iso3} data-region={c.region} data-text={c.name}>
+            {countries.map((c) => (
+              <tr data-f-item data-iso={c.iso3} data-region={c.region} data-text={countryText(c)}>
                 <th scope="row"><a href={u(`/watch/countries/${c.slug}/`)}>{c.name}</a></th><td class="col-region">{c.region}</td>
                 {measures.flatMap((m) => m.views.map((v) => {
                   const x = v.values[c.iso3];

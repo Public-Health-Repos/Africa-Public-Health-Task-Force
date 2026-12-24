@@ -7,6 +7,7 @@ import Atlas from '../../../components/Atlas.astro';
 import { atYear, countries, fullYear, ihr, ihrLatest, noticesOf, recentCountries, recentRegional, regions } from '../../../lib/data';
 import { sayLimit } from '../../../lib/atmost';
 import { fmtNum } from '../../../lib/format';
+import { countryText } from '../../../lib/match';
 import { u } from '../../../lib/paths';
 const ready = ihrLatest();
 const recent = new Set(recentCountries(120));
@@ -28,7 +29,7 @@ const cols = [
     <div class="wrap" data-filter>
       <div class="section-head"><div><p class="eyebrow">All 54 countries</p><h2>Compare countries side by side</h2><p>Search, filter by region, or sort any column. Each name opens the full profile.</p></div></div>
       <div class="filterbar">
-        <label class="fgroup wide"><span class="flabel">Find a country</span><input type="search" data-f-search placeholder="Type a country or capital" /></label>
+        <label class="fgroup wide"><span class="flabel">Find a country</span><input type="search" data-f-search="names" placeholder="Type a country or capital" /></label>
         <div class="fgroup"><span class="flabel">Region</span>
           <div class="seg" data-f-key="region"><button type="button" data-value="">All <small>54</small></button>{regions.map((r) => <button type="button" data-value={r}>{r} <small>{countries.filter((c) => c.region === r).length}</small></button>)}</div>
         </div>
@@ -44,7 +45,7 @@ const cols = [
             {countries.map((c) => {
               const { own, regional } = noticesOf(c.iso3);
               return (
-                <tr data-f-item data-region={c.region} data-signal={recent.has(c.iso3) || mentioned.has(c.iso3) ? 'recent' : ''} data-text={`${c.name} ${c.city} ${c.aliases.join(' ')}`}>
+                <tr data-f-item data-region={c.region} data-signal={recent.has(c.iso3) || mentioned.has(c.iso3) ? 'recent' : ''} data-text={countryText(c)}>
                   <td><a href={u(`/watch/countries/${c.slug}/`)}><strong>{c.name}</strong></a>{recent.has(c.iso3) ? <> <span class="tag alert">Recent notice</span></> : mentioned.has(c.iso3) && <> <span class="tag">In a regional notice</span></>}</td>
                   <td class="col-region">{c.region}</td>
                   <td class="num" data-v={ready[c.iso3]?.value ?? ''}>{ready[c.iso3] ? fmtNum(ready[c.iso3].value) : 'No figure'}{ready[c.iso3] && ready[c.iso3].year < ihr.latestYear && <><br /><small class="muted">in {ready[c.iso3].year}</small></>}</td>
