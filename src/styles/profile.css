@@ -23,7 +23,7 @@
 
 /* ---- In plain words, and where it is ---- */
 body.wide .pr-first { padding-top: 0.4rem; }
-.pr-plain { display: grid; gap: 1.4rem clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
+.pr-plain { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.4rem clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
 @media screen and (min-width: 56.25em), print and (min-width: 900px) { .pr-plain { grid-template-columns: minmax(0, 1fr) minmax(340px, 26rem); } }
 .pr-story > p { max-width: 64ch; font-size: 1.08rem; line-height: 1.6; margin: 0 0 0.7rem; }
 .pr-story .kicker { margin: 0 0 0.6rem; }
@@ -212,8 +212,8 @@ body.wide .pr-first { padding-top: 0.4rem; }
   .nb-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.7rem; padding-block: 0.3rem; } .nb-track { grid-area: 2 / 1 / 3 / -1; height: 1rem; } .nb-foot { margin: 0; }
   .pr-out .board-row { grid-template-columns: minmax(0, 1fr); }
   .pr-trends > details > summary { grid-template-columns: minmax(0, 1fr); } .pr-trends summary .spark { grid-area: auto; margin-top: 0.4rem; } .pr-trends > details[open] > summary .spark { display: none; }
-  .pr-table tr { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; }
-  .pr-table td:first-child > a { grid-area: 1 / 1 / 2 / -1; } .pr-table td:nth-child(2) { grid-area: 2 / 1; } .pr-table td:nth-child(4) { grid-area: 2 / 2; }
+  .pr-table tr { grid-template-columns: auto minmax(0, 1fr); row-gap: 0.15rem; align-items: baseline; }
+  .pr-table :is(td:first-child > a, th:first-child) { grid-area: 1 / 1 / 2 / -1; } .pr-table :is(td, th):nth-child(2) { grid-area: 2 / 1; } .pr-table :is(td, th):nth-child(4) { grid-area: 2 / 2; }
   .pr-days { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.7rem; } .pr-days span:last-child { position: static; }
 }
 

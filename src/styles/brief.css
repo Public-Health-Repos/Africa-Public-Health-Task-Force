@@ -109,8 +109,8 @@
 @media screen and (max-width: 19.9em) {
   .sheet-head { flex-wrap: wrap; } .sheet-head .right { margin-left: 0; text-align: left; } .sheet-head .right span { white-space: normal; }
   .b-facts { grid-template-columns: minmax(0, 1fr); } .b-facts > div:nth-child(n) { border-right: 0; } .b-facts > div:nth-child(3) { border-bottom: 1px solid var(--line); }
-  .b-table tr { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; }
-  .b-table td:first-child strong { grid-area: 1 / 1 / 2 / -1; } .b-table td:nth-child(2) { grid-area: 2 / 1; } .b-table td:nth-child(4) { grid-area: 2 / 2; }
+  .b-table tr { grid-template-columns: auto minmax(0, 1fr); row-gap: 0.1rem; align-items: baseline; }
+  .b-table :is(td:first-child strong, tr:not(.grp) > th:first-child) { grid-area: 1 / 1 / 2 / -1; } .b-table :is(td, th):nth-child(2) { grid-area: 2 / 1; } .b-table :is(td, th):nth-child(4) { grid-area: 2 / 2; }
   .sheet-foot span { overflow-wrap: anywhere; }
 }
 @media print {

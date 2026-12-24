@@ -116,6 +116,8 @@ a:hover { color: var(--brand-2); }
   content: ''; content: '' / ' (another website)'; padding-left: 0.85em; background: currentColor; opacity: 0.8;
   -webkit-mask: var(--out) right 52% / 0.6em no-repeat; mask: var(--out) right 52% / 0.6em no-repeat;
 }
+/* Very large letters: the arrow is wider than the edge of the page, so a joiner ties it to the last word and both move to the next line. */
+@media (max-width: 19.9em) { :is(main, .site-footer) a[href^='http']:not(.board-row, .ways a, .org-box)::after, .board-row[href^='http'] strong::after, .ways a[href^='http'] b::after { content: '\2060'; content: '\2060' / ' (another website)'; } }
 :is(main, .site-footer) a.btn[href^='http']::after { width: 0.62em; height: 0.62em; padding: 0; -webkit-mask-size: contain; mask-size: contain; }
 @media (forced-colors: active) { :is(main, .site-footer) a[href^='http']::after { background: LinkText; forced-color-adjust: none; } }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
