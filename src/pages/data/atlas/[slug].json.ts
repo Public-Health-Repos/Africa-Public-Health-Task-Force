@@ -4,7 +4,7 @@ import { countries, indicators, latest, latestMap, rangeOf, notRated, isCount, s
 import { coverageOf } from '../../../lib/coverage';
 import { u } from '../../../lib/paths';
 import { countryStory, hundreds } from '../../../lib/story';
-import { countryLimits } from '../../../lib/limits';
+import { countryLimits, partlyVisited, surveyDoubts } from '../../../lib/limits';
 import { verdict } from '../../../lib/judge';
 import { limitOf, sayLimit } from '../../../lib/atmost';
 import { figure } from '../../../lib/diseasewords';
@@ -64,9 +64,10 @@ function surveysOf(iso: string): SurveyResults | null {
     const runs = src.measures[m.key] ?? [];
     // Older surveys are used only to show what has changed since.
     if (!runs.length || src.surveys[runs[0].survey].year < OLDEST) continue;
-    const r = resultOf(m, runs, src.surveys, { iso, inside: src.inside, alone: src.alone });
+    const r = resultOf(m, runs, src.surveys, { iso, inside: src.inside, alone: src.alone, partly: partlyVisited(iso) });
     const name = named(r.regions);
-    results[m.key] = { s: r.survey, b: r.before, y: r.why, r: r.regions.map((x) => pack({ ...x, name: name.get(x.name)!, inside: x.inside && (name.get(x.inside) ?? null) }, m.decimals)) };
+    const doubt = surveyDoubts(iso).filter((d) => (!d.measure || d.measure === m.key) && [r.survey, r.before].includes(d.survey)).map((d) => d.says).join(' ');
+    results[m.key] = { s: r.survey, b: r.before, y: r.why, ...(doubt && { d: doubt }), r: r.regions.map((x) => pack({ ...x, name: name.get(x.name)!, inside: x.inside && (name.get(x.inside) ?? null) }, m.decimals)) };
     fit[m.key] = r.regions.filter((x) => x.area).length / r.regions.length;
   }
   const keys = Object.keys(results);

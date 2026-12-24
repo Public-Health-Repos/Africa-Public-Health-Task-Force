@@ -19,7 +19,7 @@ export interface Term {
 }
 
 export const glossary: Term[] = [
-  { term: 'Age-standardised rate', match: ['age-standardised'], text: 'A rate adjusted so that two populations can be compared as if they had the same age structure. Without it, a country with many older people looks sicker than a young country even when the risk at each age is the same.' },
+  { term: 'Age-standardised rate', match: ['age-standardised', 'adjusted for age'], text: 'A rate adjusted so that two populations can be compared as if they had the same age structure. Without it, a country with many older people looks sicker than a young country even when the risk at each age is the same.' },
   { term: 'Attack rate', match: ['attack rate', 'attack rates'], text: 'The share of a defined group who fall ill during an outbreak. It is a proportion over the whole outbreak, not a rate per year.' },
   { term: 'Basic reproduction number', match: ['R0', 'R₀', 'basic reproduction number'], also: 'R0', text: 'The average number of people one infectious person would infect in a population where nobody is immune and nothing is done. Above 1, an outbreak can grow; below 1, it dies out.', see: { href: '/models/', label: 'Model Lab' } },
   { term: 'Case definition', match: ['case definition', 'case definitions'], text: 'The agreed rule for counting someone as a case: usually a combination of symptoms, place, time and laboratory result. Suspected, probable and confirmed cases follow different rules, so counts are only comparable when the definition is the same.' },

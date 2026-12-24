@@ -143,6 +143,11 @@ function sayClose(regions: Region[], r: Region, k: Kind): string {
   return `Too close to ${inPlace(r.name)} to call: ${all && others.length > 1 ? `all other ${k.many}` : others.length > 3 ? `${inWords(others.length)} other ${k.many}` : names(others)}.`;
 }
 
+/** "The 2021 survey reached only a part of Sahel: 28 of the 41 places chosen there were left out." */
+export const sayPart = (name: string, left: string, year: number): string => `The ${year} survey reached only a part of ${name}: ${left}.`;
+/** Beside a figure in a list or on the map. */
+export const PARTLY = 'Only partly visited';
+
 /** The highest and the lowest region of a survey, as two or three short sentences. */
 export function sayWhole(m: Measure, regions: Region[], s: Setting): string {
   const all = ranked(regions);
@@ -154,9 +159,11 @@ export function sayWhole(m: Measure, regions: Region[], s: Setting): string {
   if (all.length === 1) return `In ${at(all[0])}, ${says(m, all[0].value)}. It is the only region with a figure in the ${s.year} survey.`;
   if (high.length === all.length) return `In every one of ${the(s.kind, all.length)}, ${says(m, all[0].value)}.`;
   const where = (rs: Region[]) => (rs.length > 3 ? count(rs.length, s.kind) : listed(rs.map(at)));
+  const cut = [high, low].flatMap((rs) => (rs.length > 3 ? [] : rs)).filter((r) => r.part);
   return [
     `In ${where(high)}, ${says(m, high[0].value)}.`,
     `That is the highest of ${the(s.kind, all.length)} in the ${s.year} survey. The lowest is ${fig(m, low[0].value)}, in ${where(low)}.`,
+    cut.length ? `The survey reached only a part of ${names(cut)}.` : '',
     high.length === 1 ? sayClose(regions, high[0], s.kind) : '',
   ].filter(Boolean).join(' ');
 }
@@ -178,6 +185,7 @@ export function sayRegion(m: Measure, regions: Region[], r: Region, s: Setting):
     out.push(`That is the ${sayPlace(p)} of ${the(s.kind, p.n)} in the ${s.year} survey${mates.length ? `, shared with ${mates.length > 2 ? `${inWords(mates.length)} others` : names(mates)}` : ''}.`);
   }
   if (r.lo != null && r.hi != null) out.push(`With its margin of error the figure is between ${fig(m, r.lo)} and ${fig(m, r.hi)}${p && span && span[0] !== span[1] && p.ties < p.n - 1 ? `, and its place between the ${end(span[0], word)} and the ${end(span[1], word)}` : ''}.`);
+  if (r.part) out.push(sayPart(r.name, r.part, s.year));
   return out.join(' ');
 }
 
@@ -214,12 +222,16 @@ export function sayChanges(m: Measure, regions: Found[], s: Setting): string {
     if (none) out.push(`In the other ${none === 1 ? 'one' : inWords(none)} there is no clear change: the difference can be chance.`);
   }
   if (unsure) out.push(`For ${count(unsure, s.kind)} the surveys give no margin of error, so we cannot say.`);
-  if (lost) out.push(`${capital(count(lost, s.kind))} cannot be compared: the borders changed, or one of the surveys has no figure.`);
+  const cut = all.filter((r) => told(r) === 'apart' && (r.part || r.partThen));
+  if (cut.length) out.push(`${capital(count(cut.length, s.kind))}${cut.length > 4 ? '' : ` (${names(cut)})`} cannot be compared: a survey reached only a part of ${cut.length === 1 ? 'it' : 'them'}.`);
+  if (lost > cut.length) out.push(`${capital(count(lost - cut.length, s.kind))} cannot be compared: the borders changed, or one of the surveys has no figure.`);
   return out.join(' ');
 }
 /** One region: before, now, and whether the difference is more than chance. */
 export function sayRegionChange(m: Measure, r: Found, s: Setting): string {
   const at = inPlace(r.name, s.type(r));
+  const left = r.part ? sayPart(r.name, r.part, s.year) : r.partThen && s.then ? sayPart(r.name, r.partThen, s.then) : '';
+  if (left && !r.was) return `In ${at}, ${says(m, r.value)}. ${left} So we do not compare the two surveys there.`;
   if (!r.was || !r.change) return `In ${at}, ${says(m, r.value)}. There is nothing to compare it with: the borders changed, or the earlier survey has no figure.`;
   const move = `In ${at}, the figure was ${fig(m, r.was.value)} in the ${s.then} survey and is ${fig(m, r.value)} in the ${s.year} survey.`;
   if (told(r) === 'unknown') return `${move} The surveys give no margin of error for it, so we cannot tell whether the change is real.`;
@@ -232,6 +244,7 @@ export function sayWhy(why: Why, year: number): string {
   if (why === 'periods') return 'No change is shown: each survey gives the average of the ten years before it, and those periods overlap.';
   if (why === 'test') return 'No change is shown: these surveys changed their HIV test around 2015, so older and newer figures cannot be compared.';
   if (why === 'regions') return 'No change is shown: the earlier surveys divided the country into other regions.';
+  if (why === 'gaps') return 'No change is shown: too few of today’s regions have a figure in an earlier survey that can be compared.';
   if (why === 'season') return 'No change is shown: this figure follows the seasons, and the earlier surveys were done in other months.';
   if (why === 'kinds') return 'No change is shown: surveys differ in which latrines they count as improved. “No toilet at home” can be compared.';
   if (why === 'alone') return 'No change is shown: the earlier survey is far out of line with the surveys before and after it.';

@@ -27,7 +27,7 @@ test('both shapes of the file give one level of regions', () => {
   assert.deepEqual(names(regionsOf({ survey: 'CM2018DHS', rows: [['Littoral', 50, 'littoral'], ['Douala', 61, null]] }, { iso: 'CMR' })), ['Littoral', 'Douala']);
   const [one] = regionsOf(oldNigeria, { iso: 'NGA' }).slice(-1);
   assert.deepEqual([one.lo, one.hi, one.n], [10, 14, null]);
-  assert.deepEqual(regionsOf(newKenya, { iso: 'KEN' })[0], { name: 'Mombasa', value: 55, area: 'mombasa', lo: null, hi: null, n: 240, inside: null });
+  assert.deepEqual(regionsOf(newKenya, { iso: 'KEN' })[0], { name: 'Mombasa', value: 55, area: 'mombasa', lo: null, hi: null, n: 240, inside: null, part: null });
   // Two rows that claim the same area: the map can show one of them, the list shows both.
   assert.deepEqual(regionsOf({ survey: 'X', rows: [['Maputo', 1, 'maputo'], ['Maputo City', 2, 'maputo']] }).map((r) => r.area), ['maputo', null]);
 });
@@ -157,6 +157,51 @@ test('a region that kept its name but not its area is not compared across that y
   }
 });
 
+test('a region of which a survey reached only a part is compared with nothing', () => {
+  const rows = ['Sahel', 'Est', 'Centre', 'Nord', 'Hauts-Bassins'].map((n) => [n, 40, n.toLowerCase(), null, null, 900]);
+  const later = rows.map(([n, , id]) => [n, 80, id, null, null, 900]);
+  const partly = { D2024: { sahel: '28 of the 41 places chosen there were left out' }, C2020: { est: 'only its towns were visited' } };
+  const m = { key: 'stunting', unit: '% of children under 5' };
+  const r = resultOf(m, [run('D2024', later), run('C2020', rows)], years, { partly });
+  const at = (n) => r.regions.find((x) => x.name === n);
+  assert.deepEqual([at('Sahel').was, told(at('Sahel')), at('Sahel').part, at('Sahel').partThen], [null, 'apart', '28 of the 41 places chosen there were left out', null]);
+  assert.deepEqual([at('Est').was, told(at('Est')), at('Est').part, at('Est').partThen], [null, 'apart', null, 'only its towns were visited'], 'also when it was the earlier survey');
+  assert.deepEqual(['Centre', 'Nord', 'Hauts-Bassins'].map((n) => told(at(n))), ['rise', 'rise', 'rise']);
+  // The figure itself is still shown, and it keeps its place among the regions.
+  assert.equal(at('Sahel').value, 80);
+  assert.equal(placeOf(r.regions, at('Sahel')).n, 5);
+  // Without the note the same figures would be a clear rise.
+  assert.equal(told(resultOf(m, [run('D2024', later), run('C2020', rows)], years).regions.find((x) => x.name === 'Sahel')), 'rise');
+  // The browser gets both notes.
+  const back = JSON.parse(JSON.stringify(r.regions.map((x) => pack(x, 1)))).map(unpack);
+  assert.deepEqual(back.map((x) => [x.name, x.part, x.partThen]), r.regions.map((x) => [x.name, x.part, x.partThen]));
+});
+
+test('the list of partly visited regions names real regions, says what was left out, and gives its source', () => {
+  const read = (p) => JSON.parse(readFileSync(new URL(`../src/data/${p}`, import.meta.url), 'utf8'));
+  const [{ part: list, named, all, unknown, doubts }, areas] = [read('surveys-partly.json'), read('areas.json')];
+  const every = [...list.map((s) => s.survey), ...named, ...all, ...unknown];
+  assert.equal(new Set(every).size, every.length, 'each survey stands in one place only');
+  for (const s of list) {
+    assert.match(s.source, /^https:\/\/\S+$/, s.survey);
+    assert.match(s.looked, /^\d{4}-\d\d-\d\d$/, s.survey);
+    assert.ok(s.year > 1990 && Math.abs(s.year - s.survey.slice(2, 6)) <= 1, s.survey);
+    assert.ok(Object.keys(s.left).length, s.survey);
+    for (const [id, left] of Object.entries(s.left)) {
+      assert.ok(/^~[a-z0-9-]+$/.test(id) || areas[s.iso].areas.some((a) => a.id === id), `${s.survey} ${id}`);
+      // It stands after a colon and before a full stop.
+      assert.match(left, /^[^A-Z.].*[^.\s]$/, `${s.survey} ${id}`);
+      assert.ok(left.split(' ').length <= 20, `${s.survey} ${id}: too long to read beside a figure`);
+    }
+  }
+  for (const d of doubts) {
+    assert.ok(every.includes(d.survey) && areas[d.iso] && d.says.includes(String(d.year)), d.survey);
+    assert.match(d.says, /^[A-Z].*[^.]\.$/, d.survey);
+    for (const s of d.says.split(/(?<=\.) /)) assert.ok(s.split(' ').length <= 25, `${d.survey}: too long`);
+    assert.match(d.source, /^https:\/\/\S+$/, d.survey);
+  }
+});
+
 test('regions are compared only when they have the same borders', () => {
   // Songwe was cut out of Mbeya: the name stayed, the place did not, so only one of the two is on our map.
   const now = run('D2024', [['Mbeya', 60, null, null, null, 500], ['Songwe', 20, null, null, null, 500], ['Iringa', 40, 'iringa', null, null, 500], ['Lindi', 41, 'lindi', null, null, 500], ['Douala', 9, null, null, null, 500]]);
@@ -167,6 +212,14 @@ test('regions are compared only when they have the same borders', () => {
   const few = resultOf(net, [run('D2024', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].map((n) => [n, 5, n, null, null, 90])), run('C2020', [['a', 9, 'a', null, null, 90], ['old', 5, null, null, null, 90]])], years);
   assert.equal(few.before, null);
   assert.equal(few.why, 'regions');
+  // The Comoros: the same three islands, but the earlier survey has no figure for one of them. The borders are not the reason.
+  const islands = (...ns) => ns.map((n) => [n, 30, n, null, null, 400]);
+  assert.equal(resultOf(net, [run('D2024', islands('a', 'b', 'c')), run('C2020', islands('a', 'b'))], years).why, 'gaps');
+  assert.equal(resultOf(net, [run('D2024', islands('a', 'b', 'c')), run('C2020', islands('a', 'b', 'x'))], years).why, 'regions');
+  // Malawi: the newest earlier survey has other regions. The one before it has today's, but was done in other months. That is the reason to give.
+  const when = { ...years, B2015: { year: 2015, from: '2015-11', to: '2016-02' } };
+  assert.equal(resultOf(net, [run('D2024', islands('a', 'b', 'c')), run('C2020', islands('x', 'y', 'z')), run('B2015', islands('a', 'b', 'c'))], when).why, 'season');
+  assert.equal(resultOf(net, [run('D2024', islands('a', 'b', 'c')), run('C2020', islands('x', 'y', 'z')), run('B2015', islands('x', 'y', 'w'))], when).why, 'regions', 'none has them: the newest one tells');
 });
 
 test('which earlier survey is compared with', () => {

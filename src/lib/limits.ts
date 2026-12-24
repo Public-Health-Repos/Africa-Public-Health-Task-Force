@@ -5,10 +5,14 @@
  * and the full set is published on /limitations/. Keep these honest and specific:
  * a limit a reader could not act on does not belong here.
  */
-import { areas, subnational, countries, byIso, indicators, latest } from './data';
+import { areas, subnational, countries, byIso, indicators, latest, sourceStatus } from './data';
 import { theName } from './format';
 import review from '../data/generated/review.json';
 import looked from '../data/surveys-checked.json';
+import reach from '../data/surveys-partly.json';
+import { fmtDate, listed } from './format.ts';
+import { regionId } from './survey.ts';
+import { areaName, regionName } from './surveywords.ts';
 
 export interface FeatureLimits { id: string; name: string; href: string; limits: string[] }
 
@@ -20,6 +24,7 @@ export const LIMITS: Record<string, FeatureLimits> = {
       'Survey regions do not always match the areas drawn. Where they do not, the figure is in the list, and the map has stripes there.',
       'A change between two surveys has a colour only when it is clearly more than chance. Grey does not mean that nothing changed.',
       'Two surveys are not always alike. We compare only the same borders and, for what follows the seasons, the same months. That leaves some measures without a comparison.',
+      'Some surveys could not visit a whole region, mostly because of fighting. The figure is then for the rest of it. We say so beside the figure, and we do not compare it.',
       'Boundaries can be behind recent reforms. Each country panel names the source of its boundaries and any known gap.',
       'National figures are mostly modelled estimates from WHO and the World Bank, usually one to three years behind today.',
       'No outbreak notice does not mean no outbreak. WHO publishes notices for a small share of events.',
@@ -228,6 +233,24 @@ export const BOUNDARY_NOTES: Record<string, string> = {
 
 const NOW = new Date().getFullYear();
 
+/** The regions of a country of which a survey reached only a part, and what it left out there: `{ BF2021DHS: { sahel: '28 of …' } }`. */
+export const partlyVisited = (iso: string): Record<string, Record<string, string>> => Object.fromEntries(reach.part.filter((s) => s.iso === iso).map((s) => [s.survey, s.left as unknown as Record<string, string>]));
+/** The same with the names of the regions, newest survey first. A survey that is no longer in our file is left out. */
+export function partlyListed(iso: string): { survey: string; year: number; source: string; regions: { name: string; left: string }[] }[] {
+  const src = subnational.countries[iso];
+  const drawn = new Map((areas[iso]?.areas ?? []).map((x) => [x.id, areaName(x.name)]));
+  return reach.part.filter((s) => s.iso === iso && src?.surveys[s.survey]).sort((x, y) => y.year - x.year).map((s) => {
+    const own = new Map(Object.values(src.measures).flat().filter((r) => r.survey === s.survey).flatMap((r) => r.rows.map((x) => [regionId({ name: x[0], area: x[2] ?? null }), regionName(x[0])])));
+    return { survey: s.survey, year: s.year, source: s.source, regions: Object.entries(s.left as unknown as Record<string, string>).flatMap(([id, left]) => { const name = drawn.get(id) ?? own.get(id); return name ? [{ name, left }] : []; }) };
+  }).filter((s) => s.regions.length);
+}
+
+/** What a reader has to know before using one survey, or one measure of it: doubts that others have published, or many places that were not visited. */
+export const surveyDoubts = (iso: string) => reach.doubts.filter((d) => d.iso === iso && subnational.countries[iso]?.surveys[d.survey]);
+
+/** What we found about places not visited, for every survey that we show or compare with. */
+export const surveyReach = { part: reach.part.length, named: reach.named.length, all: reach.all.length, unknown: reach.unknown.length };
+
 /** The limits that apply to one country's page on the atlas, worked out from its data. */
 export function countryLimits(iso: string): string[] {
   const c = byIso.get(iso)!;
@@ -257,7 +280,12 @@ export function countryLimits(iso: string): string[] {
     const measures = Object.keys(src.measures).length;
     if (measures < subnational.catalogue.length) out.push(`Only ${measures} of our ${subnational.catalogue.length} survey measures are available below national level for ${theName(c.name)}.`);
     out.push('Survey figures have a margin of error. A small gap between two areas may not be a real difference.');
+    const kept = sourceStatus.subnational?.carried?.[iso];
+    if (kept) out.push(`The survey figures are an earlier copy${kept.since ? `, from ${fmtDate(kept.since)}` : ''}. The newest one could not be read, or did not pass our checks.`);
     for (const s of looked.filter((x) => x.iso === iso && !x.keep)) out.push(`We leave out the survey of ${s.year}. ${s.why}`);
+    for (const d of surveyDoubts(iso)) out.push(d.says);
+    const part = partlyListed(iso).map((s) => ({ year: s.year, names: listed(s.regions.map((r) => r.name)) }));
+    if (part.length) out.push(`${part.length > 1 ? `Some surveys reached only a part of a region: ${part.map((s) => `${s.names} in ${s.year}`).join('; ')}` : `The survey of ${part[0].year} reached only a part of ${part[0].names}`}. The figures there are for the part that was visited, and we do not compare them with another survey.`);
   }
   if (BOUNDARY_NOTES[iso]) out.push(`Boundaries: ${BOUNDARY_NOTES[iso]}`);
   out.push(`Boundary source: ${a?.credit ?? 'Natural Earth (public domain)'}. Lines are simplified for the screen and are approximate.`);

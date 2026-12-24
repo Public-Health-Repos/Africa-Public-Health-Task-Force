@@ -71,7 +71,7 @@ export const corrections: Correction[] = [
     title: 'In a survey of Sierra Leone, regions had each other’s figures',
     wrong: 'We copy survey results from the survey programme’s data service. There, the regions of Sierra Leone’s 2013 survey have each other’s names. The figures of the capital’s area stand under two other districts, Bo and Bonthe. So in Bonthe, a rural district, electricity at home seemed to fall from 67% of people in 2013 to 5% in 2016. On the Countries page, 133 changes in Sierra Leone rested on this survey.',
     found: 'In December 2026, by holding each survey against the other surveys of its country. A study that used another copy of the same survey gives the regions their right figures (doi 10.1186/s12939-020-01212-5).',
-    fix: 'We left this survey out, and the page on Sierra Leone says so. A new test now asks of every survey: would the figures fit much better if the regions exchanged their names? If they would, the country keeps its earlier figures until a person has looked. We tried the test on 92 surveys. It found this one and no other.',
+    fix: 'We left this survey out, and the page on Sierra Leone says so. A new test now holds each survey against another one with the same regions, where there is one. It asks: would the figures fit much better if the regions exchanged their names? If they would, the country keeps its earlier figures until a person has looked. We tried the test on 92 surveys. It found this one and no other.',
     where: [{ label: 'Countries', href: '/watch/countries/?c=sle' }],
   },
   {
@@ -81,6 +81,23 @@ export const corrections: Correction[] = [
     found: 'In December 2026, while we rebuilt the data explorer.',
     fix: 'Equal figures now share a place, and every country that shares the highest or the lowest figure is named or counted. Beside a place stands how far up or down the country could be, where WHO gives a range. Tests check this for every measure.',
     where: [{ label: 'Data explorer', href: '/watch/explorer/' }],
+  },
+  {
+    id: 'quarter-places', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-09', wrongTo: '2026-12-24',
+    title: 'We placed countries in the best or worst quarter of Africa where the figures could not show it',
+    wrong: 'The short reading of a country names measures on which it is among the best-placed or worst-placed quarter. It used the middle of WHO’s range alone. We compared 244 of these places with the table below them. For 58, in 37 countries, the table said that the figure is about the same as in the middle African country, or too close to call.',
+    found: 'In our review of December 2026, by comparing each sentence with the table below it.',
+    fix: 'A place is now named only where the table also says better or worse. Countries with the same figure share a place. The sentences and the table now ask the same rule.',
+    where: [{ label: 'Countries', href: '/watch/countries/' }],
+    examples: { caption: 'Places we no longer name', head: ['Country', 'We wrote', 'WHO’s range'], rows: [['Angola', 'Diabetes, 48th of 54', '9.4% to 29.6%, middle country 10.9%'], ['Burkina Faso', 'Hypertension, 5th of 54', '23.1% to 38.6%, middle country 37.3%']] },
+  },
+  {
+    id: 'care-adjusted-for-age', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-03', wrongTo: '2026-12-24',
+    title: 'Two figures on care for high blood pressure are adjusted for age, and our pages did not say so',
+    wrong: 'WHO adjusts two figures for age: how many adults with high blood pressure have a diagnosis, and how many have it under control. Only our data dictionary said this. Pages gave them as plain shares. The share without adjustment is lower in 52 of 54 countries for diagnosis and in 48 for control.',
+    found: 'In our review of December 2026, by comparing our units with WHO’s names for its figures.',
+    fix: 'Every page now says “adjusted for age” beside these figures and explains it. A test fails when a sentence, unit or question about such a measure lacks these words.',
+    where: [{ label: 'Hypertension', href: '/watch/diseases/hypertension/' }, { label: 'Countries', href: '/watch/countries/' }, { label: 'Data explorer', href: '/watch/explorer/' }],
   },
   {
     id: 'hiv-limits', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-24',
@@ -112,11 +129,11 @@ export const corrections: Correction[] = [
   {
     id: 'survey-changes', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-09', wrongTo: '2026-12-24',
     title: 'Changes between two surveys were called better or worse when they could be chance, or could not be compared',
-    wrong: 'The Countries page shows survey results for provinces, counties and states. It coloured each change since the survey before as better or worse, however small it was. A survey asks only some homes, so a small change can be chance. Other changes should not have been compared at all. Fever and bed nets follow the seasons, and some surveys were done in other months. Surveys differ in which latrines they count as improved. Some regions kept their name but not their borders. Child deaths by province were also shown with a single year. They are averages over ten years.',
-    found: 'In our audit of December 2026, by comparing each coloured change with the range that the survey itself gives. We also laid the maps of different surveys over each other.',
-    fix: 'A change now has a colour only when chance is an unlikely reason for it. The more areas are compared, the clearer a change has to be. Every other change is grey and says “No clear change”. Where two surveys cannot be compared, the page says why. Of about 7,000 changes that we had coloured in 28 countries, about one in six is left. Tests compare the rule with simulated surveys.',
+    wrong: 'The Countries page shows survey results for provinces, counties and states. It coloured each change since the survey before as better or worse, however small it was. A survey asks only some homes, so a small change can be chance. Other changes should not have been compared at all. Fever and bed nets follow the seasons, and some surveys were done in other months. Surveys differ in which latrines they count as improved. Some regions kept their name but not their borders. In others, fighting kept a survey out of many places, so its figure is only for the rest of the region. Child deaths by province were also shown with a single year. They are averages over ten years.',
+    found: 'In our audit of December 2026, by comparing each coloured change with the range that the survey itself gives. We also laid the maps of different surveys over each other, and searched for places that a survey could not visit.',
+    fix: 'A change now has a colour only when chance is an unlikely reason for it. The more areas are compared, the clearer a change has to be. Every other change is grey and says “No clear change”. Where two surveys cannot be compared, the page says why. Of about 7,000 changes that we had coloured in 28 countries, about one in seven is left. Tests compare the rule with simulated surveys.',
     where: [{ label: 'Countries', href: '/watch/countries/' }],
-    examples: { caption: 'Three changes that we had coloured', head: ['Area and measure', 'We showed', 'What the surveys say'], rows: [['Kwilu, Democratic Republic of the Congo: people with improved sanitation', 'Worse, from 56.5% to 4.5%', 'Not to be compared: surveys differ in which latrines they count'], ['Taita Taveta, Kenya: deaths before age five for every 1,000 births', 'Worse, from 29 to 46', '15 to 44, then 20 to 72'], ['North-Western, Zambia: adults with HIV', 'Worse, from 6.1% to 6.2%', '4.3% to 7.9%, then 4.5% to 7.8%']] },
+    examples: { caption: 'Four changes that we had coloured', head: ['Area and measure', 'We showed', 'What the surveys say'], rows: [['Sahel, Burkina Faso: deaths before age five for every 1,000 births', 'Better, from 235 to 98', 'Not to be compared: in 2021, 28 of the 41 places chosen there were left out'], ['Kwilu, Democratic Republic of the Congo: people with improved sanitation', 'Worse, from 56.5% to 4.5%', 'Not to be compared: surveys differ in which latrines they count'], ['Taita Taveta, Kenya: deaths before age five for every 1,000 births', 'Worse, from 29 to 46', '15 to 44, then 20 to 72'], ['North-Western, Zambia: adults with HIV', 'Worse, from 6.1% to 6.2%', '4.3% to 7.9%, then 4.5% to 7.8%']] },
   },
   {
     id: 'maps-of-numbers', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-24',
