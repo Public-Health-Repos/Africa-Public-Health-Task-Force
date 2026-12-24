@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import review from '../../data/generated/review.json';
 import { site } from '../../site';
+import { changed } from '../../lib/changed';
 import { u } from '../../lib/paths';
 
 /**
@@ -14,6 +15,7 @@ export const GET: APIRoute = ({ site: origin }) => {
     about: `Daily source review of the ${site.name}. This file is meant for programs. To read the review, open the page below.`,
     page: full('/sources/'),
     spreadsheet: full('/data/review.csv'),
+    what_we_changed: changed('review', 'own'),
     levels: { flag: 'A person should look before the figure is quoted', note: 'A known gap or oddity, worth knowing', ok: 'Checked and in order' },
     ...open,
   };

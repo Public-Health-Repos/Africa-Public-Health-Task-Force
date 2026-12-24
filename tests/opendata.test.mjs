@@ -205,6 +205,8 @@ test('every table with a publisher’s figures inside says what we did to them',
     assert.ok(TABLES[id].columns.some((c) => c.name === column), `${id} has a column ${column}`);
     assert.match(changed(id, 'own'), /All the rest is our own work\.$/, id);
   }
+  // The review names figures of two publishers that disagree, with fewer digits.
+  assert.match(changed('review', 'own'), /^This is our own work\. .* may be rounded\. The file of the measure has it in full\.$/);
   // The average scores for readiness are ours, and every row says so.
   assert.equal(TABLES.readiness_capacities.columns.at(-1).name, 'made_by');
   assert.match(changed('readiness_capacities', 'espar', { C15: 42 }), /averages that we worked out from WHO’s questions.* in 42 of 54 countries/);

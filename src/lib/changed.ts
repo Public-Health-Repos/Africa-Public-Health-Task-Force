@@ -31,6 +31,7 @@ const INSIDE: Record<string, string> = {
   health_targets: 'WHO’s figures in the columns latest_value and start_value are exactly as WHO publishes them, to the last digit. For health workers latest_value is our own sum of two of them. All the rest is our own work.',
   outlook_2030: 'WHO’s figures in the column latest_value are exactly as WHO publishes them, to the last digit. All the rest is our own work.',
   forecasts: 'WHO’s figures in the columns from_value and who_figure_since are as WHO published them. In projections saved on 23 December 2026, and in some saved on 24 December, from_value is rounded to two decimals. All the rest is our own work.',
+  review: 'This is our own work. Where it names a figure of WHO or the World Bank, that figure may be rounded. The file of the measure has it in full.',
   countries: 'The capitals and the population are as the World Bank publishes them. The French and Portuguese names are from Unicode CLDR 48. We put the table together.',
 };
 /** For one table, by where its figures come from. Empty for a table of our own without a publisher's figures. `latest` and `country` (the file of one country) hold many measures. */
