@@ -26,6 +26,7 @@
 .sheet h1 small { display: block; font: 400 9pt var(--font-body); letter-spacing: 0; color: var(--ink-2); margin-top: 1.2mm; }
 .sheet h2 { font: 600 10.5pt var(--font-body); letter-spacing: 0; margin: 3.8mm 0 1.6mm; padding-bottom: 0.8mm; border-bottom: 0.5pt solid var(--line-2); }
 .sheet h2.first { margin-top: 4mm; }
+.sheet h2 small { font-size: 0.8em; font-weight: 400; color: var(--ink-2); }
 .sheet p { margin: 0 0 1.5mm; }
 .sheet .muted { color: var(--ink-2); }
 .sheet small { font-size: 8.2pt; line-height: 1.3; }

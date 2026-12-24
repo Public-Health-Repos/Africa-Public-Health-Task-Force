@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { alike, asPrinted, exact, chartLabel, chartSentence, chartTable, nameX, percent } from '../src/lib/chartwords.ts';
-import { compact, legendHTML, renderLineChart } from '../src/lib/linechart.ts';
+import { compact, layout, legendHTML, renderLineChart } from '../src/lib/linechart.ts';
 import { MARGIN, verdict } from '../src/lib/judge.ts';
 
 const years = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
@@ -179,4 +179,11 @@ test('the table holds every number of the picture and leaves out empty years', (
   const flagged = chartTable({ x: [1], xFmt: 'week', series: [{ name: 'Cases', values: [12], flags: [0] }] });
   assert.deepEqual(flagged.head, ['Week', 'Cases']);
   assert.deepEqual(flagged.rows[0].cells, ['12 (flagged)']);
+});
+
+test('there is room for the widest number of the scale, which can be the one on top', () => {
+  // Up to 890 the steps are 200, and the scale ends at 1,000: five signs, where the numbers below have three.
+  const room = (top) => layout({ title: 'T', x: [2000, 2001], series: [{ name: 'A', color: 'red', values: [top / 2, top] }] }, 360);
+  assert.deepEqual([room(790).yTop, room(890).yTop], [800, 1000]);
+  assert.ok(room(890).l - room(790).l >= 14, `${room(790).l} and ${room(890).l}`);
 });

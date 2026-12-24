@@ -1,7 +1,7 @@
 /** Figures that WHO calls projections, and countries where WHO counts only smoking (src/lib/projected.ts). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { projectedFrom, projectedShort, sayListProjected, sayProjected, smokingOnly, surveyNote } from '../src/lib/projected.ts';
+import { projectedAside, projectedFrom, projectedShort, sayListProjected, sayProjected, smokingOnly, surveyNote } from '../src/lib/projected.ts';
 import { aboutCountry, answer, look, tipOf, trend } from '../src/lib/explore.ts';
 import { legendHTML, renderLineChart } from '../src/lib/linechart.ts';
 import { chartLabel } from '../src/lib/chartwords.ts';
@@ -19,6 +19,7 @@ test('a figure is a projection only when it is for a year after the last survey'
   assert.equal(projectedFrom(m, 'BEN', 2024), null);
   assert.equal(projectedFrom(m, 'KEN', 2024), null);
   assert.equal(projectedFrom({}, 'ZMB', 2024), null);
+  assert.deepEqual([projectedAside(2018), projectedAside(null)], [' (WHO’s projection, last survey 2018)', '']);
   assert.deepEqual([smokingOnly(m, 'TCD'), smokingOnly(m, 'ZMB'), smokingOnly({}, 'TCD')], [true, false, false]);
   assert.equal(projectedShort(2018), 'WHO’s projection, last survey 2018');
 });

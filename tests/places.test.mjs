@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { sharedPlaces, placeText, spanText, shareOf, ordinal, verdictWord, verdictTone, changeOver, changeWord, cutInDoubt, shareOfPairs, SHARED, ordering, figureText, exactText, signedText, measuredText } from '../src/lib/places.ts';
+import { sharedPlaces, placeText, spanText, shareOf, byRank, ordinal, verdictWord, verdictTone, changeOver, changeWord, cutInDoubt, shareOfPairs, SHARED, ordering, figureText, exactText, signedText, measuredText } from '../src/lib/places.ts';
 import { verdict, tooClose } from '../src/lib/judge.ts';
 import { rankRanges } from '../src/lib/stats.ts';
 import { levelOf } from '../src/lib/levels.ts';
@@ -46,6 +46,9 @@ test('a shared first place does not go before a second place held alone', () => 
   assert.ok(shareOf({ rank: 1, of: 50, sharing: 14 }) > shareOf({ rank: 2, of: 54, sharing: 1 }));
   assert.equal(shareOf({ rank: 1, of: 54, sharing: 1 }), 0);
   assert.equal(shareOf({ rank: 54, of: 54, sharing: 1 }), 1);
+  // Told by the number a reader sees: a first place, shared or not, is named before a fourth.
+  const told = [{ rank: 4, of: 54, sharing: 1 }, { rank: 1, of: 50, sharing: 14 }, { rank: 1, of: 54, sharing: 1 }].sort(byRank);
+  assert.deepEqual(told.map((p) => [p.rank, p.of]), [[1, 54], [1, 50], [4, 54]]);
 });
 test('the word beside a figure says whether a range or the margin decided', () => {
   const word = (f, good) => verdictWord(verdict(f, 50, good));

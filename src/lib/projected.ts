@@ -20,6 +20,8 @@ export const smokingOnly = (m: Surveyed, iso: string): boolean => m.smokingOnly?
 /** Beside a year, in small print: "2024, WHO’s projection, last survey 2018". */
 export const PROJECTION = 'WHO’s projection';
 export const projectedShort = (survey: number): string => `${PROJECTION}, last survey ${survey}`;
+/** Behind the name of the measure, where only the place is told: "tobacco use (WHO’s projection, last survey 2018)". */
+export const projectedAside = (survey: number | null): string => (survey == null ? '' : ` (${projectedShort(survey)})`);
 export const SMOKING_SHORT = 'Smoking only';
 /** What someone who downloads the figures has to know. */
 export const surveyNote = (m: Surveyed): string => (m.lastSurvey ? `WHO calls a figure a projection when the country’s last survey is older. tobacco.json gives the year of each last survey, as lastSurvey.${m.smokingOnly?.length ? ' For the countries it lists as smokingOnly, WHO counts only smoking.' : ''}` : '');

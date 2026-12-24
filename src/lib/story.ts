@@ -5,10 +5,10 @@
  */
 import { byIso, indicators, latest, demo, noticesOf } from './data';
 import { fmtDate, theName, capital } from './format';
-import { standingOf, extremesOf } from './standing';
+import { standingOf, extremesOf, HEADLINE } from './standing';
 import { placeText } from './places.ts';
 import { limitOf } from './atmost.ts';
-import { PROJECTION, projectedFrom } from './projected.ts';
+import { PROJECTION, projectedAside, projectedFrom } from './projected.ts';
 import { called, listed, sayNotices, spoken } from './spoken.ts';
 
 export { ordinal } from './places.ts';
@@ -65,10 +65,10 @@ export function peopleStory(iso: string): string[] {
   const le = standingOf('life_expectancy', iso);
   if (le.mine) {
     const [mine, mid] = [Math.round(le.mine.value), Math.round(le.median)];
-    const gap = Math.abs(mine - mid);
-    const beside = gap === 0 ? `The middle African country is also at ${mid}.`
-      : le.tone === 'same' ? `The middle African country is at ${mid}. ${le.word === 'Too close to call' ? 'WHO’s range is too wide to say which is higher.' : 'That is about the same.'}`
-      : `That is ${gap} ${gap === 1 ? 'year' : 'years'} ${mine > mid ? 'more' : 'less'} than in the middle African country.`;
+    // Worked out from the figures as they are printed (67.6 and 65.3), not from the two whole numbers.
+    const apart = Number(le.text) - Number(le.medianText), gap = Math.round(Math.abs(apart));
+    const beside = le.tone === 'same' ? (mine === mid ? `The middle African country is also at ${mid}.` : `The middle African country is at ${mid}. ${le.word === 'Too close to call' ? 'WHO’s range is too wide to say which is higher.' : 'That is about the same.'}`)
+      : `That is ${gap ? `about ${gap} ${gap === 1 ? 'year' : 'years'}` : 'slightly'} ${apart > 0 ? 'more' : 'less'} than in the middle African country.`;
     out.push(`A baby born in ${le.mine.year} could expect to live about ${mine} years at the death rates of that year. ${beside}`);
   }
   const u5 = latest('under5_mortality', iso);
@@ -85,11 +85,13 @@ export function countryStory(iso: string): string[] {
   const out = peopleStory(iso);
   const { best, lowest } = extremesOf(iso, 2);
   // One sentence for each measure, because a place can carry a range and the number of countries that share it.
-  const say = (xs: typeof best) => `${spoken(xs[0].key)}: ${placeText(xs[0].place!)}.${xs.slice(1).map((x) => ` On ${spoken(x.key)} it is ${placeText(x.place!)}.`).join('')}`;
+  const named = (x: (typeof best)[number]) => `${spoken(x.key)}${projectedAside(x.survey)}`;
+  const say = (xs: typeof best) => `${named(xs[0])}: ${placeText(xs[0].place!)}.${xs.slice(1).map((x) => ` On ${named(x)} it is ${placeText(x.place!)}.`).join('')}`;
   if (best.length + lowest.length) {
-    const lines = ['First place goes to the healthiest figure.'];
-    if (best.length) lines.push(`${who} ranks best on ${say(best)}`);
-    if (lowest.length) lines.push(`${best.length ? 'It' : who} ranks lowest on ${say(lowest)}`);
+    // The table further down has every measure, and there a country can stand still higher or lower.
+    const lines = [`Among our ${HEADLINE.length} main measures, ${theName(c.name)} ranks ${best.length ? 'best' : 'lowest'} on ${say(best.length ? best : lowest)}`];
+    if (best.length && lowest.length) lines.push(`It ranks lowest on ${say(lowest)}`);
+    lines.push('First place goes to the healthiest figure.');
     out.push(lines.join(' '));
   }
   // One entry for each disease, with the last day a notice named this country for it.

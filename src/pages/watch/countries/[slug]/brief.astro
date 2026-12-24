@@ -20,7 +20,7 @@ import { capitalOf } from '../../../../lib/gazetteer';
 import { areasAt, areasListed, pointsInWords } from '../../../../lib/readiness';
 import { spoken } from '../../../../lib/spoken';
 import { ageUnit } from '../../../../lib/adjusted';
-import { SMOKING_SHORT } from '../../../../lib/projected';
+import { SMOKING_SHORT, projectedShort } from '../../../../lib/projected';
 import { fmtNum, fmtDate, theName, capital, inSentence, inWords } from '../../../../lib/format';
 import { site } from '../../../../site';
 import { titleShort } from '../../../../lib/yours';
@@ -117,9 +117,9 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
           { title: 'Where it ranks lowest', list: lowest, tone: 'bad', word: 'worse' },
         ].map((x) => (
           <div>
-            <h2>{x.title}</h2>
+            <h2>{x.title}<small> of {HEADLINE.length} main measures</small></h2>
             {x.list.length > 0
-              ? <ul class={`b-points ${x.tone}`}>{x.list.map((s) => <li><strong>{capital(spoken(s.key))}:</strong> {measuredText(s.key, s.mine!.value, s.ind.decimals)}<small>African median {s.medianText}. {placeText(s.place!)}</small></li>)}</ul>
+              ? <ul class={`b-points ${x.tone}`}>{x.list.map((s) => <li><strong>{capital(spoken(s.key))}:</strong> {measuredText(s.key, s.mine!.value, s.ind.decimals)}<small>African median {s.medianText}. {placeText(s.place!)}{s.survey && `. ${projectedShort(s.survey)}`}</small></li>)}</ul>
               : <p class="muted">None of our {HEADLINE.length} main measures is clearly {x.word} than the African median.</p>}
           </div>
         ))}

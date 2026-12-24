@@ -128,7 +128,7 @@ export function layout(spec: ChartSpec, width: number): Layout {
   // Leave headroom: the axis ends on the first tick at or above the largest value.
   const step = ticks.length > 1 ? ticks[1] - ticks[0] : 1;
   const yTop = Math.ceil(((spec.yMax ?? dataMax) || 1) / step - 1e-9) * step || 1;
-  const widest = Math.max(...ticks.map((t) => compact(t, tickDecimals(ticks, spec.decimals)).length));
+  const widest = Math.max(...[...ticks, yTop].map((t) => compact(t, tickDecimals(ticks, spec.decimals)).length));
   const end = Math.max(0, ...spec.series.map((s) => s.endLabel?.length ?? 0));
   return { w: width, h, l: 14 + widest * 7, r: end ? 16 + end * 7 : 14, t: spec.marks?.length || spec.ahead ? 26 : 12, b: spec.xLabel ? 46 : 28, x0: spec.x[0], x1: spec.x.at(-1) ?? spec.x[0] + 1, yTop };
 }

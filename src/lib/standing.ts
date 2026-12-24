@@ -7,7 +7,7 @@
 import { indicators, indicatorList, latestMap, isCount, notRated, comparable, seriesOf, median, countries, byIso, type Indicator } from './data';
 import { figureOf } from './targets';
 import { verdict, type Good, type Verdict } from './judge.ts';
-import { sharedPlaces, shareOf, changeOver, figureText, ordering, verdictWord, verdictTone, type Change, type Place, type Tone } from './places.ts';
+import { sharedPlaces, shareOf, byRank, changeOver, figureText, ordering, verdictWord, verdictTone, type Change, type Place, type Tone } from './places.ts';
 import { limitOf } from './atmost.ts';
 import { levelOf } from './levels.ts';
 import { projectedFrom, smokingOnly } from './projected.ts';
@@ -129,15 +129,16 @@ export const HEADLINE: { key: string; alike?: string }[] = [
 /**
  * The headline measures on which a country ranks best and lowest. Only measures where it is clearly
  * better, or clearly worse, than the middle African country, so a place that is mostly chance is
- * never listed. Sorted by the share of countries ahead of it, which lets a measure with 44 countries
- * stand beside one with 54.
+ * never listed. Chosen by the share of countries ahead of it, which lets a measure with 44 countries
+ * stand beside one with 54. Told with the best, or the lowest, number first.
  */
 export function extremesOf(iso: string, n = 3): { best: Standing[]; lowest: Standing[] } {
   const all = HEADLINE.map((h) => ({ ...h, s: standingOf(h.key, iso) })).filter((h) => h.s.place);
   const pick = (tone: Tone, way: 1 | -1) => {
     const used = new Set<string>();
     return all.filter((h) => h.s.tone === tone).sort((a, b) => way * (shareOf(a.s.place!) - shareOf(b.s.place!)))
-      .filter((h) => !h.alike || (!used.has(h.alike) && used.add(h.alike))).slice(0, n).map((h) => h.s);
+      .filter((h) => !h.alike || (!used.has(h.alike) && used.add(h.alike))).slice(0, n).map((h) => h.s)
+      .sort((a, b) => way * byRank(a.place!, b.place!));
   };
   return { best: pick('good', 1), lowest: pick('bad', -1) };
 }

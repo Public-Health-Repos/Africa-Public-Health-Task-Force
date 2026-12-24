@@ -78,6 +78,8 @@ export const placeText = (p: Place): string => `${ordinal(p.rank)} of ${p.of}${a
  * does not go before a second place held alone.
  */
 export const shareOf = (p: Place): number => (p.of > 1 ? (p.rank - 1 + (p.sharing - 1) / 2) / (p.of - 1) : 0);
+/** The order in which chosen places are told, by the number a reader sees: "1st of 50 (shared by 14)" comes before "4th of 54". */
+export const byRank = (a: Place, b: Place): number => a.rank / a.of - b.rank / b.of || shareOf(a) - shareOf(b);
 
 // ------------------------------------------------------------------ Words for a comparison
 
