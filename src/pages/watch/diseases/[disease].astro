@@ -175,13 +175,13 @@ const off = (as: As) => as === 'number';
               )}
             </div>
             <div class="dz-picks" data-picks></div>
+            <div class="dz-fail" role="alert" hidden><p></p><button type="button" class="btn sm">Try again</button></div>
             {m.views.map((v) => (
               <div data-as={v.as || undefined} hidden={off(v.as)}>
                 <p class="sub">{v.as === '' ? named(v.title, ageUnit(m.key, m.ind.unit)) : v.title}.</p>
                 <LineChart spec={v.spec} />
               </div>
             ))}
-            <p class="dz-fail" role="alert" hidden></p>
             {m.ranged && <div data-ranges hidden><Assumptions id="ranges" /></div>}
             <Stamp indicator={m.key} note={`WHO indicator code ${m.ind.code}`} />
           </div>

@@ -24,6 +24,7 @@ import { SMOKING_SHORT, projectedShort } from '../../../../lib/projected';
 import { fmtNum, fmtDate, theName, capital, inSentence, inWords } from '../../../../lib/format';
 import { site } from '../../../../site';
 import { titleShort } from '../../../../lib/yours';
+import { nextDoor } from '../../../../lib/nearby';
 import { u } from '../../../../lib/paths';
 
 export function getStaticPaths() {
@@ -64,6 +65,7 @@ const outbreaks = [
 ].sort((a, b) => b.date.localeCompare(a.date));
 const shown = outbreaks.length > 4 ? outbreaks.slice(0, 3) : outbreaks;
 const lastWider = notices.wider[0];
+const near = nextDoor(c.iso3);
 
 const myIhr = ihr.countries[c.iso3];
 const score = myIhr?.total.at(-1);
@@ -143,6 +145,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
           ) : isNamed(notices) ? (
             <p class="muted">WHO has published no outbreak notice about {the} alone since {since}. {notices.wider.length === 1 ? 'One notice' : `${capital(inWords(notices.wider.length))} notices`} about several parts of the world {notices.wider.length === 1 ? 'mentions' : 'mention'} it, {notices.wider.length > 1 && 'the latest '}on {fmtDate(lastWider.date)} ({inSentence(lastWider.disease)}).</p>
           ) : <p class="muted">WHO has published no outbreak notice about {the} since {since}. Most outbreaks are managed nationally and never appear in that feed.</p>}
+          {near && <p>{near}</p>}
         </div>
         <div>
           <h2>Emergency readiness</h2>
@@ -170,7 +173,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
       </header>
       <h2 class="first" id="b-table">{capital(inWords(rows))} more measures beside the African median</h2>
       <table class="b-table" role="table">
-        <thead role="rowgroup"><tr role="row"><th role="columnheader">Measure</th><th role="columnheader" class="num">Figure</th><th role="columnheader" class="num b-far">Median</th><th role="columnheader">Compared</th><th role="columnheader" class="b-far">Place (could be)</th><th role="columnheader" class="b-far">Since 2000</th><th role="columnheader" class="b-far">Last 10 years</th></tr></thead>
+        <thead role="rowgroup"><tr role="row"><th role="columnheader">Measure</th><th role="columnheader" class="num">Figure</th><th role="columnheader" class="num b-far">Median</th><th role="columnheader">Compared</th><th role="columnheader" class="b-far">Place (could be)</th><th role="columnheader" class="b-far">Over time</th><th role="columnheader" class="b-far">Last 10 years</th></tr></thead>
         {groups.map((g) => (
           <tbody role="rowgroup">
             <tr class="grp" role="row"><th role="rowheader" colspan="7">{g.name}</th></tr>
@@ -192,7 +195,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
         ))}
       </table>
       <div class="b-notes">
-        <p><strong>Last 10 years</strong> sets the latest figure against the newest one that is at least ten years older. Less than 5% is little change. It is blank where no figure is that old, or where WHO changed its method in between. HIV prevalence is not rated, because it stays high when treatment keeps people alive.</p>
+        <p><strong>Over time</strong> draws every figure that WHO gives since 2000. <strong>Last 10 years</strong> sets the latest figure against the newest one that is at least ten years older. Less than 5% is little change. It is blank where no figure is that old, or where WHO changed its method in between. HIV prevalence is not rated, because it stays high when treatment keeps people alive.</p>
         <p><strong>Sources.</strong> WHO Global Health Observatory (retrieved {fmtDate(indicatorsFetchedAt)}), WHO Disease Outbreak News (retrieved {fmtDate(signals.fetchedAt)}), WHO State Party Self-Assessment for {ihr.latestYear}, Open-Meteo for rain. Targets and their sources: {new URL(u('/watch/scorecard/'), Astro.site).href} Methods: {new URL(u('/methods/'), Astro.site).href}</p>
         <p><strong>Cite as.</strong> {site.name}. {c.name}: country health brief. Issued {issued}. {url}brief/</p>
       </div>

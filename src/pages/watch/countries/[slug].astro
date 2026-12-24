@@ -20,7 +20,7 @@ import Stamp from '../../../components/Stamp.astro';
 import FilterScript from '../../../components/FilterScript.astro';
 import '../../../styles/targets.css';
 import '../../../styles/profile.css';
-import { countries, indicators, families, familyOf, sparkPath, indicatorsFetchedAt, latest, seriesOf, continental, rangeOf, ihr, ihrLatest, noticesOf, isNamed, newMethod, rainSummary, rainfall, median, signals, byIso, areas, subnational } from '../../../lib/data';
+import { countries, indicators, families, familyOf, sparkPath, indicatorsFetchedAt, latest, seriesOf, continental, rangeOf, ihr, ihrLatest, noticesOf, isNamed, outbreakEvents, findable, newMethod, rainSummary, rainfall, median, signals, byIso, areas, subnational } from '../../../lib/data';
 import { topicFor } from '../../../lib/topics';
 import { ageUnit } from '../../../lib/adjusted';
 import { SMOKING_SHORT, projectedShort } from '../../../lib/projected';
@@ -73,6 +73,8 @@ const life = standingOf('life_expectancy', c.iso3);
 // Outbreak notices.
 const notices = noticesOf(c.iso3);
 const events = notices.own;
+/** Whether the table of all notices can be filtered by this country. */
+const inTable = outbreakEvents().some((e) => findable(e).includes(c.iso3));
 const near = nextDoor(c.iso3);
 const since = fmtDate(signals.items.at(-1)!.date);
 type Quoted = { quotes?: { text: string; countries: string[] }[] };
@@ -239,7 +241,7 @@ const parts = [
 
   <section class="section tight" id="outbreaks">
     <div class="wrap">
-      <div class="section-head"><div><h2>Outbreak notices</h2></div><a class="more" href={u(`/watch/signals/?country=${c.iso3}`)}>Filter all notices by {the}</a></div>
+      <div class="section-head"><div><h2>Outbreak notices</h2></div><a class="more" href={u(`/watch/signals/${inTable ? `?country=${c.iso3}` : ''}#all`)}>{inTable ? `Filter all notices by ${the}` : 'All outbreak notices about Africa'}</a></div>
       <div class="pr-out">
         <div>
           {events.length === 0 && (

@@ -1,7 +1,7 @@
 import { mountChart } from './charts';
 import { scales, esc } from '../lib/linechart';
 import { sampleFutures, reached, type Future } from '../lib/forecast';
-import { chanceText, cellColour, cellText, futuresText, gapShort, gapText, type Gap } from '../lib/aims';
+import { chanceText, cellColour, cellText, futuresText, gapShort, gapText, goalInText, type Gap } from '../lib/aims';
 import { viewOf, chartOf, goalText, needText, paceNote, paceFacts, jumpText, precedentText, chanceLine, careText, fanText, PLAY_HINT, playedText, trackText, betterText, pc, fmtV, type Goal, type Data, type Place, type View } from '../lib/outlookview';
 import { methodOf } from '../lib/methods';
 import { theName, soften } from '../lib/format';
@@ -283,7 +283,7 @@ function init(root: HTMLElement) {
     if (!next) {
       // Nothing to draw: take the last country's picture away, so it is never read as this one's.
       stop();
-      const others = cfg.goals.filter((_, i) => typeof cfg.matrix[iso][i] !== 'string').slice(0, 2).map((x) => soften(x.short));
+      const others = cfg.goals.filter((_, i) => typeof cfg.matrix[iso][i] !== 'string').slice(0, 2).map(goalInText);
       $('empty').textContent = `${gapText(g, theName(p.name), g.unit, data.limits?.[iso] ? [data.limits[iso]] : data.series[iso], iso)} Pick another goal above, such as ${others.join(' or ')}.`;
       if (!first) { save(); speak(`${$('title').textContent}. ${$('empty').textContent}`); }
       return;

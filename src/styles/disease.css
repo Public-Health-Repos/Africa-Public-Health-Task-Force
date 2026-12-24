@@ -25,7 +25,10 @@
 .dz-picks label { display: grid; gap: 0.3rem; margin: 0; font-size: 0.85rem; min-width: 0; }
 .dz-picks label > span { display: flex; align-items: center; gap: 0.45rem; }
 .dz-picks select { min-height: 2.75rem; padding-block: 0.5rem; }
-.dz-fail { margin: 0.6rem 0 0; color: var(--alert); font-weight: 500; }
+.dz-fail { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0 0 1rem; padding: 0.7rem 0.95rem; border-radius: var(--radius); background: var(--alert-bg); }
+.dz-fail[hidden] { display: none; }
+.dz-fail p { margin: 0; flex: 1 1 16rem; }
+.dz-fail .btn { min-height: 44px; }
 .dz-h { font: 600 1.15rem/1.3 var(--font-body); letter-spacing: 0; margin: 0 0 0.8rem; }
 .dz-facts { grid-column: 1 / -1; margin: 0; font-size: 0.88rem; color: var(--ink-2); }
 .dz-links { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 0.7rem; }

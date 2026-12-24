@@ -82,7 +82,8 @@ export function countryStory(iso: string): string[] {
   const c = byIso.get(iso)!;
   const who = capital(theName(c.name));
   const out = peopleStory(iso);
-  const { best, lowest } = extremesOf(iso, 2);
+  // The first two of the three that the printed brief lists.
+  const [best, lowest] = Object.values(extremesOf(iso)).map((x) => x.slice(0, 2));
   // One sentence for each measure, because a place can carry a range and the number of countries that share it.
   const named = (x: (typeof best)[number]) => `${spoken(x.key)}${projectedAside(x.survey)}`;
   const say = (xs: typeof best) => `${named(xs[0])}: ${placeText(xs[0].place!)}.${xs.slice(1).map((x) => ` On ${named(x)} it is ${placeText(x.place!)}.`).join('')}`;

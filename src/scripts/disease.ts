@@ -10,7 +10,7 @@ import { mine } from './mine';
 import type { ChartSpec, Band, Series } from '../lib/linechart';
 import { per100k, rateDecimals, rateSeries, type Points } from '../lib/percapita';
 import { sayOwn } from '../lib/diseasewords';
-import { capital, theName } from '../lib/format';
+import { capital, listed, theName } from '../lib/format';
 import { limitOf, type Limit } from '../lib/atmost';
 import { asksFor } from '../lib/match';
 
@@ -112,7 +112,8 @@ async function draw(box: HTMLElement, m: Cfg['measures'][number]) {
       [data, people] = await Promise.all([load(m.src), rate ? load(cfg.population!) : null]);
     } catch {
       if (mine === turn) {
-        fail.textContent = 'The figures of the chosen countries could not be loaded. Check your connection, then choose a country again.';
+        fail.querySelector('p')!.textContent = `The figures for ${listed(picked.map((p) => theName(p.name)))} could not be loaded. Your connection may be slow or gone.`;
+        fail.querySelector('button')!.onclick = () => draw(box, m);
         fail.hidden = false;
       }
       return;

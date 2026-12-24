@@ -15,7 +15,8 @@ import Stamp from '../components/Stamp.astro';
 import { getCollection } from 'astro:content';
 import { groups, downloads } from '../site';
 import { u } from '../lib/paths';
-import { capital, fmtDate, fmtNum, inWords, soften } from '../lib/format';
+import { capital, fmtDate, fmtNum, inWords } from '../lib/format';
+import { goalInText } from '../lib/aims';
 import { signals, countries, indicators, catalogue, continental, sparkPath, recentEvents, recentCountries, recentRegional } from '../lib/data';
 import { topics } from '../lib/topics';
 import { middleRounds } from '../lib/guessdata';
@@ -170,7 +171,7 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
               </li>
             ))}
           </ul>
-          {nobody.length > 0 && <p class="h-none">No country is likely to meet the {nobody.length === 1 ? 'goal' : 'goals'} on {nobody.map((g, i) => <>{i > 0 && (i === nobody.length - 1 ? ' or ' : ', ')}<a href={u(`/watch/outlook/?m=${g.key}`)}>{soften(g.short)}</a></>)}.</p>}
+          {nobody.length > 0 && <p class="h-none">No country is likely to meet the {nobody.length === 1 ? 'goal' : 'goals'} on {nobody.map((g, i) => <>{i > 0 && (i === nobody.length - 1 ? ' or ' : ', ')}<a href={u(`/watch/outlook/?m=${g.key}`)}>{goalInText(g)}</a></>)}.</p>}
           <Assumptions id="projection" />
           <div class="btn-row"><a class="btn" href={u('/watch/outlook/')}>Play 100 futures for your country</a></div>
         </div>

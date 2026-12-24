@@ -8,7 +8,7 @@ import '../../styles/outlook.css';
 import { countries, indicators, indicatorsFetchedAt, demo, byIso } from '../../lib/data';
 import Calibration from '../../components/Calibration.astro';
 import { fitted, fittedBy, chances, gapOfCell, birthsOf, payload, pastForecasts, separateChecks, tooSureText, tally, sayLikely, tone as toneOf } from '../../lib/outlooks';
-import { cellColour, cellText, chanceShort, chanceText, futuresText, gapShort, inHundred } from '../../lib/aims';
+import { cellColour, cellText, chanceShort, chanceText, futuresText, gapShort, goalInText, inHundred } from '../../lib/aims';
 import { viewOf, chartOf, goalText, needText, paceNote, jumpText, precedentText, chanceLine, careText, fanText, PLAY_HINT, trackText, betterText, pc, paceFacts, type Goal } from '../../lib/outlookview';
 import { LIMITS } from '../../lib/limits';
 import { u } from '../../lib/paths';
@@ -41,7 +41,7 @@ const byGoal = goals.map((g) => {
 }).sort((a, b) => b.likely - a.likely || b.mid - a.mid);
 const pairs = byGoal.reduce((t, r) => t + r.likely + r.mid + r.low, 0);
 const [likely, there, unsafe] = (['likely', 'there', 'unsafe'] as const).map((k) => byGoal.reduce((t, r) => t + r[k], 0));
-const nobody = byGoal.filter((r) => r.likely + r.mid === 0).map((r) => r.g.short.replace(/^[A-Z](?=[a-z])/, (s) => s.toLowerCase()));
+const nobody = byGoal.filter((r) => r.likely + r.mid === 0).map((r) => goalInText(r.g));
 const bestOfNone = Math.max(...byGoal.filter((r) => r.likely + r.mid === 0).flatMap((r) => countries.map((c) => chances[c.iso3][r.g.key]?.p ?? 0)));
 const free = byGoal.filter((r) => r.free.length > 0);
 /** A figure of 0 and no figure at all are two things. Where WHO has none, it is WHO's list that says there is nothing to reduce. */
@@ -60,7 +60,7 @@ const listed = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -
 
 // Track record.
 const weak = fitted.filter((f) => f.model.track.caught < 0.7).map((f) => f.m.short);
-const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => f.m.short);
+const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => goalInText(f.m));
 ---
 <Base wide title="Road to 2030: where each African country is heading" description="Pick a country and a health goal. See the futures its past allows, the chance of reaching the goal by 2030, how fast it would have to move, and how often this method has been right.">
   <PageHero compact eyebrow={`${goals.length} goals · 54 countries`} title="Road to 2030" lede="Will your country reach its health goals? Pick one, press play and watch 100 possible futures unfold. Then change the pace and see what it would take." />

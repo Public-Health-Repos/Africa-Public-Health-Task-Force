@@ -84,6 +84,10 @@ export function groupNotices(items: Signal[]): OutbreakEvent[] {
 
 /** Every country an outbreak's notices have named, now or earlier. */
 export const everNamed = (e: OutbreakEvent): string[] => [...e.countries, ...e.earlier.map((x) => x.iso)];
+/** Countries in the text of notices that have no country in the title: the regional ones. */
+export const inText = (e: OutbreakEvent): string[] => (e.countries.length ? [] : [...new Set(e.notices.flatMap((n) => n.named ?? []))]);
+/** Everyone a reader may look for: in the title of any notice, or in the text of a regional one. */
+export const findable = (e: OutbreakEvent): string[] => [...new Set([...everNamed(e), ...inText(e)])];
 
 /** A country where WHO says the outbreak is over, and the notice that says so. */
 export interface Ended { iso: string; said: string; url: string }

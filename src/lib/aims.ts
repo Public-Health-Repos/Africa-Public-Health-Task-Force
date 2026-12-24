@@ -8,6 +8,7 @@
  */
 import type { Aim, Scale } from './forecast.ts';
 import { limitOf, sayLimit } from './atmost.ts';
+import { soften } from './format.ts';
 
 export interface OutlookMeasure {
   key: string;
@@ -27,6 +28,9 @@ export interface OutlookMeasure {
   /** Countries WHO lists as free of the disease and gives no figure for, with the year. */
   freeOf?: Record<string, number>;
 }
+/** The name of a goal inside a sentence, where a comma would look like the next item of a list: "measles vaccine (first dose)". */
+export const goalInText = (m: { short: string }): string => soften(m.short.replace(/, (.+)$/, ' ($1)'));
+
 /** WHO's list of malaria-free countries, for the African ones without a malaria figure. Read on 23 December 2026. */
 export const MALARIA_FREE = 'https://www.who.int/teams/global-malaria-programme/elimination/countries-and-territories-certified-malaria-free-by-who';
 
@@ -51,7 +55,7 @@ export const outlookMeasures: OutlookMeasure[] = [
     people: { per: 100000, of: 'births', noun: 'mothers’ deaths' },
   },
   {
-    key: 'mcv1', short: 'Measles vaccine', gap: 'the share of children missing the vaccine', scale: 'logit', aim: { type: 'min', value: 95 }, decimals: 0,
+    key: 'mcv1', short: 'Measles vaccine, first dose', gap: 'the share of children missing the vaccine', scale: 'logit', aim: { type: 'min', value: 95 }, decimals: 0,
     goal: 'At least 95% of children with the first dose. Stopping measles takes 95% with both doses, so the first has to reach at least as many', source: 'World Health Organization, November 2025', sourceUrl: 'https://www.who.int/news/item/28-11-2025-measles-deaths-down-88--since-2000--but-cases-surge',
     people: { per: 100, of: 'births', gap: true, noun: 'children missing the vaccine' },
   },

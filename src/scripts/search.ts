@@ -13,13 +13,13 @@ if (dlg) {
   const says = dlg.querySelector<HTMLElement>('[data-s-says]')!;
   const tries = dlg.querySelector<HTMLElement>('[data-s-try]')!;
   const base = dlg.dataset.base!;
-  let finder: Finder | null = null, find: typeof import('../lib/find.ts').find, coming: Promise<void> | null = null, hits: Hit[] = [], at = 0;
+  let finder: Finder | null = null, find: typeof import('../lib/find.ts').find, coming: Promise<void> | null = null, failed = false, hits: Hit[] = [], at = 0;
   /** The country chosen in the menu, if any (its code is also its address). */
   const home = () => mine().toUpperCase() || undefined;
 
   /** The index and the program that reads it come only when someone is about to search. */
   const load = () => (coming ??= Promise.all([import('../lib/find.ts'), fetch(dlg.dataset.index!).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })])
-    .then(([m, index]) => { find = m.find; finder = m.prepare(index); }).catch(() => { coming = null; }));
+    .then(([m, index]) => { find = m.find; finder = m.prepare(index); }).catch(() => { coming = null; failed = true; }));
   const el = (tag: string, text: string, cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
   const mark = () => {
     [...list.children].forEach((a, i) => (i === at ? a.setAttribute('aria-selected', 'true') : a.removeAttribute('aria-selected')));
@@ -46,7 +46,7 @@ if (dlg) {
     const typed = input.value.trim();
     tries.hidden = !finder || !!typed;
     note.textContent = '';
-    if (!finder) { hits = []; says.textContent = coming ? 'Loading…' : 'Search could not load. Check your connection and try again.'; return draw(); }
+    if (!finder) { hits = []; says.textContent = coming && !failed ? 'Loading…' : 'Search could not load. Check your connection and try again.'; return draw(); }
     if (!typed) {
       hits = START.flatMap((href) => { const r = finder!.index.rows.find((x) => x[2] === href); return r ? [{ title: r[0], kind: r[1], href, note: r[4] }] : []; });
       says.textContent = '';
@@ -88,7 +88,11 @@ if (dlg) {
       open();
     }
   });
-  input.addEventListener('input', search);
+  input.addEventListener('input', () => {
+    // After a failed try the box asks again with the next letter. What it says stays, until there is an answer.
+    if (!finder && !coming) void load().then(() => { examples(); search(); });
+    search();
+  });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();

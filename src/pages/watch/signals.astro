@@ -12,7 +12,7 @@ import { pageOf } from '../../lib/diseasepage';
 import Stamp from '../../components/Stamp.astro';
 import YourCountry from '../../components/YourCountry.astro';
 import FilterScript from '../../components/FilterScript.astro';
-import { signals, outbreakEvents, everNamed, isOver, widerEvents, recentEvents, byIso, regions, countries } from '../../lib/data';
+import { signals, outbreakEvents, findable, inText, isOver, widerEvents, recentEvents, byIso, regions, countries } from '../../lib/data';
 import { fmtDate } from '../../lib/format';
 import { countryText } from '../../lib/match';
 import { u } from '../../lib/paths';
@@ -24,9 +24,6 @@ const where = (cs: string[], regional: boolean) => (cs.length ? cs.map((c) => by
 
 const wider = widerEvents();
 const nameList = (isos: string[]) => isos.map((c) => byIso.get(c)?.name).filter(Boolean).sort().join(', ');
-const inText = (e: (typeof events)[number]) => (e.countries.length ? [] : [...new Set(e.notices.flatMap((n) => n.named ?? []))]);
-// Everyone a reader may look for: in the title of any notice, or in the text of a regional one.
-const findable = (e: (typeof events)[number]) => [...new Set([...everNamed(e), ...inText(e)])];
 
 const diseaseList = [...new Set(events.map((e) => e.disease))].sort();
 const eventCountries = countries.filter((c) => events.some((e) => findable(e).includes(c.iso3)));
@@ -97,12 +94,12 @@ const yearsList = [...new Set(events.map((e) => e.latest.date.slice(0, 4)))];
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th data-sort="text">Latest notice</th><th data-sort="text">Event</th><th data-sort="text">In the title of the latest notice</th><th class="num" data-sort="num">Notices</th><th data-sort="text">First notice</th></tr></thead>
+          <thead><tr><th data-sort="text">Event</th><th data-sort="text">Latest notice</th><th data-sort="text">In the title of the latest notice</th><th class="num" data-sort="num">Notices</th><th data-sort="text">First notice</th></tr></thead>
           <tbody>
             {events.map((e) => (
               <tr id={eventId(e.key)} data-f-item data-disease={e.disease} data-country={findable(e).join('|')} data-region={[...new Set(findable(e).map((c) => byIso.get(c)?.region))].join('|')} data-year={e.latest.date.slice(0, 4)} data-status={[recentKeys.has(e.key) && 'recent', isOver(e) && 'over'].filter(Boolean).join('|')} data-text={[e.disease, where(findable(e), e.regional), ...findable(e).map((c) => countryText(byIso.get(c)!))].join(' | ')}>
-                <td data-v={e.latest.date} style="white-space:nowrap">{fmtDate(e.latest.date)}</td>
                 <td><a href={e.latest.url} rel="noopener">{e.disease}</a>{recentKeys.has(e.key) && <> <span class="tag alert">Recent</span></>}{isOver(e) && <> <span class="tag">Declared over</span></>}</td>
+                <td data-v={e.latest.date} style="white-space:nowrap">{fmtDate(e.latest.date)}</td>
                 <td>{where(e.countries, e.regional)}{inText(e).length > 0 && <><br /><small class="muted">Named in the text: {nameList(inText(e))}</small></>}{e.earlier.length > 0 && <><br /><small class="muted">In earlier titles: {earlierText(e)}</small></>}</td>
                 <td class="num">{e.notices.length}</td>
                 <td data-v={e.first} style="white-space:nowrap">{fmtDate(e.first)}</td>
