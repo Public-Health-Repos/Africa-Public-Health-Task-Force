@@ -547,6 +547,10 @@ function init(el: HTMLElement) {
     s.innerHTML = card(cur.data, state.a);
     const li = own?.closest('li');
     if (li) li.append(s); else to.prepend(s);
+    // The card is taller than a phone, so without a word the chosen area looks like the last of the list.
+    const after = own ? buttons.length - 1 - buttons.indexOf(own) : 0;
+    const kind = viewOf(state.m)?.set.kind;
+    if (after && kind) s.insertAdjacentHTML('beforeend', `<p class="small muted">The list goes on below: ${inWords(after)} more ${after === 1 ? kind.one : kind.many}.</p>`);
     own?.setAttribute('aria-expanded', 'true');
     own?.setAttribute('aria-controls', s.id);
   };

@@ -2,6 +2,7 @@
 /** Breakthroughs: what each new method is for, how it was tested, against what, and where it lost. */
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
+import OnThisPage from '../../components/OnThisPage.astro';
 import Reading from '../../components/Reading.astro';
 import TrialStamp from '../../components/TrialStamp.astro';
 import Tested from '../../components/Tested.astro';
@@ -25,13 +26,14 @@ const results = methods.flatMap((m) => m.data.sources).find((s) => /trial-result
 ---
 <Base wide title="Breakthroughs" description="New ways to find outbreaks early. For each: what it is for, how we tested it, against what, and where it did not win. Every one is on trial until an outside body confirms it.">
   <PageHero compact eyebrow={`${methods.length} methods of our own`} title="Breakthroughs" lede="Better ways to find outbreaks early. Each starts from a published method. We show how we tested it, and where it did not win." />
+  <div class="wrap"><OnThisPage items={[...methods.map((m) => ({ id: m.id, label: m.data.title })), { id: 'earned', label: 'How a method earns the name' }, { id: 'access', label: 'Use one, or help us test it' }]} /></div>
   <section class="section tight" aria-labelledby="bt-methods">
     <div class="wrap">
       <h2 id="bt-methods" class="visually-hidden">The methods, and what the trials found</h2>
       {waiting > 0 && <TrialStamp status="On trial" kind="method" says={`${waiting === methods.length ? `All ${inWords(waiting)}` : `${upper(inWords(waiting))} of the ${inWords(methods.length)}`} are on trial. Only we have tested them, and so far only on simulated reports. Their results are promising, not proven.`} />}
       <div class="tr-list">
         {methods.map((m) => (
-          <article class="card">
+          <article class="card" id={m.id}>
             {TRIALS[m.id] && (
               <Tested t={TRIALS[m.id]}>
                 <h3><a href={u(`/breakthroughs/${m.id}/`)}>{m.data.title}</a></h3>
@@ -53,11 +55,11 @@ const results = methods.flatMap((m) => m.data.sources).find((s) => /trial-result
   </section>
 
   <Reading says={[
-    'A breakthrough here means a measured gain over a named, published method, under conditions we state.',
+    'A breakthrough here means a measured gain over a named method, under conditions we state. That method is a published one, or our own without the change. Each card says which.',
     'It becomes confirmed only when a body outside the task force has tested it on real data and says so.',
   ]} how="The green bar with the bold name is our method, and the grey bars are the others. A longer bar means more outbreaks found, with the same number of false alarms allowed. A bar to the left of the line is a loss." limits={LIMITS.breakthroughs} />
 
-  <section class="section band">
+  <section class="section band" id="earned">
     <div class="wrap split">
       <div>
         <p class="eyebrow">How a method earns the name</p>
@@ -65,7 +67,7 @@ const results = methods.flatMap((m) => m.data.sources).find((s) => /trial-result
         <p class="muted">We would rather publish a promising result with its stamp on than wait years in silence. The stamp tells you how far the evidence has come.</p>
       </div>
       <ol class="steps">
-        <li><div><strong>On trial: tested by us</strong><span>We write the protocol before the tests run. Each change is tested against the published method it improves on, many times over, on simulated reports. EpiSphere’s code is public, so anyone can repeat it.</span></div></li>
+        <li><div><strong>On trial: tested by us</strong><span>We write the protocol before the tests run. Each change is tested against published methods, or against our own method without the change, many times over, on simulated reports. EpiSphere’s code is public, so anyone can repeat it.</span></div></li>
         <li><div><strong>On trial: tested with partners</strong><span>Districts, ministries and research groups run it on their own reports, under a protocol published in advance. Results are published whether they are good or bad.</span></div></li>
         <li><div><strong>Confirmed</strong><span>A body outside the task force has tested it and confirms the result. The stamp names that body and links to its confirmation.</span></div></li>
       </ol>

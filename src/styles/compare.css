@@ -265,7 +265,7 @@
   .tw-hold small { display: inline-block; min-width: 6.4rem; text-align: right; }
 }
 /* A reader who has set the browser to very large text gets the word above its picker, so that the name of the measure is not cut off. */
-@media (max-width: 16em) { .tw-pick label { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; } .tw-swap { align-self: end; } }
+@media (max-width: 16em) { .tw-hold .num { white-space: normal; text-align: right; } .tw-hold small { min-width: 0; } .tw-pick label { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; } .tw-swap { align-self: end; } }
 /* On the narrowest phones the five regions still fit in one line, with the colour above the name. */
 @media (max-width: 385px) { .tw-regions button { flex-direction: column; justify-content: center; gap: 0.2rem; padding-inline: 0.2rem; } }
 /* A finger needs more room than a mouse, on a tablet too. */

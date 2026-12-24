@@ -9,15 +9,18 @@ name: Member workspace
 # docs/MEMBERS.md.
 #
 # It runs after every save (through member-save.yml), after a change on main (to put
-# the branch level again, and to try again what could not be published before), and by
-# hand. In all three cases GitHub takes this file and the programs it runs from main,
-# never from the branch that is being checked.
+# the branch level again, and to try again what could not be published before), twice a
+# day by itself (a member can change the doorbell on the shared branch so that it no
+# longer rings), and by hand. In all these cases GitHub takes this file and the programs
+# it runs from main, never from the branch that is being checked.
 on:
   workflow_run:
     workflows: [Member save]
     types: [completed]
   push:
     branches: [main]
+  schedule:
+    - cron: '37 6,18 * * *'
   workflow_dispatch:
 
 permissions:

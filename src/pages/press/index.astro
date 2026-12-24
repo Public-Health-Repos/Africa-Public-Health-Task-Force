@@ -7,7 +7,7 @@ import { site, purpose, groups } from '../../site';
 import { countries, indicatorList, indicatorsFetchedAt } from '../../lib/data';
 import { topics } from '../../lib/topics';
 import { facts as count, counted, READ_OFTEN } from '../../lib/facts';
-import { fmtDate, inWords } from '../../lib/format';
+import { fmtDate, inWords, membersInWords } from '../../lib/format';
 import { u } from '../../lib/paths';
 
 const people = await getCollection('people');
@@ -15,7 +15,7 @@ const founder = people.find((p) => p.data.founder);
 const n = await count();
 
 const short = `The ${site.name} is an independent, practitioner-led group founded in ${site.founded} in the ${site.base.replace(', ', ' Province of ')}. It publishes open data, models and analysis on infectious and chronic disease in all ${countries.length} African countries.`;
-const long = `${short} Its website shows ${indicatorList.length} health measures from the World Health Organization (WHO) and reads WHO’s outbreak notices ${READ_OFTEN}. It compares every country with internationally agreed health targets. The task force has ${inWords(groups.length)} working groups: surveillance, modelling, clinical practice, environment and climate, digital health engineering, and policy. It is in its founding phase and is recruiting members. It is not a government body, and it is not affiliated with WHO or Africa CDC.`;
+const long = `${short} Its website shows ${indicatorList.length} health measures from the World Health Organization (WHO) and reads WHO’s outbreak notices ${READ_OFTEN}. It compares every country with internationally agreed health targets. The task force is in its founding phase. It has ${membersInWords(n.members)} so far and ${counted(n.seats, 'open seat')} in ${inWords(groups.length)} working groups: surveillance, modelling, clinical practice, environment and climate, digital health engineering, and policy. It is not a government body, and it is not affiliated with WHO or Africa CDC.`;
 
 const facts = [
   ['Name', site.name],

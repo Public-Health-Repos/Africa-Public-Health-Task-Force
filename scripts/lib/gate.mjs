@@ -221,7 +221,8 @@ const lateAlone = (prev, next) => Object.keys(next).flatMap((i) => {
 function twins(series) {
   const by = new Map();
   for (const [i, s] of Object.entries(series ?? {})) if (new Set(s.map(([, x]) => x)).size >= 5) { const k = JSON.stringify(s); by.set(k, [...(by.get(k) ?? []), i]); }
-  return [...by.values()].filter((l) => l.length > 1);
+  // In the order of the alphabet: a source may send the same countries in another order any day.
+  return [...by.values()].filter((l) => l.length > 1).map((l) => l.sort());
 }
 
 /**

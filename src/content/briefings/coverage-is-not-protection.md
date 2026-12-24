@@ -24,7 +24,7 @@ The same logic applies well beyond malaria. A vaccine dose that sat outside the 
 
 ## See what it does to transmission
 
-We built a small model to make the consequence visible. [Coverage is not protection](/models/malaria-effective-coverage/) takes the classical Ross-Macdonald description of malaria and lets you set net usage and net condition separately.
+We built a small model to make the consequence visible. [How many bed nets still protect](/models/malaria-effective-coverage/) takes the classical Ross-Macdonald description of malaria and lets you set net usage and net condition separately.
 
 Hold usage at 80% and reduce the share of intact nets. Nothing changes in the coverage figure a programme would report. In the model, the reproduction number can climb back above one, and prevalence that should have been falling settles at a stubborn plateau.
 

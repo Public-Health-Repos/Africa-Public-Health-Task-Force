@@ -48,7 +48,7 @@ export const topics: Topic[] = [
     ],
     caveats: [EST, 'WHO lists some countries as free of malaria, such as Algeria, Cabo Verde and Egypt. They are shown as 0 or close to 0, or have no figure.', NAT],
     facts: ['malaria'],
-    model: { slug: 'malaria-effective-coverage', label: 'Coverage is not protection' },
+    model: { slug: 'malaria-effective-coverage', label: 'How many bed nets still protect' },
   },
   {
     slug: 'tuberculosis',

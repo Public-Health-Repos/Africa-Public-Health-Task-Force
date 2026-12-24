@@ -12,7 +12,7 @@ Members sign in with their GitHub account. Nothing a member saves goes straight 
 ## How it is enforced
 
 1. The member workspace saves to a branch called `members`, never to `main`.
-2. Every save rings a doorbell (`.github/workflows/member-save.yml`), and `.github/workflows/members.yml` answers. GitHub takes the second file, and every program it runs, from `main`. A member can change the doorbell on the shared branch, and that changes nothing: what is saved there is only read, never run.
+2. Every save rings a doorbell (`.github/workflows/member-save.yml`), and `.github/workflows/members.yml` answers. GitHub takes the second file, and every program it runs, from `main`. A member can change the doorbell on the shared branch, and that changes nothing: what is saved there is only read, never run. If the doorbell no longer rings, the second workflow still looks by itself twice a day.
 3. `scripts/publish-members.mjs` looks at everything that waits on the branch, one save after another:
    - **Who made it?** GitHub signs every save made in the editor and names the signed-in person as its author. Nobody can write another name there. A change without that signature, for example one made with git on a laptop, is not published. The account is looked up in the `github:` field of the profiles on `main`.
    - **Is it theirs to change?** The rules are in `scripts/lib/members.mjs`:
@@ -20,6 +20,7 @@ Members sign in with their GitHub account. Nothing a member saves goes straight 
      - `src/content/projects/` and `src/content/notes/` entries whose `owner` is their id
      - `src/content/publications/` entries that list them under `members`
      - files under `public/uploads/members/` (common document, image and video types, up to 8 MB), unless somebody else's page shows the file
+     - fields written in the plain way in which the editor writes them (`field: value`, each once), because a field written another way could pass the rules unseen
      - text without HTML code, and links that begin with `https:`, `http:`, `mailto:` or `tel:`. The editors keep a person's sign-in in the browser at the same address as the member pages, so code in a note could read it.
    - **Does the site still pass every check?** The same checks as before each publication. When they fail, the saves are tried one by one to find the one that breaks it.
 4. What passes is merged into `main` and published. What does not pass is left out. One person's mistake does not hold back another person's work.

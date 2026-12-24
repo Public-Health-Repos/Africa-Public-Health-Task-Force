@@ -13,13 +13,16 @@ export const LOCKED = ['github', 'access', 'role', 'group', 'founder', 'order', 
 export const MAX_UPLOAD = 8 * 1024 * 1024;
 const UPLOAD_OK = /\.(jpe?g|png|webp|gif|pdf|csv|xlsx?|docx?|pptx?|txt|mp4|webm)$/i;
 
-/** Minimal front-matter reader: top-level scalars and lists are all we need. */
+/** A line ends where the builder of the site ends it: also at a lone carriage return. */
+const LINE = /\r\n|[\n\r]/;
+
+/** Minimal front-matter reader: top-level scalars and lists are all we need. `oddFields` refuses what it cannot read. */
 export function frontMatter(text) {
   const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text ?? '');
   const out = {};
   if (!m) return out;
   let key = null;
-  for (const line of m[1].split(/\r?\n/)) {
+  for (const line of m[1].split(LINE)) {
     const top = /^([A-Za-z_][\w-]*):\s*(.*)$/.exec(line);
     if (top) {
       key = top[1];
@@ -29,9 +32,31 @@ export function frontMatter(text) {
       else out[key] = v.replace(/\s+#.*$/, '').replace(/^["']|["']$/g, '');
     } else if (key && /^\s*-\s+/.test(line) && Array.isArray(out[key])) {
       out[key].push(line.replace(/^\s*-\s+/, '').trim().replace(/^["']|["']$/g, ''));
+    } else if (key && /^\s+\S/.test(line) && typeof out[key] === 'string') {
+      // The value goes on: "role: Member" with "of the board" on the next line is another role.
+      out[key] += ` ${line.trim()}`;
     }
   }
   return out;
+}
+
+/**
+ * The same field can be written in many ways ("founder": true, ? founder, <<: {…}, or one name twice), and the reader
+ * above knows only the plain one. The editors write no other. A file that holds another is not published, because a
+ * field could reach the site without the rules having seen it. Gives what is wrong, or null.
+ */
+export function oddFields(text) {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text ?? '');
+  if (!m) return 'the fields above the text cannot be read';
+  const seen = new Set();
+  for (const line of m[1].split(LINE)) {
+    if (!line.trim() || /^(?:\s|#|-(?:\s|$))/.test(line)) continue;
+    const key = /^([A-Za-z_][\w-]*):(?:\s|$)/.exec(line)?.[1];
+    if (!key) return `the line "${line.slice(0, 40)}" is not written as "field: value"`;
+    if (seen.has(key)) return `the field "${key}" stands there twice`;
+    seen.add(key);
+  }
+  return null;
 }
 const scalar = (v) => (Array.isArray(v) ? JSON.stringify(v) : String(v ?? ''));
 
@@ -85,6 +110,8 @@ export function problemsOf(me, changes, { before, after, size, usedBy = () => []
     if (/^src\/content\/.*\.md$/.test(file) && text !== null) {
       const code = codeIn(text);
       if (code) problems.push(`${file}: ${code}.`);
+      const odd = /^src\/content\/(people|projects|notes|publications)\//.test(file) && oddFields(text);
+      if (odd) problems.push(`${file}: ${odd}. Please save it again with the editor.`);
     }
     if ((m = /^src\/content\/people\/([^/]+)\.md$/.exec(file))) {
       if (m[1] !== me.id) problems.push(`${file}: you can only edit your own profile (${me.id}).`);

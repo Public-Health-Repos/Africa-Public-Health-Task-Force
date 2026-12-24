@@ -132,7 +132,7 @@ const built = new Date().toISOString();
             <h2>Go to</h2>
             <ul>
               <li><a href={u('/watch/countries/')}>Countries</a></li>
-              {sections.map((s) => <li><a href={u({ data: '/watch/explorer/', outbreaks: '/watch/', models: '/models/', learn: '/glossary/', about: '/task-force/' }[s.id])}>{{ data: 'Data explorer', outbreaks: 'Outbreak notices', models: 'Model Lab', learn: 'Words explained', about: 'Who we are' }[s.id]}</a></li>)}
+              {sections.map((s) => <li><a href={u({ data: '/watch/explorer/', outbreaks: '/watch/signals/', models: '/models/', learn: '/glossary/', about: '/task-force/' }[s.id])}>{{ data: 'Data explorer', outbreaks: 'Outbreak notices', models: 'Model Lab', learn: 'Words explained', about: 'Who we are' }[s.id]}</a></li>)}
               <li><a href={u(downloads)}>Download data</a></li>
             </ul>
           </nav>
@@ -165,6 +165,7 @@ const built = new Date().toISOString();
       import '../scripts/compactfilters.ts';
       import '../scripts/menu.ts';
       import '../scripts/offline.ts';
+      import '../scripts/totop.ts';
       // Paper cannot be clicked: the assumptions and limits folded beside a figure are printed with it.
       let folded: HTMLDetailsElement[] = [];
       addEventListener('beforeprint', () => { folded = [...document.querySelectorAll<HTMLDetailsElement>('main details:is(.assume, .reading *):not([open])')]; folded.forEach((d) => (d.open = true)); });

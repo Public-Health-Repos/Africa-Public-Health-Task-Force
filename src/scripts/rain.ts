@@ -32,7 +32,9 @@ if (box) {
     let n = 0;
     for (const li of rows) {
       const here = !state.region || li.dataset.r === state.region;
-      li.hidden = !here || (!state.all && !state.region && li !== first && ++n > FIRST);
+      li.hidden = !here;
+      // Out of sight on the screen until asked for, but always on paper.
+      li.classList.toggle('later', here && !state.all && !state.region && li !== first && ++n > FIRST);
     }
     more.hidden = state.all || !!state.region;
     for (const g of marks) g.classList.toggle('off', !!state.region && by.get(g.dataset.c!)!.r !== state.region);

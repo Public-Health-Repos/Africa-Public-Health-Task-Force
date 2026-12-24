@@ -1,5 +1,5 @@
 ---
-title: "Coverage is not protection"
+title: "How many bed nets still protect"
 summary: "A malaria model that compares the bed nets a survey counts with the nets that still stop mosquitoes."
 engine: malaria-nets
 disease: Malaria

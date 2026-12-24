@@ -455,7 +455,7 @@ function init(root: HTMLElement) {
     for (const id of SIDES) {
       fields[id].el.setAttribute('aria-label', `${id === 'here' ? title() : 'WHO’s 95%'}: look at one child at a time with the arrow keys`);
     }
-    for (const k of ['d1', 'd2'] as const) { els[k].value = String(st[k]); put($(`out-${k}`), `${st[k]}%`); }
+    for (const k of ['d1', 'd2'] as const) { els[k].value = String(st[k]); els[k].setAttribute('aria-valuetext', `${st[k]}%`); put($(`out-${k}`), `${st[k]}%`); }
     els.camp.value = String(st.camp);
     els.camp.setAttribute('aria-valuetext', st.camp ? `${st.camp} in 100 children` : 'no campaign');
     put($('out-camp'), `${st.camp}%`);
@@ -474,7 +474,9 @@ function init(root: HTMLElement) {
       const by = k === 'r0' ? 1 : 100;
       const v = st[k];
       $<HTMLInputElement>(k).value = String(v ?? Math.round(range[k].middle * by));
-      put($(`out-${k}`), v == null ? `${Math.round(range[k].low * by)} to ${Math.round(range[k].high * by)}` : String(v));
+      const said = v == null ? `${Math.round(range[k].low * by)} to ${Math.round(range[k].high * by)}` : String(v);
+      $(k).setAttribute('aria-valuetext', said);
+      put($(`out-${k}`), said);
       $(k).closest('.ms-slide')!.classList.toggle('fixed', v != null);
     }
     const n = [st.r0, st.v1, st.v2].filter((v) => v != null).length;

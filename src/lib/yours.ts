@@ -69,13 +69,16 @@ export function nextDoorLine(near: Near[], now: string | number, days = 120): st
   return parts.length ? `${NEXT_DOOR(days)}${parts.map((p) => `${p.disease} in ${p.where}`).join('. ')}.` : '';
 }
 
-/** Rain in the capital. Days the weather service sent nothing for are said, never counted as dry. */
+/** The mark Rain watch counts cities by (rain.ts, rainSays): a week with 50 mm or more. */
+const WET_WEEK = 50;
+/** Rain in one city, which is never the whole country. Days the weather service sent nothing for are said, never counted as dry. */
 export function rainLine(r: { city: string; past30: number; next7: number; missing: number; missingNext: number }, from: string): string {
   const mm = (v: number) => (v > 0 && v < 0.5 ? 'less than 1 mm' : `${fmtNum(v)} mm`);
   const gone = r.missing + r.missingNext;
   // With its days, because a page can be read long after it was made.
   const next = `${r.next7 > 0 ? `${mm(r.next7)} of` : 'no'} rain forecast for ${forecastDays(from)}`;
-  return `${r.city}: ${next}, after ${r.past30 > 0 ? mm(r.past30) : 'none'} in the 30 days before${gone ? ` (${gone} ${gone === 1 ? 'day' : 'days'} missing)` : ''}.`;
+  const much = r.next7 > 0 && !r.missingNext ? ` That ${Math.round(r.next7) >= WET_WEEK ? 'reaches' : 'is below'} our mark for a wet week, ${WET_WEEK} mm.` : '';
+  return `${r.city} only: ${next}, after ${r.past30 > 0 ? mm(r.past30) : 'none'} in the 30 days before${gone ? ` (${gone} ${gone === 1 ? 'day' : 'days'} missing)` : ''}.${much}`;
 }
 
 export const readyLine = (score: number, year: number, middle: number): string =>

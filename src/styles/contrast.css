@@ -13,7 +13,8 @@
   :is([aria-pressed='true'], [aria-selected='true'], .seg a[aria-current], .chips a[aria-current]) :is(small, b, span) { color: HighlightText; }
   /* Dark boxes with light letters: already in the computer's two colours, so leave them alone. */
   .skip, .tag.solid, .lc-tip, #tip, .bulletin h2 .n, .filter-toggle b, .tstack .sc { forced-color-adjust: none; }
-  .tstack .sc { color: Canvas; background: CanvasText; } .lc-tip, #tip { outline: 1px solid Canvas; }
+  /* A part with words in it needs none of its colours; an empty one has nothing else to tell it from the next. */
+  .tstack .sc:not(:empty) { color: Canvas; background: CanvasText; } .lc-tip, #tip { outline: 1px solid Canvas; }
   .btn, .nav a.btn { background: ButtonFace; color: ButtonText; border: 1px solid ButtonText; }
   .subnav a:not([aria-current]) { border-color: Canvas; }
 }

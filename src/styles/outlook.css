@@ -59,7 +59,7 @@
 .ol-range { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.9rem; align-items: center; margin-bottom: 0.7rem; }
 .ol-range output { font: 600 1.05rem var(--font-mono); font-variant-numeric: tabular-nums; min-width: 8.5ch; text-align: right; }
 .ol-pace .seg button { gap: 0.45rem; white-space: normal; line-height: 1.15; text-align: left; }
-@media (max-width: 20.5em) { .ol-best small { white-space: normal; } }
+@media (max-width: 20.5em) { .ol-best li small { white-space: normal; } }
 .ol-pace .seg button small { font: 500 0.74rem var(--font-mono); opacity: 1; }
 .ol-pace .readouts { margin: 0.9rem 0 0.6rem; }
 .ol-more .assume-more { font-size: 0.86rem; }

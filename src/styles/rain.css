@@ -28,7 +28,7 @@
 .rw-head b { font-weight: 400; text-align: right; white-space: nowrap; }
 .rw-rows { list-style: none; margin: 0 0 0.9rem; padding: 0; }
 .rw-rows li { border-top: 1px solid var(--line); padding: 0.34rem 0; }
-.rw-rows li[hidden] { display: none; }
+.rw-rows li[hidden] { display: none; } @media screen { .rw-rows li.later { display: none; } }
 .rw-rows a { display: block; color: var(--ink); text-decoration: none; line-height: 1.25; padding: 0.12rem 0; }
 .rw-rows a:hover b { text-decoration: underline; }
 .rw-rows a b { font-weight: 500; } .rw-rows a span { display: block; font-size: 0.78rem; color: var(--ink-3); }

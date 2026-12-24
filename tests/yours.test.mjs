@@ -40,9 +40,13 @@ test('a notice exactly at the edge of the period still counts', () => {
 });
 test('rain: missing days are said, a trace is not rounded to nothing, and dry is dry', () => {
   const r = { city: 'Lusaka', past30: 120.4, next7: 45.2, missing: 0, missingNext: 0 };
-  assert.equal(rainLine(r, '2026-12-23'), 'Lusaka: 45 mm of rain forecast for 23 to 29 December 2026, after 120 mm in the 30 days before.');
-  assert.equal(rainLine({ ...r, city: 'Cairo', past30: 0, next7: 0 }, '2026-12-23'), 'Cairo: no rain forecast for 23 to 29 December 2026, after none in the 30 days before.');
-  assert.match(rainLine({ ...r, next7: 0.2, missing: 1 }, '2026-12-23'), /less than 1 mm of rain forecast.*\(1 day missing\)\.$/);
+  assert.equal(rainLine(r, '2026-12-23'), 'Lusaka only: 45 mm of rain forecast for 23 to 29 December 2026, after 120 mm in the 30 days before. That is below our mark for a wet week, 50 mm.');
+  // The mark is met by the figure as it is printed, so that 50 mm is never called below 50 mm.
+  assert.match(rainLine({ ...r, next7: 49.6 }, '2026-12-23'), /only: 50 mm of rain.*That reaches our mark for a wet week, 50 mm\.$/);
+  // Days that are missing could hold the rain that is missing to the mark.
+  assert.doesNotMatch(rainLine({ ...r, missingNext: 1 }, '2026-12-23'), /mark/);
+  assert.equal(rainLine({ ...r, city: 'Cairo', past30: 0, next7: 0 }, '2026-12-23'), 'Cairo only: no rain forecast for 23 to 29 December 2026, after none in the 30 days before.');
+  assert.match(rainLine({ ...r, next7: 0.2, missing: 1 }, '2026-12-23'), /less than 1 mm of rain forecast.*\(1 day missing\)\. That is below/);
 });
 test('readiness is always called the country’s own scoring', () => {
   assert.equal(readyLine(69, 2025, 50), 'Emergency readiness 69 out of 100 by its own scoring in 2025. The middle African country scores 50.');

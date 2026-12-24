@@ -306,9 +306,17 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
   return out.join('');
 }
 
+/** Has a line been joined across years without a figure? Never across a new method (renderLineChart). */
+const bridged = (spec: ChartSpec): boolean => spec.series.some((s) => {
+  if (s.kind === 'bar') return false;
+  const known = s.values.flatMap((v, k) => (v == null ? [] : [k]));
+  return known.slice(1).some((k, j) => k - known[j] > 1 && !(spec.breakAt != null && spec.x[known[j]] < spec.breakAt && spec.x[k] >= spec.breakAt));
+});
+
 export function legendHTML(spec: ChartSpec): string {
   const loose = spec.series.some((s) => s.values.some((_, k) => limitAt({ key: spec.key }, s, k)));
-  if (spec.series.length < 2 && !spec.bands?.length && !spec.ghosts?.length && !loose && !spec.projected && !spec.series.some((s) => s.flags?.length)) return '';
+  const gaps = bridged(spec);
+  if (spec.series.length < 2 && !spec.bands?.length && !spec.ghosts?.length && !loose && !gaps && !spec.projected && !spec.series.some((s) => s.flags?.length)) return '';
   const items = spec.series.map((s, i) => {
     const slot = s.slot ?? ((i % 4) + 1);
     return `<span class="lc-key"><i class="lc-sw lc-b${slot}${s.kind === 'bar' ? ' lc-sw-bar' : ''}${s.dashed ? ' lc-sw-dash' : ''}"></i>${esc(s.name)}</span>`;
@@ -316,6 +324,7 @@ export function legendHTML(spec: ChartSpec): string {
   for (const b of spec.bands ?? []) items.push(`<span class="lc-key"><i class="lc-sw lc-sw-band ${b.tone ?? 'narrow'} lc-b${b.slot ?? 1}"></i>${esc(b.name)}</span>`);
   if (spec.projected) items.push(`<span class="lc-key"><i class="lc-sw lc-sw-band lc-sw-ahead"></i>${esc(spec.projected.name)}</span>`);
   if (loose) items.push('<span class="lc-key"><i class="lc-sw lc-sw-limit"></i>Only a limit is known</span>');
+  if (gaps) items.push('<span class="lc-key"><i class="lc-sw lc-sw-gap"></i>No figure in between</span>');
   if (spec.series.some((s) => s.flags?.length)) items.push('<span class="lc-key"><i class="lc-sw lc-sw-flag"></i>Flagged</span>');
   return items.join('');
 }

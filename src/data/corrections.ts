@@ -25,6 +25,31 @@ export interface Correction {
 
 export const corrections: Correction[] = [
   {
+    id: 'two-publishers', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-09', wrongTo: '2026-12-24',
+    title: 'We explained gaps between WHO and the World Bank with a reason we had not checked',
+    wrong: 'We compare 216 of WHO’s figures with the World Bank’s. On the sources page we wrote that the two “use different methods, so some gap is normal”. For life expectancy that is true. For maternal deaths and tuberculosis the World Bank names the same reports as its source that WHO’s figures come from. So there a wide gap is not normal, and we do not know the reason. The country pages did not say that a second publisher had another number.',
+    found: 'In our audit of December 2026, by reading what the World Bank names as its source for each measure.',
+    fix: 'The sentence is gone. Nine figures are far apart, each in another country. For these the profile, the brief and the disease page now show both numbers, and say when we do not know the reason.',
+    where: [{ label: 'Today’s data check', href: '/sources/' }, { label: 'Country profiles and briefs', href: '/watch/countries/' }, { label: 'Maternal health', href: '/watch/diseases/maternal-health/' }],
+    examples: { caption: 'The widest gap: maternal deaths in Kenya in 2023, per 100,000 live births', head: ['Figure', 'We showed', 'Now shown'], rows: [['Kenya, maternal deaths', '379 (WHO)', '379 (WHO) and 149 (World Bank)']] },
+  },
+  {
+    id: 'outlook-mix', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-23', wrongTo: '2026-12-24',
+    title: 'Road to 2030 did not say plainly what its middle path is made of',
+    wrong: 'Under its assumptions, the page said that what drove the last few years carries on. A reader takes that for the country’s own pace. But the middle path mixes it with the pace of the middle African country, and on most goals that pace counts for more. So a country that has stood still is drawn improving a little. Our methods page said so, and the page with the chart did not. The page also gave Botswana a chance of reaching its malaria goal, although our health targets page says that its first figure was too small to work out a goal.',
+    found: 'In our audit of December 2026, by a check of the page by someone who had not worked on it.',
+    fix: 'A line under each chart now names both speeds. The first assumption says that countries move towards the usual pace. Both pages now treat Botswana the same way. No projection has changed besides that one.',
+    where: [{ label: 'Road to 2030', href: '/watch/outlook/' }, { label: 'How we work it out', href: '/methods/#projection' }],
+  },
+  {
+    id: 'claims-about-us', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-03', wrongTo: '2026-12-24',
+    title: 'Two sentences about our own work said too much',
+    wrong: 'The breakthroughs page said that each one is a measured gain over a published method. That is true of one of the three. The other two were compared with our own method without the change, as their cards say. Our standards page said that everything is signed. Pages with figures carry no name.',
+    found: 'In our audit of December 2026, by reading each claim beside the page it is about.',
+    fix: 'Both pages now say what is true: against what each method was tested, and which kinds of pages are signed.',
+    where: [{ label: 'Breakthroughs', href: '/breakthroughs/' }, { label: 'Our rules', href: '/standards/' }],
+  },
+  {
     id: 'tobacco-projections', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-24',
     title: 'Most of our tobacco figures were projections, and five counted only smoking',
     wrong: 'WHO works out tobacco use for every country and year. When a country’s last survey is older than the year, WHO calls its own figure a projection. Of our 44 figures for 2022, 30 were projections, and our pages did not say so. For Chad, Egypt, Mauritius, Morocco and South Africa WHO counts only smoking, and not tobacco that people chew or sniff. We set Chad’s figure (7.7%) beside the African median (11.2%) and called it better.',
@@ -304,8 +329,8 @@ export const corrections: Correction[] = [
     title: 'Some pages described a bigger team than we have',
     wrong: 'Several pages wrote as if the seats in our working groups were already filled. They also wrote as if a colleague had checked every piece of work. The task force is new. It has one member so far, and its open seats are listed on the task force page. The software page also described tools that are still ideas as if they existed.',
     found: 'In our audit of December 2026, by comparing what each page says about us with the member list and the state of each tool.',
-    fix: 'These pages now say how many members and open seats there are, counted from the same list that the task force page shows. Every briefing, model and method on trial says who has reviewed it. So far that is nobody besides its author.',
-    where: [{ label: 'Who we are', href: '/task-force/' }, { label: 'Partner with us', href: '/partners/' }, { label: 'Ask for help', href: '/advisory/' }, { label: 'Join us', href: '/join/' }, { label: 'Software', href: '/software/' }],
+    fix: 'These pages now say how many members and open seats there are, counted from the same list that the task force page shows. Every briefing, model and method on trial says who has reviewed it. So far that is nobody besides its author. The text that journalists can copy from our press page followed on 24 December.',
+    where: [{ label: 'Who we are', href: '/task-force/' }, { label: 'Partner with us', href: '/partners/' }, { label: 'Ask for help', href: '/advisory/' }, { label: 'Join us', href: '/join/' }, { label: 'Software', href: '/software/' }, { label: 'Press', href: '/press/' }],
   },
   {
     id: 'outbreak-countries', fixed: '2026-12-23', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-23',

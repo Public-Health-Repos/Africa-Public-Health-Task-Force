@@ -145,11 +145,11 @@ const ICON = {
           <div class="ms-slides">
             <div class="ms-slide">
               <label for="ms-d1">First dose</label><output for="ms-d1" data-s="out-d1">{place.d1}%</output>
-              <input type="range" id="ms-d1" data-s="d1" min="0" max="100" step="1" value={place.d1} />
+              <input type="range" id="ms-d1" data-s="d1" min="0" max="100" step="1" value={place.d1} aria-valuetext={`${place.d1}%`} />
             </div>
             <div class="ms-slide">
               <label for="ms-d2">Second dose</label><output for="ms-d2" data-s="out-d2">{place.d2}%</output>
-              <input type="range" id="ms-d2" data-s="d2" min="0" max="100" step="1" value={place.d2} />
+              <input type="range" id="ms-d2" data-s="d2" min="0" max="100" step="1" value={place.d2} aria-valuetext={`${place.d2}%`} />
             </div>
             <p class="ms-note">Children aged {AGES.from} to {AGES.to} in {years.in} were one year old in {years.from} to {years.to}, so we average those years.</p>
             <div class="ms-slide ms-camp">
@@ -172,17 +172,17 @@ const ICON = {
           <div class="ms-fixes">
             <div class="ms-slide">
               <label for="ms-r0">Others infected by one case when nobody is protected</label><output for="ms-r0" data-s="out-r0">{SOURCES.spread.low} to {SOURCES.spread.high}</output>
-              <input type="range" id="ms-r0" data-s="r0" min="5" max="40" step="1" value={SOURCES.spread.middle} />
+              <input type="range" id="ms-r0" data-s="r0" min="5" max="40" step="1" value={SOURCES.spread.middle} aria-valuetext={`${SOURCES.spread.low} to ${SOURCES.spread.high}`} />
               <p>Often cited as {SOURCES.spread.low} to {SOURCES.spread.high}. The review we cite found that estimates vary more than that (<a href={doi(SOURCES.spread.doi)} rel="noopener">{SOURCES.spread.cite}</a>). A study of one German school found about {Math.round(SOURCES.inSchool.middle)}, with a vaccine that protected more than 99 in 100 (<a href={doi(SOURCES.inSchool.doi)} rel="noopener">{SOURCES.inSchool.cite}</a>).</p>
             </div>
             <div class="ms-slide">
               <label for="ms-v1">Children protected by one dose, in 100</label><output for="ms-v1" data-s="out-v1">{pct(SOURCES.oneDose.low)} to {pct(SOURCES.oneDose.high)}</output>
-              <input type="range" id="ms-v1" data-s="v1" min="50" max="100" step="1" value={pct(SOURCES.oneDose.middle)} />
+              <input type="range" id="ms-v1" data-s="v1" min="50" max="100" step="1" value={pct(SOURCES.oneDose.middle)} aria-valuetext={`${pct(SOURCES.oneDose.low)} to ${pct(SOURCES.oneDose.high)}`} />
               <p>For a first dose at 9 to 11 months. {pct(SOURCES.oneDose.low)} to {pct(SOURCES.oneDose.high)} is the middle half of the better-checked results, with the dose on record and measles confirmed in a laboratory (<a href={doi(SOURCES.oneDose.doi)} rel="noopener">{SOURCES.oneDose.cite}</a>). In all results together it was {pct(SOURCES.oneDose.all.low)} to {pct(SOURCES.oneDose.all.high)}. The review found generally lower values in WHO’s African Region.</p>
             </div>
             <div class="ms-slide">
               <label for="ms-v2">Children protected by two doses, in 100</label><output for="ms-v2" data-s="out-v2">{pct(SOURCES.twoDoses.low)} to {pct(SOURCES.twoDoses.high)}</output>
-              <input type="range" id="ms-v2" data-s="v2" min="50" max="100" step="1" value={pct(SOURCES.twoDoses.middle)} />
+              <input type="range" id="ms-v2" data-s="v2" min="50" max="100" step="1" value={pct(SOURCES.twoDoses.middle)} aria-valuetext={`${pct(SOURCES.twoDoses.low)} to ${pct(SOURCES.twoDoses.high)}`} />
               <p>The middle half of all results: {pct(SOURCES.twoDoses.low)} to {pct(SOURCES.twoDoses.high)} (the same review). Its summary does not say how old the children were at the first dose.</p>
             </div>
             <div class="ms-french">

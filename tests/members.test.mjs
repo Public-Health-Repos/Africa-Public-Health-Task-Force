@@ -6,7 +6,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { codeIn, frontMatter, personOf, problemsOf } from '../scripts/lib/members.mjs';
+import { codeIn, frontMatter, oddFields, personOf, problemsOf } from '../scripts/lib/members.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../scripts/publish-members.mjs', import.meta.url));
 const profile = (name, github, more = '') => `---\nname: ${name}\ngithub: ${github}\nrole: Member\n${more}---\nI work on malaria.\n\nI live in Lusaka.\n`;
@@ -19,6 +19,21 @@ test('a text of a member holds words, never code', () => {
     assert.equal(codeIn(ok), null, ok);
   for (const bad of ['Hi <script>alert(1)</script>', 'Hi <img src=x onerror=alert(1)>', '<!-- hidden -->', '</div>', '<svg/onload=x>', '[x](javascript:alert(1))', '[x](JaVa\tScRiPt:alert(1))', '[x](java&#115;cript:alert(1))', '[x](javascript&colon;alert(1))', '[x](<java script:alert(1)>)', '[x](data:text/html,hi)', '[x]: javascript:alert(1)', 'Read [the table][t].\n\n> [t]: javascript:alert(1)', '- [t]: javascript:alert(1)', '1. > * [t]: javascript:alert(1)', '[a\\]b]: javascript:alert(1)', '[t]:\njavascript:alert(1)', '[t]:\n\n   <javascript:alert(1)>', '<javascript:alert(1)>', '---\nlinks:\n  - label: x\n    url: "javascript:alert(1)"\n---\n', '---\nphoto: java&#x73;cript:x\n---\n', '---\nlinks:\n  - url: data:text/html;base64,AAAA\n---\n'])
     assert.ok(codeIn(bad), bad);
+});
+
+test('a field written so that the rules cannot see it is not published', () => {
+  // What the editors write: plain fields, lists, long texts over several lines, a comment.
+  for (const ok of [profile('Jane', 'jane'), note('jane'), '---\n# a comment\ntitle: "A: b"\ntags: [One, Two]\nlinks:\n  - label: x\n    url: https://example.org\nskills:\n- R\n- Python\nsummary: >-\n  One line\n  and another\n\nempty:\n---\nText\n']) assert.equal(oddFields(ok), null, ok);
+  const file = 'src/content/people/jane.md', before = () => profile('Jane', 'jane');
+  const ask = (text) => problemsOf({ id: 'jane', admin: false }, [{ status: 'M', file }], { before, after: () => text, size: () => 1 });
+  // The builder of the site reads every one of these as "founder: true", or as another role.
+  for (const more of ['"founder": true\n', "'founder': true\n", 'founder : true\n', '? founder\n: true\n', '<<: {founder: true}\n', 'discipline: x\rfounder: true\n', '+++\n'])
+    assert.ok(ask(profile('Jane', 'jane', more)).length, JSON.stringify(more));
+  for (const text of [profile('Jane', 'jane').replace('role: Member', 'role: Member\n  of the board'), profile('Jane', 'jane').replace('role: Member', 'role: Chair\nheadline: "x\nrole: Member"'), `\n${profile('Jane', 'jane', 'founder: true\n')}`, profile('Jane', 'jane').replace('---\n', '--- ')])
+    assert.ok(ask(text).length, JSON.stringify(text));
+  // A note cannot be put under another name that way either.
+  const twice = '---\ntitle: A note\nowner: ben\nsummary: "x\nowner: jane"\n---\nText\n';
+  assert.ok(problemsOf({ id: 'jane', admin: false }, [{ status: 'A', file: 'src/content/notes/x.md' }], { before: () => null, after: () => twice, size: () => 1 }).length);
 });
 
 test('who is who comes from the profile, whatever the size of the letters', () => {

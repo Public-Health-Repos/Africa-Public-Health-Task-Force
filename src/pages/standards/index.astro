@@ -37,11 +37,11 @@ const tally = REVIEW_LEVELS.map((l) => ({ ...l, n: pieces.filter((x) => x.level 
     <div class="wrap split">
       <div><h2>How we publish</h2><p class="muted">For every briefing, dashboard and model.</p></div>
       <ol class="steps">
-        <li><div><strong>Named authors</strong><span>Everything is signed. Funding and interests are stated on every briefing, model and method.</span></div></li>
+        <li><div><strong>Named authors</strong><span>Briefings, models, methods and simulations carry the names of their authors, and state their funding and interests. Pages of figures name the source of the figures instead.</span></div></li>
         <li><div><strong>Review by a second discipline</strong><span>We ask a member from a different working group, or a named expert outside the task force, to review each piece. Every briefing, model and method shows its review status, and the site works that status out for itself. <a href="#review">How review works</a>.</span></div></li>
         <li><div><strong>Sources and dates on every number</strong><span>Each chart shows where its data came from and when it was retrieved, with a download link.</span></div></li>
         <li><div><strong>Estimates are labelled as estimates</strong><span>We distinguish modelled estimates from reported counts, and say when a figure is self-assessed.</span></div></li>
-        <li><div><strong>Corrections in public</strong><span>Every error is fixed and written up on our <a href={u('/corrections/')}>corrections page</a>: what was wrong, for how long and what now stops it. The full history of every page is in our public repository.</span></div></li>
+        <li><div><strong>Corrections in public</strong><span>Every error is fixed and written up on our <a href={u('/corrections/')}>corrections page</a>: what was wrong, for how long and what now stops it. The full history of every page is in <a href={site.repo}>our public repository</a>.</span></div></li>
         <li><div><strong>No clinical advice</strong><span>We write for health professionals and decision-makers. Nothing here replaces national guidelines or a clinician.</span></div></li>
       </ol>
     </div>
@@ -118,7 +118,7 @@ const tally = REVIEW_LEVELS.map((l) => ({ ...l, n: pieces.filter((x) => x.level 
       </div>
       <div>
         <h2 id="licence">Licence</h2>
-        <p class="muted">Our text, charts and templates are published under Creative Commons Attribution 4.0: reuse them freely with credit. Our code is public, so that anyone can read it and check our work. It is not open source. All rights are reserved: you may not copy, reuse or change any part of the code or the site’s design without written permission. The full terms, and how to ask, are in the <a href={`${site.repo}/blob/main/LICENSE`}>licence</a>. Third-party data keep their own licences, shown above.</p>
+        <p class="muted">Our text, charts and templates are published under Creative Commons Attribution 4.0: reuse them freely with credit. <a href={site.repo}>Our code is public</a>, so that anyone can read it and check our work. It is not open source. All rights are reserved: you may not copy, reuse or change any part of the code or the site’s design without written permission. The full terms, and how to ask, are in the <a href={`${site.repo}/blob/main/LICENSE`}>licence</a>. Third-party data keep their own licences, shown above.</p>
       </div>
     </div>
   </section>
