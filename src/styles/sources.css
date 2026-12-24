@@ -1,7 +1,8 @@
 /* Today's data check (/sources/). Widths of the screen are in em, so they follow the letter size that the reader has set in the browser. Paper keeps px. */
 
 /* The answers at the top. In five narrow columns the words stand under the sign, not beside it. */
-.dc-answers { list-style: none; margin: 1.4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr)); gap: 0 clamp(1.2rem, 3vw, 2.2rem); }
+.dc-answers { list-style: none; margin: 1.4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr)); gap: 0 clamp(1.2rem, 3vw, 2.2rem); }
+@media screen { .dc-answers { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr)); } }
 .dc-answers li { --state: var(--ok); position: relative; display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: 0.75rem; padding: 0.85rem 0; border-top: 2px solid var(--ink); }
 .dc-answers li[data-state='watch'] { --state: var(--accent); }
 .dc-answers li[data-state='bad'] { --state: var(--alert); }
