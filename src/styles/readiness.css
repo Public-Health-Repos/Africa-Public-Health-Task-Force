@@ -1,8 +1,9 @@
-/* Emergency readiness: the map, the regions and the table of one area. The list, the head and the rows are in scorecard.css. */
+/* Emergency readiness: the map, the regions and the table of one area. The list, the head and the rows are in scorecard.css, and so is
+   the note on widths in em. */
 .rd-track { position: relative; display: block; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
 .rd-track i { display: block; height: 100%; border-radius: 4px; background: var(--cover-4); }
 .rd-list a > span.rd-track { grid-column: 1 / -1; }
-@media (min-width: 62.5em) { .rd-list a { row-gap: 0.2rem; padding-block: 0.32rem 0.42rem; } }
+@media screen and (min-width: 62.5em), print and (min-width: 1000px) { .rd-list a { row-gap: 0.2rem; padding-block: 0.32rem 0.42rem; } }
 .rd-list a > span:not(.rd-track) { font: 600 0.9rem var(--font-body); font-variant-numeric: tabular-nums; color: var(--ink); }
 
 .rd-two { display: grid; gap: 1.4rem 2rem; align-items: start; border-top: 1px solid var(--line-2); }
@@ -20,7 +21,7 @@
 .rd-reg b, .rd-all b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* The table. The dashed line through all rows is the African median. */
-.rd-grid { border-top: 0; }
+.rd-grid { --head: 3.4rem; border-top: 0; }
 .rd-grid tr { grid-template-columns: minmax(0, 10.5rem) minmax(0, 1fr) 5.2rem 1.8rem; column-gap: 0.4rem; }
 .rd-grid > tbody .rd-v { display: grid; grid-template-columns: minmax(0, 1fr) 1.9rem; column-gap: 0.6rem; position: relative; }
 .rd-grid .rd-v b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -28,7 +29,7 @@
 .rd-v > .rd-track i { position: absolute; left: 0; top: 50%; height: 9px; margin-top: -4.5px; }
 .rd-v > .rd-track::after { content: ''; position: absolute; left: var(--mid); top: 0; bottom: -1px; border-left: 1.5px dashed var(--ink); opacity: 0.55; }
 .rd-grid .rd-d { justify-content: flex-end; font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 0.88rem; }
-.rd-grid > thead .rd-v { position: relative; justify-content: flex-end; height: 3.4rem; }
+.rd-grid > thead .rd-v { position: relative; justify-content: flex-end; height: var(--head); }
 .rd-grid > thead th { white-space: nowrap; } .rd-grid > thead .rd-d { color: var(--ink-2); font-size: 0.78rem; }
 .rd-h, .rd-grid > thead button { padding: 0.4rem 0; }
 .rd-axis { position: absolute; left: 0; right: 2.5rem; top: 0; bottom: 0; pointer-events: none; }
@@ -46,19 +47,19 @@
 
 .rd-areas th { white-space: normal; vertical-align: bottom; } .rd-areas .num { min-width: 5.2rem; }
 .rd-areas tr:target { background: var(--brand-soft, var(--surface-2)); box-shadow: inset 3px 0 0 var(--brand); }
-.rd-before, .rd-help { display: grid; gap: 1.4rem 2.2rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
-.rd-help { grid-template-columns: repeat(auto-fit, minmax(17rem, 30rem)); }
+.rd-before, .rd-help { display: grid; gap: 1.4rem 2.2rem; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); }
+.rd-help { grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 30rem)); }
 .rd-before > div, .rd-help > div { border-top: 2px solid var(--ink); padding-top: 0.7rem; }
 .rd-before h3, .rd-help h3 { font: 600 1rem/1.3 var(--font-body); letter-spacing: 0; margin: 0 0 0.35rem; }
 .rd-before p, .rd-help p { font-size: 0.93rem; line-height: 1.5; color: var(--ink-2); margin: 0 0 0.4rem; }
 .rd-help a { font-weight: 500; }
 
-@media (min-width: 77.5em) {
+@media screen and (min-width: 77.5em), print and (min-width: 1240px) {
   .rd-two { grid-template-columns: minmax(0, 0.88fr) minmax(0, 1fr); }
-  .rd-map { position: sticky; top: 122px; }
+  .rd-map { position: sticky; top: calc(var(--top) + 11.6px); }
 }
-@media (min-width: 43.75em) and (max-width: 77.44em) { .rd-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: center; } }
-@media (max-width: 43.69em) {
+@media screen and (min-width: 43.75em) and (max-width: 77.44em), print and (min-width: 700px) and (max-width: 1239px) { .rd-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: center; } }
+@media screen and (max-width: 43.69em), print and (max-width: 699px) {
   .rd-map .map { max-width: 19rem; }
   .rd-grid tr { grid-template-columns: 7.2rem minmax(0, 1fr) 3rem 1.6rem; column-gap: 0.35rem; }
   .rd-grid > thead .rd-d { white-space: normal; } .rd-grid > thead .rd-d > * { text-align: right; line-height: 1.15; }
@@ -68,6 +69,20 @@
   .rd-grid > tbody .hm button { min-height: 44px; }
   .rd-grid .rd-d { font-size: 0.82rem; }
   .rd-areas :is(th, td):nth-child(2), .rd-areas :is(th, td):nth-child(3), .rd-areas :is(th, td):nth-child(5) { display: none; }
+}
+/* Very large letters on a small screen: the name comes first, and below it the bar, the score and the change. What the dashed line means
+   is said in words above them. In the lists the bar has a line of its own. */
+@media screen and (max-width: 19.9em) {
+  .rd-grid tr:not([hidden], .ht-open) { display: grid; grid-template-columns: minmax(0, 1fr) 1rem 1.8rem; column-gap: 0; align-items: center; }
+  .rd-grid tr::after { content: none; }
+  .rd-grid .hn { grid-area: 1 / 1 / 2 / 3; } .rd-grid > tbody .hm { grid-area: 1 / 3; }
+  .rd-grid .rd-v { grid-area: 2 / 1; align-self: stretch; } .rd-grid .rd-d { grid-area: 2 / 2 / 3 / 4; font-size: 0.92rem; }
+  .rd-grid > tbody :is(.rd-v, .rd-d) { padding-bottom: 0.5rem; }
+  .rd-grid > thead .hn { grid-column: 1 / -1; } .rd-grid > thead .hm { display: none; }
+  .rd-grid > thead tr { position: relative; padding-bottom: 1.9rem; } .rd-grid > thead .rd-v { position: static; height: auto; }
+  .rd-axis { right: 0; top: auto; bottom: 0.5rem; } .rd-axis .goal, .rd-axis .goal.end { position: static; transform: none; padding: 0; white-space: normal; }
+  .rd-axis .goal.goal::after { content: none; } .rd-axis .goal::before { content: ''; display: inline-block; height: 1.2em; margin-right: 0.5em; vertical-align: -0.25em; border-left: 2px dashed var(--ink); }
+  .rd-reg li, .rd-all li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0.25rem; padding: 0.35rem 0; } :is(.rd-reg, .rd-all) .rd-track { grid-area: 2 / 1 / 3 / -1; }
 }
 @media print {
   .section:has(.rd-two) { break-before: page; } .section:has(> .wrap > :is(.rd-before, .rd-help)) { break-inside: avoid; }

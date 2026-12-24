@@ -1,7 +1,8 @@
 /*
  * The two-page country brief. On a wide screen and on paper it is two A4 sheets, and what is written in millimetres and
  * points is measured to fit all 54 countries. On a phone it is read, not printed: normal text, one column, no sheets.
- * The page size is in print.css (@page brief).
+ * The page size is in print.css (@page brief). Widths of the screen are in em, so they follow the letter size that the
+ * reader has set in the browser.
  */
 .brief-bar { border-bottom: 1px solid var(--line); background: var(--surface); }
 .brief-bar .wrap { padding-block: 0.7rem 0.9rem; }
@@ -103,6 +104,14 @@
   .b-table td:nth-child(2) { grid-area: 1 / 2; } .b-table td:nth-child(4) { grid-area: 1 / 3; } .b-table .cmp { white-space: normal; }
   .b-notes { margin-top: 1.2rem; } .b-notes p { margin-bottom: 0.6rem; }
   .sheet-foot { flex-wrap: wrap; margin-top: 0.8rem; padding-top: 0.6rem; }
+}
+/* Very large letters on a small screen: one fact below the other, and the name of a measure above its figure. */
+@media screen and (max-width: 19.9em) {
+  .sheet-head { flex-wrap: wrap; } .sheet-head .right { margin-left: 0; text-align: left; } .sheet-head .right span { white-space: normal; }
+  .b-facts { grid-template-columns: minmax(0, 1fr); } .b-facts > div:nth-child(n) { border-right: 0; } .b-facts > div:nth-child(3) { border-bottom: 1px solid var(--line); }
+  .b-table tr { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; }
+  .b-table td:first-child strong { grid-area: 1 / 1 / 2 / -1; } .b-table td:nth-child(2) { grid-area: 2 / 1; } .b-table td:nth-child(4) { grid-area: 2 / 2; }
+  .sheet-foot span { overflow-wrap: anywhere; }
 }
 @media print {
   .brief-bar { display: none !important; }

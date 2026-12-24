@@ -1,10 +1,11 @@
 /* The country profile: header tiles, the map card, the strip of neighbours, notices, trends, the long table,
-   readiness and rain. */
+   readiness and rain.
+   Widths of the screen are in em, so they follow the letter size that the reader has set in the browser. Paper keeps px. */
 
 /* ---- Header ---- */
 .pr-act { display: flex; flex-wrap: wrap; gap: 0.7rem 1.4rem; align-items: center; margin-top: 0.8rem; }
 .pr-act > .btn { min-height: 44px; flex: none; }
-@media (max-width: 34.94em) { .pr-act > .btn { flex: 1 0 100%; justify-content: center; } }
+@media screen and (max-width: 34.94em), print and (max-width: 559px) { .pr-act > .btn { flex: 1 0 100%; justify-content: center; } }
 .pr-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0.9rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
 .pr-tile { display: grid; align-content: start; gap: 0.25rem; padding: 0.85rem 1rem 0.9rem; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -1px -1px 0; color: var(--ink); text-decoration: none; }
 .pr-tile:hover { background: var(--surface-2); color: var(--ink); }
@@ -17,13 +18,13 @@
 .pr-tally span { white-space: nowrap; }
 .pr-tally b { font: 560 1.8rem/1.1 var(--font-display); letter-spacing: -0.02em; color: var(--ink); margin-right: 0.1rem; }
 .pr-note { font-size: 0.8rem; line-height: 1.35; color: var(--ink-2); }
-@media (min-width: 47.5em) { .pr-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (min-width: 68.75em) { .pr-tiles { grid-template-columns: minmax(0, 1.9fr) repeat(4, minmax(0, 1fr)); } .pr-wide { grid-column: auto; } }
+@media screen and (min-width: 47.5em), print and (min-width: 760px) { .pr-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media screen and (min-width: 68.75em), print and (min-width: 1100px) { .pr-tiles { grid-template-columns: minmax(0, 1.9fr) repeat(4, minmax(0, 1fr)); } .pr-wide { grid-column: auto; } }
 
 /* ---- In plain words, and where it is ---- */
 body.wide .pr-first { padding-top: 0.4rem; }
 .pr-plain { display: grid; gap: 1.4rem clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
-@media (min-width: 56.25em) { .pr-plain { grid-template-columns: minmax(0, 1fr) minmax(340px, 26rem); } }
+@media screen and (min-width: 56.25em), print and (min-width: 900px) { .pr-plain { grid-template-columns: minmax(0, 1fr) minmax(340px, 26rem); } }
 .pr-story > p { max-width: 64ch; font-size: 1.08rem; line-height: 1.6; margin: 0 0 0.7rem; }
 .pr-story .kicker { margin: 0 0 0.6rem; }
 .pr-limits { margin-top: 1.2rem; max-width: 64ch; border: 1px solid var(--line-2); border-radius: var(--radius); padding: 0 1rem; background: var(--bg); }
@@ -36,7 +37,7 @@ body.wide .pr-first { padding-top: 0.4rem; }
 .pr-facts dd { margin: 0; } .pr-facts dd i { font-style: normal; }
 /* Taller to the finger than to the eye: the words stay in line, with the comma behind its name. */
 .pr-facts dd a { padding-block: 0.55rem; }
-@media (max-width: 43.69em) {
+@media screen and (max-width: 43.69em), print and (max-width: 699px) {
   .pr-facts dt { padding-top: 0.7rem; } .pr-facts dt:first-child { padding: 0; } .pr-facts { row-gap: 0.2rem; }
   .pr-facts dd a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; } .pr-facts dd > span { display: inline-block; margin-right: 0.9rem; } .pr-facts dd i { display: none; }
 }
@@ -92,10 +93,10 @@ body.wide .pr-first { padding-top: 0.4rem; }
 .nb-key .nb-k { width: 11px; height: 11px; border-radius: 50%; background: var(--ink-3); } .nb-key .nb-k.me { background: var(--s1); }
 .nb-key .nb-kr { width: 20px; height: 6px; border-radius: 3px; background: var(--ink-3); opacity: 0.45; }
 .nb-key .nb-km { width: 0; height: 14px; border-left: 1.5px dashed var(--ink-3); border-radius: 0; }
-@media (min-width: 38.75em) and (max-width: 66.19em) { .nb { grid-template-columns: 1fr 1fr; gap: 1.6rem 2rem; } }
+@media screen and (min-width: 38.75em) and (max-width: 66.19em), print and (min-width: 620px) and (max-width: 1059px) { .nb { grid-template-columns: 1fr 1fr; gap: 1.6rem 2rem; } }
 /* On a wide screen the names stand once, at the left, and the five measures share the rows. Each measure names
    its own column (--col), because its heading, its rows and its number under the line sit in three grid rows. */
-@media (min-width: 66.25em) {
+@media screen and (min-width: 66.25em), print and (min-width: 1060px) {
   .nb { --row: 2.6rem; grid-template-columns: 9.5rem repeat(5, minmax(0, 1fr)); grid-template-rows: auto auto auto; gap: 0 1.6rem; }
   .nb-names { display: block; grid-area: 2 / 1; }
   .nb-names li { height: var(--row); display: flex; align-items: center; font-size: 0.9rem; line-height: 1.2; color: var(--ink-2); }
@@ -112,8 +113,8 @@ body.wide .pr-first { padding-top: 0.4rem; }
 }
 
 /* ---- Outbreak notices ---- */
-.pr-out { display: grid; gap: 1.4rem 2.5rem; align-items: start; }
-@media (min-width: 56.25em) { .pr-out { grid-template-columns: minmax(0, 1fr) 20rem; } }
+.pr-out { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.4rem 2.5rem; align-items: start; }
+@media screen and (min-width: 56.25em), print and (min-width: 900px) { .pr-out { grid-template-columns: minmax(0, 1fr) 20rem; } }
 .pr-out .board { margin-top: 0; } .pr-out .callout + .board { margin-top: 1.4rem; }
 .pr-out .board-row a { color: inherit; text-decoration-color: var(--line-2); }
 .pr-quote { margin: 0.4rem 0 0.1rem; padding: 0.1rem 0 0.1rem 0.8rem; border-left: 3px solid var(--line-2); font-size: 0.9rem; line-height: 1.5; color: var(--ink-2); }
@@ -123,7 +124,7 @@ body.wide .pr-first { padding-top: 0.4rem; }
 .pr-next a, .pr-explore a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; font-size: 0.92rem; }
 .pr-explore { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 0.2rem 0 0; }
 #outbreaks h2 { scroll-margin-top: 8.5rem; }
-@media (max-width: 43.69em) { .pr-out .mentions summary { min-height: 44px; padding-block: 0.65rem; } .section-head > .more:is([href*='/watch/']) { display: inline-block; padding-block: 0.85rem; margin-block: -0.7rem; } }
+@media screen and (max-width: 43.69em), print and (max-width: 699px) { .pr-out .mentions summary { min-height: 44px; padding-block: 0.65rem; } .section-head > .more:is([href*='/watch/']) { display: inline-block; padding-block: 0.85rem; margin-block: -0.7rem; } }
 
 /* ---- Trends ---- */
 .pr-trends { display: grid; gap: 1.2rem; }
@@ -131,8 +132,8 @@ body.wide .pr-first { padding-top: 0.4rem; }
 .pr-trends h3 { font: 600 1.02rem/1.3 var(--font-body); letter-spacing: 0; margin: 0 0 0.15rem; }
 .pr-trends .sub { display: block; font-size: 0.85rem; color: var(--ink-2); }
 .pr-trends summary .spark { display: none; }
-@media (min-width: 56.25em) { .pr-trends { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 43.69em) {
+@media screen and (min-width: 56.25em), print and (min-width: 900px) { .pr-trends { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media screen and (max-width: 43.69em), print and (max-width: 699px) {
   .pr-trends { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
   .pr-trends > .figure { border: 0; border-radius: 0; box-shadow: none; background: none; padding: 0 1rem; }
   .pr-trends > .figure + .figure { border-top: 1px solid var(--line); }
@@ -161,7 +162,7 @@ body.wide .pr-first { padding-top: 0.4rem; }
 .cmp.same { white-space: normal; }
 /* On a phone each measure is a block: its name, figure and verdict on the first line, and its unit, median and place
    below them over the whole width. The rows keep their table roles, written out in the page. */
-@media (max-width: 43.69em) {
+@media screen and (max-width: 43.69em), print and (max-width: 699px) {
   .pr-table .pr-far { display: none; }
   .pr-table span.pr-near { display: inline; }
   .pr-table small.pr-near { display: block; }
@@ -180,8 +181,8 @@ body.wide .pr-first { padding-top: 0.4rem; }
 
 /* ---- Emergency readiness and rain ---- */
 .pr-ready { display: grid; gap: 0 3rem; }
-@media (min-width: 43.75em) { .pr-ready { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pr-ready > details { grid-column: span 2; } .pr-ready > details > summary { display: none; } .pr-ready > details .rb { columns: 2; column-gap: 3rem; } }
-@media (max-width: 43.69em) { .pr-ready > details { border-top: 1px solid var(--line); margin-top: 0.4rem; } .pr-ready > details > summary { min-height: 44px; display: flex; align-items: center; font-weight: 500; font-size: 0.92rem; } .pr-ready > details > summary::after { right: 0.3rem; } }
+@media screen and (min-width: 43.75em), print and (min-width: 700px) { .pr-ready { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pr-ready > details { grid-column: span 2; } .pr-ready > details > summary { display: none; } .pr-ready > details .rb { columns: 2; column-gap: 3rem; } }
+@media screen and (max-width: 43.69em), print and (max-width: 699px) { .pr-ready > details { border-top: 1px solid var(--line); margin-top: 0.4rem; } .pr-ready > details > summary { min-height: 44px; display: flex; align-items: center; font-weight: 500; font-size: 0.92rem; } .pr-ready > details > summary::after { right: 0.3rem; } }
 .rb { list-style: none; margin: 0; padding: 0; }
 .rb li { display: grid; grid-template-columns: minmax(0, 1fr) 2.4rem; gap: 0.15rem 0.7rem; padding: 0.35rem 0; break-inside: avoid; font-size: 0.9rem; line-height: 1.3; }
 .rb-name { color: var(--ink); }
@@ -200,7 +201,21 @@ body.wide .pr-first { padding-top: 0.4rem; }
 .pr-nav a:first-child { text-align: left; } .pr-nav a:last-child { text-align: right; }
 .pr-nav a:hover { border-color: var(--ink); }
 .pr-nav small { font-weight: 400; font-size: 0.78rem; color: var(--ink-2); }
-@media (max-width: 34.94em) { .pr-nav { grid-template-columns: 1fr 1fr; } .pr-nav a:nth-child(2) { grid-area: 2 / 1 / 3 / 3; } }
+@media screen and (max-width: 34.94em), print and (max-width: 559px) { .pr-nav { grid-template-columns: 1fr 1fr; } .pr-nav a:nth-child(2) { grid-area: 2 / 1 / 3 / 3; } }
+
+/* ---- Very large letters on a small screen ---- */
+/* One column: the word above its answer, the name above its figure, and a bar or a chart below them over the whole width. */
+@media screen and (max-width: 19.9em) {
+  .pr-tiles, .pr-nav { grid-template-columns: minmax(0, 1fr); } .pr-nav a:nth-child(2) { grid-area: auto; } .pr-nav a:nth-child(n) { text-align: left; }
+  .pr-tally span { white-space: normal; } .pr-story > p { overflow-wrap: break-word; }
+  .pr-facts { grid-template-columns: minmax(0, 1fr); } .pr-facts dt { max-width: none; }
+  .nb-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.7rem; padding-block: 0.3rem; } .nb-track { grid-area: 2 / 1 / 3 / -1; height: 1rem; } .nb-foot { margin: 0; }
+  .pr-out .board-row { grid-template-columns: minmax(0, 1fr); }
+  .pr-trends > details > summary { grid-template-columns: minmax(0, 1fr); } .pr-trends summary .spark { grid-area: auto; margin-top: 0.4rem; } .pr-trends > details[open] > summary .spark { display: none; }
+  .pr-table tr { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; }
+  .pr-table td:first-child > a { grid-area: 1 / 1 / 2 / -1; } .pr-table td:nth-child(2) { grid-area: 2 / 1; } .pr-table td:nth-child(4) { grid-area: 2 / 2; }
+  .pr-days { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.7rem; } .pr-days span:last-child { position: static; }
+}
 
 @media print {
   .pr-act, .pr-next, .pr-explore, .pr-all, .pr-take, .nb-key + .data, .lc-data { display: none !important; }
@@ -225,7 +240,7 @@ body.wide .pr-first { padding-top: 0.4rem; }
   .rb li { font-size: 8.6pt; padding-block: 3pt; } .pr-ready { gap: 0 7mm; } .pr-ready > details .rb { column-gap: 7mm; }
   .nb-track i, .nb-key i, .loc path, .rain i, .rb-track, .rb-track i, .fam { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
-@media print and (max-width: 66.19em) {
+@media print and (max-width: 1059px) {
   .nb { --row: 6mm; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9pt 13pt; }
   .nb-m h3 { font-size: 8.8pt; } .nb-m h3 small { display: block; font-size: 7.4pt; }
   .nb-row { grid-template-columns: 19mm minmax(0, 1fr) 9mm; gap: 4pt; font-size: 7.8pt; }
