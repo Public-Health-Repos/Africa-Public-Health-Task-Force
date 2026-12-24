@@ -235,5 +235,5 @@ export function chartTable(spec: ChartSpec): ChartTable {
     return cells.some(Boolean) ? [{ x: String(+x.toFixed(2)), cells }] : [];
   });
   const extra = [spec.target ? `Line across the chart: ${spec.target.label}` : '', spec.ghosts?.length ? 'The thin lines of the picture are not listed' : ''].filter(Boolean);
-  return { caption: [upper(spec.yLabel ?? 'Value'), ...extra].map((t) => t.replace(/\.$/, '')).join('. ') + '.', head: [first, ...spec.series.map((s) => s.name), ...bands.map((b) => b.name)], rows };
+  return { caption: [upper(spec.yLabel ?? 'Value'), ...extra].map((t) => (/[.?!]$/.test(t) ? t : `${t}.`)).join(' '), head: [first, ...spec.series.map((s) => s.name), ...bands.map((b) => b.name)], rows };
 }

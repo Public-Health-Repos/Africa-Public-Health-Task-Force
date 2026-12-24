@@ -162,11 +162,22 @@ test('the label of the picture gives the first and the last value of every line'
   assert.equal(chartLabel(model), 'People infectious by days since first cases. No response: 10 on day 0, highest 900 on day 1, 0 on day 3.');
 });
 
+test('a line joined across years without a figure is explained, and only then', () => {
+  const says = (values, over) => /No figure in between/.test(legendHTML(chart(values, over)));
+  assert.equal(says([1, null, 3]), true);
+  // Nothing is joined before the first figure, after the last one, or across a change of method. A bar joins nothing.
+  assert.equal(says([null, 2, 3]), false);
+  assert.equal(says([1, 2, null]), false);
+  assert.equal(says([1, null, 3], { breakAt: 2001 }), false);
+  assert.equal(says([1, null, 3], { series: [{ name: 'Zambia', values: [1, null, 3], kind: 'bar' }] }), false);
+});
+
 test('the table holds every number of the picture and leaves out empty years', () => {
   const t = chartTable(chart([366, null, 268.44], { yLabel: '% of adults', decimals: 1, bands: [{ name: 'WHO’s 95% range', lo: [300, null, 200], hi: [400, null, 340] }], target: { y: 3, label: 'Goal: 3.' } }));
   assert.deepEqual(t.head, ['Year', 'Zambia', 'WHO’s 95% range']);
   assert.deepEqual(t.rows, [{ x: '2000', cells: ['366.0', '300.0 to 400.0'] }, { x: '2002', cells: ['268.4', '200.0 to 340.0'] }]);
   assert.equal(t.caption, '% of adults. Line across the chart: Goal: 3.');
+  assert.equal(chartTable(chart([1, 2, 3], { yLabel: 'How many get treatment?' })).caption, 'How many get treatment?');
   // A chart by month says so, and does not leave the reader with a bare number.
   const nets = { x: [0, 1, 2], xFmt: 'month', series: [{ name: 'With nets', values: [61.2, 40, 52.7] }] };
   assert.equal(chartTable(nets).head[0], 'Month');

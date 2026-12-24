@@ -36,6 +36,17 @@ test('the same figures in another order are the same version', () => {
   }
 });
 
+test('two countries that always had the same figures are no news, in whatever order they come', () => {
+  const a = world();
+  a.C07 = clone(a.C03);
+  const turned = Object.fromEntries(Object.entries(newYear(a)).reverse());
+  assert.equal(judge(a, turned).action, 'accept', judge(a, turned).reasons.join('; '));
+  // Two that had different figures until yesterday are.
+  const b = newYear(a);
+  b.C09 = clone(b.C11);
+  assert.match(judge(a, b).reasons.join('; '), /C09 with C11 now share the same figures/);
+});
+
 test('a jump of everything is never accepted by waiting, only by a person', () => {
   const a = world();
   const wrong = newYear(a, (v) => v * 3);

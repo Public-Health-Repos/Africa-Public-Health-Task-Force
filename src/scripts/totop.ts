@@ -1,6 +1,7 @@
 /**
  * The way back up. Long pages keep their list of parts and the country picker at the top, up to twenty phone screens away.
  * The button shows while the reader scrolls up, from the third screen on, so it never covers what is being read on the way down.
+ * It leaves again as soon as the reader touches something on the page, such as a slider that ends under it.
  */
 const button = document.createElement('button');
 button.type = 'button';
@@ -21,6 +22,7 @@ addEventListener('scroll', () => {
   button.hidden = going || y > last || y < 2 * innerHeight;
   last = y;
 }, { passive: true });
+addEventListener('pointerdown', (e) => { if (!button.contains(e.target as Node)) button.hidden = true; });
 button.addEventListener('click', () => {
   going = true;
   button.hidden = true;
