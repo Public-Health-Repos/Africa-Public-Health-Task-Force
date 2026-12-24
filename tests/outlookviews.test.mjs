@@ -19,6 +19,14 @@ const sentences = (v, d) => [
   ...[v.own, v.africa, v.fast, v.needPace, 0, v.paceMin / 100, v.paceMax / 100].filter(Number.isFinite).flatMap((p) => V.paceFacts(v, p).flatMap((r) => [r.label, r.value, r.note])),
 ].filter(Boolean);
 
+test('a future that jumps says whose jump it copies, and a steep one does not', () => {
+  assert.equal(V.suddenText([116, 115, 153, 112, 108, 105], 'Central African Republic'), 'The jump on the way copies one in WHO’s figures for the Central African Republic.');
+  assert.equal(V.suddenText([116, 114, 111, 109, 106, 104], 'Ghana'), '');
+  assert.equal(V.suddenText([10, 13, 17, 22, 29, 38], 'Ghana'), '', 'three tenths more every year is a trend');
+  assert.equal(V.suddenText([5], 'Ghana'), '');
+  assert.equal(V.suddenText([0, 0, 0], 'Ghana'), '');
+});
+
 for (const m of outlookMeasures) {
   test(`${m.short}: every country's page makes sense`, () => {
     const ind = indicators[m.key];
@@ -40,7 +48,12 @@ for (const m of outlookMeasures) {
         assert.doesNotMatch(s, /(?<![\d.])0(\.0+)?%? or less/, `${where}: “${s}”`);
       }
       // The line under the chart names every pace that the middle path is made of.
-      if (v.ownWeight >= 0.05 && Number.isFinite(v.own)) assert.match(V.mixText(v), /own recent pace \(.+\) with that of the middle African country \(.+\)\.$/, where);
+      if (v.ownWeight >= 0.05 && Number.isFinite(v.own)) assert.match(V.mixText(v), /own recent pace \(.+\) with that of the middle African country \(.+\)\. It then allows for how much past forecasts missed\./, where);
+      // And the pace that the line under the chart ends with leads from today's figure to the end of the middle path.
+      // A share of people treated can pass 100%, and then there is no gap that could shrink.
+      if (Number.isFinite(V.midPace(v))) assert.match(V.mixText(v), / That makes (no change|(getting worse by )?[\d.]+% a year)\.$/, where);
+      const led = V.fmtV(goal, v.goal.scale === 'log' ? v.o.base.value * (1 - V.midPace(v)) ** v.years : 100 - (100 - v.o.base.value) * (1 - V.midPace(v)) ** v.years);
+      if (Number.isFinite(V.midPace(v))) assert.equal(led, V.fmtV(goal, v.o.middle.at(-1)), `${where}: the pace of the middle path`);
       const small = V.smallChart(v, d, v.africa);
       assert.equal(small.series.length, 3, where);
       assert.ok(small.series[2].endLabel, where);

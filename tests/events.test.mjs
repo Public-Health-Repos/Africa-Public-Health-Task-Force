@@ -46,10 +46,23 @@ test('WHO’s later words about a country are kept with the notice they come fro
   const says = (text, ...countries) => ({ also: [{ text, countries }] });
   const list = made.map((x) => (x.date === '2026-12-18' ? { ...x, ...says('Kenya will be declared free of Ebola on 23 December.', 'KEN') } : x.date === '2026-12-04' ? { ...x, ...says('Kenya has had no new case.', 'KEN') } : x.date === '2026-05-17' ? { ...x, ...says('Nigeria has no case.', 'NGA') } : x));
   const [ebola] = groupNotices(list);
-  assert.deepEqual(laterWords(ebola), [{ iso: 'KEN', text: 'Kenya will be declared free of Ebola on 23 December.', date: '2026-12-18', url: 'u/2026-12-18' }], 'the newest, and nothing from before the last headline');
+  assert.deepEqual(laterWords(ebola), [{ iso: 'KEN', text: 'Kenya will be declared free of Ebola on 23 December.', date: '2026-12-18', url: 'u/2026-12-18', newest: true }], 'the newest, and nothing from before the last headline');
   assert.equal(eventsNaming('KEN', groupNotices(list))[0].word.date, '2026-12-18');
   assert.equal(eventsNaming('NGA', groupNotices(list))[0].word, undefined);
   assert.equal(eventsNaming('COD', groupNotices(list))[0].word, undefined, 'a country in the newest headline needs none');
+});
+
+test('once it is over in a country, the sentence shown is the one that says so, not a later one about the wait', () => {
+  const n = (date, countries, more = {}) => ({ id: date, date, url: `u/${date}`, title: 'Ebola', disease: 'Ebola disease', countries, regional: false, summary: '', ...more });
+  const [e] = eventsNaming('UGA', groupNotices([
+    n('2026-08-14', ['COD'], { also: [{ text: 'The monitoring period will cease on 27 August.', countries: ['UGA'] }] }),
+    n('2026-08-01', ['COD'], { over: ['UGA'], also: [{ text: 'On 28 July, Uganda declared the end.', countries: ['UGA'] }, { text: 'Kenya has none.', countries: ['KEN'] }] }),
+    n('2026-07-17', ['COD', 'UGA']),
+  ]));
+  assert.deepEqual(e.word, { iso: 'UGA', text: 'On 28 July, Uganda declared the end.', date: '2026-08-01', url: 'u/2026-08-01' });
+  // Declared over without a sentence of its own: nothing is quoted.
+  const [bare] = eventsNaming('UGA', groupNotices([n('2026-08-14', ['COD'], { also: [{ text: 'The monitoring period will cease.', countries: ['UGA'] }] }), n('2026-08-01', ['COD'], { over: ['UGA'] }), n('2026-07-17', ['UGA'])]));
+  assert.deepEqual([bare.over.said, bare.word], ['2026-08-01', undefined]);
 });
 
 test('in the published data, every date shown for a country comes from a notice that names it', () => {

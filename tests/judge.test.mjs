@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import { verdict, tooClose, cutTooClose, extremes } from '../src/lib/judge.ts';
 import { drawFromRange, rng } from '../src/lib/stats.ts';
 import { levelOf, rangeName } from '../src/lib/levels.ts';
-import { norm, countryText, fits } from '../src/lib/match.ts';
+import { norm, everyName, fits } from '../src/lib/match.ts';
+import { countryWords } from '../src/data/otherwords.ts';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url)));
 
@@ -53,9 +54,17 @@ test('a range is named with the level WHO gives it, and without one when WHO giv
 });
 test('a country is found under the names people type', () => {
   const countries = read('../src/data/countries.json');
-  const find = (q) => countries.filter((c) => fits(q, countryText(c))).map((c) => c.iso3);
+  const names = read('../src/data/country-names.json').countries;
+  // The same names as in data.ts, which cannot be read here.
+  const text = new Map(countries.map((c) => [c.iso3, everyName(c, [names[c.iso3].fr, names[c.iso3].pt, ...(countryWords[c.iso3] ?? [])])]));
+  const find = (q) => countries.filter((c) => fits(q, text.get(c.iso3))).map((c) => c.iso3);
   const one = { cote: 'CIV', ivory: 'CIV', 'cote d’ivoire': 'CIV', "côte d'ivoire": 'CIV', drc: 'COD', swaziland: 'SWZ', 'cape verde': 'CPV', 'sao tome': 'STP', lusaka: 'ZMB', zmb: 'ZMB', bissau: 'GNB', 'Burkina': 'BFA' };
   for (const [q, iso] of Object.entries(one)) assert.deepEqual(find(q), [iso], q);
+  // Short names, former names, names as they stand in other people's lists, and names in French and Portuguese.
+  const more = { CAR: 'CAF', Centrafrique: 'CAF', RSA: 'ZAF', 'Afrique du Sud': 'ZAF', RDC: 'COD', Zaire: 'COD', 'Congo, Dem. Rep.': 'COD', 'Congo-Kinshasa': 'COD', 'Congo (Brazzaville)': 'COG', 'Gambia, The': 'GMB', 'Tanzania, United Republic of': 'TZA', Tchad: 'TCD', Cameroun: 'CMR', Maroc: 'MAR', Moçambique: 'MOZ', 'Guiné-Bissau': 'GNB', 'Soudan du Sud': 'SSD', 'Costa do Marfim': 'CIV' };
+  for (const [q, iso] of Object.entries(more)) assert.deepEqual(find(q), [iso], q);
+  assert.deepEqual(find('D.R. Congo').sort(), ['COD', 'COG']);
+  for (const c of countries) for (const q of [c.name, names[c.iso3].fr, names[c.iso3].pt, c.iso3]) assert.ok(find(q).includes(c.iso3), `${q} finds ${c.iso3}`);
   assert.deepEqual(find('niger').sort(), ['NER', 'NGA']);
   assert.deepEqual(find('sudan').sort(), ['SDN', 'SSD']);
   assert.deepEqual(find('mali'), ['MLI']);

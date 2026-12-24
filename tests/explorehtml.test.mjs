@@ -156,6 +156,15 @@ test('a chosen country without a figure for the year is offered its newest one',
     }
   }
   assert.ok(tried > 20);
+  // Doctors: the page opens on a year that most countries have, and many have a newer figure. They are offered it too.
+  for (const m of Object.values(indicators)) {
+    const v = look(m.key);
+    if (v.year !== v.full) continue;
+    for (const p of places.filter((x) => v.at.get(x.iso)?.has(v.year))) {
+      const own = Math.max(...[...v.at.get(p.iso).keys()].filter((y) => v.years.includes(y))), html = H.pickedHtml(v, [p.iso, null, null, null], byIso, 'high', null, '/c/');
+      assert.equal(/data-year="(\d+)">Show \1, its newest figure/.exec(html)?.[1] ?? String(v.year), String(own), `${m.key} ${p.iso}`);
+    }
+  }
 });
 
 test('the table is a real table: a caption, headings for columns and rows, and buttons that say how it is sorted', () => {

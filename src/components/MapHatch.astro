@@ -1,6 +1,7 @@
 ---
 /**
  * The hatching that means "no data" on every map. A grey alone looks like the lowest colour of a ramp.
+ * And the red stripes, the other way round, for a country whose outbreak has been declared over.
  *
  * It has to sit in a drawing that is always on the page: a pattern inside a hidden panel paints nothing.
  * So it is sent once for a whole page, in a drawing without a size. AfricaMap sends it with the first map;
@@ -12,5 +13,6 @@ const needed = sentOnce(Astro.request, 'hatch');
 {needed && (
   <svg class="map-hatch" width="0" height="0" aria-hidden="true" focusable="false">
     <pattern id="nodata" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" /><path d="M0 0V7" /></pattern>
+    <pattern id="over" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="7" height="7" /><path d="M0 0V7" /></pattern>
   </svg>
 )}

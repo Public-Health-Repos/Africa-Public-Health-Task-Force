@@ -10,7 +10,7 @@
 import '../styles/atlas.css';
 import base from '../data/atlas-base.json';
 import { getCollection } from 'astro:content';
-import { countries, regions, areas, indicators, atYear, fullYear, latestMap, recentCountries, recentRegional, recentEvents, demo, africaPopulation, median, demographics, subnational } from '../lib/data';
+import { countries, regions, areas, indicators, atYear, fullYear, latestMap, recentCountries, recentShown, recentRegional, recentEvents, saidOver, demo, africaPopulation, median, demographics, subnational } from '../lib/data';
 import { classes, keyLabels, keySteps } from '../lib/breaks';
 import { coverageOf, hasSurvey } from '../lib/coverage';
 import { figure, sayEnds, sayMiddle } from '../lib/diseasewords';
@@ -24,7 +24,11 @@ import Assumptions from './Assumptions.astro';
 const byIso = new Map(countries.map((c) => [c.iso3, c]));
 const recent = recentCountries(120);
 const mentioned = recentRegional(120);
-const paint = (iso: string) => (recent.includes(iso) ? 'hl' : mentioned.includes(iso) ? 'hm' : 'ctx');
+/** The colour of a country with a recent notice, and what its label says. */
+const shown = recentShown();
+const LOOK = { own: 'hl', text: 'hm', over: 'ho' } as const;
+const paint = (iso: string) => (shown[iso] ? LOOK[shown[iso]] : 'ctx');
+const said = (iso: string) => `${recent.includes(iso) ? 'Recent outbreak notice' : mentioned.includes(iso) ? 'Named in a recent regional notice' : 'No recent notice'}${shown[iso] === 'over' || (recent.includes(iso) && shown[iso] === 'text') ? '|Declared over since' : ''}${recent.includes(iso) && shown[iso] === 'text' ? '|Also named in a regional notice' : ''}`;
 const events = recentEvents(120).slice(0, 4);
 
 // Other ways to colour the continental map. All countries in one map have the same year.
@@ -46,7 +50,7 @@ const layers = LAYERS.filter((k) => indicators[k]).map((key) => {
   };
 });
 const notices = [
-  `${recent.length ? capital(inWords(recent.length)) : 'No'} ${recent.length > 1 ? 'countries have' : 'country has'} a WHO outbreak notice of ${recent.length > 1 ? 'their' : 'its'} own from the last 120 days.${mentioned.length ? ` ${capital(inWords(mentioned.length))} more ${mentioned.length === 1 ? 'is' : 'are'} named in a notice about the African Region.` : ''}`,
+  `${recent.length ? capital(inWords(recent.length)) : 'No'} ${recent.length > 1 ? 'countries have' : 'country has'} a WHO outbreak notice of ${recent.length > 1 ? 'their' : 'its'} own from the last 120 days.${saidOver()}${mentioned.length ? ` ${capital(inWords(mentioned.length))} more ${mentioned.length === 1 ? 'is' : 'are'} named in a notice about the African Region.` : ''}`,
   'No notice does not mean no outbreak.',
 ];
 const lifeMed = median(Object.values(latestMap('life_expectancy').values).map((v) => v.value));
@@ -58,8 +62,7 @@ const totalAreas = Object.values(areas).reduce((n, a) => n + a.areas.length, 0);
 const data = {
   root: u('/'),
   countries: countries.map((c) => ({ iso3: c.iso3, slug: c.slug, name: c.name, region: c.region, box: areas[c.iso3]?.box ?? null })),
-  recent,
-  mentioned,
+  notice: Object.fromEntries([...recent, ...mentioned].map((iso) => [iso, [paint(iso), said(iso)]])),
   layers,
   notices,
 };
@@ -67,7 +70,7 @@ const people = (iso: string) => {
   const p = demo('population', iso);
   return p ? `${fmtNum(p.value / 1e6, p.value < 1e6 ? 2 : 1)} million people` : `${byIso.get(iso)!.region} Africa`;
 };
-const tip = (iso: string) => `${byIso.get(iso)!.name}|${people(iso)}|${recent.includes(iso) ? 'Recent outbreak notice' : mentioned.includes(iso) ? 'Named in a recent regional notice' : 'No recent notice'}`;
+const tip = (iso: string) => `${byIso.get(iso)!.name}|${people(iso)}|${said(iso)}`;
 // Some countries are a few pixels wide here: they get a mark, and a target that a finger can hit.
 const tiny = countries.flatMap((c) => {
   const b = areas[c.iso3]?.box;
@@ -105,7 +108,7 @@ const small = new Map(tiny);
       </div>
       <div class="atlas-stage">
         <svg viewBox="-56 0 660 600" role="group" aria-label="Map of Africa. Choose a country to zoom in." data-a="svg">
-          <defs><pattern id="nodata" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)" data-a="hatch"><rect width="7" height="7" /><path d="M0 0V7" /></pattern></defs>
+          <defs><pattern id="nodata" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)" data-a="hatch"><rect width="7" height="7" /><path d="M0 0V7" /></pattern><pattern id="over" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)" data-a="stripes"><rect width="7" height="7" /><path d="M0 0V7" /></pattern></defs>
           <g data-a="base">
             {base.shapes.map((s) => s.iso3 ? (
               <a href={u(`/watch/countries/${byIso.get(s.iso3)!.slug}/`)} data-iso={s.iso3} data-tip={tip(s.iso3)} aria-label={tip(s.iso3).replaceAll('|', ', ')} class={paint(s.iso3)}>
@@ -123,6 +126,7 @@ const small = new Map(tiny);
       <div class="legend" data-a="legend">
         <span class="key"><i class="hl"></i>WHO outbreak notice in the last 120 days</span>
         {mentioned.length > 0 && <span class="key"><i class="hm"></i>Named in a regional notice</span>}
+        {Object.values(shown).includes('over') && <span class="key"><i class="ho"></i>Declared over since</span>}
         <span class="key"><i class="ctx"></i>No recent notice</span>
       </div>
       <div class="atlas-say">

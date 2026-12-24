@@ -4,7 +4,7 @@ import PageHero from '../../components/PageHero.astro';
 import Assumptions from '../../components/Assumptions.astro';
 import Made from '../../components/Made.astro';
 import '../../styles/compare.css';
-import { countries, byIso, indicators, families, demographics, newMethod } from '../../lib/data';
+import { countries, byIso, indicators, families, demographics, newMethod, placeText } from '../../lib/data';
 import { WORDS, LEFT_OUT, QUESTIONS, START } from '../../lib/comparewords';
 import {
   answer, shortAnswer, fetchedText, givenIncome, incomeText, isLate, limitsAtZero, limitsText, linkOf, pairsInHundred, pairsText, pointsAt, seedFor, sideOf, strongPairs, strongText, viewOf, warnings, withinCountries, withinText, withoutParts, yearList, yearsText,
@@ -12,7 +12,6 @@ import {
 } from '../../lib/compare';
 import { axisText, layout, middle, mostPeople, picture, unusual } from '../../lib/comparechart';
 import { holdHtml, holdRows, hundredHtml, notesHtml, regionsHtml, sizeHtml, standoutsHtml, tableHtml, withinHtml } from '../../lib/comparehtml';
-import { countryText } from '../../lib/match';
 import { whoPage } from '../../lib/dictionary';
 import { LIMITS } from '../../lib/limits';
 import { u } from '../../lib/paths';
@@ -56,7 +55,7 @@ const strong = strongText(strongPairs(WORDS.map((w) => side(w.key)), pop));
 
 const groups = families.map((f) => ({ name: f.id, list: WORDS.filter((w) => indicators[w.key]?.group === f.id) }));
 const cfg = {
-  places: places.map((p) => [p.iso, p.name, p.region, p.slug, countryText(byIso.get(p.iso)!)]),
+  places: places.map((p) => [p.iso, p.name, p.region, p.slug, placeText(byIso.get(p.iso)!)]),
   pop, income, data: u('/data/'), base: u('/watch/countries/'),
   credit: { source: `WHO, ${indicators[START.x].source.replace(/^WHO /, '')}`, sourceUrl: 'https://www.who.int/data/gho', people: 'World Bank, World Development Indicators (CC BY 4.0)', peopleUrl: demographics.sourceUrl },
 };

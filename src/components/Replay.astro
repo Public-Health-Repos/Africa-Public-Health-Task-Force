@@ -41,8 +41,8 @@ const ICON = { back: 'M16.5 5v14L6.5 12z', play: 'M7.5 4.6v14.8L19.4 12z', next:
   </div>
   <div class="rp-map">
     <p class="rp-cap">Countries named in WHO notices about Africa in the 120 days up to <strong data-p="day">{fmtDate(end)}</strong></p>
-    <AfricaMap id="replay-map" keys highlight={recentCountries(120)} mention={recentRegional(120)} highlightLabel="Named in a notice" label="Map of African countries named in WHO outbreak notices" />
-    <p class="rp-note small muted">Red means WHO wrote about it, even if the outbreak is over. Grey does not mean no outbreak: WHO writes about only some. <a href="#wider">Notices about several parts of the world</a> are not on this map.</p>
+    <AfricaMap id="replay-map" keys highlight={recentCountries(120)} mention={recentRegional(120)} shown={now.shown} highlightLabel="Named in a notice" label="Map of African countries named in WHO outbreak notices" />
+    <p class="rp-note small muted">Red: WHO wrote about it in that time. Striped: every outbreak it wrote about there has been declared over. Grey does not mean no outbreak: WHO writes about only some. <a href="#wider">Notices about several parts of the world</a> are not on this map.</p>
   </div>
   <div class="rp-says" aria-live="polite" data-p="says">
     <div data-p="last">

@@ -2,7 +2,7 @@ import { mountChart } from './charts';
 import { legendHTML, renderLineChart, scales, esc } from '../lib/linechart';
 import { sampleFutures, reached, type Future } from '../lib/forecast';
 import { chanceText, cellColour, cellText, futuresText, gapShort, gapText, goalInText, type Gap } from '../lib/aims';
-import { viewOf, chartOf, smallChart, goalText, needText, mixText, paceNote, paceFacts, jumpText, precedentText, chanceLine, careText, fanText, PLAY_HINT, playedText, trackText, betterText, pc, fmtV, type Goal, type Data, type Place, type View } from '../lib/outlookview';
+import { viewOf, chartOf, smallChart, goalText, needText, mixText, paceNote, paceFacts, jumpText, suddenText, precedentText, chanceLine, careText, fanText, PLAY_HINT, playedText, trackText, betterText, pc, fmtV, type Goal, type Data, type Place, type View } from '../lib/outlookview';
 import { theName, soften } from '../lib/format';
 import { keepMine, mine } from './mine';
 import { sentenceOf } from '../lib/passon';
@@ -175,8 +175,8 @@ function init(root: HTMLElement) {
     els.steps.querySelector('span')!.textContent = 'Next future';
     const f = futures[on];
     const from = place.get(f.iso)?.name ?? f.iso;
-    const last = f.values.at(-1)!, top = scales(chartOf(v, d, look()), lc.clientWidth || 720).L.yTop;
-    els.tally.innerHTML = `This one gives ${esc(v.who)} the kind of surprise ${esc(from)} had from ${f.from} to ${f.from + v.years}. It ends at <b>${fmtV(v.goal, last)}</b>${last > top ? ', above the top of this chart' : ''}: ${f.yes ? 'goal reached' : 'goal missed'}.`;
+    const last = f.values.at(-1)!, sudden = suddenText(f.values, from), top = scales(chartOf(v, d, look()), lc.clientWidth || 720).L.yTop;
+    els.tally.innerHTML = `This one gives ${esc(v.who)} the kind of surprise ${esc(from)} had from ${f.from} to ${f.from + v.years}. ${sudden && `${esc(sudden)} `}It ends at <b>${fmtV(v.goal, last)}</b>${last > top ? ', above the top of this chart' : ''}: ${f.yes ? 'goal reached' : 'goal missed'}.`;
     speak(els.tally.textContent!);
   }
 
@@ -251,7 +251,9 @@ function init(root: HTMLElement) {
   const save = () => history.replaceState(null, '', address());
   function cite() {
     const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-    $('cite').textContent = `Africa Public Health Task Force. Road to 2030: ${$('title').textContent}. Our own projection from WHO’s figures up to ${v.o.base.year}. Accessed ${today}. ${address().href}`;
+    // With the reader's own pace, the address opens a what-if. Whoever quotes it has to know.
+    const what = st.pace == null ? '' : ` With a what-if chosen by the reader: ${st.pace < 0 ? `getting worse by ${pc(st.pace)}` : `improving by ${pc(st.pace)}`} a year.`;
+    $('cite').textContent = `Africa Public Health Task Force. Road to 2030: ${$('title').textContent}. Our own projection from WHO’s figures up to ${v.o.base.year}.${what} Accessed ${today}. ${address().href}`;
   }
   const load = (key: string): Promise<Loaded> => {
     if (!cache.has(key)) {

@@ -99,7 +99,8 @@ export function buildIndex(raw: Raw): FindIndex {
       key, label, unit, decimals, est, words: measureWords[key] ?? '', year,
       v: fresh.map((p) => (p ? (p[0] === year ? round(p[1]) : [round(p[1]), p[0]]) : null)),
       ...(range && { r: fresh.map((p, i) => { const x = p && range[order[i]]?.find((q) => q[0] === p[0]); return x ? [round(x[1]), round(x[2])] : null; }) }),
-      mid: round(mid(all)), of: all.length,
+      // Not rounded: 37.349999999999994, half-way between 37.3 and 37.4, is printed as 37.3 on every page and would be 37.4 here.
+      mid: mid(all), of: all.length,
     };
   };
   /** Which of the figures rest on an older survey, and which count only smoking. */

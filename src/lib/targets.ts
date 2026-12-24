@@ -7,7 +7,7 @@ import { targets, judge, type Target, type Reading, type Facts } from './goals.t
 import { levelOf } from './levels.ts';
 import { seedOf } from './stats.ts';
 
-export { targets, dated, benchmarks, aimText, statusLabel, statusMark, kinds, kindOf, kindLabel, kindMark, stripOf, changeText, MAX_AGE, NEAR } from './goals.ts';
+export { targets, dated, benchmarks, rowOf, statusLabel, statusMark, kinds, kindOf, kindLabel, kindMark, stripOf, changeText, MAX_AGE, NEAR } from './goals.ts';
 export type { Target, Reading, Status, Kind, Strip } from './goals.ts';
 
 const newestOf = new Map<string, number>();

@@ -124,15 +124,20 @@ export function needText(v: View): string {
 }
 const yearly = (cut: number): string => (pc(cut) === '0%' ? 'no change' : `${cut > 0 ? '' : 'getting worse by '}${pc(cut)} a year`);
 const ownCounts = (v: View): boolean => v.ownWeight >= 0.05 && Number.isFinite(v.own);
+/** The speed of the middle path itself: the mix of the two paces, moved by how far the same forecast usually missed in the past. */
+export const midPace = (v: View): number => yearlyCut(v.goal.scale, v.o.base.value, v.o.middle.at(-1)!, v.years);
 /** What the middle path is made of, with both speeds as numbers. Nothing else decides so much about where it ends, so it stands under the chart. */
-export const mixText = (v: View): string =>
-  ownCounts(v)
-    ? `The middle path mixes ${possessive(v.who)} own recent pace (${yearly(v.own)}) with that of the middle African country (${yearly(v.africa)}).`
-    : `The middle path follows the pace of the middle African country (${yearly(v.africa)})${Number.isFinite(v.own) ? `, not ${possessive(v.who)} own (${yearly(v.own)})` : ''}.`;
+export function mixText(v: View): string {
+  const made = midPace(v);
+  return `${ownCounts(v)
+    ? `The middle path mixes ${possessive(v.who)} own recent pace (${yearly(v.own)}) with that of the middle African country (${yearly(v.africa)})`
+    : `The middle path follows the pace of the middle African country (${yearly(v.africa)})${Number.isFinite(v.own) ? `, not ${possessive(v.who)} own (${yearly(v.own)})` : ''}`
+  }. It then allows for how much past forecasts missed.${Number.isFinite(made) ? ` That makes ${yearly(made)}.` : ''}`;
+}
 /** Why a country can be moving fast and still have a small chance: how much its own pace counts in our line. It stands above the buttons for both paces. */
 export const paceNote = (v: View): string =>
   ownCounts(v)
-    ? `Our middle path mixes the first two paces below. The country’s own counts for about ${Math.round(v.ownWeight * 20) * 5} in 100: the mix that did best on past years.`
+    ? `Our middle path starts from the first two paces below. The country’s own counts for about ${Math.round(v.ownWeight * 20) * 5} in 100: the mix that did best on past years. Then it is moved by how much past forecasts missed.`
     : 'Our middle path does not use this country’s own pace. On past years, the pace of the middle African country was the better guide.';
 /** The same chart, small and without its shades, for the slider on a phone: there the big one has scrolled away. */
 export function smallChart(v: View, d: Data, pace: number): ChartSpec {
@@ -158,6 +163,15 @@ export function paceFacts(v: View, pace: number): { label: string; value: string
     if (Number.isFinite(fewer) && people(Math.abs(fewer)) > 0) out.push({ label: 'In that year alone', value: `About ${people(Math.abs(fewer)).toLocaleString('en-GB')} ${fewer > 0 ? 'fewer' : 'more'}`, note: `${goal.people.noun} than at today’s level` });
   }
   return out;
+}
+/**
+ * A single future that jumps from one year to the next looks like a mistake. It copies a year in which another country's figure
+ * really jumped, and that is said. A path that is steep every year does not count: the jump has to stand out from its other steps.
+ */
+export function suddenText(values: number[], from: string): string {
+  const steps = values.slice(1).map((x, i) => Math.abs(x - values[i]) / Math.max(Math.abs(values[i]), 1e-9));
+  const most = Math.max(0, ...steps);
+  return most > 0.2 && most > 4 * median(steps) ? `The jump on the way copies one in WHO’s figures for ${theName(from)}.` : '';
 }
 export const jumpText = (v: View): string | null =>
   v.jump ? `The ${v.o.base.year} figure moved unusually far, from ${fmtWho(v.goal, v.jump[0])} to ${fmtWho(v.goal, v.jump[1])}, and the projection starts from it.` : null;

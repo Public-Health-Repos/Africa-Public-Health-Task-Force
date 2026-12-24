@@ -83,7 +83,8 @@ test('a disease or measure with a country gives the figure itself, and it is the
     // WHO can take a country out of a measure. That is no fault of the search.
     if (!indicators[want[0]]?.series[want[1]]?.length) continue;
     const [key, iso] = want, h = top(q), v = latest(key, iso);
-    if (h?.href !== `/watch/explorer/?i=${key}&c=${iso}`) { wrong.push(`${q} → ${h?.title} ${h?.href}`); continue; }
+    // The page opens at the year of the figure that was shown.
+    if (h?.href !== `/watch/explorer/?i=${key}&c=${iso}&y=${indicators[key].series[iso].at(-1)[0]}`) { wrong.push(`${q} → ${h?.title} ${h?.href}`); continue; }
     const shown = Number(h.figure.replace(/[%,]/g, ''));
     if (Math.abs(shown - v) > 0.5 * 10 ** -indicators[key].decimals + 1e-9) wrong.push(`${q}: shows ${h.figure}, the data say ${v}`);
     if (!h.note.includes(String(indicators[key].series[iso].at(-1)[0]))) wrong.push(`${q}: no year in "${h.note}"`);
@@ -139,7 +140,7 @@ test('two countries, a year, a country with no figure, and a country chosen befo
   const home = ask('malaria', { home: 'ZMB' }).hits;
   assert.equal(home[0].href, '/watch/diseases/malaria/');
   // Your own country comes second, as long as WHO has a figure for it.
-  if (indicators.malaria_incidence.series.ZMB?.length) assert.deepEqual([home[1].kind, home[1].href], ['Your country', '/watch/explorer/?i=malaria_incidence&c=ZMB']);
+  if (indicators.malaria_incidence.series.ZMB?.length) assert.deepEqual([home[1].kind, home[1].href], ['Your country', `/watch/explorer/?i=malaria_incidence&c=ZMB&y=${indicators.malaria_incidence.series.ZMB.at(-1)[0]}`]);
   else assert.ok(home.every((h) => h.kind !== 'Your country'));
   assert.equal(ask('malaria kenya', { home: 'ZMB' }).hits.some((h) => h.kind === 'Your country'), false);
 });
@@ -166,7 +167,11 @@ test('everyday words for deaths, money, licences and jobs lead to the right plac
     'how many children die in kenya': ['under5_mortality', 'ken'], 'how many children die in chad': ['under5_mortality', 'tcd'], 'how many children died in mali': ['under5_mortality', 'mli'],
     'under 5 deaths chad': ['under5_mortality', 'tcd'], 'kids dying mali': ['under5_mortality', 'mli'], 'how many babies die in ghana': ['neonatal_mortality', 'gha'], '95-95-95 zambia': ['art_coverage', 'zmb'],
   };
-  for (const [q, [key, iso]] of Object.entries(figures)) assert.equal(top(q)?.href, `/watch/explorer/?i=${key}&c=${iso.toUpperCase()}`, q);
+  for (const [q, [key, iso]] of Object.entries(figures)) assert.equal(top(q)?.href.replace(/&y=20\d\d$/, ''), `/watch/explorer/?i=${key}&c=${iso.toUpperCase()}`, q);
+  // "CAR" is a country, and a car is a car.
+  assert.equal(top('malaria CAR')?.title, 'Malaria incidence, Central African Republic');
+  assert.equal(top('car accidents')?.href, '/watch/diseases/road-injuries/');
+  for (const q of ['teacher', 'école', 'escola']) assert.equal(top(q)?.href, '/models/measles-school/', q);
   assert.equal(top('gdp per head kenya').title, 'Income per person, Kenya');
   // Without a country: the pages that show income, births and population for each one.
   for (const q of ['gdp', 'gdp per head', 'gdp per capita', 'income per person']) assert.equal(top(q)?.href, '/watch/countries/', q);
@@ -215,4 +220,15 @@ test('asked about outbreaks in one country, the answer also names those next doo
   const hit = ask('outbreaks in Zambia').hits.find((h) => h.kind === 'WHO notices');
   assert.match(hit.note, /Next door, in the last 120 days: Ebola disease in the Democratic Republic of the Congo \(18 Dec 2026\)\. Cholera in Angola \(2 Nov 2026\)$/);
   assert.doesNotMatch(ask('outbreaks in Madagascar').hits.find((h) => h.kind === 'WHO notices').note, /Next door/);
+});
+
+test('the answer has the figure and the middle country that the pages print, also under 1 and half-way', () => {
+  const m = { ...indicators.malaria_incidence, decimals: 0, series: { ZMB: [[2025, 190.2]], SWZ: [[2025, 0.69]], ZAF: [[2025, 0.12]], CPV: [[2025, 0.001]] }, range: {} };
+  const small = prepare(buildIndex({ ...raw, indicators: { malaria_incidence: m, hypertension: { ...indicators.hypertension, decimals: 1, series: { ZMB: [[2025, 37.3]], GHA: [[2025, 37.4]] }, range: {} } } }));
+  const said = (q) => { const h = find(small, q).hits[0]; return `${h.answer ?? h.figure ?? ''} ${h.note ?? ''}`; };
+  assert.match(said('malaria eswatini'), /0\.69/);
+  assert.match(said('malaria south africa'), /0\.12/);
+  assert.match(said('malaria cape verde'), /<0\.01/);
+  // 37.3 and 37.4 have 37.349999999999994 between them in every program. The pages print it as 37.3.
+  assert.match(said('hypertension zambia'), /37\.3\D.*37\.3/);
 });

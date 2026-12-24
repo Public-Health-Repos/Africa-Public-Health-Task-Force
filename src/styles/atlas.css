@@ -140,7 +140,7 @@
 .atlas-regions[style] .bar-track::after { content: ''; position: absolute; left: var(--all); top: -14px; bottom: -14px; border-left: 1px solid var(--ink-3); pointer-events: none; }
 .atlas-regions .name { line-height: 1.3; overflow-wrap: break-word; min-width: 0; }
 .atlas-regions .name small { display: block; font-size: 0.75rem; color: var(--ink-3); }
-.atlas-regions .val { font-variant-numeric: tabular-nums; font-size: 0.86rem; color: var(--ink-2); min-width: 3.2rem; text-align: right; }
+.atlas-regions .val { font-variant-numeric: tabular-nums; font-size: 0.86rem; color: var(--ink-2); min-width: max(3.2rem, var(--val, 0ch)); text-align: right; }
 .atlas-regions .val span { color: var(--ink-3); }
 /* The margin of error: a thin line over the end of the bar. */
 .atlas-regions .bar-track u { position: absolute; top: 50%; height: 2px; margin-top: -1px; background: var(--ink); text-decoration: none; }

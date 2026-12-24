@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { targets, dated, benchmarks, judge, aimText, changeText, statusLabel, MAX_AGE } from '../src/lib/goals.ts';
+import { targets, dated, benchmarks, judge, aimText, rowOf, changeText, statusLabel, MAX_AGE } from '../src/lib/goals.ts';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url)));
 const { indicators } = read('../src/data/generated/indicators.json');
@@ -21,6 +21,18 @@ test('11 targets have a date and 2 are benchmarks', () => {
     assert.ok(t.kind === 'cut' ? t.cut > 0 && t.baseYear : t.threshold > 0, t.id);
     assert.equal(/\bby 20\d\d\b/.test(t.goal), t.due != null, `${t.id}: a goal says its year, and a benchmark has none`);
   }
+});
+test('a figure never reads as the line it has just missed', () => {
+  // "Close" ends at 18 for newborn deaths. 18.07 is past it, so it is not printed as 18.
+  const past = judge(T('nmr'), facts(18.07)), on = judge(T('nmr'), facts(18));
+  assert.deepEqual([past.status, on.status], ['far', 'near']);
+  assert.match(past.note, /^18\.1 /);
+  assert.match(on.note, /^18 /);
+  assert.equal(past.brief, '18.1 in 2025');
+  assert.match(judge(T('nmr'), facts(12.04)).note, /^12\.0 .* Target: 12 or less/, 'the line keeps its own form');
+  assert.match(judge(T('nmr'), facts(11.96)).note, /^12 /, 'a figure on the good side reads as it is');
+  assert.match(judge(T('mcv'), facts(94.96)).note, /^95\.0%/);
+  assert.match(judge(T('u5'), facts(43)).note, /^43 /);
 });
 test('the measles target is for two doses', () => {
   assert.equal(T('mcv').key, 'mcv2');
@@ -44,6 +56,17 @@ test('a second measles dose that a country does not offer is told as that, not a
 });
 test('a target in a few words, for the printed brief', () => {
   assert.deepEqual(['mmr', 'mcv', 'hbv', 'hiv', 'ncd', 'hwf'].map((id) => aimText(T(id))), ['Target: 140 or less', 'Benchmark: 95% or more', 'Target: 0.1% or less', 'Target: 90% lower', 'Target: one third lower', 'Benchmark: 44.5 or more']);
+});
+test('a row of the printed brief: what is counted, the figure, its year, and what to reach', () => {
+  const row = (id, now, more = {}) => { const t = T(id), x = rowOf(t, judge(t, facts(now, more))); return [x.name, x.per, x.now, x.when, x.goal].join(' | '); };
+  assert.equal(row('mmr', 85), 'Maternal deaths | per 100,000 births | 85 | in 2025 | 140 or less');
+  assert.equal(row('mcv', 0, { allZero: true }), 'Measles vaccine, two doses |  | No second dose yet |  | 95% or more');
+  assert.equal(row('hwf', 18.3), 'Health workers | per 10,000 people | 18.3 | in 2025 | 44.5 or more');
+  assert.equal(row('hiv', 3.5, { first: { value: 10, year: 2010 } }), 'New HIV infections | since 2010 | 65% lower |  | 90% lower');
+  assert.equal(row('ncd', 25, { first: { value: 10, year: 2015 } }), 'Early chronic-disease death | since 2015 | 2.5 times as high |  | a third lower');
+  assert.equal(row('mal', 0, { first: { value: 0, year: 2015 }, allZero: true }), 'Malaria | since 2015 | No malaria |  | 90% lower');
+  // Whatever a country's figures are, every row says something in its name, its figure and its goal.
+  for (const t of targets) for (const r of [judge(t, facts(1)), judge(t, { newest: 2025, level: 95 }), judge(t, { ...facts(1), newest: 2032 })]) { const x = rowOf(t, r); for (const said of [x.name, x.now, x.goal]) assert.match(said, /[a-z0-9]/i); }
 });
 test('a limit is met at the line, close up to half above it, and far beyond', () => {
   assert.equal(judge(T('u5'), facts(25)).status, 'met');

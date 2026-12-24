@@ -91,3 +91,29 @@ test('on the day of the last refresh the timeline names the same countries as th
     assert.doesNotMatch(text, /undefined|NaN|null|\b1 (outbreaks|countries)|one (outbreaks|African countries)/);
   }
 });
+
+test('the map shows an outbreak of a country until WHO says that it is over, and then what is left', () => {
+  const told = lanesOf(groupNotices([
+    n('2026-10-20', 'Ebola disease', ['COD'], { over: ['KEN'] }),
+    n('2026-09-20', 'Yellow fever', [], { regional: true, named: ['GHA', 'KEN'] }),
+    n('2026-09-01', 'Ebola disease', ['COD', 'KEN', 'UGA'], { over: ['UGA'] }),
+  ]));
+  assert.deepEqual(momentAt(told, '2026-08-31').shown, {});
+  assert.deepEqual(momentAt(told, '2026-09-01').shown, { COD: 'own', KEN: 'own', UGA: 'over' }, 'the notice that names it can say so itself');
+  assert.deepEqual(momentAt(told, '2026-10-19').shown, { COD: 'own', KEN: 'own', UGA: 'over', GHA: 'text' });
+  assert.deepEqual(momentAt(told, '2026-10-20').shown, { COD: 'own', KEN: 'text', UGA: 'over', GHA: 'text' }, 'Ebola is over in Kenya, the notice about yellow fever still names it');
+  assert.deepEqual(momentAt(told, '2026-10-20').own.sort(), ['COD', 'KEN', 'UGA'], 'all three stay among the countries named');
+  // Named again after it was declared over: shown again.
+  const back = lanesOf(groupNotices([n('2026-10-01', 'Ebola disease', ['KEN']), n('2026-09-10', 'Ebola disease', ['COD'], { over: ['KEN'] }), n('2026-09-01', 'Ebola disease', ['COD', 'KEN'])]));
+  assert.deepEqual([momentAt(back, '2026-09-10').shown.KEN, momentAt(back, '2026-10-01').shown.KEN], ['over', 'own']);
+  // Whatever the notices of the day say: every country named is shown, and none as over unless WHO said so.
+  const real = lanesOf(groupNotices(JSON.parse(readFileSync(new URL('../src/data/generated/signals.json', import.meta.url))).items));
+  for (const day of noticeDays(real)) {
+    const m = momentAt(real, day);
+    assert.deepEqual(Object.keys(m.shown).sort(), [...m.own, ...m.text].sort());
+    for (const [c, how] of Object.entries(m.shown)) {
+      if (how === 'over') assert.ok(real.some((l) => l.dots.some((x) => x.d <= day && x.over?.includes(c))), `${day} ${c}`);
+      if (how === 'own') assert.ok(m.own.includes(c));
+    }
+  }
+});

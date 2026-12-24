@@ -17,10 +17,9 @@ import { LIMITS } from '../../lib/limits';
 import { evaluations, evaluationsPage, inLanguage } from '../../lib/evaluations';
 import { sayReadiness, areaMedians } from '../../lib/insights';
 import { areaName, areaSlug, areasAt, areasListed, bandOf, bands, points, sayScores } from '../../lib/readiness';
-import { ihr, ihrLatest, countries, median, regions } from '../../lib/data';
+import { ihr, ihrLatest, countries, median, regions, placeText } from '../../lib/data';
 import { capital, fmtNum, inWords } from '../../lib/format';
 import { listed } from '../../lib/spoken';
-import { countryText } from '../../lib/match';
 import { tableFile } from '../../lib/tables';
 import { u } from '../../lib/paths';
 
@@ -110,7 +109,7 @@ const data = {
                 </thead>
                 <tbody role="rowgroup">
                   {rows.map((r) => (
-                    <tr role="row" data-c={r.c.slug} data-region={r.c.region} data-text={countryText(r.c)}>
+                    <tr role="row" data-c={r.c.slug} data-region={r.c.region} data-text={placeText(r.c)}>
                       <th role="rowheader" scope="row" class="hn"><a href={u(`/watch/countries/${r.c.slug}/`)}>{r.c.name}</a></th>
                       <td role="gridcell" class="rd-v"><span class="rd-track" aria-hidden="true"><i style={`width:${r.value}%`}></i></span><b>{fmtNum(r.value)}</b></td>
                       <td role="gridcell" class="rd-d">{r.change ?? 'New'}</td>

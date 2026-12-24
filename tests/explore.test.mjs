@@ -397,8 +397,11 @@ test('the CSV of rates has a line for every figure', () => {
   // Whoever opens the file later still finds who published the figure, when it was read and who worked out the rate.
   const head = lines[0].split(',');
   for (const c of ['kind', 'source', 'source_url', 'retrieved', 'population_source', 'rate_worked_out_by']) assert.ok(head.includes(c), c);
-  const dated = X.rateCsv(v, '2026-12-24T05:01:00Z').split('\r\n')[1];
-  assert.match(dated, /,estimate,WHO,.*,2026-12-24,"World Bank, https:\/\/data\.worldbank\.org\/indicator\/SP\.POP\.TOTL","Africa Public Health Task Force: number divided by population"$/);
+  // The day is that on which this measure was read. A file from before every measure had a day of its own gives that of the whole reading.
+  for (const [own, all] of [['2027-03-05T05:01:00Z', '2027-03-09T05:01:00Z'], [undefined, '2027-03-05T22:01:00Z']]) {
+    const dated = X.rateCsv({ ...v, m: { ...v.m, fetchedAt: own } }, all).split('\r\n')[1];
+    assert.match(dated, /,estimate,WHO,.*,2027-03-05,"World Bank, https:\/\/data\.worldbank\.org\/indicator\/SP\.POP\.TOTL","Africa Public Health Task Force: number divided by population"$/);
+  }
   assert.ok(lines.some((l) => l.includes("Côte d'Ivoire")) || !indicators.malaria_deaths.series.CIV);
   // Limits have the same marks as in the site's other files, for the figure and for both ends of its range.
   const hiv = X.rateCsv(then('hiv_deaths')).replace('\ufeff', '').split('\r\n');

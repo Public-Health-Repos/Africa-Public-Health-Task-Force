@@ -29,7 +29,8 @@ export function frontMatter(text) {
       const v = top[2].trim();
       if (v === '') out[key] = [];
       else if (v.startsWith('[')) out[key] = v.replace(/^\[|\]$/g, '').split(',').map((s) => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
-      else out[key] = v.replace(/\s+#.*$/, '').replace(/^["']|["']$/g, '');
+      // A # begins a comment only outside quotation marks: "Member # Chair" in quotes is one value.
+      else out[key] = (/^["']/.test(v) ? v : v.replace(/\s+#.*$/, '')).replace(/^["']|["']$/g, '');
     } else if (key && /^\s*-\s+/.test(line) && Array.isArray(out[key])) {
       out[key].push(line.replace(/^\s*-\s+/, '').trim().replace(/^["']|["']$/g, ''));
     } else if (key && /^\s+\S/.test(line) && typeof out[key] === 'string') {
@@ -50,7 +51,9 @@ export function oddFields(text) {
   if (!m) return 'the fields above the text cannot be read';
   const seen = new Set();
   for (const line of m[1].split(LINE)) {
-    if (!line.trim() || /^(?:\s|#|-(?:\s|$))/.test(line)) continue;
+    if (!line.trim() || line.startsWith('#')) continue;
+    // What is written further in, or as a point of a list, belongs to the field above it. Where there is none, all fields may stand inside { … }.
+    if (/^(?:\s|-(?:\s|$))/.test(line)) { if (!seen.size) return `the line "${line.trim().slice(0, 40)}" stands before the first field`; continue; }
     const key = /^([A-Za-z_][\w-]*):(?:\s|$)/.exec(line)?.[1];
     if (!key) return `the line "${line.slice(0, 40)}" is not written as "field: value"`;
     if (seen.has(key)) return `the field "${key}" stands there twice`;

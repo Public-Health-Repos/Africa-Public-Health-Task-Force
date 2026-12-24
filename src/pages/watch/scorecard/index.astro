@@ -15,13 +15,12 @@ import Stamp from '../../../components/Stamp.astro';
 import Fold from '../../../components/Fold.astro';
 import { LIMITS } from '../../../lib/limits';
 import { sayScorecard } from '../../../lib/insights';
-import { countries, regions, indicatorsFetchedAt } from '../../../lib/data';
+import { countries, regions, indicatorsFetchedAt, placeText } from '../../../lib/data';
 import { targets, dated, benchmarks, scorecard, kinds, kindOf, kindLabel, kindMark } from '../../../lib/targets';
 import { slugOf, colOf, closeMeans } from '../../../lib/goals';
 import { byMet, cellOf, tallyKinds, type Tally } from '../../../lib/onescale';
 import { listed, withSign } from '../../../lib/spoken';
 import { capital, inWords } from '../../../lib/format';
-import { countryText } from '../../../lib/match';
 import { chances } from '../../../lib/outlooks';
 import { tableFile } from '../../../lib/tables';
 import { u } from '../../../lib/paths';
@@ -97,7 +96,7 @@ const data = {
             </thead>
             <tbody role="rowgroup">
               {rows.map((r) => (
-                <tr role="row" data-c={r.slug} data-region={r.country.region} data-text={countryText(r.country)}>
+                <tr role="row" data-c={r.slug} data-region={r.country.region} data-text={placeText(r.country)}>
                   <th role="rowheader" scope="row" class="hn"><a href={u(`/watch/countries/${r.slug}/`)}>{r.name}</a></th>
                   <td role="gridcell" class="hm"><span class="ht-n"><b>{r.met}</b> of {r.rated}<span class="ht-w"> met</span></span></td>
                   {r.cells.map((c) => <td role="gridcell" class="hc"><i class={`sc ${c.k}`} aria-hidden="true">{kindMark[c.k]}</i><span class="visually-hidden">{c.words}</span></td>)}

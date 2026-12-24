@@ -47,7 +47,10 @@ export const measureWords: Record<string, string> = {
 };
 
 /** Countries (code in src/data/countries.json): short names that are neither in that file nor among the Unicode names. */
-export const countryWords: Record<string, string[]> = { COD: ['DR Congo', 'Congo-Kinshasa'], COG: ['Congo-Brazzaville'] };
+export const countryWords: Record<string, string[]> = {
+  COD: ['DR Congo', 'Congo-Kinshasa', 'RD Congo', 'RDC', 'Zaire'], COG: ['Congo-Brazzaville', 'Congo Republic'],
+  CAF: ['CAR', 'Centrafrique'], ZAF: ['RSA'], BFA: ['Upper Volta'],
+};
 
 /** Pages in the menu (address in src/site.ts). */
 export const pageWords: Record<string, string> = {
@@ -64,7 +67,7 @@ export const pageWords: Record<string, string> = {
   '/watch/bulletin/': 'situation report sitrep newsletter pdf week',
   '/watch/climate/': 'rainfall weather flood floods forecast',
   '/models/': 'run a model simulate simulation simulator SEIR SIR epidemic model modelling modeling',
-  '/models/measles-school/': 'classroom simulation outbreak herd immunity',
+  '/models/measles-school/': 'classroom simulation outbreak herd immunity teacher teaching lesson pupils école enseignant leçon escola professor aula',
   '/watch/outlook/': 'forecast projection future prediction predictions goals SDG target',
   '/breakthroughs/': 'new methods trial evidence tested',
   '/software/': 'app apps tools EpiSphere program github repository source code open source',

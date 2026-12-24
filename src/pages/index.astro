@@ -15,10 +15,10 @@ import Stamp from '../components/Stamp.astro';
 import { getCollection } from 'astro:content';
 import { groups, downloads } from '../site';
 import { u } from '../lib/paths';
-import { capital, fmtDate, fmtNum, inWords } from '../lib/format';
+import { capital, fmtDate, fmtNum, inWords, membersInWords } from '../lib/format';
 import { goalInText } from '../lib/aims';
 import { change } from '../lib/diseasewords';
-import { signals, countries, indicators, catalogue, continental, sparkPath, recentEvents, recentCountries, recentRegional } from '../lib/data';
+import { signals, countries, indicators, catalogue, continental, sparkPath, recentEvents, recentCountries, recentShown, recentRegional } from '../lib/data';
 import { topics } from '../lib/topics';
 import { middleRounds } from '../lib/guessdata';
 import { fitted, sayLikely, tally } from '../lib/outlooks';
@@ -38,6 +38,7 @@ const tryUrl = software.find((x) => x.id === 'episphere')?.data.try ?? u('/softw
 const recentEv = recentEvents(120);
 const affected = recentCountries(120);
 const regional = recentRegional(120);
+const shown = recentShown();
 
 // ---- What brings you here
 const paths = [
@@ -126,10 +127,10 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
       </div>
       <div class="situation">
         <div class="situation-map">
-          <AfricaMap highlight={affected} mention={regional} pulse legend={false} highlightLabel="Named in a recent WHO notice" label="Map of African countries named in recent WHO outbreak notices" />
+          <AfricaMap highlight={affected} mention={regional} shown={shown} pulse legend={false} highlightLabel="Named in a recent WHO notice" label="Map of African countries named in recent WHO outbreak notices" />
           <div>
             <div class="big">{recentEv.length}</div>
-            <p><strong>outbreak {recentEv.length === 1 ? 'event' : 'events'}</strong> in WHO notices in the last 120 days, naming {affected.length + regional.length} {affected.length + regional.length === 1 ? 'country' : 'countries'}{regional.length > 0 && `, ${regional.length} of them only in a notice about the region`}.</p>
+            <p><strong>outbreak {recentEv.length === 1 ? 'event' : 'events'}</strong> in WHO notices in the last 120 days, naming {affected.length + regional.length} {affected.length + regional.length === 1 ? 'country' : 'countries'}{regional.length > 0 && `, ${regional.length} of them only in a notice about the region`}.{Object.values(shown).includes('over') && ' Striped: declared over since.'}</p>
             <p class="updated">Read {fmtDate(signals.fetchedAt)}</p>
           </div>
         </div>
@@ -255,7 +256,7 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
     <div class="wrap h-two">
       <div>
         <h2>{count.seats} open seats across {inWords(groups.length)} working groups</h2>
-        <p class="lede">Doctors, laboratory scientists, field epidemiologists, modellers, environmental health practitioners, veterinarians, engineers and more. The work is voluntary and credited, and takes {count.seatTime}.</p>
+        <p class="lede">We are at the start, with {membersInWords(count.members)} so far. We look for doctors, laboratory scientists, field epidemiologists, modellers, environmental health practitioners, veterinarians, engineers and more. The work is voluntary and credited, and takes {count.seatTime}.</p>
         <div class="btn-row"><a class="btn on-deep" href={u('/join/')}>Join the task force</a><a class="btn ghost on-deep" href={u('/task-force/')}>Who we are</a></div>
       </div>
       <div>

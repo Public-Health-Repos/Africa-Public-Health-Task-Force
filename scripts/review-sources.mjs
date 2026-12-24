@@ -27,7 +27,7 @@ import { sharedJumps } from './lib/jumps.mjs';
 import { asker, date, limitChecks, noticeChecks, peopleChecks, sourceChecks, sourceStates, summary, surveyChecks } from './lib/review.mjs';
 import { limitOf } from '../src/lib/atmost.ts';
 import { bankPage, whoPage } from '../src/lib/dictionary.ts';
-import { RULES as SECOND, compare } from '../src/lib/secondview.ts';
+import { RULES as SECOND, compare, keepGaps } from '../src/lib/secondview.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const gen = path.join(root, 'src/data/generated');
@@ -264,9 +264,9 @@ if (FULL) {
   else if (same) add('Cross-checks', 'ok', `${n(same)} figures read again from WHO, and all match`, `Tonight’s share is ${tonight.length} of ${INDICATORS.length} measures, read by a separate program. Every measure has its turn every six days.`);
   if (unread.length) add('Cross-checks', 'note', `${unread.length} ${unread.length === 1 ? 'measure' : 'measures'} could not be read again tonight`, 'WHO did not answer our second program. It tries again in six days.', unread.map(([what]) => what), { tech: unread.map((x) => x.join(': ')) });
 
-  // Where the World Bank gives a very different figure for the same country and year, every page that shows ours names both.
-  const gaps = [];
-  let compared = 0, wbFailed = 0;
+  // Where the World Bank gives a very different figure for the same country and year, our pages name both (src/lib/secondview.ts).
+  const gaps = [], silent = [];
+  let compared = 0;
   for (const rule of SECOND) {
     const ind = indicators[rule.key];
     if (!ind) continue;
@@ -277,12 +277,16 @@ if (FULL) {
       const found = compare(rule, Object.fromEntries(countries.map((c) => [c.iso3, ind.series?.[c.iso3] ?? []])), wb);
       compared += found.compared;
       gaps.push(...found.gaps);
-    } catch (err) { wbFailed++; console.warn(`  World Bank ${rule.code}: ${err.message}`); }
+    } catch (err) { silent.push(rule.key); console.warn(`  World Bank ${rule.code}: ${err.message}`); }
   }
-  const disagree = gaps.map((g) => `${indicators[g.key].label}, ${name[g.iso]}, ${g.year}: WHO ${g.who}, World Bank ${Math.round(g.bank * 10) / 10}`);
-  if (wbFailed === SECOND.length) add('Cross-checks', 'note', 'The second publisher could not be reached today', 'The comparison with the World Bank will run again tomorrow.');
-  else if (disagree.length) add('Cross-checks', 'note', `WHO and the World Bank disagree on ${disagree.length} of ${compared} figures`, 'Same country, same year, two publishers. For life expectancy each has its own method. For the other three the World Bank names the same estimate as its source that we read from WHO, so one of the two may hold another edition. Every page with one of these figures names both.', disagree, { gaps });
-  else add('Cross-checks', 'ok', `WHO and the World Bank agree on all ${compared} figures compared`, 'Life expectancy, under-five deaths, maternal deaths and tuberculosis, same country and year.');
+  const both = (g) => `${indicators[g.key]?.label ?? g.key}, ${name[g.iso]}, ${g.year}: WHO ${g.who}, World Bank ${Math.round(g.bank * 10) / 10}`;
+  const disagree = gaps.map(both);
+  if (silent.length) {
+    const old = keepGaps((previous?.checks ?? []).flatMap((c) => c.gaps ?? []), silent), all = silent.length === SECOND.length;
+    add('Cross-checks', 'note', all ? 'The second publisher could not be reached today' : `The second publisher did not answer for ${silent.map((k) => (indicators[k]?.label ?? k).toLowerCase()).join(' and ')} today`, `The comparison with the World Bank will run again tomorrow.${old.length ? ' Until then our pages keep these pairs, which were found before.' : ''}`, old.map(both), old.length ? { gaps: old } : {});
+  }
+  if (disagree.length) add('Cross-checks', 'note', `WHO and the World Bank disagree on ${disagree.length} of ${compared} figures`, 'Same country, same year, two publishers. For life expectancy each has its own method. For the other three the World Bank names the same estimate as its source that we read from WHO, so one of the two may hold another edition. The country’s profile and the page about the disease name both.', disagree, { gaps });
+  else if (compared) add('Cross-checks', 'ok', `WHO and the World Bank agree on all ${compared} figures compared`, 'Life expectancy, under-five deaths, maternal deaths and tuberculosis, same country and year.');
 
   // Newer boundary files. geoBoundaries keeps each file's fingerprint in a small pointer.
   const changed = [], unreachable = [];

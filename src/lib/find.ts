@@ -51,7 +51,7 @@ export function prepare(index: FindIndex): Finder {
     add({ title: name, kind: 'Disease', href: `/watch/diseases/${slug}/`, topic: slug }, words.replace('|', ' '));
     keys.forEach((k, i) => { if (!topicOf.has(k)) { topicOf.set(k, { strong: wordsOf(same).map(stem), name: wordsOf(name).map(stem) }); order.set(k, i); } });
   }
-  for (const [title, kind, href, also = '', text = ''] of index.rows) add({ title, kind, href, ...(kind === 'Word explained' && { note: `${text.split(/(?<=[.:;])\s/)[0].replace(/[:;]$/, '.')}` }), ...(kind === 'Page' && { note: text }) }, also, text);
+  for (const [title, kind, href, also = '', text = ''] of index.rows) add({ title, kind, href, ...(kind === 'Word explained' && { note: (/^.*?[.:;](?=\s)/s.exec(text)?.[0] ?? text).replace(/[:;]$/, '.') }), ...(kind === 'Page' && { note: text }) }, also, text);
   for (const m of index.measures) if (!m.page) add({ title: m.label, kind: 'Measure', href: `/watch/explorer/?i=${m.key}`, note: unitOf(m), key: m.key }, m.words);
   const name = new Map(index.countries.map((c) => [c[0], c[2]]));
   // Outbreaks that WHO wrote about in the last four months stand above old ones.
@@ -82,13 +82,15 @@ export function prepare(index: FindIndex): Finder {
 }
 
 const unitOf = (m: FindMeasure): string => ageUnit(m.key, m.unit).replace('index, 0 to 100', 'on a scale from 0 to 100');
-const num = (v: number, m: FindMeasure): string => (m.key === 'population' && v >= 1e6 ? `${fmtNum(v / 1e6, 1)} million` : v > 0 && Number(v.toFixed(m.decimals)) === 0 ? `<${fmtNum(10 ** -m.decimals, m.decimals)}` : fmtNum(v, m.decimals));
+const num = (v: number, m: FindMeasure): string => (m.key === 'population' && v >= 1e6 ? `${fmtNum(v / 1e6, 1)} million` : v > 0 && v < 1 && !m.decimals ? (v < 0.005 ? '<0.01' : `${Number(v.toFixed(2))}`) : v > 0 && Number(v.toFixed(m.decimals)) === 0 ? `<${fmtNum(10 ** -m.decimals, m.decimals)}` : fmtNum(v, m.decimals));
 
 /** One figure as a search result. */
 function answer(f: Finder, m: FindMeasure, c: number, year?: number, yours = false): Hit {
   const [iso, slug, name] = f.index.countries[c];
-  const href = m.page ? `/watch/countries/?c=${slug}` : `/watch/explorer/?i=${m.key}&c=${iso}${year && year !== m.year ? `&y=${year}` : ''}`;
   const x = m.v[c], title = `${m.label}, ${name}`, kind = yours ? 'Your country' : 'Figure';
+  // The explorer opens at the newest year that most countries have. The figure shown here can be from a later one.
+  const at = year ?? (x == null ? undefined : typeof x === 'number' ? m.year : x[1]);
+  const href = m.page ? `/watch/countries/?c=${slug}` : `/watch/explorer/?i=${m.key}&c=${iso}${at ? `&y=${at}` : ''}`;
   if (year && year < m.year) return { title: `${title}, ${year}`, kind: 'Chart', href, note: `The figure for ${year}, on a map and a line since 2000` };
   if (x == null) return { title, kind, href, figure: 'No figure', note: `Our source gives no recent one for ${theName(name)}` };
   const v = typeof x === 'number' ? x : x[0], y = typeof x === 'number' ? m.year : x[1], pc = m.unit.startsWith('%');
@@ -172,6 +174,9 @@ function meant(f: Finder, w: string): string | null {
   return low <= max ? best : null;
 }
 
+/** "CAR" is what many call the Central African Republic. In these it is a car. */
+const NO_COUNTRY = /^car (accident|crash|injur|safety)/;
+
 export interface Ask { /** iso3 of the country chosen in the menu, if any. */ home?: string; most?: number }
 export function find(f: Finder, typed: string, ask: Ask = {}): Found {
   const first = look(f, typed, ask);
@@ -210,6 +215,7 @@ function look(f: Finder, typed: string, { home, most = 10 }: Ask): Found & { who
   const code = (w: string) => f.index.countries.findIndex((c) => c[0] === (SHORT[w] ?? w.toUpperCase()));
   for (let i = 0; i < all.length; i++) for (let n = Math.min(7, all.length - i); n > 0; n--) {
     const p = all.slice(i, i + n).join(' ');
+    if (NO_COUNTRY.test(all.slice(i).join(' '))) break;
     let hit = f.phrases.get(p);
     if (!hit && n === 1 && p.length === 3 && (capitals.has(p) || all.length === 1)) { const c = code(p); if (c >= 0) hit = [c]; }
     if (!hit) continue;

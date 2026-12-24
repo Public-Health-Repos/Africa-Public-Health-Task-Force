@@ -18,6 +18,8 @@
 .fix-body { padding: 0.2rem 1rem 1.4rem; }
 .fix-body > p { max-width: 70ch; }
 .fix .table-wrap { width: fit-content; max-width: 100%; margin: 0.4rem 0 1.1rem; }
+/* A box that is measured from outside (global.css) has no width of its own to fit. */
+.fix .table-wrap[data-wide] { width: auto; }
 .fix table.fit { width: auto; min-width: min(100%, 24rem); }
 .fix caption { text-align: left; font-size: 0.86rem; color: var(--ink-2); padding: 0.7rem 0.9rem 0.6rem; }
 .fix th { white-space: normal; }

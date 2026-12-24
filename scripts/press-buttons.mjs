@@ -749,9 +749,9 @@ const TOOLS = [
               choices[0]?.[1]();
             }
             const search = root.querySelector('[data-f-search]');
-            // People type the name they know, and not always the one we print.
+            // People type the name they know, and not always the one we print. Tables only: what a member writes about themselves must not be able to stop the site.
             if (/countr/i.test(search?.placeholder ?? '')) for (const [word, name] of [['ivory', 'Côte d’Ivoire'], ['Côte d’Ivoire', 'Côte d’Ivoire'], ['DRC', 'Democratic Republic of the Congo'], ['Swaziland', 'Eswatini']]) {
-              const own = (s) => s.replaceAll('’', "'"), its = [...root.querySelectorAll('[data-f-item]')].filter((e) => own(e.textContent).includes(own(name)));
+              const own = (s) => s.replaceAll('’', "'"), its = [...root.querySelectorAll('tr[data-f-item]')].filter((e) => own(e.textContent).includes(own(name)));
               set(search, word, 'input');
               if (its.length && its.every((e) => e.hidden)) out.push(`“${word}” does not find ${name}`);
             }
@@ -880,6 +880,24 @@ async function start() {
   return [null, last];
 }
 
+/**
+ * The printed briefs are made for two sheets of paper. Which of them need more? Nothing is lost then, because the words go on to
+ * a third page, so this never stops the site. It says when a country's words have grown.
+ */
+async function tallSheets(browser, site) {
+  const top = join(site.folder, 'watch/countries'), names = existsSync(top) ? readdirSync(top).filter((d) => existsSync(join(top, d, 'brief/index.html'))) : [], tall = [];
+  const context = await browser.newContext({ viewport: { width: 794, height: 1123 }, serviceWorkers: 'block' }), page = await context.newPage();
+  try {
+    await page.emulateMedia({ media: 'print' });
+    for (const d of names) {
+      await page.goto(`${site.origin}${site.root}watch/countries/${d}/brief/`, { waitUntil: 'load', timeout: WAIT });
+      const over = await page.evaluate(async () => { await document.fonts.ready; return [...document.querySelectorAll('.sheet')].map((s) => s.getBoundingClientRect().height - 297 * 96 / 25.4).filter((x) => x > 0); });
+      if (over.length) tall.push(`${d} (${Math.ceil(Math.max(...over))} px)`);
+    }
+  } finally { await context.close(); }
+  return { all: names.length, tall };
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const option = (name) => { const i = args.indexOf(name); return i < 0 ? undefined : args.splice(i, 2)[1]; };
@@ -915,6 +933,12 @@ async function main() {
       line(tool);
     }
   }));
+  if (browser && !only) {
+    try {
+      const { all, tall } = await within(TOOL, tallSheets(browser, site), 'the printed briefs took too long');
+      if (all) console.log(tall.length ? `${process.env.GITHUB_ACTIONS ? '::warning title=Printed briefs::' : ''}${tall.length} of ${all} printed briefs need more than two sheets of paper: ${tall.join(', ')}.` : `All ${all} printed briefs stand on two sheets of paper.`);
+    } catch (e) { console.log(`The printed briefs could not be measured: ${String(e.message).split('\n')[0]}`); }
+  }
   if (browser) await within(5000, browser.close(), '').catch(() => {});
   site.stop();
 

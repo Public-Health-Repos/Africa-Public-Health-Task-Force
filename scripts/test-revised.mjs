@@ -19,6 +19,7 @@
  *   - the World Bank adds a year that goes on as the last one did, and WHO a year of readiness scores;
  *   - up to three countries have a new survey of the same regions;
  *   - the record of refreshes goes on, so its oldest ones drop out, sometimes in the middle of a day;
+ *   - everything is read on a later day, one day to three weeks from now, so no test may count on the day it was written;
  *   - in every second copy it is a bad day: two versions are held back, a source is silent and the review found something.
  * The last one, and a measure that is a year ahead of the others, show only when the pages are built.
  * The changed data are made up. They never touch src/data, and nothing is published from here.
@@ -115,12 +116,17 @@ function revised(number) {
       c.measures[key] = [{ ...list, survey: id, rows }, ...lists].slice(0, 3);
     }
   }
-  const { runs } = d.history, now = Date.parse(runs[0].at);
+  const { runs } = d.history, later = Math.floor(r() * 21), now = Date.parse(runs[0].at) + later * DAY;
   runs.unshift(...[2, 1].map((i) => ({ at: new Date(now + i * DAY / 2).toISOString(), sources: runs[0].sources, changes: [] })));
   runs.splice(2 + Math.ceil(r() * (runs.length - 2)));
 
   const read = Date.parse(runs[0].at), ago = (days) => new Date(read - days * DAY).toISOString();
   for (const s of Object.values(d.status)) Object.assign(s, { lastSuccess: ago(0), lastAttempt: ago(0) });
+  const stamp = (o) => { for (const [k, v] of Object.entries(o)) if (v && typeof v === 'object') stamp(v); else if (/^(fetchedAt|checkedAt|fullCheckedAt|fullAt)$/.test(k) && typeof v === 'string') o[k] = ago(0); };
+  for (const f of ['indicators', 'demographics', 'ihr', 'subnational', 'rainfall', 'review']) stamp(d[f]);
+  const moved = Math.round((Date.parse(ago(0).slice(0, 10)) - Date.parse(d.rainfall.today)) / DAY), shifted = (x) => day(Date.parse(x) + moved * DAY);
+  d.rainfall.today = shifted(d.rainfall.today);
+  for (const c of d.rainfall.cities) for (const p of c.days) p[0] = shifted(p[0]);
   if (number % 2) return d;
   const carried = (kind, days) => ({ since: ago(days).slice(0, 10), tried: ago(0).slice(0, 10), kind, why: 'made up' });
   Object.assign(d.status.indicators, {

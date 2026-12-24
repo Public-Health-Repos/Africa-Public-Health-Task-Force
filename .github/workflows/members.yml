@@ -29,9 +29,10 @@ permissions:
 jobs:
   publish:
     # Only for this repository and its main branch: a copy of the repository, or another
-    # branch with a workflow of the same name, cannot start it.
+    # branch with a workflow of the same name, cannot start it. A planned run always stands on
+    # the main branch, and GitHub tells it nothing about the repository.
     if: >-
-      github.ref_name == github.event.repository.default_branch &&
+      (github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch) &&
       (github.event_name != 'workflow_run' ||
         (github.event.workflow_run.event == 'push' &&
          github.event.workflow_run.head_branch == 'members' &&

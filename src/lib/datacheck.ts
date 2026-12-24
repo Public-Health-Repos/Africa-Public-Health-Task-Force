@@ -129,7 +129,7 @@ export function answers({ states, kept, doubtfulList, totals, checkedAt, drill }
 
 /** The night's review writes for its own record. A reader gets the word of the whole site, "measure", proper apostrophes and dates in words. */
 export const forReaders = (text: string): string =>
-  text.replace(/\bHealth indicators\b/g, 'Health figures').replace(/\bindicator(s?)\b/g, 'measure$1').replace(/(?<=\p{L})'(?=\p{L}|\s|$)/gu, '’')
+  text.replace(/\bHealth indicators\b/g, 'Health figures').replace(/\bindicator(s?)\b/g, 'measure$1').replace(/(\p{L})'(?=\p{L}|\s|$)/gu, '$1’')
     .replace(/\b\d{4}-\d{2}-\d{2}\b/g, (day) => longDate(day));
 
 /** What scripts/check-site.mjs found in the finished pages: /data/page-check.json. */

@@ -12,7 +12,7 @@ import Assumptions from '../../../components/Assumptions.astro';
 import Stamp from '../../../components/Stamp.astro';
 import { LIMITS } from '../../../lib/limits';
 import { factSheet, topics } from '../../../lib/topics';
-import { byIso, countries, demographics, familyOf, gaps, regions } from '../../../lib/data';
+import { byIso, countries, demographics, familyOf, gaps, regions, placeText } from '../../../lib/data';
 import { listGaps } from '../../../lib/secondview';
 import { fitted } from '../../../lib/outlooks';
 import { rangeName } from '../../../lib/levels';
@@ -23,7 +23,6 @@ import { ageUnit, isAdjusted, WHY_ADJUSTED } from '../../../lib/adjusted';
 import { sayListProjected } from '../../../lib/projected';
 import { capital, fmtDate, inSentence, listed as names, theName } from '../../../lib/format';
 import { u } from '../../../lib/paths';
-import { countryText } from '../../../lib/match';
 
 export function getStaticPaths() {
   return topics.map((t) => ({ params: { disease: t.slug }, props: { t } }));
@@ -66,6 +65,8 @@ const items = [
 const projected = measures.flatMap((m) => sayListProjected(m.ind, Object.keys(m.views[0].values), m.year, (isos) => names(isos.map((iso) => byIso.get(iso)!.name).sort().map((name) => theName(name))), `the figure on ${inSentence(m.ind.label)}`));
 /** Where the World Bank gives very different figures for the same measure. */
 const second = measures.map((m) => listGaps(gaps, m.ind, (iso) => byIso.get(iso)!.name)).filter(Boolean);
+/** Which number to print, and with what beside it. */
+const quoting = `Name WHO as the source, and give the year${measures.some((m) => m.ranged) ? ' and WHO’s range' : ''} with the figure.${second.length ? ' Where the World Bank’s is far away, give both.' : ''}`;
 const plain = [...measures.map((m) => m.lead), ...projected, ...(measures.some((m) => isAdjusted(m.key)) ? [WHY_ADJUSTED] : [])];
 /** What the figures of a list are: "Diabetes prevalence, % (adjusted for age)". The name of a count says it already. */
 const listed = (m: Measure, v: View) => (v.as ? v.title : named(v.title, `${v.unit}${v.unit === '%' && isAdjusted(m.key) ? ' (adjusted for age)' : ''}`));
@@ -197,7 +198,7 @@ const off = (as: As) => as === 'number';
     <div class="wrap grid g2">
       <div class="card flat">
         <h2 class="dz-h">Before you quote these numbers</h2>
-        <ul class="checks">{[...t.caveats, ...second].map((c) => <li>{c}</li>)}</ul>
+        <ul class="checks">{[quoting, ...t.caveats, ...second].map((c) => <li>{c}</li>)}</ul>
       </div>
       <div class="card flat">
         <h2 class="dz-h">How to read them</h2>
@@ -239,7 +240,7 @@ const off = (as: As) => as === 'number';
           <thead><tr><th data-sort="text">Country</th><th data-sort="text" class="col-region">Region</th>{measures.flatMap((m) => m.views.map((v) => <th class="num" data-sort="num">{v.as ? v.title : named(v.title, `${columnUnit(m.ind.unit, v.unit)}${v.unit === '%' && isAdjusted(m.key) ? ' (adjusted for age)' : ''}`)}, {m.year}</th>))}</tr></thead>
           <tbody>
             {countries.map((c) => (
-              <tr data-f-item data-iso={c.iso3} data-region={c.region} data-text={countryText(c)}>
+              <tr data-f-item data-iso={c.iso3} data-region={c.region} data-text={placeText(c)}>
                 <th scope="row"><a href={u(`/watch/countries/${c.slug}/`)}>{c.name}</a></th><td class="col-region">{c.region}</td>
                 {measures.flatMap((m) => m.views.map((v) => {
                   const x = v.values[c.iso3];

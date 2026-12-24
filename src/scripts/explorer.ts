@@ -322,7 +322,7 @@ function init(root: HTMLElement) {
   els.numbers.addEventListener('toggle', paintTable);
   function cite() {
     const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-    set(els.cite, `Africa Public Health Task Force. Data explorer: ${titleOf(v)}, ${regionName(v.region)}, ${v.year}. Figures: WHO Global Health Observatory, code ${v.m.code}${v.rate ? '; population: World Bank' : ''}. Accessed ${today}. ${new URL(addressOf(st), location.href).href}`);
+    set(els.cite, `Africa Public Health Task Force. Data explorer: ${titleOf(v)}, ${regionName(v.region)}, ${v.year}${v.years.length > 1 ? `; over time, ${v.years[0]} to ${v.years.at(-1)}` : ''}. Figures: WHO Global Health Observatory, code ${v.m.code}${v.rate ? '; population: World Bank' : ''}. Accessed ${today}. ${new URL(addressOf(st), location.href).href}`);
   }
 
   // ---- Choosing countries

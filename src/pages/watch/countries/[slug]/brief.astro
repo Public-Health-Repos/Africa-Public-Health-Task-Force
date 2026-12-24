@@ -2,7 +2,8 @@
 /**
  * A two-page country brief laid out for A4: what a decision-maker can read in five minutes.
  * The figures, verdicts and places are the profile's own (src/lib/standing.ts), and so are the targets
- * (src/lib/targets.ts). The look is in src/styles/brief.css. It has to stay on two sheets for every country.
+ * (src/lib/targets.ts). The look is in src/styles/brief.css. It has to stay on two sheets for every country:
+ * scripts/press-buttons.mjs measures all 54 before the site goes online.
  */
 import Base from '../../../../layouts/Base.astro';
 import Logo from '../../../../components/Logo.astro';
@@ -12,7 +13,7 @@ import '../../../../styles/targets.css';
 import '../../../../styles/brief.css';
 import { countries, seriesOf, sparkPath, median, newMethod, ihr, ihrLatest, noticesOf, isNamed, rainfall, rainSummary, signals, indicatorsFetchedAt, olderMeasures, refreshedAt } from '../../../../lib/data';
 import { forecastDays } from '../../../../lib/ages';
-import { targets, read, kindOf, kindMark, aimText } from '../../../../lib/targets';
+import { targets, read, kinds, kindOf, kindLabel, kindMark, rowOf } from '../../../../lib/targets';
 import { standingOf, extremesOf, tenYears, tallyOf, HEADLINE, type Standing } from '../../../../lib/standing';
 import { ordinal, spanText, placeText, measuredText, figureText, changeWord, changeTone } from '../../../../lib/places';
 import { peopleStory } from '../../../../lib/story';
@@ -24,7 +25,7 @@ import { SMOKING_SHORT, projectedShort } from '../../../../lib/projected';
 import { shortGap } from '../../../../lib/secondview';
 import { fmtNum, fmtDate, theName, capital, inSentence, inWords } from '../../../../lib/format';
 import { site } from '../../../../site';
-import { titleShort } from '../../../../lib/yours';
+import { afterWord, titleShort, weekMark } from '../../../../lib/yours';
 import { nextDoor } from '../../../../lib/nearby';
 import { u } from '../../../../lib/paths';
 
@@ -53,7 +54,8 @@ const rows = groups.reduce((n, g) => n + g.rows.length, 0);
 const { best, lowest } = extremesOf(c.iso3);
 const tally = tallyOf(c.iso3);
 
-const card = targets.map((t) => { const r = read(t, c.iso3); return { t, r, k: kindOf(r) }; });
+const card = targets.map((t) => { const r = read(t, c.iso3); return { ...rowOf(t, r), r, k: kindOf(r) }; });
+const halves = [card.slice(0, 7), card.slice(7)];
 const met = card.filter((x) => x.r.status === 'met').length;
 const rated = card.filter((x) => x.r.status !== 'none').length;
 const open = card.filter((x) => x.r.tooClose).length;
@@ -61,10 +63,10 @@ const open = card.filter((x) => x.r.tooClose).length;
 const notices = noticesOf(c.iso3);
 const since = fmtDate(signals.items.at(-1)!.date);
 const outbreaks = [
-  ...notices.own.map((e) => ({ date: e.latest.date, disease: e.disease, text: `${titleShort(e)}${e.word && !e.over ? `. WHO on ${fmtDate(e.word.date)}: “${e.word.text}”` : ''}` })),
+  ...notices.own.map((e) => ({ date: e.latest.date, disease: e.disease, text: `${titleShort(e)}${e.word && !e.over ? `. WHO on ${fmtDate(e.word.date)}: “${e.word.text}” ${afterWord(e.word, signals.fetchedAt)}`.trimEnd() : ''}` })),
   ...notices.regional.map((e) => ({ date: e.latest.date, disease: e.disease, text: `In a regional notice with ${e.latest.named!.length - 1} other ${e.latest.named!.length === 2 ? 'country' : 'countries'}, ${fmtDate(e.latest.date)}` })),
 ].sort((a, b) => b.date.localeCompare(a.date));
-const shown = outbreaks.length > 4 ? outbreaks.slice(0, 3) : outbreaks;
+const shown = outbreaks.length > 3 ? outbreaks.slice(0, 2) : outbreaks;
 const lastWider = notices.wider[0];
 const near = nextDoor(c.iso3);
 
@@ -105,7 +107,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
           <div>
             <span>{NAMES[key] ?? s.ind.label}</span>
             <b>{s.text}</b>
-            <small>{unitAndYear(s)}{s.other && `. ${shortGap(s.other, s.ind.decimals)}`}</small>
+            <small>{s.mine && unitAndYear(s).replace(/^deaths /, '')}{s.other && `. ${shortGap(s.other, s.ind.decimals)}`}</small>
             {s.word && <p><em class={`cmp ${s.tone}`}>{s.word}</em> <small>Median {s.medianText}</small></p>}
             {s.place && <small>{ordinal(s.place.rank)} of {s.place.of}{s.place.sharing > 1 && `, shared by ${s.place.sharing}`}</small>}
             {s.place && spanText(s.place) && <small>{spanText(s.place)}</small>}
@@ -129,9 +131,17 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
       </div>
 
       <h2>Health targets: {met} of {rated} met{open > 0 && `, ${open} too close to call`}</h2>
-      <div class="b-tgrid">
-        {card.map(({ t, r, k }) => (
-          <div><i class={`sc ${k}`} aria-hidden="true">{kindMark[k]}</i><span><strong>{t.short}</strong><small>{r.label === r.brief ? r.label : `${r.label}. ${r.brief}`}</small><small>{aimText(t)}</small></span></div>
+      <p class="b-key" aria-hidden="true">{kinds.filter((k) => card.some((x) => x.k === k)).map((k) => <span><i class={`sc ${k}`}>{kindMark[k]}</i>{kindLabel[k]}</span>)}</p>
+      <div class="b-goals">
+        {halves.map((half) => (
+          <table>
+            <thead><tr><th scope="col">Measure</th><th scope="col">Now</th><th scope="col">Goal</th></tr></thead>
+            <tbody>
+              {half.map(({ name, per, now, when, goal, k }) => (
+                <tr><th scope="row"><i class={`sc ${k}`} aria-hidden="true">{kindMark[k]}</i><b>{name}</b>{per && <> <small>{per}</small></>}<span class="visually-hidden">. {kindLabel[k]}</span></th><td>{now}{when && <> <small>{when}</small></>}</td><td>{goal}</td></tr>
+              ))}
+            </tbody>
+          </table>
         ))}
       </div>
 
@@ -146,7 +156,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
           ) : isNamed(notices) ? (
             <p class="muted">WHO has published no outbreak notice about {the} alone since {since}. {notices.wider.length === 1 ? 'One notice' : `${capital(inWords(notices.wider.length))} notices`} about several parts of the world {notices.wider.length === 1 ? 'mentions' : 'mention'} it, {notices.wider.length > 1 && 'the latest '}on {fmtDate(lastWider.date)} ({inSentence(lastWider.disease)}).</p>
           ) : <p class="muted">WHO has published no outbreak notice about {the} since {since}. Most outbreaks are managed nationally and never appear in that feed.</p>}
-          {near && <p>{near}</p>}
+          {near && <p class="b-near-by">{near}</p>}
         </div>
         <div>
           <h2>Emergency readiness</h2>
@@ -156,12 +166,12 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
               {low && high && <p><strong>Lowest, {fmtNum(low.value)}:</strong> {areasText(low.ids)}. <strong>Highest, {fmtNum(high.value)}:</strong> {areasText(high.ids)}.</p>}
             </>
           ) : <p class="muted">WHO publishes no recent score for {the}.</p>}
-          {rain && <p><strong>Rain in {rain.city}:</strong> {fmtNum(rain.last7)} mm estimated in the last 7 days, {fmtNum(rain.next7)} mm forecast for {forecastDays(rainfall.today)}.</p>}
+          {rain && <p><strong>Rain in {rain.city}:</strong> {fmtNum(rain.last7)} mm estimated in the last 7 days, {fmtNum(rain.next7)} mm forecast for {forecastDays(rainfall.today)}.{weekMark(rain)}</p>}
         </div>
       </div>
 
       <div class="b-notes">
-        <p><strong>How to read this.</strong> The African median is the figure of the country in the middle. “Better” and “worse” allow for whether a high number is good or bad. “Too close to call” means that WHO’s range leaves the answer open. Where WHO gives no range, a figure within 5% of the median is “about the same”. A place of 1st is the healthiest. “Could be” gives the places that WHO’s ranges allow. The median is taken over each country’s latest figure, up to three years old, so it can differ a little from our disease pages. Of all {tally.all} measures in the full profile, {tally.better} {tally.better === 1 ? 'is' : 'are'} better, {tally.worse} worse and {tally.close} too close to call. Most figures are modelled estimates, and the latest year differs between measures.</p>
+        <p><strong>How to read this.</strong> The African median is the country in the middle, by each country’s latest figure, up to three years old. “Better” and “worse” allow for whether a high number is good or bad. “Too close to call”: WHO’s range leaves the answer open. Without a range, a figure within 5% of the median is “about the same”. A place of 1st is the healthiest, and “could be” gives the places that WHO’s ranges allow. Of all {tally.all} measures in the full profile, {tally.better} {tally.better === 1 ? 'is' : 'are'} better, {tally.worse} worse and {tally.close} too close to call. Most figures are modelled estimates.</p>
       </div>
       <footer class="sheet-foot"><span>{url}</span><span>Not an official assessment. Not clinical advice.</span></footer>
     </section>

@@ -90,6 +90,16 @@ export function aimText(t: Target): string {
   return `${t.due ? 'Target' : 'Benchmark'}: ${withSign(t.key, t.threshold!.toLocaleString('en-GB', { maximumFractionDigits: 2 }))} or ${t.kind === 'max' ? 'less' : 'more'}`;
 }
 
+/** What stands behind the name of a target in a narrow row, so that nobody reads 85 as 85 deaths. */
+const COUNTED: Record<string, string> = { mmr: 'per 100,000 births', u5: 'per 1,000 births', nmr: 'per 1,000 births', hwf: 'per 10,000 people' };
+/** One country and one target in a row of the printed brief: "Maternal deaths", "per 100,000 births", "85", "in 2023", "140 or less". */
+export function rowOf(t: Target, r: Reading): { name: string; per: string; now: string; when: string; goal: string } {
+  // The first year of a cut stands behind the name, so it is not said again: "65% lower than in 2010" is "65% lower".
+  const said = (r.status === 'none' && t.kind === 'cut') || r.label.startsWith('No second dose') ? r.label : r.brief.replace(/ (?:than|as) in \d{4}$/, '');
+  const [, now, when] = /^(.*?)(?: (in \d{4}))?$/.exec(said)!;
+  return { name: t.short, per: t.baseYear ? `since ${t.baseYear}` : COUNTED[t.id] ?? '', now, when: when ?? '', goal: aimText(t).replace(/^\w+: /, '').replace('one third', 'a third') };
+}
+
 export type Status = 'met' | 'near' | 'far' | 'none';
 export interface Reading {
   /** 'none' means not rated, for the reason in `label`. It never counts as rated, met or missed. */
@@ -169,12 +179,21 @@ export function changeText(first: number, now: number, year: number): string {
 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** The decimals a figure needs so that it does not read as a line it has just missed. Where "close" ends at 18, 18.07 is "18.1" and not "18". */
+export function digitsFor(t: Target, v: number): number {
+  const lines = t.kind === 'max' ? [t.threshold!, t.threshold! * NEAR.max] : t.kind === 'min' ? [t.threshold!] : [];
+  const missed = (l: number) => (t.kind === 'max' ? v > l : v < l) && exactText(v, t.decimals) === exactText(l, t.decimals);
+  return t.decimals + Number(lines.some(missed));
+}
+
 /** One country read against one target. */
 export function judge(t: Target, f: Facts, seed = 1): Reading {
   const { now, first, newest, level } = f;
-  const x = (v: number) => exactText(v, t.decimals);
-  const signed = (v: number) => signedText(t.key, v, t.decimals);
-  const measured = (v: number) => measuredText(t.key, v, t.decimals);
+  const digits = now ? digitsFor(t, now.value) : t.decimals;
+  // The line itself is a round number, and keeps the decimals it was set with.
+  const x = (v: number) => exactText(v, v === now?.value ? digits : t.decimals);
+  const signed = (v: number) => signedText(t.key, v, v === now?.value ? digits : t.decimals);
+  const measured = (v: number) => measuredText(t.key, v, v === now?.value ? digits : t.decimals);
   const by = t.due ? ` by ${t.due}` : '';
   const none = (label: string, note: string, brief: string, more: Partial<Reading> = {}): Reading => ({ status: 'none', label, note, why: 'Not rated.', brief, value: now?.value, year: now?.year, lo: now?.lo, hi: now?.hi, ...more });
   if (!now) return none('No figure', t.key === 'malaria_incidence' ? 'WHO publishes no estimate. For malaria this usually means that it is not passed on in the country.' : 'WHO publishes no figure for this country.', 'No figure');

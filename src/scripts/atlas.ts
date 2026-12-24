@@ -45,10 +45,10 @@ if (root) init(root);
 
 function init(el: HTMLElement) {
   const $ = <T extends Element = HTMLElement>(k: string) => el.querySelector<T>(`[data-a="${k}"]`)!;
-  const cfg = JSON.parse($('data').textContent!) as { root: string; countries: Meta[]; recent: string[]; mentioned: string[]; layers: Layer[]; notices: string[] };
+  const cfg = JSON.parse($('data').textContent!) as { root: string; countries: Meta[]; /** The colour and the words of each country with a recent notice. */ notice: Record<string, [string, string]>; layers: Layer[]; notices: string[] };
   const svg = $<SVGSVGElement>('svg');
   const [gBase, gAreas, gRing, gLabels] = ['base', 'areas', 'ring', 'labels'].map((k) => $<SVGGElement>(k));
-  const hatch = $<SVGPatternElement>('hatch');
+  const hatch = $<SVGPatternElement>('hatch'), stripes = $<SVGPatternElement>('stripes');
   const [mapbox, legend, sayBox, acts, when, home, pane] = ['mapbox', 'legend', 'say', 'acts', 'when', 'home', 'detail'].map((k) => $(k));
   const [selCountry, selArea, selLayer, selMeasure] = ['country', 'area', 'layer', 'measure'].map((k) => $<HTMLSelectElement>(k));
   const [btnMore, btnOut] = [...acts.querySelectorAll<HTMLButtonElement>('button')];
@@ -132,6 +132,7 @@ function init(el: HTMLElement) {
     unit = r.width && r.height ? Math.max(box[2] / r.width, box[3] / r.height) : 1;
     svg.style.setProperty('--px', unit.toFixed(4));
     hatch.setAttribute('patternTransform', `rotate(45) scale(${(unit * 0.72).toFixed(4)})`);
+    stripes.setAttribute('patternTransform', `rotate(-45) scale(${(unit * 0.72).toFixed(4)})`);
   };
   const setView = (box: number[], animate = true) => {
     cancelAnimationFrame(raf);
@@ -272,9 +273,9 @@ function init(el: HTMLElement) {
       const iso = a.dataset.iso!;
       const c = byIso.get(iso)!;
       const own = state.c === c.slug;
-      const notice = cfg.recent.includes(iso) ? 'Recent outbreak notice' : cfg.mentioned.includes(iso) ? 'Named in a recent regional notice' : 'No recent notice';
+      const [look, notice] = cfg.notice[iso] ?? ['ctx', 'No recent notice'];
       const x = layer?.v[iso];
-      const cls = state.c ? 'ctx' : layer ? (x ? `q${x[0]}` : 'q0') : cfg.recent.includes(iso) ? 'hl' : cfg.mentioned.includes(iso) ? 'hm' : 'ctx';
+      const cls = state.c ? 'ctx' : layer ? (x ? `q${x[0]}` : 'q0') : look;
       a.setAttribute('class', `${cls}${own ? ' here' : state.c ? ' away' : ''}`);
       const tip = state.c ? `${c.name}|Go to this country` : `${c.name}|${layer ? (x ? `${x[1]}${layer.unit.startsWith('%') ? '' : ` ${layer.unit}`}|${layer.year}` : 'No figure') : notice}`;
       a.dataset.tip = tip;
@@ -420,17 +421,22 @@ function init(el: HTMLElement) {
     const [a, b] = [r.was!.value, r.value];
     return `<span class="two ${colour(v.m, told(r))}"><b style="left:${pct(Math.min(a, b), top)};width:${pct(Math.abs(b - a), top)}"></b><i class="was" style="left:${pct(a, top)}"></i><i style="left:${pct(b, top)}"></i></span>`;
   };
+  /** In a view of changes every row stands on the same track, also one that has no earlier figure: a single full dot, never a bar. */
+  const oneDot = (r: Bar, top: number) => `<span class="two"><i style="left:${pct(r.value, top)}"></i></span>`;
+  const mark = (r: Bar, v: View, top: number, change: boolean, look?: string) => (!change ? oneBar(r, v, top, look) : r.was ? twoDots(r, v, top) : oneDot(r, top));
+  const written = (r: Bar, v: View, change: boolean) => (change && r.was ? `${col(v.m, r.was.value)} <span>to</span> ${col(v.m, r.value)}` : col(v.m, r.value));
+  /** Room for the longest of these numbers, in widths of a digit. Without it a short number would leave its row a longer track, and equal figures would not stand under each other. */
+  const room = (rows: Bar[], v: View) => `${Math.max(...rows.map((r) => [...written(r, v, true).replace(/<[^>]*>/g, '')].reduce((n, c) => n + (/\d/.test(c) ? 1 : c === '%' ? 1.7 : c === ' ' || c === '.' || c === ',' ? 0.5 : 1), 0))).toFixed(1)}ch`;
   const row = (r: Found, v: View, top: number, change: boolean, mapped: boolean) => {
     const id = regionId(r);
     const note = [r.inside ? `Part of ${r.inside}` : mapped && !r.area ? 'Not drawn on the map' : '', partlyIn(r, v, change)].filter(Boolean).join(' · ');
-    return `<li data-r="${esc(id)}"><button type="button" class="region" data-act="region" data-v="${esc(id)}" aria-expanded="false"><span class="name">${esc(r.name)}${note && `<small>${esc(note)}</small>`}</span>${change && r.was ? twoDots(r, v, top) : oneBar(r, v, top)}<span class="val">${change && r.was ? `${col(v.m, r.was.value)} <span>to</span> ${col(v.m, r.value)}` : col(v.m, r.value)}</span></button></li>`;
+    return `<li data-r="${esc(id)}"><button type="button" class="region" data-act="region" data-v="${esc(id)}" aria-expanded="false"><span class="name">${esc(r.name)}${note && `<small>${esc(note)}</small>`}</span>${mark(r, v, top, change)}<span class="val">${written(r, v, change)}</span></button></li>`;
   };
   /** The first row of the list: the same survey's figure for the whole country. In the list it is also a thin upright line through all bars. */
-  const nationRow = (w: Nation | null | undefined, v: View, top: number, change: boolean) => {
+  const nationRow = (w: Nation | null | undefined, v: View, top: number, change: boolean, style: string) => {
     if (!w) return '';
-    const both = change && w.was;
     const note = [change ? changeWord(v.m, told(w)) : '', v.regions.some((r) => r.part) ? PARTLY : ''].filter(Boolean).join(' · ');
-    return `<ul class="atlas-regions"><li><div class="region is-all"><span class="name">Whole country${note && `<small>${note}</small>`}</span>${both ? twoDots(w, v, top) : oneBar(w, v, top, 'all')}<span class="val">${both ? `${col(v.m, w.was!.value)} <span>to</span> ${col(v.m, w.value)}` : col(v.m, w.value)}</span></div></li></ul>`;
+    return `<ul class="atlas-regions"${style}><li><div class="region is-all"><span class="name">Whole country${note && `<small>${note}</small>`}</span>${mark(w, v, top, change, 'all')}<span class="val">${written(w, v, change)}</span></div></li></ul>`;
   };
   const inside = (d: CountryData, geo: Geo) => {
     const v = viewOf(state.m);
@@ -443,7 +449,8 @@ function init(el: HTMLElement) {
     const mapped = v.regions.some((r) => r.area);
     const n = ranked(v.regions).length;
     const whole = n > 1 ? v.set.whole : null;
-    const rows = (rs: Found[]) => `<ol class="atlas-regions"${whole && !change ? ` style="--all:${pct(whole.value, top)}"` : ''}>${rs.map((r) => row(r, v, top, change, mapped)).join('')}</ol>`;
+    const same = change ? ` style="--val:${room([...v.regions, ...(whole ? [whole] : [])], v)}"` : '';
+    const rows = (rs: Found[]) => `<ol class="atlas-regions"${whole && !change ? ` style="--all:${pct(whole.value, top)}"` : same}>${rs.map((r) => row(r, v, top, change, mapped)).join('')}</ol>`;
     const age = new Date().getFullYear() - v.survey.year;
     const none = mapped ? geo.areas.filter((a) => !find(v, a.id)).map((a) => a.name) : [];
     const kinds: Told[] = [...(['rise', 'fall'] as Told[]).sort((a) => (tone(v.m, a) === 'good' ? -1 : 1)), 'none', 'unknown', 'apart'];
@@ -455,7 +462,7 @@ function init(el: HTMLElement) {
     return `
       <div class="atlas-title"><h3>${esc(v.m.label)}${change ? `: change since ${v.before!.year}` : ''}</h3><button type="button" class="linkish" data-act="measure">Change the measure</button></div>
       <p class="small muted">${esc(capital(v.m.unit))}. ${change ? `Surveys of ${done(v.before!)} and ${done(v.survey)}` : `Survey of ${done(v.survey)}`}, ${inWords(n)} ${n === 1 ? v.set.kind.one : v.set.kind.many}${v.set.kind.note ? ` (${v.set.kind.note})` : ''}.${age > 6 ? ` <strong>The survey is ${age} years old.</strong>` : ''}</p>
-      ${nationRow(whole, v, top, change)}${list}
+      ${nationRow(whole, v, top, change, same)}${list}
       ${none.length ? `<p class="small muted">${drewOthers(v) ? 'No figure with the borders on this map' : 'No figure in this survey'} for ${esc(listed(none))}.</p>` : ''}
       <p class="small muted">${change ? 'The open dot is the earlier survey, the full dot the newer one.' : v.regions.some((r) => r.lo != null) ? 'The thin line on a bar is the margin of error: the true figure probably lies on it.' : 'These surveys give no margin of error for this figure, so small gaps may be chance.'}${whole && !change ? ' The upright line is the whole country.' : ''} Source: ${esc(d.sources.sub)}.</p>
       ${whole ? '<p class="small muted">WHO’s figures for the country, under Overview, can differ from a survey’s. They are estimates that also use records and other surveys.</p>' : ''}`;

@@ -195,7 +195,7 @@ export function sayRegion(m: Measure, regions: Region[], r: Region, s: Setting):
   if (r.part) out.push(sayPart(r.name, r.part, s.year));
   if (s.whole && ranked(regions).length > 1) {
     const chance = byChance(s.whole, r);
-    out.push(`The figure for ${everywhere(regions)} is ${fig(m, s.whole.value)}${s.whole.value !== r.value && chance != null && chance > FALSE_ALARMS ? ', too close to call' : ''}.`);
+    out.push(`The figure for ${everywhere(regions)} is ${fig(m, s.whole.value)}${s.whole.value !== r.value && chance != null && chance > FALSE_ALARMS ? '. The two are too close to call' : ''}.`);
   }
   return out.join(' ');
 }

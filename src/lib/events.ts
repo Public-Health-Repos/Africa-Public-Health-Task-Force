@@ -115,13 +115,13 @@ export function isOver(e: OutbreakEvent): boolean {
 }
 
 /** WHO's latest words on a country, in a notice that no longer has it in the headline. */
-export interface LaterWord { iso: string; text: string; date: string; url: string }
+export interface LaterWord { iso: string; text: string; date: string; url: string; /** No notice about this outbreak is newer. */ newest?: boolean }
 /** For one outbreak: what WHO wrote about each country after the last headline that named it. */
 export function laterWords(e: OutbreakEvent): LaterWord[] {
   return e.earlier.flatMap(({ iso, last }) => {
     const about = (n: Signal) => (n.also ?? []).filter((q) => q.countries.includes(iso)).map((q) => q.text);
     const n = e.notices.find((x) => x.date > last && about(x).length);
-    return n ? [{ iso, text: about(n).join(' '), date: n.date, url: n.url }] : [];
+    return n ? [{ iso, text: about(n).join(' '), date: n.date, url: n.url, ...(n === e.notices[0] && { newest: true }) }] : [];
   });
 }
 
@@ -132,8 +132,13 @@ export interface CountryEvent extends OutbreakEvent {
   since: number;
   /** WHO has said that the outbreak is over in this country. */
   over?: Ended;
-  /** What WHO wrote about this country after the last headline that named it. */
+  /** What WHO wrote about this country after the last headline that named it. Once it is over there: the sentence that says so, which has the day. */
   word?: LaterWord;
+}
+/** WHO's sentence about a country in the notice that declares the outbreak over there. */
+function endWord(e: OutbreakEvent, { iso, said, url }: Ended): LaterWord | undefined {
+  const about = (e.notices.find((n) => n.url === url)?.also ?? []).filter((q) => q.countries.includes(iso)).map((q) => q.text);
+  return about.length ? { iso, text: about.join(' '), date: said, url } : undefined;
 }
 /** The outbreaks that named one country, each cut down to the notices that named it: its own dates, count and link. */
 export function eventsNaming(iso: string, events: OutbreakEvent[]): CountryEvent[] {
@@ -141,7 +146,7 @@ export function eventsNaming(iso: string, events: OutbreakEvent[]): CountryEvent
     .flatMap((e) => {
       const mine = e.notices.filter((n) => n.countries.includes(iso));
       if (!mine.length) return [];
-      const over = endedIn(e).find((x) => x.iso === iso), word = laterWords(e).find((x) => x.iso === iso);
+      const over = endedIn(e).find((x) => x.iso === iso), word = over ? endWord(e, over) : laterWords(e).find((x) => x.iso === iso);
       return [{ ...e, notices: mine, latest: mine[0], first: mine.at(-1)!.date, total: e.notices.length, since: e.notices.filter((n) => n.date > mine[0].date).length, ...(over && { over }), ...(word && { word }) }];
     })
     .sort((a, b) => b.latest.date.localeCompare(a.latest.date));

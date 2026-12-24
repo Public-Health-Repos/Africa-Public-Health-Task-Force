@@ -40,7 +40,7 @@ import type { ChartSpec } from '../../../lib/linechart';
 import { getCollection } from 'astro:content';
 import { countryStory } from '../../../lib/story';
 import { coverageOf, atlasHref } from '../../../lib/coverage';
-import { NEXT_DOOR, titleLine } from '../../../lib/yours';
+import { NEXT_DOOR, afterWord, titleLine, weekMark } from '../../../lib/yours';
 import { noticeNote } from '../../../lib/spoken';
 import { adviceFor, grownIn, nextDoorLinks } from '../../../lib/nearby';
 import { sayCount, sayPace } from '../../../lib/counts';
@@ -83,13 +83,13 @@ type Quoted = { quotes?: { text: string; countries: string[] }[] };
 const board = [
   ...events.map((e) => ({
     date: e.latest.date, url: e.latest.url, disease: e.disease, text: titleLine(e),
-    // What WHO wrote about this country after the last headline that named it. Not needed once it is declared over: the line says so.
-    quote: e.over ? undefined : e.word?.text, from: e.word as { date: string; url: string } | undefined,
+    // What WHO wrote about this country after the last headline that named it.
+    quote: e.word?.text, from: e.word as { date: string; url: string } | undefined, after: e.word && !e.over && afterWord(e.word, signals.fetchedAt),
   })),
   ...notices.regional.map((e) => ({
     date: e.latest.date, url: e.latest.url, disease: e.disease,
     // WHO's own sentence about this country, when the notice has one.
-    quote: (e.latest as Quoted).quotes?.find((q) => q.countries.includes(c.iso3))?.text, from: undefined,
+    quote: (e.latest as Quoted).quotes?.find((q) => q.countries.includes(c.iso3))?.text, from: undefined, after: undefined,
     text: `${e.notices.length === 1 ? 'Named in a notice' : `Named in ${e.notices.length} notices`} about the African Region, with ${e.latest.named!.length - 1} other ${e.latest.named!.length === 2 ? 'country' : 'countries'}`,
   })),
 ].sort((a, b) => b.date.localeCompare(a.date));
@@ -260,7 +260,7 @@ const parts = [
               {board.slice(0, 8).map((e) => (
                 <div class="board-row">
                   <time datetime={e.date}>{fmtDate(e.date)}</time>
-                  <div><strong><a href={e.url} rel="noopener">{e.disease}</a></strong><span class="where">{e.text}</span>{e.quote && <blockquote class="pr-quote">{e.quote}{e.from && <footer>WHO, <a href={e.from.url} rel="noopener">{fmtDate(e.from.date)}</a></footer>}</blockquote>}</div>
+                  <div><strong><a href={e.url} rel="noopener">{e.disease}</a></strong><span class="where">{e.text}</span>{e.quote && <blockquote class="pr-quote">{e.quote}{e.from && <footer>WHO, <a href={e.from.url} rel="noopener">{fmtDate(e.from.date)}</a></footer>}</blockquote>}{e.after && <span class="where">{e.after}</span>}</div>
                 </div>
               ))}
               <div class="board-foot">Source: WHO Disease Outbreak News, retrieved {fmtDate(signals.fetchedAt)}.</div>
@@ -306,7 +306,7 @@ const parts = [
             {p.spec ? <LineChart spec={p.spec} /> : <p class="callout">WHO publishes no figures for {the}. {p.key === 'malaria_incidence' && 'For malaria this usually means that it is not passed on in the country.'}</p>}
             <p class="pr-explore">
               {p.topic && <a href={u(`/watch/diseases/${p.topic.slug}/`)}>{p.topic.name} in all of Africa</a>}
-              {p.spec && <a href={u(`/watch/explorer/?i=${p.key}&c=${c.iso3}`)}>Open in the data explorer<span class="visually-hidden">: {p.ind.label}</span></a>}
+              {p.spec && <a href={u(`/watch/explorer/?i=${p.key}&c=${c.iso3}${latest(p.key, c.iso3) ? `&y=${latest(p.key, c.iso3)!.year}` : ''}`)}>Open in the data explorer<span class="visually-hidden">: {p.ind.label}</span></a>}
             </p>
             <Stamp indicator={p.key} />
           </details>
@@ -340,7 +340,7 @@ const parts = [
               return (
                 <tr role="row" data-f-item data-main={MAIN.has(s.key) ? '' : undefined} data-family={s.ind.group} data-verdict={kind} data-text={`${s.ind.label} ${s.ind.unit} ${s.ind.group} ${topicFor(s.key)?.name ?? ''}`}>
                   <td role="cell">
-                    <a href={u(`/watch/explorer/?i=${s.key}&c=${c.iso3}`)}><i class={`fam f${familyOf(s.ind.group).slot}`}></i> {s.ind.label}</a>
+                    <a href={u(`/watch/explorer/?i=${s.key}&c=${c.iso3}${s.mine ? `&y=${s.mine.year}` : ''}`)}><i class={`fam f${familyOf(s.ind.group).slot}`}></i> {s.ind.label}</a>
                     <small class="muted">{ageUnit(s.key, s.ind.unit)}{s.mine && <span class="pr-near">, {s.mine.year}{s.survey && `, ${projectedShort(s.survey)}`}</span>}</small>
                     {(s.medianText || place) && s.mine && <small class="muted pr-near">{[s.medianText && `African median ${s.medianText}`, place && `${place}${aside ? ` (${aside})` : ''}`].filter(Boolean).join('. ')}</small>}
                   </td>
@@ -388,7 +388,7 @@ const parts = [
   {rain && (
     <section class="section tight" id="rain">
       <div class="wrap">
-        <div class="section-head"><div><h2>Rain in {rain.city}</h2><p>{fmtNum(rain.past30, 0)} mm estimated in the last 30 days{rain.missing > 0 && ` (${rain.missing} missing)`}, and {fmtNum(rain.next7, 0)} mm forecast for {forecastDays(rainfall.today)}.</p></div><a class="more" href={u('/watch/climate/')}>Rain in all the main cities</a></div>
+        <div class="section-head"><div><h2>Rain in {rain.city}</h2><p>{fmtNum(rain.past30, 0)} mm estimated in the last 30 days{rain.missing > 0 && ` (${rain.missing} missing)`}, and {fmtNum(rain.next7, 0)} mm forecast for {forecastDays(rainfall.today)}.{weekMark(rain)}</p></div><a class="more" href={u('/watch/climate/')}>Rain in all the main cities</a></div>
         <div class="figure" data-forecast-from={rainfall.today}>
           <div class="rain pr-rain" role="img" aria-label={`Daily rain in ${rain.city}: ${fmtNum(rain.past30, 0)} millimetres estimated in the last 30 days, ${fmtNum(rain.next7, 0)} forecast for ${forecastDays(rainfall.today)}`}>
             {rain.days.map(([d, v]) => <i class:list={[d >= rainfall.today && 'fc', v == null && 'gap']} style={`height:${Math.max(1, ((v ?? 0) / rainScale) * 100).toFixed(0)}%`} data-tip={v == null ? `${fmtDate(d)}|no figure from the weather service` : `${fmtDate(d)}|${fmtNum(v, 1)} mm|${d >= rainfall.today ? 'forecast' : 'estimate'}`}></i>)}

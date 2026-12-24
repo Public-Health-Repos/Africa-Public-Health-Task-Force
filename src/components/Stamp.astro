@@ -1,7 +1,7 @@
 ---
 import { fmtDate } from '../lib/format';
 import { u } from '../lib/paths';
-import { ihr, indicators, indicatorsFetchedAt, rainfall, signals, sourceStatus, span } from '../lib/data';
+import { ihr, indicators, indicatorsFetchedAt, olderOnes, rainfall, signals, sourceStatus, span } from '../lib/data';
 import { whyOlder } from '../lib/ages';
 import { whoPage } from '../lib/dictionary';
 import { SOURCES } from '../../scripts/lib/review.mjs';
@@ -47,7 +47,7 @@ const older = ind
   ? whyOlder(sourceStatus.indicators?.carried?.[ind.key] ?? {}, SOURCES.indicators.who)
   : st && !st.ok ? whyOlder({ since: fetchedAt, tried: st.lastAttempt, kind: (st as { kind?: string }).kind }, SOURCES[whole].who) : null;
 // Several WHO measures under one line: say that some of them are older, and where to see which.
-const some = !ind && !whole && fetchedAt === indicatorsFetchedAt ? Object.values(sourceStatus.indicators?.carried ?? {}).filter((c) => whyOlder(c)).length : 0;
+const some = !ind && !whole && fetchedAt === indicatorsFetchedAt ? olderOnes().length : 0;
 ---
 <p class="stamp">
   <span><b>Source</b> {sourceUrl ? <a href={sourceUrl} rel="noopener">{source}</a> : source}</span>

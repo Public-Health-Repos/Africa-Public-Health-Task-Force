@@ -86,8 +86,9 @@ export function pickedHtml(v: View, chosen: (string | null)[], places: Map<strin
   const on = chosen.flatMap((iso, k) => (iso ? [{ p: places.get(iso)!, k: k + 1 }] : []));
   return on.map(({ p, k }) => {
     const has = v.at.get(p.iso);
-    // A country without a figure for this year is offered its newest one.
-    const newest = has?.has(v.year) ? 0 : Math.max(0, ...v.years.filter((y) => has?.has(y)));
+    // A country without a figure for this year is offered its newest one. So is a country with a newer figure than the year the page opens on.
+    const own = Math.max(0, ...v.years.filter((y) => has?.has(y))), newest = !has?.has(v.year) || (v.year === v.full && own > v.year) ? own : 0;
+    const placed = on.length === 1 && !v.counts && v.m.rated !== false && !v.region && v.ranked > 1 && !!v.of.get(p.iso)?.high;
     const about = aboutCountry(v, p, from, sure?.get(p.iso));
     const x = has?.get(v.year);
     // "Adjusted for age" stands above the figures already.
@@ -95,8 +96,8 @@ export function pickedHtml(v: View, chosen: (string | null)[], places: Map<strin
     const says = on.length === 1 || !x ? prose(about) : [`<b>${esc(withUnit(v, x))}</b>${esc(figure.slice(withUnit(v, x).length))}`, ...rest.map(esc)].join(' · ');
     return `<li class="ex-one s${k}" data-iso="${p.iso}"><div class="ex-name"><h4><i class="lc-sw lc-b${k}"></i>${esc(p.name)}</h4>`
       + `<button type="button" class="ex-off" data-off="${p.iso}" aria-label="Remove ${esc(p.name)}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 2.5 7 7m0-7-7 7" /></svg></button></div>`
-      + `<p>${says}${newest ? ` <button type="button" class="linkish" data-year="${newest}">Show ${newest}</button>` : ''}</p>`
-      + `<p class="ex-go"><a href="${base}${p.slug}/">${on.length === 1 ? `Every figure for ${esc(theName(p.name))}` : `Profile<span class="sr"> of ${esc(theName(p.name))}</span>`}</a></p></li>`;
+      + `<p>${says}${newest ? ` <button type="button" class="linkish" data-year="${newest}">Show ${newest}${has?.has(v.year) ? ', its newest figure' : ''}</button>` : ''}</p>`
+      + `<p class="ex-go"><a href="${base}${p.slug}/">${on.length === 1 ? `Every figure for ${esc(theName(p.name))}` : `Profile<span class="sr"> of ${esc(theName(p.name))}</span>`}</a>${placed ? '. There, 1st is the healthiest.' : ''}</p></li>`;
   }).join('');
 }
 

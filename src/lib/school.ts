@@ -180,7 +180,7 @@ export const placeOwn = (p: Place): string => possessive(theName(p.name));
 const shortName = (p: Place): string => (p.iso === 'COD' ? 'DR Congo' : p.name);
 
 /** What a level of coverage is: the country's own, one of the ready-made ones, or the reader's. */
-export type Source = 'real' | 'latest' | 'who' | 'none' | 'own';
+export type Source = 'real' | 'latest' | 'who' | 'one' | 'none' | 'own';
 /** The ready-made levels. The latest figures are left out when they are the ones already in use. */
 export function presets(p: Place | null, y: Years): { id: Source; label: string; d1: number; d2: number }[] {
   const out: { id: Source; label: string; d1: number; d2: number }[] = [];
@@ -189,7 +189,8 @@ export function presets(p: Place | null, y: Years): { id: Source; label: string;
     const l2 = Math.min(p.l1, p.l2);
     if (p.l1 !== p.d1 || l2 !== p.d2) out.push({ id: 'latest', label: `${shortName(p)} in ${y.latest}`, d1: p.l1, d2: l2 });
   }
-  out.push({ id: 'who', label: 'WHO’s 95%', d1: 95, d2: 95 }, { id: 'none', label: 'No vaccine', d1: 0, d2: 0 });
+  // One dose for as many children as at WHO's level: beside that school, only the second dose makes a difference.
+  out.push({ id: 'who', label: 'WHO’s 95%', d1: 95, d2: 95 }, { id: 'one', label: 'One dose only', d1: 95, d2: 0 }, { id: 'none', label: 'No vaccine', d1: 0, d2: 0 });
   return out;
 }
 export const sourceOf = (p: Place | null, d1: number, d2: number, y: Years): Source => presets(p, y).find((x) => x.d1 === d1 && x.d2 === d2)?.id ?? 'own';
@@ -221,6 +222,7 @@ export function coverageText(p: Place | null, d1: number, d2: number, y: Years, 
       : say(`WHO and UNICEF estimates for ${y.latest}.`, bends, `Our average for ${y.from} to ${y.to} is ${average}.`),
   };
   if (src === 'who') return { main: 'WHO’s 95%: in 100 children, 95 had both doses.', note: say(real, extra) };
+  if (src === 'one') return { main: 'One dose only: in 100 children, 95 had the first dose and none the second.', note: say(real, extra) };
   if (src === 'none') return { main: camp ? 'Nobody in this school had a dose from routine services.' : 'Nobody in this school has been vaccinated.', note: say(real, extra) };
   return { main: `Your own coverage: ${d1} in 100 children had a first measles dose and ${d2 > 0 ? `${d2} had both` : 'none had a second'}.`, note: p || camp ? say(real, extra) : 'Move the two sliders to change it.' };
 }
@@ -228,7 +230,7 @@ export function coverageText(p: Place | null, d1: number, d2: number, y: Years, 
 export const CAMPAIGN_LINE = 'Assumes that a campaign reached children by chance, and that no child had measles before. Children mix evenly and are equally infectious, and nobody steps in.';
 /** The name over the first school, short enough for a phone. */
 export function titleOf(p: Place | null, src: Source, camp = 0): string {
-  const name = p && (src === 'real' || src === 'latest') ? shortName(p) : src === 'none' ? 'No vaccine' : src === 'who' && (!p || camp) ? 'WHO’s 95%' : 'Your coverage';
+  const name = p && (src === 'real' || src === 'latest') ? shortName(p) : src === 'none' ? 'No vaccine' : src === 'one' ? 'One dose only' : src === 'who' && (!p || camp) ? 'WHO’s 95%' : 'Your coverage';
   return !camp ? name : src === 'none' ? 'Campaign only' : `${name} + campaign`;
 }
 /** The doses over a school. `few`: what to write for both doses where some children had them, but fewer than 1 in 200. */
@@ -386,7 +388,7 @@ export function facts(o: Outcomes): { label: string; value: string }[] {
   ];
 }
 /** The coverage of the first school inside a sentence, after "with". */
-const coverageName = (p: Place | null, src: Source, camp = 0): string => (camp && src === 'none' ? 'only the campaign' : `${src === 'own' ? 'your coverage' : src === 'none' ? 'no vaccine' : src === 'who' ? 'WHO’s 95%' : `${placeOwn(p!)} coverage`}${camp ? ' and the campaign' : ''}`);
+const coverageName = (p: Place | null, src: Source, camp = 0): string => (camp && src === 'none' ? 'only the campaign' : `${src === 'own' ? 'your coverage' : src === 'none' ? 'no vaccine' : src === 'one' ? 'one dose only' : src === 'who' ? 'WHO’s 95%' : `${placeOwn(p!)} coverage`}${camp ? ' and the campaign' : ''}`);
 /** Under the bars: which run the diamonds mark. */
 export const markedText = (run: number, here: number, there: number, d: Level, p: Place | null, src: Source): string =>
   `The diamonds mark run ${num(run)}: ${atTarget(d) && !d.camp ? `${children(here)} in both schools` : `${children(here)} with ${coverageName(p, src, d.camp)}, ${num(there)} with 95%`}.`;

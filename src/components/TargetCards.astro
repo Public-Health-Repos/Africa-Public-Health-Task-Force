@@ -36,7 +36,7 @@ const p = (v: number) => `${(v * 100).toFixed(1)}%`;
             <i class="ts-now" style={`left:${p(strip.now)}`}></i>
           </div>
         )}
-        <p>{r.note}{r.status !== 'none' && ` ${r.why}`}</p>
+        <p>{t.key === 'workforce' && 'Doctors, nurses and midwives together. '}{r.note}{r.status !== 'none' && ` ${r.why}`}</p>
         {chances[iso]?.[t.key] && r.status !== 'none' && <a href={u(`/watch/outlook/?c=${iso.toLowerCase()}&m=${t.key}`)}>Where it is heading<span class="visually-hidden">: {t.label}</span></a>}
       </div>
     </details>

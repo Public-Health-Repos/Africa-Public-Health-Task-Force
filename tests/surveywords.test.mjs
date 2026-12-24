@@ -38,7 +38,7 @@ test('the whole country comes first, and beside a region it says whether the two
   const tie = result(net, { Luapula: 90, Northern: 90, Lusaka: 0, Eastern: 0, Western: 0, Southern: 0 });
   assert.match(sayWhole(net, tie.regions, { ...setting(6), whole }), /Of the six provinces in the 2024 survey, Luapula and Northern Province have the highest figure, 90%\. Four provinces have the lowest, 0%\.$/);
   const at = (name) => sayRegion(net, r.regions, r.regions.find((x) => x.name === name), s);
-  assert.match(at('Eastern'), /The figure for the whole country is 71\.2%, too close to call\.$/);
+  assert.match(at('Eastern'), /The figure for the whole country is 71\.2%\. The two are too close to call\.$/);
   assert.match(at('Lusaka'), /The figure for the whole country is 71\.2%\.$/);
   // A survey that left places out does not speak for the whole country.
   const partly = r.regions.map((x, i) => (i ? x : { ...x, part: 'half of it was left out' }));

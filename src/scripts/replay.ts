@@ -19,6 +19,7 @@ if (box) {
   /** Milliseconds a day takes. */
   const PACE = 22;
   const say = (n: Moment['last'][number]) => sayNotice(n, (c) => names[c] ?? c, start), keyOf = (m: Moment) => m.last.map((n) => n.dot.url).join();
+  const LOOK = { own: 'hl', text: 'hm', over: 'ho', none: 'ctx' };
   /** How long the notices of a day stay on the screen: a quarter of a second for each word, and never less than a second and a half. */
   const hold = (d: number) => Math.max(1500, 250 * momentAt(lanes, dayOf(zero + d)).last.reduce((t, n) => t + say(n).split(' ').length, 0));
   /** The last wider notice (several parts of the world) that named a country in the 120 days before. */
@@ -33,9 +34,9 @@ if (box) {
     $('day').textContent = fmtDate(day);
     for (const { a, shape, iso, name } of marks) {
       const own = m.own.includes(iso), text = m.text.includes(iso), last = own || text ? lastNamed(lanes, iso, day) : undefined, w = last ? undefined : wide(iso, day);
-      shape.setAttribute('class', own ? 'hl' : text ? 'hm' : 'ctx');
+      shape.setAttribute('class', LOOK[m.shown[iso] ?? 'none']);
       a.classList.toggle('now', now.has(iso));
-      a.dataset.tip = `${name}|${last ? `${last.disease}|${last.text ? 'Named in the text of a regional notice' : 'Named in a notice'} on ${fmtDate(last.d)}${last.over ? `|Declared over${last.over > last.d ? ' since' : ''}` : ''}` : w ? `Named only in a wider notice, on ${fmtDate(w)}` : 'No notice in the 120 days before'}`;
+      a.dataset.tip = `${name}|${last ? `${last.disease}|${last.text ? 'Named in the text of a regional notice' : 'Named in a notice'} on ${fmtDate(last.d)}${last.over ? `|Declared over${last.over > last.d ? ' since' : ''}` : ''}${own && m.shown[iso] === 'text' ? '|Also named in a regional notice' : ''}` : w ? `Named only in a wider notice, on ${fmtDate(w)}` : 'No notice in the 120 days before'}`;
       a.setAttribute('aria-label', a.dataset.tip.replaceAll('|', ', '));
     }
     dots.forEach((d) => d.classList.toggle('off', +d.dataset.d! > at));

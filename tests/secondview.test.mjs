@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { RULES, compare, gapOf, isFar, listGaps, sayGap, shortGap, standing, tellGap } from '../src/lib/secondview.ts';
+import { RULES, compare, gapOf, isFar, keepGaps, listGaps, sayGap, shortGap, standing, tellGap } from '../src/lib/secondview.ts';
 
 const rule = (key) => RULES.find((r) => r.key === key);
 const deaths = rule('maternal_mortality');
@@ -19,6 +19,9 @@ test('a gap counts only when it is wide: in years for life expectancy, as a shar
 test('the same country and year are compared, with our newest figure that the World Bank has a year for', () => {
   const found = compare(deaths, { KEN: [[2022, 390], [2023, 378.8], [2024, 370]], GMB: [[2023, 354]], ZMB: [[2024, 85]] }, { KEN: { 2022: 155, 2023: 149 }, GMB: { 2023: 340 } });
   assert.deepEqual(found, { compared: 2, gaps: [kenya] });
+  // A pair at the very limit is judged on the figure that is kept, so that it is the same pair when it is read again.
+  const { gaps } = compare(rule('life_expectancy'), { BEN: [[2023, 65]], MLI: [[2023, 65]] }, { BEN: { 2023: 60.996 }, MLI: { 2023: 60.994 } });
+  assert.deepEqual(gaps.map((g) => [g.iso, g.bank, isFar(rule(g.key), g.who, g.bank)]), [['MLI', 60.99, true]]);
 });
 test('the other figure stands only beside the figure it was compared with', () => {
   assert.equal(gapOf([kenya], 'maternal_mortality', 'KEN', { value: 378.8, year: 2023 }), kenya);
@@ -31,12 +34,20 @@ test('the other figure stands only beside the figure it was compared with', () =
   assert.deepEqual(standing([kenya], 'maternal_mortality', { KEN: [[2023, 160]] }), []);
   assert.deepEqual(standing([kenya], 'maternal_mortality', { KEN: [[2024, 370]] }), []);
 });
+test('a night without an answer keeps what was found before, for the silent measures only', () => {
+  const benin = { key: 'life_expectancy', iso: 'BEN', year: 2023, who: 65, bank: 60.8 };
+  assert.deepEqual(keepGaps([benin, kenya], ['maternal_mortality']), [kenya]);
+  assert.deepEqual(keepGaps([benin, kenya], []), []);
+  assert.deepEqual(keepGaps([], RULES.map((r) => r.key)), []);
+});
 test('both figures are said, and an unknown reason is called unknown', () => {
   assert.equal(shortGap(kenya, 0), 'World Bank: 149');
   assert.equal(tellGap(kenya, m, 'Kenya'), 'For maternal mortality in Kenya in 2023, WHO gives 379 and the World Bank 149.');
   assert.equal(sayGap(kenya, 0), 'The World Bank gives 149 for the same year. Both name the same United Nations estimate as their source, and we do not know why they differ.');
-  assert.equal(listGaps([kenya], m, (iso) => ({ KEN: 'Kenya' })[iso]), 'The World Bank publishes maternal mortality too, and some of its figures are far from WHO’s: 149 for Kenya in 2023, where WHO gives 379. Both name the same United Nations estimate as their source, and we do not know why they differ.');
+  assert.equal(listGaps([kenya], m, (iso) => ({ KEN: 'Kenya' })[iso]), 'The World Bank publishes maternal mortality too, and one of its figures is far from WHO’s: 149 for Kenya in 2023, where WHO gives 379. Both name the same United Nations estimate as their source, and we do not know why they differ.');
   assert.equal(listGaps([], m, String), '');
+  const two = { ...m, series: { ...m.series, BEN: [[2023, 500]] } }, benin = { ...kenya, iso: 'BEN', who: 500, bank: 200 };
+  assert.match(listGaps([kenya, benin], two, (iso) => ({ KEN: 'Kenya', BEN: 'Benin' })[iso]), /some of its figures are far from WHO’s: .*Kenya.*; and .*Benin/);
   for (const r of RULES) assert.match(r.why, /[.]$/);
   for (const key of ['maternal_mortality', 'under5_mortality', 'tb_incidence']) assert.doesNotMatch(rule(key).why, /method/, 'we do not claim that the methods differ where both name one source');
 });

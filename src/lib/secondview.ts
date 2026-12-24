@@ -1,8 +1,8 @@
 /**
  * Where the World Bank gives another figure than WHO for the same country and the same year.
  *
- * The nightly review compares four measures (scripts/review-sources.mjs). Where the two figures are far apart, every page
- * that shows ours names the other one too, so that nobody quotes the first without knowing of the second.
+ * The nightly review compares four measures (scripts/review-sources.mjs). Where the two figures are far apart, the country's
+ * profile and the page about the disease name the other one too, so that nobody quotes the first without knowing of the second.
  * Here is which distance counts as far, and the words.
  */
 import { fmtNum, inSentence, theName } from './format.ts';
@@ -39,11 +39,15 @@ export function compare(rule: Rule, ours: Record<string, [number, number][]>, ba
     const mine = series.slice().reverse().find(([y]) => bank[iso]?.[y] != null);
     if (!mine) continue;
     compared++;
-    const other = bank[iso][mine[0]];
-    if (isFar(rule, mine[1], other)) gaps.push({ key: rule.key, iso, year: mine[0], who: mine[1], bank: Math.round(other * 100) / 100 });
+    // Judged on the figure as it is kept, so that a pair at the very limit is the same pair when it is read again.
+    const other = Math.round(bank[iso][mine[0]] * 100) / 100;
+    if (isFar(rule, mine[1], other)) gaps.push({ key: rule.key, iso, year: mine[0], who: mine[1], bank: other });
   }
   return { compared, gaps };
 }
+
+/** What was found before stays for the measures that could not be compared this time: a night without an answer must not take the second figure off the pages. */
+export const keepGaps = (before: Gap[], silent: string[]): Gap[] => before.filter((g) => silent.includes(g.key));
 
 /** The other figure for the one that a page shows. Null when it is for another year, or when ours has moved close to it since the last comparison. */
 export function gapOf(gaps: Gap[], key: string, iso: string, mine: { value: number; year: number } | null | undefined): Gap | null {
@@ -72,5 +76,5 @@ export function listGaps(gaps: Gap[], m: Named & { key: string; series: Series }
   const rule = ruleOf(m.key), own = rule ? standing(gaps, m.key, m.series).sort((a, b) => Math.abs(Math.log(b.who / b.bank)) - Math.abs(Math.log(a.who / a.bank))) : [];
   if (!own.length) return '';
   const said = own.map((g) => `${fmtNum(g.bank, m.decimals)} for ${theName(nameOf(g.iso))} in ${g.year}, where WHO gives ${fmtNum(g.who, m.decimals)}`);
-  return `The World Bank publishes ${inSentence(m.label)} too, and some of its figures are far from WHO’s: ${said.length > 1 ? `${said.slice(0, -1).join('; ')}; and ${said.at(-1)}` : said[0]}. ${rule!.why}`;
+  return `The World Bank publishes ${inSentence(m.label)} too, and ${own.length > 1 ? 'some of its figures are' : 'one of its figures is'} far from WHO’s: ${said.length > 1 ? `${said.slice(0, -1).join('; ')}; and ${said.at(-1)}` : said[0]}. ${rule!.why}`;
 }

@@ -162,6 +162,9 @@ test('each ready-made coverage is recognised as itself, and anything else is the
     }
     assert.equal(sourceOf(p, 37, 21, years), 'own');
   }
+  // One dose and both doses reach the same children, so what differs between the two schools is the second dose alone.
+  const [who, one] = ['who', 'one'].map((id) => presets(places[0], years).find((c) => c.id === id));
+  assert.deepEqual([who.d1, who.d2, one.d1, one.d2], [95, 95, 95, 0]);
   sentence(coverageText(null, 37, 21, years).main, 'own');
   sentence(coverageText(null, 37, 21, years).note, 'own note');
   assert.equal(titleOf(null, 'own'), 'Your coverage');

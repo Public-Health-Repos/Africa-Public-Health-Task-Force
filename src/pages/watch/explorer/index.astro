@@ -7,12 +7,11 @@ import Assumptions from '../../../components/Assumptions.astro';
 import Listen from '../../../components/Listen.astro';
 import Share from '../../../components/Share.astro';
 import '../../../styles/explorer.css';
-import { catalogue, countries, demographics, families, indicatorsFetchedAt, regions } from '../../../lib/data';
+import { catalogue, countries, demographics, families, indicatorsFetchedAt, regions, placeText } from '../../../lib/data';
 import { answer, isCount, look, placesFrom, placesQuestion, simulate, titleOf, trend, underTitle } from '../../../lib/explore';
 import { legendHtml, listHtml, listNote, listTitle, missingText, notesHtml, numbersHtml, numbersTitle, saysHtml, SHORT, toneHtml, trendNote } from '../../../lib/explorehtml';
 import { fmtDate } from '../../../lib/format';
 import { LIMITS } from '../../../lib/limits';
-import { countryText } from '../../../lib/match';
 import { measureFile } from '../../../lib/measurefile';
 import { nameInText } from '../../../lib/measures';
 import { u } from '../../../lib/paths';
@@ -34,7 +33,7 @@ const missing = missingText(v);
 
 const cfg = {
   measures: catalogue.map((c) => [c.key, c.label, c.group, isCount(c.unit) ? 1 : 0, c.sex ? 1 : 0]),
-  countries: countries.map((c) => [c.iso3, c.name, c.slug, c.region, countryText(c)]),
+  countries: countries.map((c) => [c.iso3, c.name, c.slug, c.region, placeText(c)]),
   topics: Object.fromEntries(topics.flatMap((t) => t.indicators.map((k) => [k, [t.slug, t.name]]))),
   data: u('/data/'), profiles, topicBase: u('/watch/diseases/'), fetchedAt: indicatorsFetchedAt, first: m,
 };

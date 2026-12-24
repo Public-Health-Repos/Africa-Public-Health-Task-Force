@@ -411,6 +411,8 @@ a.bar-row:hover .name { text-decoration: underline; }
 /* Hatching as well as a grey, so that "no data" can never be taken for the lowest colour. */
 #nodata rect { fill: var(--nodata); }
 #nodata path { stroke: var(--nodata-line); stroke-width: 2.2; }
+#over rect { fill: var(--nodata); }
+#over path { stroke: var(--alert); stroke-width: 3; }
 /* Colour and border sit on the link and are inherited by the shape inside it (see AfricaMap.astro). */
 .map a, .map g { stroke: var(--map-line); stroke-width: 0.7; }
 .map a { transition: opacity 0.12s; }
@@ -426,6 +428,7 @@ a.bar-row:hover .name { text-decoration: underline; }
 .map.cover .q1 { fill: var(--cover-1); } .map.cover .q2 { fill: var(--cover-2); } .map.cover .q3 { fill: var(--cover-3); } .map.cover .q4 { fill: var(--cover-4); } .map.cover .q5 { fill: var(--cover-5); }
 .map .hl { fill: var(--alert); }
 .map .hm { fill: color-mix(in srgb, var(--alert) 38%, var(--nodata)); }
+.map .ho { fill: url(#over) color-mix(in srgb, var(--alert) 38%, var(--nodata)); }
 .map .ctx { fill: var(--nodata); }
 /* Islands are small, so they can be hit a little outside their dot. No style or animation of a page may show that target. */
 .map a .hit { fill: transparent !important; stroke: none !important; }
@@ -438,6 +441,7 @@ a.bar-row:hover .name { text-decoration: underline; }
 .legend i.ctx { background: var(--nodata); }
 .legend i.hl { background: var(--alert); }
 .legend i.hm { background: color-mix(in srgb, var(--alert) 38%, var(--nodata)); }
+.legend i.ho { background: repeating-linear-gradient(45deg, var(--alert) 0 2px, var(--nodata) 2px 4.6px); }
 
 /* In high contrast the browser drops background colours. These carry the meaning of the picture. */
 @media (forced-colors: active) {
@@ -514,8 +518,8 @@ a.bar-row:hover .name { text-decoration: underline; }
 .rain i.fc { opacity: 1; }
 
 /* Hover tooltip for maps and marks */
-/* The way back up on a long page (scripts/totop.ts). Below the header (50) and its open menu. */
-#totop { position: fixed; z-index: 40; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 1px solid var(--line-2); border-radius: 50%; background: var(--surface); color: var(--ink); box-shadow: 0 2px 10px rgb(0 0 0 / 0.16); cursor: pointer; }
+/* The way back up on a long page (scripts/totop.ts). Below the header and its open menu (40). */
+#totop { position: fixed; z-index: 35; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 1px solid var(--line-2); border-radius: 50%; background: var(--surface); color: var(--ink); box-shadow: 0 2px 10px rgb(0 0 0 / 0.16); cursor: pointer; }
 #totop[hidden] { display: none; }
 #totop:hover { border-color: var(--ink); }
 #totop svg { width: 1.2rem; height: 1.2rem; }

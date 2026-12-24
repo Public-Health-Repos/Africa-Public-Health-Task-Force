@@ -5,7 +5,7 @@ import PageHero from '../../components/PageHero.astro';
 import Guess from '../../components/Guess.astro';
 import Assumptions from '../../components/Assumptions.astro';
 import Stamp from '../../components/Stamp.astro';
-import { middleRounds } from '../../lib/guessdata';
+import { countryRounds, middleRounds } from '../../lib/guessdata';
 import { WHY_ADJUSTED } from '../../lib/adjusted';
 import { countries } from '../../lib/data';
 import { u } from '../../lib/paths';
@@ -18,7 +18,7 @@ const rounds = middleRounds();
     <div class="wrap narrow" data-guess-page>
       <div class="g-pick">
         <label>Whose figures?
-          <select data-g-place><option value="">The middle African country</option>{countries.map((c) => <option value={c.slug}>{c.name}</option>)}</select>
+          <select data-g-place><option value="">The middle African country</option>{countries.filter((c) => countryRounds(c.iso3).length > 0).map((c) => <option value={c.slug}>{c.name}</option>)}</select>
         </label>
         <div>
           <p class="g-score" data-g-score>Can you beat “nothing changes”?</p>

@@ -25,33 +25,49 @@ export const lanesOf = (events: OutbreakEvent[]): Lane[] =>
     .map((e) => ({ key: e.key, disease: e.disease, dots: e.notices.map((n) => ({ d: n.date, to: n.countries, text: n.named ?? [], url: n.url, ...(n.over?.length && { over: n.over }) })).sort((a, b) => a.d.localeCompare(b.d)) }))
     .sort((a, b) => b.dots[0].d.localeCompare(a.dots[0].d) || a.disease.localeCompare(b.disease));
 
+export type Shown = 'own' | 'text' | 'over';
 export interface Moment {
   day: string;
   /** Countries with a notice of their own in the 120 days up to this day. */
   own: string[];
   /** Countries that only the text of a regional notice named in that time. */
   text: string[];
+  /**
+   * How a map shows each of them: `own`, an outbreak with a notice of its own that is not over; `text`, one that only a
+   * regional notice names; `over`, when every outbreak it was named for had been declared over by this day.
+   */
+  shown: Record<string, Shown>;
   /** The outbreaks those notices were about. */
   lanes: Lane[];
   /** The newest notices up to this day: one, or several of the same day. `no` is 1 for the first notice about an outbreak. */
   last: { lane: Lane; dot: Dot; no: number }[];
 }
+/** Of several outbreaks in one country, the first of these is shown. */
+const RANK: Shown[] = ['own', 'text', 'over'];
 export function momentAt(lanes: Lane[], day: string): Moment {
   const to = dayNo(day);
   const own = new Set<string>(), text = new Set<string>();
-  const out: Moment = { day, own: [], text: [], lanes: [], last: [] };
+  const out: Moment = { day, own: [], text: [], shown: {}, lanes: [], last: [] };
   for (const lane of lanes) {
     let live = false;
+    /** Each country this outbreak was reported from, with the newest day of that. */
+    const newestIn = new Map<string, number>(), ofOwn = new Set<string>();
     lane.dots.forEach((dot, i) => {
       const n = dayNo(dot.d);
       if (n > to || to - n > RECENT) return;
       live = true;
-      dot.to.forEach((c) => own.add(c));
+      dot.to.forEach((c) => { own.add(c); ofOwn.add(c); });
       dot.text.forEach((c) => text.add(c));
+      [...dot.to, ...dot.text].forEach((c) => newestIn.set(c, Math.max(n, newestIn.get(c) ?? n)));
       const newest = out.last[0]?.dot.d ?? '';
       if (dot.d > newest) out.last = [];
       if (dot.d >= newest) out.last.push({ lane, dot, no: i + 1 });
     });
+    for (const [c, n] of newestIn) {
+      const over = lane.dots.some((x) => dayNo(x.d) >= n && dayNo(x.d) <= to && x.over?.includes(c));
+      const now: Shown = over ? 'over' : ofOwn.has(c) ? 'own' : 'text', was = out.shown[c];
+      if (!was || RANK.indexOf(now) < RANK.indexOf(was)) out.shown[c] = now;
+    }
     if (live) out.lanes.push(lane);
   }
   out.own = [...own];

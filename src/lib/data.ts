@@ -8,6 +8,11 @@ import statusRaw from '../data/generated/status.json';
 import reviewRaw from '../data/generated/review.json';
 import type { Gap } from './secondview.ts';
 import { olderAmong } from './ages.ts';
+import { everyName } from './match.ts';
+import { countryWords } from '../data/otherwords.ts';
+import names from '../data/country-names.json';
+import { listed, theName } from './format.ts';
+import { lanesOf, momentAt, type Shown } from './replay.ts';
 
 export interface Country {
   iso3: string;
@@ -22,6 +27,11 @@ export interface Country {
 }
 export const countries = (countriesRaw as Country[]).slice().sort((a, b) => a.name.localeCompare(b.name));
 export const byIso = new Map(countries.map((c) => [c.iso3, c]));
+/** Everything a country is called: our names, the French and Portuguese ones and what people say for short, for the box that finds a row in a table. */
+export const placeText = (c: Country): string => {
+  const n = (names.countries as Record<string, { fr: string; pt: string }>)[c.iso3];
+  return everyName(c, [n?.fr, n?.pt, ...(countryWords[c.iso3] ?? [])]);
+};
 export const regions = ['North', 'West', 'Central', 'East', 'Southern'] as const;
 
 export interface Indicator {
@@ -256,6 +266,13 @@ export function recentRegional(days = 120): string[] {
 }
 /** Every country named in a notice of the last `days` days, in the title or in the text of a regional one. */
 export const recentNamed = (days = 120): string[] => [...recentCountries(days), ...recentRegional(days)];
+/** How a map shows those of the last 120 days: with an outbreak of their own that is not over, named in a regional notice, or declared over since. */
+export const recentShown = (): Record<string, Shown> => momentAt(lanesOf(outbreakEvents()), signals.fetchedAt.slice(0, 10)).shown;
+/** " In Nigeria, it has been declared over since." The countries with a recent notice of their own that the map no longer shows as such. */
+export function saidOver(): string {
+  const now = recentShown(), done = recentCountries().filter((iso) => now[iso] && now[iso] !== 'own').map((iso) => theName(byIso.get(iso)!.name)).sort();
+  return done.length ? ` In ${listed(done)}, it has been declared over since.` : '';
+}
 
 // ---- Rainfall ------------------------------------------------------------
 export const rainfall = rainfallRaw as unknown as {
@@ -291,10 +308,11 @@ export const sourceStatus = statusRaw as unknown as Record<string, SourceStatus>
  */
 export const refreshedAt = [sourceStatus.signals?.lastSuccess ?? signals.fetchedAt, sourceStatus.indicators?.lastSuccess ?? indicatorsFetchedAt].sort()[0];
 /** A sentence on those of these WHO measures that are older than the date beside them. Empty when there is none. */
-export const olderMeasures = (keys: string[] = Object.keys(indicators)): string => olderAmong(keys.flatMap((k) => {
+export const olderMeasures = (keys: string[] = Object.keys(indicators)): string => olderAmong(olderOnes(keys));
+export const olderOnes = (keys: string[] = Object.keys(indicators)): { name: string; read: string }[] => keys.flatMap((k) => {
   const since = sourceStatus.indicators?.carried?.[k]?.since;
   return indicators[k] && since && since < indicatorsFetchedAt.slice(0, 10) ? [{ name: indicators[k].label, read: since }] : [];
-}));
+});
 export const behind = Object.values(sourceStatus).filter((s) => !s.lastSuccess || new Date(refreshedAt).getTime() - new Date(s.lastSuccess).getTime() > 3 * 86_400_000).length;
 
 // ---- Demographics (World Bank) -------------------------------------------

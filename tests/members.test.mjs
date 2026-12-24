@@ -31,6 +31,14 @@ test('a field written so that the rules cannot see it is not published', () => {
     assert.ok(ask(profile('Jane', 'jane', more)).length, JSON.stringify(more));
   for (const text of [profile('Jane', 'jane').replace('role: Member', 'role: Member\n  of the board'), profile('Jane', 'jane').replace('role: Member', 'role: Chair\nheadline: "x\nrole: Member"'), `\n${profile('Jane', 'jane', 'founder: true\n')}`, profile('Jane', 'jane').replace('---\n', '--- ')])
     assert.ok(ask(text).length, JSON.stringify(text));
+  // All fields inside { … }, with the expected ones in a text between quotation marks: the builder reads the others.
+  const inside = (real, fake) => `---\n { x: "\n${fake}", ${real} }\n---\nText\n`;
+  assert.ok(ask(inside('name: Jane, role: Chair, founder: true', profile('Jane', 'jane').replace(/^---\n|---\n[^]*$/g, ''))).length);
+  assert.ok(problemsOf({ id: 'jane', admin: false }, [{ status: 'A', file: 'src/content/notes/x.md' }], { before: () => null, after: () => inside('title: What I think, owner: ben', 'owner: jane\ntags:\n '), size: () => 1 }).length);
+  assert.match(oddFields('---\n- owner: ben\nowner: jane\n---\n'), /before the first field/);
+  // A # inside quotation marks belongs to the value.
+  assert.equal(frontMatter('---\nrole: "Member # Chair"\nname: Jane # her name\n---\n').role, 'Member # Chair');
+  assert.equal(frontMatter('---\nrole: "Member # Chair"\nname: Jane # her name\n---\n').name, 'Jane');
   // A note cannot be put under another name that way either.
   const twice = '---\ntitle: A note\nowner: ben\nsummary: "x\nowner: jane"\n---\nText\n';
   assert.ok(problemsOf({ id: 'jane', admin: false }, [{ status: 'A', file: 'src/content/notes/x.md' }], { before: () => null, after: () => twice, size: () => 1 }).length);

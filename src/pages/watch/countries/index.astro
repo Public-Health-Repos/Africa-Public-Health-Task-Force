@@ -4,10 +4,9 @@ import PageHero from '../../../components/PageHero.astro';
 import FilterScript from '../../../components/FilterScript.astro';
 import Stamp from '../../../components/Stamp.astro';
 import Atlas from '../../../components/Atlas.astro';
-import { atYear, countries, fullYear, ihr, ihrLatest, noticesOf, recentCountries, recentRegional, regions } from '../../../lib/data';
+import { atYear, countries, fullYear, ihr, ihrLatest, noticesOf, recentCountries, recentRegional, regions, placeText } from '../../../lib/data';
 import { sayLimit } from '../../../lib/atmost';
 import { fmtNum } from '../../../lib/format';
-import { countryText } from '../../../lib/match';
 import { u } from '../../../lib/paths';
 const ready = ihrLatest();
 const recent = new Set(recentCountries(120));
@@ -45,7 +44,7 @@ const cols = [
             {countries.map((c) => {
               const { own, regional } = noticesOf(c.iso3);
               return (
-                <tr data-f-item data-region={c.region} data-signal={recent.has(c.iso3) || mentioned.has(c.iso3) ? 'recent' : ''} data-text={countryText(c)}>
+                <tr data-f-item data-region={c.region} data-signal={recent.has(c.iso3) || mentioned.has(c.iso3) ? 'recent' : ''} data-text={placeText(c)}>
                   <td><a href={u(`/watch/countries/${c.slug}/`)}><strong>{c.name}</strong></a>{recent.has(c.iso3) ? <> <span class="tag alert">Recent notice</span></> : mentioned.has(c.iso3) && <> <span class="tag">In a regional notice</span></>}</td>
                   <td class="col-region">{c.region}</td>
                   <td class="num" data-v={ready[c.iso3]?.value ?? ''}>{ready[c.iso3] ? fmtNum(ready[c.iso3].value) : 'No figure'}{ready[c.iso3] && ready[c.iso3].year < ihr.latestYear && <><br /><small class="muted">in {ready[c.iso3].year}</small></>}</td>

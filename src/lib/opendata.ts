@@ -28,7 +28,7 @@ import { fmtDate, fmtNum } from './format';
 import { countryText, norm } from './match.ts';
 import { otherNames } from './findindex.ts';
 import { topicFor } from './topics';
-import { measureWords, topicWords } from '../data/otherwords.ts';
+import { countryWords, measureWords, topicWords } from '../data/otherwords.ts';
 import { noticeList, noticeRows } from './feed.ts';
 import { chanceOf, endIs, endSign, leavesOpen, places, trim, valueIs, valueSign, type Sign } from './signs.ts';
 import { datapackage, type TableFacts, type PackageFacts } from './describe.ts';
@@ -540,11 +540,10 @@ export function searchText(t: Table): string {
   const said = [t.title, MEANINGS[t.id]?.words ?? TABLE_WORDS[t.id], measureWords[t.id], topicWords[topicFor(t.id)?.slug ?? '']?.split('|')[0], t.measure?.official, t.measure?.code, t.id.replaceAll('_', ' '), t.topic, ...(t.id === 'outbreak_signals' ? signals.items.map((s) => s.disease) : [])];
   return [...new Set(norm(said.filter(Boolean).join(' ')).split(/[\s|()',;:%]+/).filter((w) => /[\p{L}\p{N}]/u.test(w)))].join(' ');
 }
-/** Every name of a country: ours, and those in the languages of the continent. The two Congos need a few more to be told apart. */
-const CONGOS: Record<string, string[]> = { COD: ['DR Congo', 'RD Congo', 'RDC', 'Zaire'], COG: ['Congo Republic'] };
+/** Every name of a country: ours, and those in the languages of the continent. */
 export const placeText = (c: Country): string => {
   const n = (names.countries as Record<string, { fr: string; pt: string }>)[c.iso3];
-  return countryText({ ...c, aliases: otherNames(c.num, [...c.aliases, n.fr, n.pt, ...(CONGOS[c.iso3] ?? [])]) });
+  return countryText({ ...c, aliases: otherNames(c.num, [...c.aliases, n.fr, n.pt, ...(countryWords[c.iso3] ?? [])]) });
 };
 /** Each country's newest figures in the order of `tables`, for answering "malaria zambia" in the search box. */
 export const newestMatrix = (): string => {

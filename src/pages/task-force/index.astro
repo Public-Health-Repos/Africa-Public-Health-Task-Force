@@ -6,9 +6,12 @@ import { getCollection, render } from 'astro:content';
 import { groups, site, purpose } from '../../site';
 import { u } from '../../lib/paths';
 import { capital, inWords, membersInWords } from '../../lib/format';
+import { countries, placeText } from '../../lib/data';
 import OnThisPage from '../../components/OnThisPage.astro';
 import '../../styles/taskforce.css';
 const people = (await getCollection('people')).sort((a, b) => a.data.order - b.data.order).map((p) => ({ p }));
+/** Every name of a member's country, so that "ivory" finds a member from Côte d'Ivoire. What nobody can place stays as it was written. */
+const namesOf = (country = ''): string => { const c = countries.find((x) => x.name === country); return c ? `${country} ${placeText(c)}` : country; };
 const seats = (await getCollection('seats', (s) => s.data.open)).sort((a, b) => a.data.order - b.data.order);
 const lead = people.find(({ p }) => /managing director/i.test(p.data.role))?.p;
 const empty = groups.filter((g) => !people.some(({ p }) => p.data.group === g.id)).length;
@@ -113,7 +116,7 @@ const initials = (n: string) => n.split(' ').map((w) => w[0]).slice(0, 2).join('
       </div>}
       <div class="grid g2">
         {people.map(({ p }) => (
-          <a class="card member-card" href={u(`/task-force/${p.id}/`)} id={p.id} data-f-item data-group={p.data.group} data-text={`${p.data.name} ${p.data.role} ${p.data.discipline} ${p.data.country ?? ''} ${p.data.skills.join(' ')} ${p.data.interests.join(' ')} ${p.data.headline ?? ''}`}>
+          <a class="card member-card" href={u(`/task-force/${p.id}/`)} id={p.id} data-f-item data-group={p.data.group} data-text={`${p.data.name} ${p.data.role} ${p.data.discipline} ${namesOf(p.data.country)} ${p.data.skills.join(' ')} ${p.data.interests.join(' ')} ${p.data.headline ?? ''}`}>
             <div class="person">
               {p.data.photo ? <img class="avatar" src={u(p.data.photo)} alt={`Portrait of ${p.data.name}`} loading="lazy" /> : <div class="avatar" aria-hidden="true">{initials(p.data.name)}</div>}
               <div>
