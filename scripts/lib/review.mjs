@@ -23,6 +23,25 @@ export const SOURCES = {
   subnational: { publisher: 'The DHS Program', who: 'The survey programme', what: 'Survey results by province or county', page: 'https://www.dhsprogram.com/' },
 };
 /** The page on GitHub where a person writes down a decision. It opens the file ready for typing. */
+/**
+ * Asks an address a second time after a pause. A publisher that has let two addresses in a row go unanswered
+ * is not asked again in this run: the site still has to be built, and a silent source would use up its time.
+ */
+export function asker(get, { pause = 5000, wait = (ms) => new Promise((done) => { setTimeout(done, ms); }) } = {}) {
+  const failed = new Map();
+  return async (url) => {
+    const { host } = new URL(url);
+    if ((failed.get(host) ?? 0) >= 2) throw new Error(`${host} had stopped answering`);
+    for (let again = 1; ; again--) {
+      try { const answer = await get(url); failed.set(host, 0); return answer; }
+      catch (err) {
+        if (!again) { failed.set(host, (failed.get(host) ?? 0) + 1); throw err; }
+        await wait(pause);
+      }
+    }
+  };
+}
+
 export const DECIDE = `${site.repo}/edit/main/src/data/review-acknowledged.json`;
 /** A source that has not answered for longer than this is behind. It is asked at least twice a day. */
 export const BEHIND_DAYS = 2;

@@ -77,6 +77,12 @@ test('the refresh has less time in all than its step', async () => {
   assert.ok(minutes.reduce((a, b) => a + b, 0) < step('deploy.yml', 'data')['timeout-minutes']);
 });
 
+test('sources that do not answer cannot use up the time in which the site is built', () => {
+  const waiting = ['data', 'review'].map((s) => step('deploy.yml', s)['timeout-minutes']);
+  assert.ok(waiting.every((m) => m > 0));
+  assert.ok(flows['deploy.yml'].y.jobs.build['timeout-minutes'] - waiting[0] - waiting[1] >= 15);
+});
+
 // ------------------------------------------------------------------ Shell parts, in throwaway repositories
 
 const git = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.org', '-c', 'init.defaultBranch=main', ...a], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();

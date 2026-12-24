@@ -1,7 +1,7 @@
 /** What the review says about the sources. Everything here is made up, except the shape of the files. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SOURCES, limitChecks, noticeChecks, peopleChecks, sourceChecks, sourceStates, summary, surveyChecks } from '../scripts/lib/review.mjs';
+import { SOURCES, asker, limitChecks, noticeChecks, peopleChecks, sourceChecks, sourceStates, summary, surveyChecks } from '../scripts/lib/review.mjs';
 import { limitOf } from '../src/lib/atmost.ts';
 
 const now = Date.parse('2026-12-23T22:30:00Z');
@@ -144,4 +144,23 @@ test('every sentence is plain', () => {
     assert.doesNotMatch(t, /undefined|NaN|null|JSON|HTTP|fetch|snapshot|pipeline|gate|—|!|\bAI\b/, t);
     assert.match(t, /^[A-Z0-9]/, t);
   }
+});
+
+test('the second program asks twice, and stops asking a publisher that has gone silent', async () => {
+  const asked = [], waits = [];
+  let down = new Set(['a.org']);
+  const ask = asker(async (url) => { asked.push(url); const { host } = new URL(url); if (down.has(host)) throw new Error(`no answer from ${host}`); return url; }, { pause: 7, wait: async (ms) => { waits.push(ms); } });
+  await assert.rejects(ask('https://a.org/1'), /no answer/);
+  assert.deepEqual([asked.length, waits], [2, [7]], 'one address is asked twice');
+  await assert.rejects(ask('https://a.org/2'), /no answer/);
+  await assert.rejects(ask('https://a.org/3'), /stopped answering/);
+  assert.equal(asked.length, 4, 'the third address costs no time');
+  assert.equal(await ask('https://b.org/1'), 'https://b.org/1', 'another publisher is asked as before');
+
+  // One bad address among good ones does not count against the publisher.
+  down = new Set();
+  const list = [];
+  const some = asker(async (url) => { list.push(url); if (/bad/.test(url)) throw new Error('404'); return 1; }, { wait: async () => {} });
+  for (const p of ['bad1', 'good', 'bad2', 'good', 'bad3', 'good']) await some(`https://c.org/${p}`).catch(() => {});
+  assert.equal(list.filter((u) => /good/.test(u)).length, 3);
 });

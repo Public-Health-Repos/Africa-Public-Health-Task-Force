@@ -178,6 +178,7 @@ jobs:
       # It reports; it never changes a figure.
       - name: Review the sources
         id: review
+        timeout-minutes: 12
         env:
           FULL: ${{ github.event.schedule == '7 22 * * *' || format('{0}', inputs.full_review) == 'true' }}
           OWN: ${{ steps.own.outcome }}
