@@ -134,11 +134,12 @@ const data = {
     <div class="wrap">
       <div class="section-head"><div><h2>The {areas.length} areas</h2><p>The scores of {rows.length} countries in {year}, weakest area first.</p></div></div>
       <div class="table-wrap">
-        <table class="rd-areas">
-          <thead><tr><th>Area</th><th>WHO’s name</th><th class="num">Lowest</th><th class="num">Middle country</th><th class="num">Highest</th><th class="num">Countries at 40 or less</th></tr></thead>
-          <tbody>
+        {/* The roles are written out because with very large letters the rows are laid out as blocks. */}
+        <table class="rd-areas" role="table">
+          <thead role="rowgroup"><tr role="row"><th role="columnheader">Area</th><th role="columnheader">WHO’s name</th><th role="columnheader" class="num">Lowest</th><th role="columnheader" class="num">Middle country</th><th role="columnheader" class="num">Highest</th><th role="columnheader" class="num">Countries at 40 or less</th></tr></thead>
+          <tbody role="rowgroup">
             {areas.map((a) => (
-              <tr id={`a-${a.slug}`}><td><strong>{a.name}</strong></td><td>{a.who}</td><td class="num">{Math.min(...a.all)}</td><td class="num"><strong>{fmtNum(a.value)}</strong></td><td class="num">{Math.max(...a.all)}</td><td class="num">{a.all.filter((v) => v <= 40).length}</td></tr>
+              <tr role="row" id={`a-${a.slug}`}><td role="cell"><strong>{a.name}</strong></td><td role="cell">{a.who}</td><td role="cell" class="num">{Math.min(...a.all)}</td><td role="cell" class="num" data-of="Middle country"><strong>{fmtNum(a.value)}</strong></td><td role="cell" class="num">{Math.max(...a.all)}</td><td role="cell" class="num" data-of="Countries at 40 or less">{a.all.filter((v) => v <= 40).length}</td></tr>
             ))}
           </tbody>
         </table>

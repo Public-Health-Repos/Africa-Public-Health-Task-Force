@@ -218,6 +218,7 @@ body.wide .pr-first { padding-top: 0.4rem; }
 @media screen and (max-width: 19.9em) {
   .pr-tiles, .pr-nav { grid-template-columns: minmax(0, 1fr); } .pr-nav a:nth-child(2) { grid-area: auto; } .pr-nav a:nth-child(n) { text-align: left; }
   .pr-tally span { white-space: normal; } .pr-story > p { overflow-wrap: break-word; }
+  .pr-limits > summary { flex-wrap: wrap; gap: 0 1rem; padding-block: 0.5rem; }
   .pr-facts { grid-template-columns: minmax(0, 1fr); } .pr-facts dt { max-width: none; }
   .nb-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.7rem; padding-block: 0.3rem; } .nb-track { grid-area: 2 / 1 / 3 / -1; height: 1rem; } .nb-foot { margin: 0; }
   .pr-out .board-row { grid-template-columns: minmax(0, 1fr); }

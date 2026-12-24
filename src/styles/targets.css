@@ -39,7 +39,7 @@
 }
 /* Very large letters on a small screen: the figure stands under the name and the word. */
 @media screen and (max-width: 19.9em) {
-  .tcard summary { grid-template-columns: 1.7rem minmax(0, 1fr); } .tcard .sc { grid-row: 1 / span 3; align-self: start; margin-top: 0.1rem; }
+  .tcard summary { grid-template-columns: 1.3rem minmax(0, 1fr); column-gap: 0.4rem; padding-inline: 0.6rem 1.8rem; } .tcard .sc { width: 1.3rem; height: 1.3rem; grid-row: 1 / span 3; align-self: start; margin-top: 0.1rem; }
   .tcard-short { grid-area: 3 / 2; max-width: none; text-align: left; } .tcard[open] .tcard-short { display: none; } .tcard-in { margin-left: 0; }
 }
 

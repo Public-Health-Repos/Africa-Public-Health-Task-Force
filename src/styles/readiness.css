@@ -85,8 +85,10 @@
   .legend.rd-key { grid-template-columns: minmax(0, 1fr); gap: 0.3rem; } .legend.rd-key .key { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; gap: 0.7rem; align-items: center; } .legend.rd-key .key i { height: 0.8rem; margin: 0; border-radius: 3px; }
   :is(.rd-reg, .rd-all) li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0.1rem; padding: 0.35rem 0; } :is(.rd-reg, .rd-all) li > span:first-child { grid-column: 1 / -1; }
   .ht-grid tr.ht-open td { padding-inline: 0.5rem; }
-  /* As global.css has it for a table wider than its box. Always, so that the box does not change its mind about that. */
-  .rd-areas :is(th, td):first-child { min-width: 6.75rem; max-width: 9.5rem; overflow-wrap: anywhere; }
+  /* The name of an area, and each figure below it with its own words: nothing to swipe. */
+  .rd-areas, .rd-areas tbody, .rd-areas tr { display: block; } .rd-areas thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .rd-areas tr { padding-block: 0.4rem; border-bottom: 1px solid var(--line); } .rd-areas td:first-child { display: block; overflow-wrap: break-word; } .rd-areas td { border: 0; padding-block: 0.15rem; }
+  .rd-areas td[data-of] { display: flex; justify-content: space-between; align-items: baseline; gap: 0.7rem; } .rd-areas td[data-of]::before { content: attr(data-of); min-width: 0; font-size: 0.86rem; text-align: left; color: var(--ink-2); }
 }
 @media print {
   .section:has(.rd-two) { break-before: page; } .section:has(> .wrap > :is(.rd-before, .rd-help)) { break-inside: avoid; }
