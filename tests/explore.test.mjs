@@ -20,6 +20,8 @@ const look = (key, c = {}) => X.look(indicators[key], population, places, { sex:
 // The rules, which must hold for any figure, are tested on the newest ones.
 const kept = read('./fixtures/explore.json');
 const then = (key, c = {}) => X.look({ ...indicators[key], range: undefined, bySex: undefined, ...kept.measures[key] }, kept.population, places, { sex: 'B', region: '', year: 0, unit: 'rate', ...c });
+// WHO can leave any country out of any measure. A test that needs "some country" takes the first one that has a figure.
+const having = (v, fits = () => true) => places.filter((p) => v.at.has(p.iso) && v.at.get(p.iso).has(v.year) && fits(p));
 /** Every measure, for both units, every sex and region, in its newest, its first and a middle year. */
 function* views() {
   for (const m of all)
@@ -78,7 +80,7 @@ test('places are within the chosen region, and the words say so', () => {
   assert.ok(v.rows.every((r) => r.region === 'West') && v.rows.length < 20);
   assert.equal(v.rows[0].high, 1);
   assert.match(X.aboutCountry(v, places.find((p) => p.region === 'West' && v.at.has(p.iso)), 'high').join(' '), /of West Africa|in West Africa/);
-  assert.match(X.aboutCountry(v, places.find((p) => p.iso === 'ZMB'), 'high').join(' '), /no place in the list for West Africa/);
+  assert.match(X.aboutCountry(v, having(v, (p) => p.region !== 'West')[0], 'high').join(' '), /no place in the list for West Africa/);
   assert.match(X.answer(v).lead, /^In the middle country of West Africa/);
 });
 test('a tie is never one winner by alphabet', () => {
@@ -220,13 +222,14 @@ test('the colours mean the same in every year', () => {
 
 test('the trend: one country has WHO’s range, two have none, a region shows all its countries', () => {
   const v = look('malaria_incidence');
-  const one = X.trend(v, ['ZMB'], places);
+  const [a, b] = having(v, (p) => v.m.range[p.iso]?.length);
+  const one = X.trend(v, [a.iso], places);
   assert.equal(one.bands.length, 1);
   assert.equal(one.bands[0].name, 'WHO’s 95% range');
   // With several, the page hides the bands and the read-out gives the ranges, each under the name of its country.
-  const two = X.trend(v, ['ZMB', null, 'KEN'], places);
-  assert.deepEqual(two.bands.map((b) => [b.name, b.slot]), [['Zambia, 95% range', 1], ['Kenya, 95% range', 3]]);
-  assert.deepEqual(two.series.map((s) => [s.name, s.slot]), [['Zambia', 1], ['Kenya', 3], ['African median', 'muted']]);
+  const two = X.trend(v, [a.iso, null, b.iso], places);
+  assert.deepEqual(two.bands.map((x) => [x.name, x.slot]), [[`${a.name}, 95% range`, 1], [`${b.name}, 95% range`, 3]]);
+  assert.deepEqual(two.series.map((s) => [s.name, s.slot]), [[a.name, 1], [b.name, 3], ['African median', 'muted']]);
   // Their height is that of the lines alone.
   assert.equal(two.yMax, Math.max(...two.series.flatMap((s) => s.values).filter((x) => x != null)));
   const west = look('malaria_incidence', { region: 'West' });
@@ -235,8 +238,9 @@ test('the trend: one country has WHO’s range, two have none, a region shows al
   assert.equal(X.trend(west, [first.iso], places).ghosts.length, others.length);
   assert.equal(X.trend(west, [first.iso], places).series.at(-1).name, 'West Africa median');
   // A total would dwarf single countries.
-  assert.equal(X.trend(look('measles_cases', { unit: 'number' }), ['ZMB'], places).series.length, 1);
-  assert.equal(X.trend(look('measles_cases'), ['ZMB'], places).series.at(-1).name, 'Africa as a whole');
+  const [some] = having(look('measles_cases'));
+  assert.equal(X.trend(look('measles_cases', { unit: 'number' }), [some.iso], places).series.length, 1);
+  assert.equal(X.trend(look('measles_cases'), [some.iso], places).series.at(-1).name, 'Africa as a whole');
 });
 test('the trend knows which of its points are only a limit', () => {
   const n = X.trend(then('hiv_deaths', { unit: 'number' }), ['STP'], places);
@@ -248,7 +252,8 @@ test('the trend knows which of its points are only a limit', () => {
   assert.match(r.limits[r.series[0].values.at(-1)], /^under \d/);
   assert.equal(X.trend(then('art_coverage'), ['BWA'], places).limits[98], 'over 98');
   // One case a year does not make an axis with halves.
-  assert.ok(X.trend(look('yellow_fever_cases', { unit: 'number' }), ['GAB'], places).yMax >= 4);
+  const rare = X.look({ ...indicators.yellow_fever_cases, series: Object.fromEntries(places.slice(0, 10).map((p) => [p.iso, [[2021, 1], [2022, 0], [2023, 1]]])) }, population, places, { sex: 'B', region: '', year: 0, unit: 'number' });
+  assert.equal(X.trend(rare, [places[0].iso], places).yMax, 4);
 });
 test('around a limit the chart draws no range, and an end of a range that is only a limit is marked', () => {
   // Cabo Verde: "fewer than 100" or "fewer than 200" deaths every year, some with a range between two more limits.
@@ -271,8 +276,9 @@ test('around a limit the chart draws no range, and an end of a range that is onl
 });
 
 test('single years of a measure stay in the trend', () => {
-  const t = X.trend(look('tobacco'), ['KEN'], places);
-  assert.equal(t.series[0].values.filter((x) => x != null).length, indicators.tobacco.series.KEN.length);
+  const [{ iso }] = having(look('tobacco'));
+  const t = X.trend(look('tobacco'), [iso], places);
+  assert.equal(t.series[0].values.filter((x) => x != null).length, indicators.tobacco.series[iso].length);
 });
 
 test('no sentence is longer than 25 words, with the name of a country counted as one', () => {
@@ -386,7 +392,7 @@ test('the CSV of rates has a line for every figure', () => {
   const known = (iso, year) => population[iso]?.some(([y]) => y === year);
   assert.equal(lines.length - 1, Object.entries(indicators.malaria_deaths.series).reduce((n, [iso, s]) => n + s.filter(([y]) => known(iso, y)).length, 0));
   assert.ok(lines[0].startsWith('\ufeffiso3,country'));
-  assert.ok(lines.some((l) => l.includes("Côte d'Ivoire")));
+  assert.ok(lines.some((l) => l.includes("Côte d'Ivoire")) || !indicators.malaria_deaths.series.CIV);
   // Limits have the same marks as in the site's other files, for the figure and for both ends of its range.
   const hiv = X.rateCsv(then('hiv_deaths')).replace('\ufeff', '').split('\r\n');
   const at = (iso, year) => { const row = hiv.find((l) => l.startsWith(`${iso},`) && l.split(',')[2] === String(year)).split(','); return ['value_is', 'low_is', 'high_is'].map((c) => row[hiv[0].split(',').indexOf(c)]); };

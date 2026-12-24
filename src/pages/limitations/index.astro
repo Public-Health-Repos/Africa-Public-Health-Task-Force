@@ -71,7 +71,7 @@ const notes = Object.entries(BOUNDARY_NOTES).map(([iso, note]) => ({ c: byIso.ge
         <details class="fix lim" id="partly">
           <summary><span><h2>Regions that a survey reached only in part</h2><span class="fix-meta">In {partlyCount} surveys of {partly.length} countries some places could not be visited, mostly because of fighting.</span></span></summary>
           <div class="fix-body">
-            <p>A survey chooses a few hundred places all over a country. Where teams could not go, the figure of a region is for the rest of it. That is often its safer part, or its towns. We list a region here when a tenth or more of its chosen places or people were left out, or when the survey itself says that its figure does not stand for the whole region. We show these figures with a note, and do not compare them with another survey.</p>
+            <p>A survey chooses a few hundred places all over a country. Where teams could not go, the figure of a region is for the rest of it. That is often its safer part, or its towns. We list a region here when a tenth or more of its chosen places or people were left out. We also list it when the survey itself says that its figure does not stand for the whole region. We show these figures with a note, and do not compare them with another survey.</p>
             <ul class="lim-map">
               {partly.map(({ c, surveys }) => (
                 <li>

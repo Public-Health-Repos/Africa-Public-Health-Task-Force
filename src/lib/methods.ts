@@ -357,7 +357,7 @@ export const methods: Method[] = [
       'A cut, such as 80% lower than in 2015, is met when the whole cut has been made.',
       'For tuberculosis and malaria, WHO’s own plans also set a smaller cut for 2025: 50% and 75%. A country that has made it is “Past the 2025 step” and counts as close. For the other cuts, nine tenths of the whole cut is close.',
       'Where WHO publishes a range, we ask how many of the values it allows would change the mark. If it is more than 1 in 10, the mark says “Too close to call”.',
-      'A country gets no mark where there was no malaria to cut, where the first figure is so small that a percentage would mislead, or where the latest figure is more than three years older than the newest one for that measure.',
+      'A country gets no mark where there was no malaria to cut, or where the first figure is so small that a percentage would mislead. The same goes for a figure that is more than three years older than the newest one for that measure.',
       'A very low rate of new HIV infections is printed as “0.1 or less”. Nobody can say how far such a country still has to go, so it gets no mark, unless that figure already meets the goal.',
     ],
     assumes: [
