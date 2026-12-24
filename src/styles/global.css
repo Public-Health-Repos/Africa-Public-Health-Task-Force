@@ -359,12 +359,14 @@ td a:hover { text-decoration: underline; }
 @media print { .assume > summary { cursor: auto; } }
 /* Base.astro marks a table that is wider than its box. It then says so, and keeps its first column in view. */
 @media screen {
-  .table-wrap[data-wide]::before { content: 'Scroll sideways for more columns \2192'; position: sticky; left: 0; display: block; width: max-content; max-width: 100%; padding: 0.45rem 0.7rem; font: 500 0.8rem var(--font-body); color: var(--ink-2); }
-  .table-wrap[data-wide] :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--surface) padding-box; box-shadow: 1px 0 0 var(--line); }
-  .table-wrap[data-wide] thead th:first-child { background: var(--surface-2) padding-box; }
+  :is(.table-wrap, .lc-table)[data-wide]::before { content: 'Scroll sideways for more columns \2192'; position: sticky; left: 0; display: block; width: max-content; max-width: 100%; padding: 0.45rem 0.7rem; font: 500 0.8rem var(--font-body); color: var(--ink-2); }
+  :is(.table-wrap, .lc-table)[data-wide] :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--surface) padding-box; box-shadow: 1px 0 0 var(--line); }
+  :is(.table-wrap, .lc-table)[data-wide] thead th:first-child { background: var(--surface-2) padding-box; }
+  /* The numbers of a chart scroll down as well: its corner stays above both the years and the names, and its title within the box. */
+  .lc-table[data-wide] { container-type: inline-size; } .lc-table[data-wide] caption { position: sticky; left: 0; max-width: 100cqi; } .lc-table[data-wide] thead th:first-child { z-index: 2; }
   .table-wrap[data-wide] :is(th, td)[colspan]:first-child { position: static; box-shadow: none; }
 }
-@media screen and (max-width: 43.75em), screen and (pointer: coarse) { .table-wrap[data-wide]::before { content: 'Swipe sideways for more columns \2192'; } }
+@media screen and (max-width: 43.75em), screen and (pointer: coarse) { :is(.table-wrap, .lc-table)[data-wide]::before { content: 'Swipe sideways for more columns \2192'; } }
 @media (max-width: 700px) {
   th { white-space: normal; letter-spacing: 0.02em; vertical-align: bottom; }
   th, td { padding: 0.55rem 0.6rem; }
@@ -490,7 +492,8 @@ a.bar-row:hover .name { text-decoration: underline; }
 .lc-table caption { text-align: left; padding: 0.6rem 0.7rem; font-size: 0.82rem; color: var(--ink-2); }
 .lc-table :is(th, td) { padding: 0.35rem 0.7rem; }
 .lc-table thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-2); white-space: normal; }
-.lc-table tbody th { background: none; font: inherit; font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.lc-table td { white-space: nowrap; }
+.lc-table tbody th { vertical-align: top; background: none; font: inherit; font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; color: var(--ink); }
 .lc-table tbody tr:hover th { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
 @media (pointer: coarse) { .lc-data > summary { padding-block: 0.8rem; } }
 @media print { .lc-data:not([open]), .lc-tip { display: none; } .lc-table { max-height: none; border: 0; } }

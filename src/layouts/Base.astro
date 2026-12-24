@@ -237,21 +237,28 @@ const built = new Date().toISOString();
       );
       // A table wider than the screen scrolls inside its own box; make that box reachable from the keyboard.
       const headings = [...document.querySelectorAll<HTMLElement>('main :is(h1, h2, h3)')];
-      const reachable = () => document.querySelectorAll<HTMLElement>('.table-wrap').forEach((t, n) => {
+      const isWide = (t: HTMLElement) => {
         // The mark itself makes the first column narrower, so a table is measured without it.
         const left = t.scrollLeft;
         t.removeAttribute('data-wide');
         const wide = t.scrollWidth > t.clientWidth + 1;
         t.toggleAttribute('data-wide', wide);
         t.scrollLeft = left;
-        if (wide) { t.tabIndex = 0; t.setAttribute('role', 'region'); t.setAttribute('aria-label', t.getAttribute('aria-label') ?? `Table ${n + 1}: ${headings.filter((h) => h.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING).at(-1)?.textContent?.trim() ?? ''}. Scrolls sideways.`); }
+        return wide;
+      };
+      const reachable = () => document.querySelectorAll<HTMLElement>('.table-wrap').forEach((t, n) => {
+        if (isWide(t)) { t.tabIndex = 0; t.setAttribute('role', 'region'); t.setAttribute('aria-label', t.getAttribute('aria-label') ?? `Table ${n + 1}: ${headings.filter((h) => h.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING).at(-1)?.textContent?.trim() ?? ''}. Scrolls sideways.`); }
         else { t.removeAttribute('tabindex'); t.removeAttribute('role'); }
       });
-      reachable();
-      // The words get their real width when the typeface has arrived. A phone also reports a new size when its address bar goes away.
-      document.fonts?.addEventListener('loadingdone', reachable);
+      // The numbers behind a chart have their name and their place for the keyboard already (src/scripts/charts.ts).
+      const widths = () => { reachable(); document.querySelectorAll<HTMLElement>('.lc-table').forEach(isWide); };
+      widths();
+      // The words get their real width when the typeface has arrived, and a table in a fold when the fold is opened.
+      document.fonts?.addEventListener('loadingdone', widths);
+      document.addEventListener('toggle', (e) => { if (e.target instanceof HTMLDetailsElement && e.target.open) widths(); }, true);
+      // A phone also reports a new size when its address bar goes away.
       let across = innerWidth;
-      addEventListener('resize', () => { if (across !== innerWidth) { across = innerWidth; reachable(); } });
+      addEventListener('resize', () => { if (across !== innerWidth) { across = innerWidth; widths(); } });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
     </script>
   </body>
