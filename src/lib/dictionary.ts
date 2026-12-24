@@ -179,10 +179,11 @@ export const MEASURE_COLUMNS: Column[] = [
   { name: 'low_is', type: 'string', text: 'The same for low: this or less where WHO gives only a limit.' },
   { name: 'high_is', type: 'string', text: 'The same for high: this or less, or this or more.' },
 ];
-/** In a measure's JSON file a figure is a bare number, so two lists say which numbers in it are only limits. */
-export const JSON_MARKS: { name: string; text: string }[] = [
-  { name: 'atMost', text: 'Numbers in this file that are only a limit: the true figure is that number or less. Three HIV measures have such numbers: new infections, adults living with HIV, and deaths.' },
-  { name: 'atLeast', text: 'Numbers in this file that are only a limit: the true figure is that number or more. HIV treatment is the one measure with such a number.' },
+/** In a measure's JSON file a figure is a bare number, so two lists say which numbers in it are only limits. A third mark is a sentence. */
+export const JSON_MARKS: { name: string; type: string; text: string }[] = [
+  { name: 'atMost', type: 'list of numbers', text: 'Numbers in this file that are only a limit: the true figure is that number or less. Three HIV measures have such numbers: new infections, adults living with HIV, and deaths.' },
+  { name: 'atLeast', type: 'list of numbers', text: 'Numbers in this file that are only a limit: the true figure is that number or more. HIV treatment is the one measure with such a number.' },
+  { name: 'older', type: 'string', text: 'Only there when the figures are older than the rest of the site: what happened, in one sentence. Either WHO did not answer, or it sent something that we are still checking.' },
 ];
 // ---------------------------------------------------------------- The files that are not one measure
 export interface TableText {

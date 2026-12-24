@@ -58,7 +58,7 @@ function init(root: HTMLElement) {
     picked: $('picked'), findLabel: $('find-label'), country: $<HTMLInputElement>('country'), found: $('found'), home: $<HTMLButtonElement>('home'),
     listTitle: $('list-title'), listNote: $('list-note'), list: $('list'), all: $<HTMLButtonElement>('all'), missing: $('missing'),
     trend: $('trend'), trendNote: $('trend-note'), numbers: $<HTMLDetailsElement>('numbers'), numbersTitle: $('numbers-title'), table: $('table'),
-    code: $('code'), people: $('people'), cover: $('cover'), updated: $('updated'), retrieved: $('retrieved'), csv: $<HTMLAnchorElement>('csv'), cite: $('cite'), citeCopy: $<HTMLButtonElement>('cite-copy'),
+    code: $('code'), people: $('people'), cover: $('cover'), updated: $('updated'), retrieved: $('retrieved'), older: $('older'), csv: $<HTMLAnchorElement>('csv'), cite: $('cite'), citeCopy: $<HTMLButtonElement>('cite-copy'),
     four: $<HTMLDialogElement>('four'), fourSays: $('four-says'), fourList: $('four-list'),
   };
   const mapBox = document.getElementById('explorer-map')!;
@@ -256,6 +256,8 @@ function init(root: HTMLElement) {
     set(els.cover, v.years.length > 1 ? `${v.years[0]} to ${v.years.at(-1)}` : String(v.year));
     set(els.updated, v.m.sourceUpdated ? fmtDate(v.m.sourceUpdated) : 'not stated');
     set(els.retrieved, fmtDate(v.m.fetchedAt ?? cfg.fetchedAt));
+    set(els.older, v.m.older ?? '');
+    els.older.hidden = !v.m.older;
     els.csv.href = `${cfg.data}${v.m.key}.csv`;
     document.title = `${titleOf(v)}${v.region ? ` in ${regionName(v.region)}` : ''}, ${v.year} · ${pageTitle}`;
     // How sure the places are takes a moment to work out, so it is done when nobody is waiting, once for each view. A page

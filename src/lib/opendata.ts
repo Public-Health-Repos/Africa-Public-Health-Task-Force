@@ -220,7 +220,7 @@ const rows: Record<string, () => Cell[][]> = {
     const figure = /^(value|low|high|ihr_spar_average_score)$/.test(c.name) || (t.id === 'latest' && Boolean(m));
     return [`${t.id}.csv`, i + 1, c.name, c.type, c.text, figure ? m?.unit : '', SOURCES[src].short, m && src === 'who' ? m.code : '', figure ? [m?.methodNote, t.note].filter(Boolean).join(' ') : '', /^(low|high)$/.test(c.name) ? m?.level : null];
   })), ...MEASURE_COLUMNS.map((c, i) => ['all.csv', i + 1, c.name, c.type, c.text, '', 'WHO and World Bank', '', '', null]),
-  ...JSON_MARKS.map((c) => ['the JSON file of a measure', null, c.name, 'list of numbers', c.text, '', 'This site', '', '', null])],
+  ...JSON_MARKS.map((c) => ['the JSON file of a measure', null, c.name, c.type, c.text, '', 'This site', '', '', null])],
 };
 const others: Table[] = Object.values(TABLES).map((t) => ({
   ...t,

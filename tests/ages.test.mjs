@@ -14,6 +14,8 @@ test('an older copy says what happened and from when it is', () => {
 
 test('a copy from the same day is not old, and a missing date is no reason for a sentence', () => {
   assert.equal(whyOlder({ since: '2026-12-03T01:00:00Z', tried: '2026-12-03T23:00:00Z', kind: 'no-answer' }), null);
+  // Read in the morning and doubted in the evening: not old, but not what WHO says now either.
+  assert.equal(whyOlder({ since: '2026-12-03T01:00:00Z', tried: '2026-12-03T23:00:00Z', kind: 'held' }), 'What WHO sent on 3 December 2026 differs from before more than we expect. It is being checked, so this is still the copy from before.');
   for (const c of [{}, { since: '2026-12-01' }, { tried: '2026-12-03' }]) assert.equal(whyOlder(c), null);
 });
 

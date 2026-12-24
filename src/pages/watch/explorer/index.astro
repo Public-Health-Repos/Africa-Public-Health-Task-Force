@@ -175,6 +175,7 @@ const quiet = { say: false } as object;
             <span><b>Years</b> <span data-x="cover">{v.years[0]} to {v.years.at(-1)}</span></span>
             <span><b>Source updated</b> <span data-x="updated">{m.sourceUpdated ? fmtDate(m.sourceUpdated) : 'not stated'}</span></span>
             <span><b>Retrieved</b> <span data-x="retrieved">{fmtDate(m.fetchedAt ?? indicatorsFetchedAt)}</span></span>
+            <span class="ex-older" data-x="older" hidden={!m.older}>{m.older}</span>
           </p>
           <p class="ex-links"><a data-x="csv" href={u(`/data/${START}.csv`)} download>Download every year (CSV)</a> <button type="button" class="linkish" data-x="share" data-needs-script>Copy link to this view</button></p>
           <div class="cite" data-needs-script><b>Cite this view</b><span data-x="cite"></span><button type="button" class="btn ghost sm" data-x="cite-copy">Copy citation</button></div>

@@ -23,8 +23,11 @@ export const daysBetween = (from: string, to: string): number => Math.round((Dat
  */
 export interface Older { since?: string; tried?: string; kind?: string }
 export function whyOlder({ since, tried, kind }: Older, who = 'WHO'): string | null {
-  if (!since || !tried || day(since) >= day(tried)) return null;
-  const copy = `so this is the copy from ${longDate(since)}`;
+  if (!since || !tried) return null;
+  // Read and doubted on one day: the copy is not old, and still it is not what the source says now.
+  const today = day(since) >= day(tried);
+  if (today && kind !== 'held' && kind !== 'refused') return null;
+  const copy = today ? 'so this is still the copy from before' : `so this is the copy from ${longDate(since)}`;
   const sent = `What ${who.replace(/^The /, 'the ')} sent on ${longDate(tried)}`;
   if (kind === 'held') return `${sent} differs from before more than we expect. It is being checked, ${copy}.`;
   if (kind === 'refused') return `${sent} cannot be right, ${copy}.`;

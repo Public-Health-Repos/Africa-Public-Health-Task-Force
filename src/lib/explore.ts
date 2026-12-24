@@ -35,6 +35,8 @@ export interface Measure {
   /** False for a measure where a higher figure is neither better nor worse. */
   rated?: boolean;
   newMethod?: { from: number; note: string } | null;
+  /** Set when these figures are older than the rest: what happened, in one sentence. */
+  older?: string;
   series: SeriesMap; bySex?: { F: SeriesMap; M: SeriesMap };
   /** The range around a figure for both sexes, and those for women and for men. A copy from before December 2026 lacks the second. */
   range?: Ranges; rangeBySex?: { F: Ranges; M: Ranges };
