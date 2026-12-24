@@ -341,6 +341,19 @@ test('rain: past days do not change, days follow each other and cities differ', 
   assert.match(ahead(() => 0).reasons.join(), /no rain in any city for all of the coming days/);
 });
 
+test('a wrong forecast does not let itself in after a week, when no day of it is one we had', () => {
+  const a = rain('2026-12-22'), wrong = (today, k) => { const b = rain(today); for (const x of b.cities) x.days = x.days.map(([d, v]) => [d, d >= today ? v * k : v]); return b; };
+  let held;
+  for (let i = 1; i <= 12; i++) {
+    const today = day(i, '2026-12-22'), v = judgeRain(a, wrong(today, 10), { today, cities: 50, held });
+    says(v, 'hold', /an average day ahead has \d+ times the rain of an average day in the past month, all cities together/, true);
+    held = v.held;
+  }
+  assert.equal(judgeRain(a, rain('2027-01-03'), { today: '2027-01-03', cities: 50, held }).action, 'accept');
+  // A week with twice the rain of the month before it is weather.
+  assert.equal(judgeRain(a, wrong('2027-01-03', 2), { today: '2027-01-03', cities: 50 }).action, 'accept');
+  assert.equal(judgeRain(a, wrong('2027-01-03', 0.2), { today: '2027-01-03', cities: 50 }).action, 'hold');
+});
 test('rain in inches does not let itself in when our copy has grown too old to compare', () => {
   const a = rain('2026-12-22'), wet = (i, k) => ((i * 7 + k * 5) % 11 > 6 ? (i + k) % 23 : 0);
   let held;

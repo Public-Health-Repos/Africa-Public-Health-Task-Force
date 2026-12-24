@@ -138,7 +138,7 @@ export const FAULTS = [
   { id: 'upper-end', group: WHO, all: true, name: 'The upper end of WHO’s range in place of the figure', run: (k) => {
     // In the measure with the narrowest range, where the difference is hardest to see.
     const narrow = Object.values(k.now.indicators.indicators).filter((m) => Object.keys(m.range ?? {}).length > 30)
-      .map((m) => [m, mid(Object.entries(m.range).flatMap(([iso, r]) => { const v = new Map(m.series[iso]).get(last(r)[0]); return v > 0 ? [last(r)[2] / v] : []; }))]).sort((a, b) => a[1] - b[1])[0][0];
+      .map((m) => [m, mid(Object.entries(m.range).flatMap(([iso, r]) => { const v = r.length && new Map(m.series[iso]).get(last(r)[0]); return v > 0 ? [last(r)[2] / v] : []; }))]).sort((a, b) => a[1] - b[1])[0][0];
     return k.judge(narrow, each(narrow.series, (s, iso) => { const hi = new Map((narrow.range[iso] ?? []).map(([y, , h]) => [y, h])); return s.map(([y, v]) => [y, hi.get(y) ?? v]); }));
   } },
   { id: 'outside-range', group: WHO, name: 'A figure outside WHO’s own range for it', run: (k) => { const m = k.measure('malaria_incidence', 'tb_incidence'); return k.read(m, k.rows(m).map((r, i) => (i ? r : { ...r, Low: r.NumericValue * 2 + 5, High: r.NumericValue * 3 + 9 }))); } },
@@ -290,6 +290,12 @@ export const FAULTS = [
     return shown === ours ? { how: 'person', why: v.reasons.join('; ') } : missed;
   } },
   { id: 'forecast-ten', group: RAIN, all: true, name: 'Only the rain of the coming days ten times too high', run: (k) => k.rain((d) => { for (const c of d.cities) c.days = c.days.map(([t, v]) => [t, t >= d.today && v != null ? v * 10 : v]); }) },
+  { id: 'forecast-ten-long', group: RAIN, all: true, name: 'The rain of the coming days ten times too high, on ten days in a row', run: (k) => {
+    const ours = k.now.rainfall, n = ours.cities[0].days.length, before = ours.cities[0].days.filter(([t]) => t < ours.today).length;
+    const answer = (today, i) => ({ ...ours, today, cities: ours.cities.map((c) => ({ ...c, days: c.days.map((_, j) => [plus(today, j - before), two((c.days[(i + j) % n][1] ?? 0) * (j < before ? 1 : 10))]) })) });
+    const { shown, last: v } = daysOn(10, ours.today, ours, answer, (a, b, c) => judgeRain(a, b, { ...k.c, ...c, cities: k.now.countries.length }));
+    return shown === ours ? { how: 'person', why: v.reasons.join('; ') } : missed;
+  } },
   { id: 'no-rain', group: RAIN, all: true, name: 'No rain in any of the cities in the coming days', run: (k) => k.rain((d) => { for (const c of d.cities) c.days = c.days.map(([t, v]) => [t, t >= d.today ? 0 : v]); }) },
   { id: 'elsewhere', group: RAIN, name: 'Rain for a place in another country', run: (k) => reading(() => { const c = k.now.countries[0]; readCity({ latitude: c.lat + 9, longitude: c.lon, daily_units: { precipitation_sum: 'mm' }, daily: { time: [], precipitation_sum: [] } }, { ...c, city: c.capital ?? c.name }); }) },
   { id: 'same-rain', group: RAIN, all: true, name: 'The same rain in every city', run: (k) => k.rain((d) => { const wet = d.cities.find((c) => c.days.some(([, v]) => v > 0)).days; for (const c of d.cities) c.days = wet; }) },

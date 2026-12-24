@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { noticeLines, surveyLines } from '../scripts/lib/record.mjs';
+import { measureLines, noticeLines, readinessLines, surveyChanges, surveyLines } from '../scripts/lib/record.mjs';
 import { changesOf, lastFigureChange } from '../src/lib/changes.ts';
 
 const NAMES = { COD: 'DR Congo', UGA: 'Uganda', TCD: 'Chad', ZMB: 'Zambia' };
@@ -77,4 +77,45 @@ test('a survey older than the newest we had is not called new', () => {
   assert.deepEqual(surveyLines(had, surveys([2021, '2021 DHS']), 'Burkina Faso'), []);
   assert.deepEqual(surveyLines({ surveys: {} }, surveys([2010, '2010 DHS']), 'Chad'), ['New survey for Chad: 2010 DHS']);
   assert.deepEqual(surveyLines(undefined, had, 'Chad'), []);
+});
+
+test('a measure has one line: the figures for everybody, for women and men, and WHO’s ranges', () => {
+  const was = { series: { ZMB: [[2020, 10], [2021, 11]], TCD: [[2021, 8]] }, bySex: { F: { ZMB: [[2021, 14]] }, M: { ZMB: [[2021, 8]] } }, range: { ZMB: [[2021, 9, 13]] }, rangeBySex: { F: { ZMB: [[2021, 12, 16]] } } };
+  const now = (f) => { const x = structuredClone(was); f(x); return measureLines(was, x, 'Obesity'); };
+  assert.deepEqual(now(() => {}), []);
+  assert.deepEqual(measureLines(undefined, was, 'Obesity'), ['New on this site: Obesity, 3 figures (to 2021), in 2 countries']);
+  assert.deepEqual(now((x) => { x.series.ZMB[1][1] = 12; }), ['Obesity: 1 revised, in 1 country']);
+  assert.deepEqual(now((x) => { x.bySex.F.ZMB[0][1] = 15.4; }), ['Obesity, women and men: 1 revised, in 1 country']);
+  assert.deepEqual(now((x) => { x.range = {}; delete x.rangeBySex; }), ['Obesity, WHO’s ranges: 2 withdrawn, in 1 country']);
+  assert.deepEqual(now((x) => { x.series.ZMB.push([2022, 12]); x.series.TCD[0][1] = 9; x.bySex.F.ZMB.push([2022, 15]); x.bySex.M.ZMB.push([2022, 9]); x.range.ZMB.push([2022, 10, 14]); }),
+    ['Obesity: 1 new figure (to 2022), 1 revised, in 2 countries. Women and men: 2 new figures (to 2022). WHO’s ranges: 1 new range (to 2022)']);
+});
+
+test('a score for one area of readiness that moved is on record, and a new year withdraws nothing', () => {
+  const was = { countries: { ZMB: { total: [[2024, 50]], capYear: 2024, caps: { C01: 60, C02: 40 } }, TCD: { total: [[2024, 30]], capYear: 2024, caps: { C01: 20, C02: 40 } } } };
+  const now = (f) => { const x = structuredClone(was); f(x.countries); return readinessLines(was, x); };
+  assert.deepEqual(now(() => {}), []);
+  assert.deepEqual(now((c) => { c.ZMB.caps.C01 = 40; c.TCD.caps.C01 = 0; }), ['Readiness scores for single areas: 2 revised, in 2 countries']);
+  assert.deepEqual(now((c) => { c.ZMB.total.push([2025, 55]); c.ZMB.capYear = 2025; c.ZMB.caps = { C01: 60, C02: 50 }; }), ['Readiness scores: 1 new figure (to 2025), in 1 country', 'Readiness scores for single areas: 2 new figures (to 2025), in 1 country']);
+});
+
+test('figures of a published survey that changed are on record, and a survey that made room for a newer one is not', () => {
+  const rows = (k) => ['North', 'South', 'East'].map((r, i) => [r, (i + 1) * 10 * k]);
+  const was = { surveys: { A: { year: 2013, label: '2013 DHS' }, B: { year: 2018, label: '2018 DHS' } }, measures: { stunting: [{ survey: 'B', rows: rows(1) }, { survey: 'A', rows: rows(2) }], toilets: [{ survey: 'A', rows: rows(1) }] } };
+  const now = (f) => { const x = structuredClone(was); f(x); return surveyChanges(was, x, 'Zambia'); };
+  assert.deepEqual(now(() => {}), []);
+  assert.deepEqual(now((x) => { x.measures.stunting[0].rows = rows(0.6); }), ['Zambia, survey 2018 DHS: 3 revised']);
+  assert.deepEqual(now((x) => { x.measures.stunting[1].rows.pop(); }), ['Zambia, survey 2013 DHS: 1 withdrawn']);
+  assert.deepEqual(now((x) => { x.surveys.C = { year: 2024, label: '2024 DHS' }; x.measures.stunting = [{ survey: 'C', rows: rows(3) }, x.measures.stunting[0]]; delete x.measures.toilets; }), []);
+  assert.deepEqual(surveyChanges(undefined, was, 'Zambia'), []);
+  // A line like this is a change in the figures, so the date of the last change follows it.
+  assert.equal(lastFigureChange([{ at: '2026-12-23T04:00:00Z', changes: ['Zambia, survey 2018 DHS: 3 revised'] }], ['2026-12-01']), '2026-12-23');
+});
+
+test('the figures we hold now give no line against themselves', () => {
+  const read = (f) => JSON.parse(readFileSync(new URL(`../src/data/generated/${f}.json`, import.meta.url), 'utf8'));
+  for (const m of Object.values(read('indicators').indicators)) assert.deepEqual(measureLines(m, structuredClone(m), m.label), []);
+  for (const c of Object.values(read('subnational').countries)) assert.deepEqual(surveyChanges(c, structuredClone(c), 'x'), []);
+  const ihr = read('ihr');
+  assert.deepEqual(readinessLines(ihr, structuredClone(ihr)), []);
 });

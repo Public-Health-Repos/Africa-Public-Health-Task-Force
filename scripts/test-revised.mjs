@@ -11,7 +11,7 @@
  * the project in a folder of the system for passing files, changes the data in each the way the sources change them,
  * and runs every test there, and the fault drill on the changed figures (a miss would set off a false alarm):
  *   - half of the measures get a figure for one more year, and all older figures move by a few percent;
- *   - the figures for women and for men move with the figure for everybody, which always lies between them;
+ *   - the figures for women and for men move with the figure for everybody, which always lies between them, and so do their ranges;
  *   - a figure that WHO gives only as a limit, such as "<500", mostly stays one, and nothing exact lies below it;
  *   - a few countries lose their newest figure, and in some measures one country is gone altogether;
  *   - WHO publishes one to five new outbreak notices, some about a whole region, and the oldest ones drop out;
@@ -68,14 +68,14 @@ function revised(number) {
     const moved = (v, by) => (limitOf(key, v) && r() < 0.95 ? v : print(v * by));
     drop(m, r() < 0.4 ? r() : null);
     for (const [iso, s] of Object.entries(m.series)) {
-      const range = m.range?.[iso], sexes = ['F', 'M'].map((x) => m.bySex?.[x]?.[iso]).filter(Boolean), [year, was] = s.at(-1), shift = 1 + 0.04 * z();
-      if (r() < 0.02 && s.length > 3) { for (const l of [s, range, ...sexes]) if (l?.at(-1)?.[0] === year) l.pop(); continue; }
+      const lists = [m.series, m.bySex?.F, m.bySex?.M], bands = [m.range, m.rangeBySex?.F, m.rangeBySex?.M], sexes = lists.slice(1).map((l) => l?.[iso]).filter(Boolean), [year, was] = s.at(-1), shift = 1 + 0.04 * z();
+      if (r() < 0.02 && s.length > 3) { for (const l of [...lists, ...bands]) if (l?.[iso]?.at(-1)?.[0] === year) { l[iso].pop(); if (!l[iso].length) delete l[iso]; } continue; }
       for (const l of [s, ...sexes]) for (const p of l) p[1] = moved(p[1], shift);
-      for (const p of range ?? []) { p[1] = moved(p[1], shift); p[2] = moved(p[2], shift); }
+      for (const b of bands) for (const p of b?.[iso] ?? []) { p[1] = moved(p[1], shift); p[2] = moved(p[2], shift); }
       if (!moreYears) continue;
       const step = jumpy ? Math.exp(z()) : 1 + 0.05 * z(), now = print(s.at(-1)[1] * step), times = now / (was || 1) || 1;
       for (const l of [s, ...sexes]) if (l.at(-1)?.[0] === year) l.push([year + 1, print(l.at(-1)[1] * step)]);
-      if (range?.length) { const [, lo, hi] = range.at(-1); range.push([year + 1, print(Math.min(now, lo * times)), print(Math.max(now, hi * times))]); }
+      for (const [k, b] of bands.entries()) if (b?.[iso]?.length && lists[k]?.[iso]?.at(-1)?.[0] === year + 1) { const [, lo, hi] = b[iso].at(-1), at = lists[k][iso].at(-1)[1]; b[iso].push([year + 1, print(Math.min(at, lo * times)), print(Math.max(at, hi * times))]); }
     }
   }
   const { items } = d.signals, like = items.find((x) => !x.regional), newest = Date.parse(items.reduce((a, x) => (x.date > a ? x.date : a), ''));

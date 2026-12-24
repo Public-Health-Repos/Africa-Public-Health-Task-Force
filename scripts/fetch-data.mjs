@@ -36,7 +36,7 @@ import { dropSurveys, indicatorRecord, noticeRows, readCity, readNotices, readRe
 import { strangeNames } from './lib/doubts.mjs';
 import { describe, diffSeries, missingNotices } from './lib/gate.mjs';
 import { judgeIndicator, judgeMeasure, judgeNotices, judgeRain, judgeReadiness, judgeSurveys } from './lib/judge.mjs';
-import { noticeLines, surveyLines } from './lib/record.mjs';
+import { measureLines, noticeLines, readinessLines, surveyChanges, surveyLines } from './lib/record.mjs';
 import { parseText, readCopy, writeCopy } from './lib/files.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -156,7 +156,7 @@ async function fetchIndicators(prev, { held, approved }) {
         return { ...meta, sex: Boolean(ind.sex), fetchedAt: new Date().toISOString(), source: 'WHO Global Health Observatory', sourceUrl: 'https://www.who.int/data/gho/data/indicators', api: `${GHO}/${ind.code}`, ...record };
       },
       judge: (a, b, c) => judgeIndicator(a, b, { ...c, people }),
-      line: (a, b) => describe(ind.label, diffSeries(a?.series, b.series)),
+      line: (a, b) => measureLines(a, b, ind.label),
     })),
     // A few requests at a time: quick, without leaning on the WHO service.
     { old: prev?.indicators ?? {}, readOn: prev?.fetchedAt, held, approved, workers: 5, giveUp: 6 },
@@ -229,7 +229,7 @@ async function fetchSubnational(prev, { held, approved }) {
         const mixed = odd && `the regions of its ${b.surveys[odd.survey].label} survey do not look like the same regions in the ${b.surveys[odd.beside].label} survey, so their names may be mixed up`;
         return judgeSurveys(a, b, { ...c, units, rules: prev?.rules === SURVEY_RULES, mixed });
       },
-      line: (a, b) => surveyLines(a, b, name(iso)),
+      line: (a, b) => [...surveyLines(a, b, name(iso)), ...surveyChanges(a, b, name(iso))],
     })),
     // A survey that a person has taken out leaves the old copy too.
     { old: Object.fromEntries(Object.entries(prev?.countries ?? {}).map(([iso, c]) => [iso, dropSurveys(c, leaveOut)])), readOn: prev?.fetchedAt, held, approved, giveUp: 3 },
@@ -280,7 +280,7 @@ const fetchIhr = whole(
     };
   },
   judgeReadiness,
-  (a, b) => { const totals = (d) => Object.fromEntries(Object.entries(d?.countries ?? {}).map(([k, c]) => [k, c.total])); return describe('Readiness scores', diffSeries(totals(a), totals(b))); },
+  readinessLines,
 );
 
 const fetchSignals = whole(

@@ -182,8 +182,9 @@ function exchanged(prev, next) {
 }
 
 /**
- * Two countries whose newest figures alone changed places. Where two figures lie close together this happens by chance, so
- * they must be a fifth apart. In 282 real updates that was seen four times.
+ * Two countries whose newest figures alone changed places, for the same year. Where two figures lie close together this
+ * happens by chance, so they must be a fifth apart. In 282 real updates that was never seen. With a new year it was, six
+ * times and by chance, so a figure for a new year is not looked at here.
  */
 function exchangedNow(prev, next) {
   const l = Object.keys(prev).flatMap((i) => {
@@ -571,6 +572,11 @@ export function compareRain(prev, next, cities, today, held) {
   if (wet.length >= 10 && new Set(wet.map((c) => JSON.stringify(c.days))).size === 1) v.refuse('every city has the same rain');
   const from = today ?? next.today;
   if (from && !next.cities.some((c) => c.days.some(([d, x]) => d >= from && x > 0))) v.refuse('no rain in any city for all of the coming days');
+  // The days ahead against the days that are over, all cities together. This needs no older copy, so a wrong forecast cannot
+  // let itself in once ours has grown too old. In 52 versions of December 2026 a day ahead had 0.80 to 1.31 times the rain of a past one.
+  const perDay = (mine) => { const l = next.cities.flatMap((c) => c.days.filter(([d, x]) => x != null && mine(d)).map(([, x]) => x)); return l.length >= 100 ? l.reduce((t, x) => t + x, 0) / l.length : 0; };
+  const [over, ahead] = from ? [perDay((d) => d < from), perDay((d) => d >= from)] : [0, 0];
+  if (over >= 0.5 && ahead && (ahead > over * 3 || ahead < over / 3)) v.ask(`an average day ahead has ${times(ahead / over)} the rain of an average day in the past month, all cities together`);
   if (prev?.cities?.length) {
     const old = new Map(prev.cities.map((c) => [c.iso3, new Map(c.days)]));
     // The forecast for the same days, all cities together. In December 2026 a newer one gave 0.66 to 1.49 times the older, even six days on.
@@ -586,8 +592,9 @@ export function compareRain(prev, next, cities, today, held) {
     if (r.length >= 10 && (mid(r) > 1.5 || mid(r) < 1 / 1.5)) v.ask(`rain that fell on past days is now ${times(mid(r))} what it was in the middle city`);
     // In 52 versions kept in December 2026 not one of 81,486 past days changed.
     else if (rainy.length >= 50 && changed > 0.5) v.ask(`${pct(changed)} of past rainy days now have another amount`);
-    // After a month our copy and the new one have no past day in common any more. That does not settle a doubt that a person was asked about.
-    else if (held?.person && !pairs.some((l) => l.length)) for (const why of held.reasons) v.ask(why);
+    // As our copy grows older, fewer and fewer past days are in both, and after a month none is. Too few rainy ones cannot
+    // settle a doubt that a person was asked about.
+    else if (held?.person && r.length < 10 && rainy.length < 50) for (const why of held.reasons) v.ask(why);
   }
   return v.result();
 }
@@ -733,9 +740,10 @@ export function decide({ refuse, hold, person = [] }, next, held, today, approve
 // ------------------------------------------------------------------ What changed
 
 /** Counts of figures added, revised and removed between two sets of series. */
-export function diffSeries(prev, next) {
-  const a = new Map(values(prev));
-  const b = new Map(values(next));
+export const diffSeries = (prev, next) => diffEntries(values(prev), values(next));
+/** The same for any list of [`ISO3|year|…`, value]. */
+export function diffEntries(prev, next) {
+  const a = new Map(prev), b = new Map(next);
   let added = 0, revised = 0, removed = 0;
   let newest = 0;
   const countries = new Set();
@@ -748,13 +756,16 @@ export function diffSeries(prev, next) {
   return { added, revised, removed, newest, countries: countries.size, ...(a.size === 0 && added ? { first: true } : {}) };
 }
 
+/** "3 new figures (to 2025), 40 revised". Empty when nothing changed. */
+export const describeParts = (d, one = 'figure', many = `${one}s`) => [
+  d.added && `${n(d.added)} new ${d.added === 1 ? one : many}${d.newest ? ` (to ${d.newest})` : ''}`,
+  d.revised && `${n(d.revised)} revised`,
+  d.removed && `${n(d.removed)} withdrawn`,
+].filter(Boolean).join(', ');
 /** One plain sentence, or null when nothing changed. */
-export function describe(label, d) {
+export function describe(label, d, one = 'figure', many = `${one}s`) {
   const where = `in ${d.countries} ${d.countries === 1 ? 'country' : 'countries'}`;
-  if (d.first) return `New on this site: ${label}, ${n(d.added)} ${d.added === 1 ? 'figure' : 'figures'}${d.newest ? ` (to ${d.newest})` : ''}, ${where}`;
-  const parts = [];
-  if (d.added) parts.push(`${n(d.added)} new ${d.added === 1 ? 'figure' : 'figures'}${d.newest ? ` (to ${d.newest})` : ''}`);
-  if (d.revised) parts.push(`${n(d.revised)} revised`);
-  if (d.removed) parts.push(`${n(d.removed)} withdrawn`);
-  return parts.length ? `${label}: ${parts.join(', ')}, ${where}` : null;
+  if (d.first) return `New on this site: ${label}, ${n(d.added)} ${d.added === 1 ? one : many}${d.newest ? ` (to ${d.newest})` : ''}, ${where}`;
+  const parts = describeParts(d, one, many);
+  return parts ? `${label}: ${parts}, ${where}` : null;
 }

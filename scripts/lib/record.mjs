@@ -1,11 +1,13 @@
 /**
- * What a refresh writes in our record about outbreak notices and surveys. gate.mjs does the same for figures.
+ * What a refresh writes in our record: every difference between the copy we had and the one that takes its place.
  *
  * Dates stand as YYYY-MM-DD: the site puts them into words (src/lib/changes.ts). It also reads the words "revised",
- * "withdrawn" and "new figures" as a change in the figures, so no line in here uses them.
+ * "withdrawn" and "new figures" as a change in the figures, so no line about a notice or a new survey uses them.
  *
  * Pure functions, tested in tests/change-record.test.mjs.
  */
+import { describe, describeParts, diffEntries, diffSeries } from './gate.mjs';
+
 const n = (v) => v.toLocaleString('en-GB');
 const notices = (k) => `${n(k)} outbreak ${k === 1 ? 'notice' : 'notices'}`;
 const both = (d) => [...(d?.items ?? []), ...(d?.wider ?? [])];
@@ -55,6 +57,48 @@ export function noticeLines(a, b, name) {
   const gone = both(b).filter((s) => s.missing && !before(s)?.missing);
   if (gone.length) lines.push(`${notices(gone.length)} no longer on WHO’s list: ${some(gone)}`);
   return lines;
+}
+
+// ------------------------------------------------------------------ Figures
+
+const SEXES = ['F', 'M'];
+/** [`ISO3|year|sex`, value] for every figure that WHO gives for women or for men. */
+const bySex = (m) => SEXES.flatMap((s) => Object.entries(m?.bySex?.[s] ?? {}).flatMap(([iso, l]) => l.map(([y, v]) => [`${iso}|${y}|${s}`, v])));
+/** The same for WHO's ranges: for everybody, for women and for men. */
+const ranges = (m) => [['', m?.range], ...SEXES.map((s) => [s, m?.rangeBySex?.[s]])].flatMap(([s, r]) => Object.entries(r ?? {}).flatMap(([iso, l]) => l.map(([y, lo, hi]) => [`${iso}|${y}|${s}`, `${lo} to ${hi}`])));
+
+/** One of WHO's yearly measures: the figures for everybody, those for women and men, and the ranges, in one line. */
+export function measureLines(a, b, label) {
+  const all = describe(label, diffSeries(a?.series, b.series));
+  if (!a) return all ? [all] : [];
+  const more = [['women and men', 'figure', bySex], ['WHO’s ranges', 'range', ranges]].map(([what, one, of]) => [what, one, diffEntries(of(a), of(b))]);
+  if (!all) return more.map(([what, one, d]) => describe(`${label}, ${what}`, d, one)).filter(Boolean);
+  return [[all, ...more.flatMap(([what, one, d]) => { const said = describeParts(d, one); return said ? [`${what[0].toUpperCase()}${what.slice(1)}: ${said}`] : []; })].join('. ')];
+}
+
+/** Readiness: the average of each country, and its scores for the single areas. Of those we keep the newest year only. */
+export function readinessLines(a, b) {
+  const totals = (d) => Object.fromEntries(Object.entries(d?.countries ?? {}).map(([k, c]) => [k, c.total]));
+  const all = describe('Readiness scores', diffSeries(totals(a), totals(b)));
+  if (!a) return all ? [all] : [];
+  const areas = (d) => Object.entries(d?.countries ?? {}).flatMap(([iso, c]) => Object.entries(c.caps ?? {}).map(([k, v]) => [`${iso}|${c.capYear}|${k}`, v]));
+  // A new year takes the place of the year before it. Nothing was withdrawn then.
+  const now = areas(b), years = new Map(Object.entries(b.countries ?? {}).map(([iso, c]) => [iso, c.capYear]));
+  const had = areas(a).filter(([k]) => { const [iso, year] = k.split('|'); return !years.has(iso) || years.get(iso) === Number(year); });
+  return [all, describe('Readiness scores for single areas', diffEntries(had, now))].filter(Boolean);
+}
+
+/** Surveys we had already whose figures are not the same any more, one line for each survey. */
+export function surveyChanges(a, b, country) {
+  if (!a) return [];
+  const of = (c, key, id) => c.measures?.[key]?.find((s) => s.survey === id)?.rows;
+  return Object.entries(b.surveys ?? {}).filter(([id]) => a.surveys?.[id]).flatMap(([id, s]) => {
+    // A measure keeps its last three surveys, so one that left the list was not withdrawn. Only what both copies hold is compared.
+    const keys = Object.keys(b.measures ?? {}).filter((k) => of(a, k, id) && of(b, k, id));
+    const list = (c) => keys.flatMap((k) => of(c, k, id).map(([name, v]) => [`${country}|${s.year}|${k}|${name}`, v]));
+    const said = describeParts({ ...diffEntries(list(a), list(b)), newest: 0 });
+    return said ? [`${country}, survey ${s.label}: ${said}`] : [];
+  });
 }
 
 /** New surveys of one country. One that is older than the newest we had is not new: we have only begun to read it. */
