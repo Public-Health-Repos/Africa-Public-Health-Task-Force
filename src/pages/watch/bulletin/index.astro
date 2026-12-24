@@ -37,8 +37,9 @@ const dated = indicatorList.filter((i) => i.sourceUpdated).sort((a, b) => b.sour
 const revised = dated.filter((i) => daysBetween(i.sourceUpdated!, issued) <= 90).length;
 const fresh = dated.filter((i) => i.sourceUpdated! >= (dated[7] ?? dated.at(-1))!.sourceUpdated!);
 const rows = scorecard(countries.map((c) => c.iso3));
-/** What goes along when a reader passes the bulletin on. */
-const passing = `Africa Health Bulletin, week ${wk.week} of ${wk.year}. In the last ${window} days WHO published notices on ${events.length} outbreak ${events.length === 1 ? 'event' : 'events'}, naming ${named.length} African ${named.length === 1 ? 'country' : 'countries'}. In the next 7 days, ${heavy} of ${rain.length} cities may get ${HEAVY} mm of rain or more.`;
+/** What goes along when a reader passes the bulletin on. It names the diseases, as long as there are only a few. */
+const diseases = [...new Set(events.map((e) => inSentence(e.disease)))];
+const passing = `Africa Health Bulletin, week ${wk.week} of ${wk.year}. In the last ${window} days WHO published notices on ${events.length} outbreak ${events.length === 1 ? 'event' : 'events'} in Africa${diseases.length && diseases.length <= 4 ? `: ${listed(diseases)}` : ''}. In the next 7 days, ${heavy} of ${rain.length} cities may get ${HEAVY} mm of rain or more.`;
 const perTarget = targets.map((t, i) => ({ t, met: rows.filter((r) => r.cells[i].r.status === 'met').length, rated: rows.filter((r) => r.cells[i].r.status !== 'none').length }));
 const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort((a, b) => +b.data.date - +a.data.date).slice(0, 3);
 ---
@@ -69,15 +70,15 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
         <p class="muted">Events with a WHO Disease Outbreak News notice in the {window} days to {fmtDate(signals.fetchedAt)}, newest first. {recent.length === 0 && 'No notice named an African country in the last 30 days, so the window is widened to 120 days.'}</p>
         {events.length > 0 ? (
           <div class="table-wrap">
-            <table>
+            <table class="b-events">
               <thead><tr><th>Event</th><th>In the title of the latest notice</th><th>Latest notice</th><th class="num">Notices</th></tr></thead>
               <tbody>
                 {events.map((e) => (
                   <tr>
                     <td><a href={e.latest.url} rel="noopener"><strong>{e.disease}</strong></a></td>
-                    <td>{e.countries.length ? e.countries.map((i, n) => <>{n > 0 && ', '}<a href={u(`/watch/countries/${byIso.get(i)?.slug}/`)}>{byIso.get(i)?.name}</a></>) : e.latest.named?.length ? `African Region. The text names ${listed(names(e.latest.named).sort((a, b) => a.localeCompare(b)))}` : 'African Region'}{isOver(e) ? '. Declared over' : endedIn(e).length > 0 && `. Declared over in ${listed(names(endedIn(e).map((x) => x.iso)))}`}</td>
-                    <td><time datetime={e.latest.date}>{fmtDate(e.latest.date)}</time></td>
-                    <td class="num">{e.notices.length}</td>
+                    <td data-label="In the title">{e.countries.length ? e.countries.map((i, n) => <>{n > 0 && ', '}<a href={u(`/watch/countries/${byIso.get(i)?.slug}/`)}>{byIso.get(i)?.name}</a></>) : e.latest.named?.length ? `African Region. The text names ${listed(names(e.latest.named).sort((a, b) => a.localeCompare(b)))}` : 'African Region'}{isOver(e) ? '. Declared over' : endedIn(e).length > 0 && `. Declared over in ${listed(names(endedIn(e).map((x) => x.iso)))}`}</td>
+                    <td data-label="Latest notice"><time datetime={e.latest.date}>{fmtDate(e.latest.date)}</time></td>
+                    <td class="num" data-label="Notices so far">{e.notices.length}</td>
                   </tr>
                 ))}
               </tbody>
@@ -90,31 +91,31 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
             <footer>WHO Disease Outbreak News, {fmtDate(events[0].latest.date)}: <a href={events[0].latest.url} rel="noopener">{events[0].latest.title}</a></footer>
           </blockquote>
         )}
-        {totals.map(({ e, r }) => <p>{sayCount(r.counts.at(-1)!, byIso.get(r.of)!.name, e.disease)} {sayPace(r)} <a href={u('/watch/signals/#counts')}>See how it grew</a></p>)}
-        <p class="small muted">Many outbreaks never receive a notice, and totals leave out everyone who was never tested. <a href={u('/watch/signals/')}>All outbreak notices</a></p>
+        {totals.map(({ e, r }) => <p>{sayCount(r.counts.at(-1)!, byIso.get(r.of)!.name, e.disease)} {sayPace(r)} <a class="no-print" href={u('/watch/signals/#counts')}>See how it grew</a></p>)}
+        <p class="small muted">Many outbreaks never receive a notice, and totals leave out everyone who was never tested. <a class="no-print" href={u('/watch/signals/')}>All outbreak notices</a></p>
       </section>
 
       <section>
         <h2><span class="n">2</span>Rain watch</h2>
         <p class="muted">Heavy rain can help cholera and malaria spread. The forecast is for {RAIN_PLACES}. It covers 7 days from {fmtDate(rainfall.today)}.</p>
         <div class="table-wrap">
-          <table>
-            <thead><tr><th>City</th><th>Country</th><th class="num">Next 7 days</th><th class="num">Last 7 days</th><th class="num">Last 30 days</th></tr></thead>
+          <table class="b-rain">
+            <thead><tr><th>City</th><th>Country</th><th class="num">Next 7 days, mm</th><th class="num">Last 7 days, mm</th><th class="num">Last 30 days, mm</th></tr></thead>
             <tbody>
               {wetAhead.map((r) => (
                 <tr>
                   <td><strong>{r.city}</strong></td>
                   <td><a href={u(`/watch/countries/${r.country.slug}/`)}>{r.country.name}</a>{named.includes(r.iso3) && <span class="tag alert" style="margin-left:.5rem">Notice</span>}</td>
-                  <td class="num"><strong>{fmtNum(r.next7)} mm</strong></td>
-                  <td class="num">{fmtNum(r.last7)} mm</td>
-                  <td class="num">{fmtNum(r.past30)} mm</td>
+                  <td class="num"><strong>{fmtNum(r.next7)}</strong></td>
+                  <td class="num">{fmtNum(r.last7)}</td>
+                  <td class="num">{fmtNum(r.past30)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         {both.length > 0 && <p class="callout mt1"><strong>Worth watching.</strong> {listed(both.map(({ e, r }) => `${r!.country.name} is named in a recent notice about ${inSentence(e.disease)}, and ${r!.city} may get ${fmtNum(r!.next7)} mm of rain`))}. These are two facts side by side, not a prediction.</p>}
-        <p class="small muted">One point in one city says little about the rest of a country. <a href={u('/watch/climate/')}>Rain watch, all {rain.length} cities</a></p>
+        <p class="small muted">One point in one city says little about the rest of a country. <a class="no-print" href={u('/watch/climate/')}>Rain watch, all {rain.length} cities</a></p>
       </section>
 
       <section>
@@ -125,7 +126,7 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
             <div><span>{p.t.short}</span><span class="b-bar"><i style={`width:${(p.met / Math.max(p.rated, 1)) * 100}%`}></i></span><b>{p.met}<small> / {p.rated}</small></b></div>
           ))}
         </div>
-        <p class="small muted">Our simplified reading, not an official assessment. <a href={u('/watch/scorecard/')}>All {targets.length} targets, and how each is read</a></p>
+        <p class="small muted">Our simplified reading, not an official assessment. <a class="no-print" href={u('/watch/scorecard/')}>All {targets.length} targets, and how each is read</a></p>
       </section>
 
       <section>

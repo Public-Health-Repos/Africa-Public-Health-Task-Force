@@ -33,16 +33,37 @@ const back = above?.pages.find((p) => !trustPages.some((t) => t.href === p.href)
   // ("‹ Learn") stays at the left edge while the others scroll past it.
   document.querySelectorAll<HTMLElement>('.subnav .wrap').forEach((row) => {
     const tab = row.querySelector<HTMLElement>('[aria-current]');
-    const back = row.querySelector<HTMLElement>('.back')?.offsetWidth ?? 0;
+    const home = row.querySelector<HTMLElement>('.back');
     const paint = () => {
-      const left = !back && row.scrollLeft > 4;
+      const left = !home && row.scrollLeft > 4;
+      row.toggleAttribute('data-under', !!home && row.scrollLeft > 4);
       const right = row.scrollLeft < row.scrollWidth - row.clientWidth - 4;
       if (left || right) row.dataset.more = left && right ? 'both' : left ? 'start' : 'end';
       else delete row.dataset.more;
     };
     const fade = 3.5 * parseFloat(getComputedStyle(document.documentElement).fontSize);
-    if (tab && tab.offsetLeft - row.offsetLeft + tab.offsetWidth > row.clientWidth - fade) row.scrollLeft = tab.offsetLeft - row.offsetLeft - (row.clientWidth + back - tab.offsetWidth) / 2;
-    paint();
+    const tabs = [...row.querySelectorAll<HTMLElement>('a:not(.back)')], last = tabs[tabs.length - 1];
+    const place = () => {
+      last.style.marginRight = '';
+      if (tab && tab.offsetLeft - row.offsetLeft + tab.offsetWidth > row.clientWidth - fade) {
+        const at = tab.offsetLeft - row.offsetLeft, end = row.scrollWidth - row.clientWidth, back = home?.offsetWidth ?? 0;
+        let put = Math.min(end, at - (row.clientWidth + back - tab.offsetWidth) / 2);
+        if (home) {
+          // Beside the way back a tab begins, never half a word: the place nearest to the middle where the current tab is whole.
+          // The last tabs may need a little room after them to get there.
+          const starts = tabs.map((t) => t.offsetLeft - tabs[0].offsetLeft).filter((x) => x <= end + fade && at - x >= back && at + tab.offsetWidth - x <= row.clientWidth - (tab === last ? 0 : fade));
+          put = starts.sort((a, b) => Math.abs(a - put) - Math.abs(b - put))[0] ?? put;
+          if (put > end) last.style.marginRight = `${put - end}px`;
+        }
+        row.scrollLeft = put;
+      }
+      paint();
+    };
+    place();
+    // The words get their real width when the typeface has arrived. Then once more, unless the reader has moved the row by now.
+    let moved = false;
+    for (const by of ['pointerdown', 'wheel', 'focusin']) row.addEventListener(by, () => { moved = true; }, { passive: true });
+    document.fonts?.addEventListener('loadingdone', () => { if (!moved) place(); });
     row.addEventListener('scroll', paint, { passive: true });
     // By keyboard: a tab that is half out of view comes in whole. Not on a press, or the tab would move from under the finger.
     row.addEventListener('focusin', (e) => { const t = e.target as Element; if (t.matches(':focus-visible')) t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });

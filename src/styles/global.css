@@ -229,6 +229,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
 /* The same list twice: when you add to one, add to the other. */
 :root[data-js='wait'] :is([data-needs-script], .filterbar, .atlas-bar, .fgroup, .seg:has(button), .lab .controls:not(:has(noscript)), .gloss-side label, label:has(input, select):not(form *), :is(input, select, textarea, button.btn, button.linkish):not(form *, dialog *)) { visibility: hidden; }
 :root[data-js='off'] :is([data-search-open], [data-theme-toggle], [data-needs-script], .filterbar, .atlas-bar, .fgroup, .seg:has(button), .lab .controls:not(:has(noscript)), .gloss-side label, label:has(input, select):not(form *), :is(input, select, textarea, button.btn, button.linkish):not(form *, dialog *)) { display: none !important; }
+/* A list that is filtered shows its search field and buttons only once its own script has started (src/scripts/filter.ts). */
+:root:is([data-js='wait'], [data-js='on']) [data-filter]:not([data-f-ready]) .filterbar { visibility: hidden; }
 /* The settings of a model stay when they say themselves that they need a script. Where they are hidden, the results keep their usual
    width and do not move into the narrow column of the settings. */
 :root[data-js='off'] .lab:not(:has(.controls noscript)) { grid-template-columns: minmax(0, 860px); }
@@ -624,6 +626,8 @@ input[type='checkbox'] { width: auto; accent-color: var(--brand); }
 .subnav a:hover { color: var(--ink); }
 .subnav a[aria-current] { color: var(--ink); border-bottom-color: var(--brand); }
 .subnav .back { position: sticky; left: 0; z-index: 1; margin-right: 0.5rem; background: var(--surface); box-shadow: -1rem 0 var(--surface), 0.6rem 0 var(--surface); }
+/* What has moved under the way back fades out beside it, so that no piece of a word stands there. */
+.subnav [data-under] .back::before { content: ''; position: absolute; left: calc(100% + 0.6rem); top: 0; bottom: 0; width: 1.8rem; background: linear-gradient(to right, var(--surface), transparent); pointer-events: none; }
 .subnav .back::after { content: ''; position: absolute; right: -0.35rem; top: 30%; bottom: 30%; width: 1px; background: var(--line-2); }
 /* Ten tabs fit beside each other on a laptop. */
 @media (min-width: 1100px) and (max-width: 1420px) { .subnav .wrap { gap: 0; } .subnav a { padding-inline: 0.65rem; } }
@@ -782,6 +786,25 @@ td .spark { width: 90px; height: 24px; }
 .bulletin td a { text-decoration: underline; text-underline-offset: 3px; }
 .bulletin section > h2 { display: flex; align-items: baseline; gap: 0.7rem; font-size: clamp(1.4rem, 2.6vw, 1.8rem); border-bottom: 1px solid var(--line-2); padding-bottom: 0.5rem; margin-bottom: 0.8rem; }
 .bulletin h2 .n { font: 500 0.8rem var(--font-mono); color: var(--bg); background: var(--ink); width: 1.6rem; height: 1.6rem; border-radius: 50%; display: inline-grid; place-items: center; flex: none; transform: translateY(-0.2em); }
+/* On a phone each event is a small block of its own: a list of ten countries needs the whole width. */
+@media screen and (max-width: 43.75em) {
+  .b-events thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .b-events, .b-events :is(tbody, tr, td) { display: block; }
+  .b-events tr { padding: 0.8rem 0.9rem; border-bottom: 1px solid var(--line); }
+  .b-events tr:last-child { border-bottom: 0; }
+  .b-events td { padding: 0; border: 0; text-align: left; }
+  .b-events td + td { margin-top: 0.3rem; }
+  .b-events td[data-label]::before { content: attr(data-label) ': '; color: var(--ink-3); }
+  /* Rain: the country stands under its city, so that the three figures fit beside them. */
+  .b-rain, .b-rain :is(thead, tbody) { display: block; }
+  .b-rain tr { display: grid; grid-template-columns: minmax(6rem, 1fr) repeat(3, minmax(min-content, 3.9rem)); align-items: center; border-bottom: 1px solid var(--line); }
+  .b-rain thead tr { background: var(--surface-2); align-items: end; }
+  .b-rain tbody tr:last-child { border-bottom: 0; }
+  .b-rain :is(th, td) { border: 0; padding: 0.6rem 0.3rem; }
+  .b-rain .num { grid-row: 1 / span 2; } .b-rain .num:last-child { padding-right: 0.7rem; }
+  .b-rain tr > :first-child { grid-area: 1 / 1; padding: 0.6rem 0.3rem 0 0.7rem; }
+  .b-rain tr > :nth-child(2) { grid-area: 2 / 1; padding: 0.1rem 0.3rem 0.6rem 0.7rem; }
+}
 .b-quote { margin: 1.1rem 0; padding: 0.2rem 0 0.2rem 1.1rem; border-left: 3px solid var(--alert); }
 .b-quote p { margin: 0 0 0.5rem; font: 400 1.08rem/1.5 var(--font-display); }
 .b-quote footer { font-size: 0.82rem; color: var(--ink-3); }

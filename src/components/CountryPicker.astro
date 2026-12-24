@@ -2,7 +2,7 @@
 /**
  * "Another country": a list that opens the same page for another country.
  * Choosing with a finger or a mouse goes there at once. With the arrow keys the list changes
- * country at every step, so there the reader presses Enter or the button.
+ * country at every step, so there the reader presses Enter, or the button that then appears.
  * Without a script it is a link to the list of countries.
  */
 import { countries } from '../lib/data';
@@ -32,10 +32,10 @@ const { iso, label = 'Another country', page = '' } = Astro.props;
     const start = [...list.options].find((o) => o.defaultSelected)!.value;
     let stepping = false;
     list.hidden = false;
-    form.querySelector('button')!.hidden = false;
+    const go = form.querySelector('button')!;
     form.querySelector('a')!.hidden = true;
     // Coming back with the Back button, a browser may keep the country that was chosen last. Show the one this page is about.
-    const reset = () => { list.value = start; };
+    const reset = () => { list.value = start; go.hidden = true; };
     reset();
     addEventListener('pageshow', reset);
     const open = () => {
@@ -44,8 +44,13 @@ const { iso, label = 'Another country', page = '' } = Astro.props;
       location.href = `${form.dataset.cgo}${list.value}/${form.dataset.page}`;
     };
     list.addEventListener('pointerdown', () => { stepping = false; });
-    list.addEventListener('keydown', (e) => { stepping = e.key !== 'Enter'; });
-    list.addEventListener('change', () => { if (!stepping) open(); });
+    // Enter opens the country that was chosen. Browsers differ: some send the form by themselves, others only unfold the list.
+    // A choice made in the unfolded list is a choice, also when it was made with the keyboard.
+    list.addEventListener('keydown', (e) => {
+      stepping = !(e.key === 'Enter' || e.key === ' ' || e.key === 'F4' || (e.altKey && e.key.startsWith('Arrow')));
+      if (e.key === 'Enter' && list.value !== start) { e.preventDefault(); open(); }
+    });
+    list.addEventListener('change', () => { go.hidden = list.value === start; if (!stepping) open(); });
     form.addEventListener('submit', (e) => { e.preventDefault(); open(); });
   });
 </script>

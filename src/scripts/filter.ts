@@ -100,6 +100,9 @@ function setup(root: HTMLElement) {
     for (const g of groups) ((state[g.dataset.fKey!] = ''), paintGroup(g));
     if (search) search.value = '';
     apply();
+    // The button is gone now. The next stop is the line that says how many there are, which a screen reader then reads out.
+    // Not the search field: on a phone that would bring up the keyboard.
+    if (count) { count.tabIndex = -1; count.focus({ preventScroll: true }); }
   });
 
   // Sortable table columns. The head stays a head, so that a screen reader names the column in every cell; the button is inside it.
@@ -144,6 +147,8 @@ function setup(root: HTMLElement) {
   });
 
   apply(false);
+  count?.setAttribute('role', 'status');
+  root.dataset.fReady = '';
 }
 
 document.querySelectorAll<HTMLElement>('[data-filter]').forEach(setup);
