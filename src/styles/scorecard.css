@@ -1,5 +1,6 @@
 /* Health targets: the list of targets, the table of every country, the rules and the sources.
-   The marks themselves (.sc) are in global.css and targets.css. */
+   The marks themselves (.sc) are in global.css and targets.css.
+   Widths of the screen are in em, so they follow the letter size that the reader has set in the browser. Paper keeps px. */
 .ht { display: grid; gap: 1.6rem; align-items: start; }
 .ht > * { min-width: 0; }
 
@@ -22,7 +23,7 @@
 .figure.ht-fig > h3 { font: 600 1.45rem/1.25 var(--font-display); letter-spacing: -0.01em; margin-bottom: 0.3rem; }
 .ht-about { color: var(--ink-2); font-size: 0.9rem; line-height: 1.5; max-width: 46rem; }
 .ht-about p { margin: 0 0 0.4rem; } .ht-more { white-space: nowrap; }
-@media (min-width: 700px) { .ht-more { display: none; } }
+@media screen and (min-width: 43.75em), print and (min-width: 700px) { .ht-more { display: none; } }
 .ht-bar { margin: 0.9rem 0; box-shadow: none; background: var(--bg); }
 .ht-bar[hidden] { display: none; }
 .ht-bar .fgroup { flex: 1 1 9rem; } .ht-bar :is(.ht-find, .ht-show) { flex: 1.6 1 12rem; }
@@ -30,13 +31,16 @@
 .legend.ht-key { margin: 0 0 0.4rem; } .ht-key i.sc { display: inline-grid; flex: none; }
 .ht-rule { font-size: 0.82rem; line-height: 1.5; color: var(--ink-2); margin: 0 0 0.9rem; max-width: 46rem; }
 
-/* The table. Every row is a grid, so that all 13 marks fit on a phone; the table roles are in the markup. */
+/* The table. Every row is a grid, so that all 13 marks fit on a phone; the table roles are in the markup.
+   --head is the height of the heading, which stays at the top. What the keyboard moves to stops below it. */
+.ht-grid { --head: 8rem; } .ht-grid[data-one] { --head: 3.1rem; }
+.ht-grid > tbody :is(a, button, td) { scroll-margin-top: var(--head); }
 .ht-grid, .ht-grid > thead, .ht-grid > tbody { display: block; width: 100%; }
 .ht-grid { border-top: 1px solid var(--line-2); margin-bottom: 1rem; font-size: 0.92rem; }
 .ht-grid tr { display: grid; grid-template-columns: minmax(0, 12rem) 5rem repeat(13, minmax(0, 1fr)); align-items: stretch; border-bottom: 1px solid var(--line); }
 .ht-grid tr[hidden] { display: none; }
 .ht-grid :is(th, td) { display: flex; align-items: center; min-width: 0; padding: 0; border: 0; background: none; text-align: left; font: inherit; letter-spacing: 0; text-transform: none; color: inherit; }
-.ht-grid > thead { position: sticky; top: 109px; z-index: 6; background: var(--surface); }
+.ht-grid > thead { position: sticky; top: calc(var(--top) - 1.4px); z-index: 6; background: var(--surface); }
 .ht-grid > thead th { align-items: flex-end; font: 500 0.78rem/1.2 var(--font-body); color: var(--ink-2); }
 .ht-grid > thead button { font: inherit; color: inherit; background: none; border: 0; padding: 0.4rem 0; margin: 0; min-height: 36px; cursor: pointer; text-align: left; display: inline-flex; align-items: flex-end; gap: 0.35rem; }
 .ht-grid > thead button:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
@@ -45,7 +49,7 @@
 .ht-grid > thead th::after { content: none; }
 .ht-grid > thead th:not(.hc:not(.on))[aria-sort='ascending'] button::after { content: '↑'; color: var(--brand); } .ht-grid > thead th:not(.hc:not(.on))[aria-sort='descending'] button::after { content: '↓'; color: var(--brand); }
 .ht-grid > thead .hc:not(.on)[aria-sort]:not([aria-sort='none']) { box-shadow: inset 0 -3px 0 var(--brand); }
-.ht-grid > thead .hc > :is(span:not(.ht-axis), button) { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; align-items: center; justify-content: flex-start; padding: 0.35rem 0; min-width: 100%; height: 8rem; }
+.ht-grid > thead .hc > :is(span:not(.ht-axis), button) { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; align-items: center; justify-content: flex-start; padding: 0.35rem 0; min-width: 100%; height: var(--head); }
 .ht-grid > thead .hc > button span { display: contents; }
 .ht-grid > tbody tr { min-height: 40px; }
 .ht-grid > tbody .hn { font-weight: 500; line-height: 1.25; }
@@ -73,7 +77,7 @@
 .ht-grid[data-one] > thead .hc.on { align-items: end; }
 .ht-grid[data-one] > thead .hc.on > button { display: none; }
 .ht-grid > thead .hc.on > .ht-axis { display: contents; }
-.ht-axis > div { grid-column: 2; position: relative; height: 3.1rem; }
+.ht-axis > div { grid-column: 2; position: relative; height: var(--head); }
 .ht-axis > div > * { position: absolute; white-space: nowrap; }
 .ht-axis .goal { top: 0.15rem; font: 600 0.78rem/1.2 var(--font-body); color: var(--ink); }
 .ht-axis .goal::after { content: ''; position: absolute; top: 1.15rem; height: 1.8rem; width: 2px; background: var(--ok); left: 0; }
@@ -121,17 +125,16 @@
 .ht-src-in blockquote { margin: 0.5rem 0 0; padding: 0 0 0 0.8rem; border-left: 2px solid var(--line-2); font: inherit; color: var(--ink-2); }
 .ht-src details:target { box-shadow: -8px 0 0 var(--bg), -11px 0 0 var(--brand); }
 
-@media (min-width: 1000px) {
+@media screen and (min-width: 62.5em), print and (min-width: 1000px) {
   .ht { grid-template-columns: minmax(15rem, 0.32fr) minmax(0, 1fr); gap: 2rem; }
-  .ht-side { position: sticky; top: 122px; max-height: calc(100vh - 134px); overflow-y: auto; }
+  .ht-side { position: sticky; top: calc(var(--top) + 11.6px); max-height: calc(100vh - var(--top) - 23.6px); overflow-y: auto; }
   .ht-list a { min-height: 44px; padding-block: 0.42rem 0.5rem; }
   .ht-bar .ht-show { display: none; }
 }
-@media (min-width: 700px) and (max-width: 999px) { .ht-list { columns: 2; column-gap: 2rem; } .ht-list li { break-inside: avoid; } }
-@media (max-height: 480px) { .ht-grid > thead { position: static; } }
+@media screen and (min-width: 43.75em) and (max-width: 62.44em), print and (min-width: 700px) and (max-width: 999px) { .ht-list { columns: 2; column-gap: 2rem; } .ht-list li { break-inside: avoid; } }
 
 /* On a phone the count stands under the name and all 13 marks fit beside it. */
-@media (max-width: 699px) {
+@media screen and (max-width: 43.69em), print and (max-width: 699px) {
   .ht-side { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 0.95rem 0.95rem 0.2rem; }
   .ht-list a { margin-inline: -0.95rem; padding-inline: 0.95rem; }
   .ht-fig { padding: 1rem 0.7rem; }
@@ -139,9 +142,10 @@
   .ht-bar :is(select, input, .fmore, button) { min-height: 44px; }
   .figure > .ht-says { font-size: 1rem; line-height: 1.4; margin: 0.8rem 0 0.6rem; }
   .legend.ht-key { gap: 0.3rem 0.7rem; font: 400 0.78rem/1.3 var(--font-body); } .ht-key i.sc { width: 1.05rem; height: 1.05rem; }
+  .ht-grid { --head: 6.9rem; }
   .ht-grid tr { grid-template-columns: 6.3rem repeat(13, minmax(0, 1fr)); }
   .ht-grid > thead .hm { display: none; }
-  .ht-grid > thead .hc > :is(span:not(.ht-axis), button) { height: 6.9rem; font-size: 0.72rem; min-height: 0; }
+  .ht-grid > thead .hc > :is(span:not(.ht-axis), button) { font-size: 0.72rem; min-height: 0; }
   .ht-grid > thead .hc > button { pointer-events: none; }
   .ht-grid > tbody tr { min-height: 52px; grid-template-rows: 1fr auto; }
   .ht-grid > tbody .hn { font-size: 0.84rem; align-items: flex-end; }
@@ -168,6 +172,33 @@
   .ht-src details { border-top: 1px solid var(--line); padding: 0; } .ht-src details:first-child { border-top: 0; }
   .ht-src summary { padding: 0.7rem 2.4rem 0.7rem 0.95rem; min-height: 44px; }
   .ht-src-in { padding: 0 0.95rem 0.95rem; } .ht-src-in p:first-child { margin-top: 0; }
+}
+
+/* Where the bars of the page scroll away (global.css), the heading of the table does too. */
+@media (max-height: 480px), (max-width: 19.9em) { .ht-grid > thead { position: static; } .ht-grid > tbody :is(a, button, td) { scroll-margin-top: 0; } }
+
+/* Very large letters on a small screen: the name and the count come first, and the marks, or the scale of one target, have the
+   whole width below them. The names above the marks are as large as a mark is wide. */
+@media screen and (max-width: 19.9em) {
+  .ht-list a { grid-template-columns: minmax(0, 1fr); }
+  .ht-grid tr { display: flex; flex-wrap: wrap; } .ht-grid tr.ht-open { display: block; }
+  .ht-grid tr::after { content: ''; order: 1; flex: 1 0 100%; }
+  .ht-grid .hc { order: 2; flex: 1 1 7%; }
+  .ht-grid > thead .hc { --head: 9.7em; font-size: min(0.72rem, 4.4vw); } .ht-grid > thead .hc > :is(span:not(.ht-axis), button) { font-size: inherit; }
+  .ht-grid > tbody .hn { flex: 1 1 auto; font-size: 0.92rem; } .ht-grid > tbody .hn a { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 0.3rem 0.6rem 0.1rem 0; }
+  .ht-grid > tbody .hm button { min-height: 44px; padding: 0.2rem 0.3rem 0.2rem 0; } .ht-n { font-size: 0.82rem; }
+  .ht-grid > tbody .hc { padding: 2px 1px 0.5rem; } .ht-grid .hc .sc { min-height: 1.4rem; font-size: min(0.62rem, 4.4vw); }
+  .ht-grid .own { box-shadow: inset 0 3px 0 var(--brand); } .ht-grid .own .hn a { padding-left: 0.4rem; } .ht-grid .own .hm button { padding-left: 0.4rem; }
+
+  .ht-grid[data-one] > thead tr { position: relative; }
+  .ht-grid[data-one] .hc.on { flex: 1 1 100%; font-size: inherit; grid-template-columns: 1.3rem minmax(0, 1fr); gap: 0.3rem 0.6rem; }
+  .ht-grid[data-one] > tbody .hc.on { padding: 0 0 0.7rem; }
+  .ht-grid[data-one] > thead .hc.on { font-size: 0.78rem; } .ht-axis > button { position: absolute; right: 0; top: 0; }
+  .ht-axis > div { grid-column: 1 / -1; height: auto; padding: 0.3rem 0 1.5rem; }
+  .ht-axis .goal.goal { position: static; transform: none; padding: 0; white-space: normal; } .ht-axis .goal.goal::after { content: none; }
+  .ht-axis .goal::before { content: ''; display: inline-block; width: 2px; height: 1.1em; margin: 0 0.5em 0 0; vertical-align: -0.2em; background: var(--ok); }
+  .ht-strip { grid-area: 2 / 1 / 3 / -1; height: 1.2rem; background: linear-gradient(var(--line-2), var(--line-2)) 0 50% / 100% 1px no-repeat; }
+  .ht-fg { text-align: left; font-size: 0.92rem; } .ht-fg small { display: inline; font-size: 0.82rem; }
 }
 @media print {
   .ht { display: block; } .ht-side { display: none; }

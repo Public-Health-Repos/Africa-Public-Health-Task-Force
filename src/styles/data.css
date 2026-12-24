@@ -1,4 +1,4 @@
-/* Download data (/data/) */
+/* Download data (/data/). Widths of the screen are in em, so they follow the letter size that the reader has set in the browser. Paper keeps px. */
 #choose { padding-top: 0; }
 .onpage.dl-jump { margin-top: 0; border-top: 0; }
 .dl { display: grid; gap: clamp(14px, 1.8vw, 22px); grid-template-columns: minmax(0, 1fr); align-items: start; }
@@ -31,13 +31,13 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 .dl-pack[hidden] { display: none; }
 .dl-pack .dl-which { flex-basis: 100%; font: 400 0.84rem/1.4 var(--font-body); color: var(--ink-2); } .dl-which .linkish { font-size: inherit; padding-block: 0.5rem; }
 .dl-nothing { margin: 0; padding: 1rem 0.8rem; font-size: 0.94rem; color: var(--ink-2); }
-@media (min-width: 900px) {
+@media screen and (min-width: 56.25em), print and (min-width: 900px) {
   .dl { grid-template-columns: 19.5rem minmax(0, 1fr); }
   .dl-pick { position: sticky; top: 8rem; display: flex; flex-direction: column; height: calc(100vh - 9rem); min-height: 30rem; }
   .dl-list { flex: 1 1 0; min-height: 12rem; }
 }
-@media (min-width: 1120px) { .dl { grid-template-columns: 21.5rem minmax(0, 1fr); } }
-@media (max-width: 899px) {
+@media screen and (min-width: 70em), print and (min-width: 1120px) { .dl { grid-template-columns: 21.5rem minmax(0, 1fr); } }
+@media screen and (max-width: 56.19em), print and (max-width: 899px) {
   .dl-tools .btn, .dl-cite .btn, #credit .btn { min-height: 44px; }
   .dl-topics { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gut)); padding: 2px var(--gut); }
   .dl-topics::-webkit-scrollbar { display: none; }
@@ -64,12 +64,12 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 .dl-file[data-kind='xlsx'] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
 .dl-file[data-kind='xlsx'] small { color: inherit; opacity: 0.92; }
 .dl-file[data-kind='xlsx']:hover { background: var(--brand-2); border-color: var(--brand-2); color: var(--on-brand); }
-@media (max-width: 619px) { .dl-files { grid-template-columns: repeat(auto-fit, minmax(min(7.6rem, 100%), 1fr)); } .dl-file[data-kind='xlsx'] { grid-column: 1 / -1; } }
+@media screen and (max-width: 38.69em), print and (max-width: 619px) { .dl-files { grid-template-columns: repeat(auto-fit, minmax(min(7.6rem, 100%), 1fr)); } .dl-file[data-kind='xlsx'] { grid-column: 1 / -1; } }
 .dl-next { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1.6rem; margin: 0; }
 .dl-next > * { min-height: 44px; display: inline-flex; align-items: center; } .dl-next [hidden] { display: none; } .dl-next .more::after { white-space: pre; }
 .dl-next .linkish { font-size: 0.88rem; overflow-wrap: anywhere; text-align: left; }
 .dl-look { display: grid; gap: 1.1rem clamp(1.2rem, 2.6vw, 2.2rem); margin-top: 0.7rem; padding-top: 1.1rem; border-top: 1px solid var(--line); }
-@media (min-width: 680px) { .dl-look:not(.plain) { grid-template-columns: minmax(0, 1fr) minmax(0, 17.5rem); } }
+@media screen and (min-width: 42.5em), print and (min-width: 680px) { .dl-look:not(.plain) { grid-template-columns: minmax(0, 1fr) minmax(0, 17.5rem); } }
 .dl-left { display: grid; gap: 1rem; align-content: start; min-width: 0; }
 .dl-ask { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.4rem 0.8rem; align-items: center; }
 .dl-ask[hidden], .dl-look [hidden] { display: none; }
@@ -90,8 +90,8 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 .dl-ends span:nth-child(2) { text-align: center; } .dl-ends span:not(:nth-child(2)) { font-family: var(--font-mono); font-size: 0.76rem; }
 .dl-map .map { max-width: 17.5rem; margin-inline: auto; }
 .dl-map .legend { justify-content: flex-start; gap: 0.25rem 0.8rem; }
-@media (max-width: 679px) { .dl-map .map { max-width: 15rem; } }
-@media (max-width: 479px) { .dl-ask { grid-template-columns: minmax(0, 1fr); } }
+@media screen and (max-width: 42.44em), print and (max-width: 679px) { .dl-map .map { max-width: 15rem; } }
+@media screen and (max-width: 29.94em), print and (max-width: 479px) { .dl-ask { grid-template-columns: minmax(0, 1fr); } }
 /* Figures that are neither good nor bad get a neutral ramp: steps of the first chart colour. */
 .map.dl-plain { --p1: color-mix(in srgb, var(--s1) 24%, var(--surface)); --p2: color-mix(in srgb, var(--s1) 47%, var(--surface)); --p3: color-mix(in srgb, var(--s1) 72%, var(--surface)); --p4: var(--s1); --p5: color-mix(in srgb, var(--s1) 62%, var(--ink)); }
 .legend.dl-plain { --p1: color-mix(in srgb, var(--s1) 24%, var(--surface)); --p2: color-mix(in srgb, var(--s1) 47%, var(--surface)); --p3: color-mix(in srgb, var(--s1) 72%, var(--surface)); --p4: var(--s1); --p5: color-mix(in srgb, var(--s1) 62%, var(--ink)); }
@@ -119,14 +119,14 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 .dl-cols > div, .dl-cols { margin: 0; }
 .dl-cols > div { display: grid; gap: 0.1rem 1rem; padding: 0.5rem 0; border-top: 1px solid var(--line); font-size: 0.9rem; line-height: 1.45; }
 .dl-cols dt { font: 500 0.82rem var(--font-mono); overflow-wrap: anywhere; } .dl-cols dd { margin: 0; color: var(--ink-2); }
-@media (min-width: 680px) { .dl-cols > div { grid-template-columns: 14rem minmax(0, 1fr); } }
+@media screen and (min-width: 42.5em), print and (min-width: 680px) { .dl-cols > div { grid-template-columns: 14rem minmax(0, 1fr); } }
 .dl-cite { margin-top: 0.9rem; padding-top: 0.8rem; border-top: 1px solid var(--line); font-size: 0.88rem; line-height: 1.5; color: var(--ink-2); }
 .dl-cite p { margin: 0 0 0.6rem; overflow-wrap: anywhere; } .dl-cite p:last-child { margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; }
 .dl-cite b { color: var(--ink); }
 
 /* ---- More than one measure ---- */
 .dl-three { display: grid; gap: clamp(14px, 1.8vw, 22px); }
-@media (min-width: 760px) { .dl-three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media screen and (min-width: 47.5em), print and (min-width: 760px) { .dl-three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .dl-three .figure { display: flex; flex-direction: column; }
 .dl-three h3 { font: 600 1.1rem/1.3 var(--font-body); letter-spacing: 0; margin: 0 0 0.3rem; }
 .dl-three p { font-size: 0.94rem; color: var(--ink-2); margin: 0 0 0.9rem; }
@@ -149,24 +149,24 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 .dl-line:empty { display: none; }
 .dl-get { display: flex; flex-wrap: wrap; gap: 0 1.3rem; }
 .dl-get a { min-height: 40px; display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.92rem; }
-@media (min-width: 760px) { .dl-shelf li { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 21rem; padding: 0.15rem 0; } .dl-line:empty { display: block; } .dl-get { flex-wrap: nowrap; } .dl-get a { min-width: 5.8rem; } }
+@media screen and (min-width: 47.5em), print and (min-width: 760px) { .dl-shelf li { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 21rem; padding: 0.15rem 0; } .dl-line:empty { display: block; } .dl-get { flex-wrap: nowrap; } .dl-get a { min-width: 5.8rem; } }
 .dl-province { margin-top: 1.4rem; max-width: 80ch; }
 
 /* ---- One row explained, and the examples ---- */
 .dl-says { font-size: 1.12rem; line-height: 1.5; max-width: 74ch; margin: 0 0 1.3rem; }
 .dl-split { display: grid; gap: clamp(20px, 3vw, 44px); }
-@media (min-width: 1000px) { .dl-split { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); align-items: start; } }
+@media screen and (min-width: 62.5em), print and (min-width: 1000px) { .dl-split { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); align-items: start; } }
 .dl-row1 { margin: 0; border-bottom: 1px solid var(--line); }
 .dl-row1 > div { display: grid; gap: 0 1.2rem; padding: 0.5rem 0; border-top: 1px solid var(--line); font-size: 0.92rem; line-height: 1.45; grid-template-columns: minmax(0, 11.5rem) minmax(0, 1fr); }
 .dl-row1 dt { font: 500 0.82rem/1.6 var(--font-mono); overflow-wrap: anywhere; } .dl-row1 dt small { display: inline-block; min-width: 1.9rem; font-size: 0.92em; font-weight: 400; color: var(--ink-3); }
 .dl-row1 + .dl-fold { margin-top: 0; border-top: 0; }
 .dl-row1 dd { margin: 0; grid-column: 1 / -1; color: var(--ink-2); } .dl-row1 dd.v { grid-column: 2; font: 500 0.84rem/1.6 var(--font-mono); color: var(--ink); overflow-wrap: anywhere; } .dl-row1 i { color: var(--ink-3); }
-@media (min-width: 760px) { .dl-row1 > div { grid-template-columns: 11.5rem minmax(0, 13rem) minmax(0, 1fr); } .dl-row1 dd:last-child { grid-column: 3; } }
+@media screen and (min-width: 47.5em), print and (min-width: 760px) { .dl-row1 > div { grid-template-columns: 11.5rem minmax(0, 13rem) minmax(0, 1fr); } .dl-row1 dd:last-child { grid-column: 3; } }
 .dl-traps h3 { font: 600 1.1rem/1.3 var(--font-body); letter-spacing: 0; }
 .dl-traps ol { margin: 0 0 1rem; padding-left: 1.2rem; display: grid; gap: 0.7rem; font-size: 0.94rem; line-height: 1.5; color: var(--ink-2); } .dl-traps li b { color: var(--ink); }
-@media (min-width: 1000px) { .dl-traps { position: sticky; top: 9rem; } }
+@media screen and (min-width: 62.5em), print and (min-width: 1000px) { .dl-traps { position: sticky; top: 9rem; } }
 .dl-use .seg { margin-bottom: 1rem; } .dl-use .seg button { min-height: 40px; padding-inline: 0.95rem; }
-@media (max-width: 899px) { .dl-use .seg button { min-height: 44px; } }
+@media screen and (max-width: 56.19em), print and (max-width: 899px) { .dl-use .seg button { min-height: 44px; } }
 .dl-tool h3 { font: 600 1rem/1.3 var(--font-body); letter-spacing: 0; margin: 0 0 0.4rem; }
 .dl-tool ol { margin: 0 0 0.9rem; padding-left: 1.2rem; } .dl-tool p { font-size: 0.94rem; color: var(--ink-2); } .dl-tool .dl-small { margin: 0.8rem 0 0; font-size: 0.86rem; max-width: 80ch; }
 .dl-tool .dl-then { margin: 0.9rem 0 0.5rem; }
@@ -178,13 +178,13 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 /* An address or a formula is one long word: it wraps, so that all of it can be read. A program keeps its lines. */
 .dl-code pre[data-ex='excel'], .dl-code pre[data-ex^='sheets'], .dl-code pre#dl-feed { white-space: pre-wrap; overflow-wrap: anywhere; }
 .dl-links { display: flex; flex-wrap: wrap; gap: 0 1.6rem; margin: 0.5rem 0 0; } .dl-links a { min-height: 44px; display: inline-flex; align-items: center; font-size: 0.92rem; }
-@media (max-width: 560px) { .dl-code { flex-direction: column; } .dl-code pre { width: 100%; font-size: 0.78rem; } }
+@media screen and (max-width: 35em), print and (max-width: 560px) { .dl-code { flex-direction: column; } .dl-code pre { width: 100%; font-size: 0.78rem; } }
 
 /* ---- Changes, terms, follow ---- */
 /* In one piece where it fits on a line. */
 #changes .checks code { display: inline-block; max-width: 100%; }
 .dl-two { display: grid; gap: clamp(28px, 4vw, 60px); }
-@media (min-width: 900px) { .dl-two { grid-template-columns: 1fr 1fr; } }
+@media screen and (min-width: 56.25em), print and (min-width: 900px) { .dl-two { grid-template-columns: 1fr 1fr; } }
 .dl-two > * { min-width: 0; } .dl-two h2 { font-size: clamp(1.4rem, 2.4vw, 1.8rem); }
 .dl-two .checks { font-size: 0.97rem; } .dl-two .checks b { font-weight: 600; }
 #credit { margin-top: clamp(1.6rem, 3vw, 2.2rem); } #credit p { font-size: 0.97rem; margin: 0 0 0.7rem; }
@@ -195,7 +195,8 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 @media print { .dl-pick, .dl-files, .dl-next, .dl-use, .dl-three { display: none; } }
 
 /* ---- Templates and files (/library/) ---- */
-.lib-grid { align-items: start; } .lib-rules span { white-space: nowrap; }
+/* As .g2 in global.css, but the width of a card follows the letters. */
+.grid.lib-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 26.25rem), 1fr)); align-items: start; } .lib-rules span { white-space: nowrap; }
 .lib h2 { font: 560 clamp(1.3rem, 2.2vw, 1.6rem)/1.2 var(--font-display); margin: 0; }
 .lib .kicker { margin: 0; color: var(--ink-2); font-size: 0.75rem; }
 .lib-files { margin: 0.4rem 0 0; } .lib-files[data-n='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lib-files[data-n='1'] { grid-template-columns: minmax(0, 1fr); }
@@ -204,4 +205,11 @@ code { font: 0.9em var(--font-mono); background: var(--surface-2); padding: 0.05
 .lib-parts { margin: 0; padding: 0 0 0.6rem 1.2rem; display: grid; gap: 0.45rem; font-size: 0.94rem; color: var(--ink-2); } .lib-parts b { color: var(--ink); font-weight: 600; }
 .card .lib-meta { font-size: 0.86rem; line-height: 1.5; padding-top: 0.7rem; border-top: 1px solid var(--line); } .lib .dl-fold[open] + .lib-meta, .lib .dl-fold + .lib-meta { margin-top: -0.6rem; }
 .lib-page > p:not(.btn-row) { color: var(--ink-2); max-width: 56ch; }
-@media (max-width: 479px) { .lib-files[data-n='2'] { grid-template-columns: minmax(0, 1fr); } .lib-files .dl-file { grid-column: 1 / -1; } }
+@media screen and (max-width: 29.94em), print and (max-width: 479px) { .lib-files[data-n='2'] { grid-template-columns: minmax(0, 1fr); } .lib-files .dl-file { grid-column: 1 / -1; } }
+
+/* ---- Very large letters on a small screen ---- */
+/* The word stands above what it says, and a button may take two lines. */
+@media screen and (max-width: 19.9em) {
+  .dl-facts > div, .dl-row1 > div { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; } .dl-row1 dd.v { grid-column: 1; }
+  .dl-three .btn, .dl-tools .btn { white-space: normal; flex-wrap: wrap; } .lib-parts { grid-template-columns: minmax(0, 1fr); padding-left: 1rem; overflow-wrap: break-word; }
+}

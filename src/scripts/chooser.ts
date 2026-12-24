@@ -140,7 +140,9 @@ export function chooser<L extends Line>(root: HTMLElement, page: Page<L>): Choos
     if (l && before != null) scrollBy({ top: l.tr.getBoundingClientRect().top - before, behavior: 'instant' });
   }
   const toggle = (slug: string) => open(state.c === slug ? '' : slug);
-  const toRow = (l: L) => { const r = l.tr.getBoundingClientRect(), top = table.tHead!.getBoundingClientRect().height + 130; if (r.top < top || r.bottom > innerHeight - 80) scrollBy({ top: r.top - top - 20, behavior: 'instant' }); };
+  /** The bars at the top of the page take 130 px, and more when the reader has set larger letters. */
+  const bars = () => Math.max(130, Math.floor(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)));
+  const toRow = (l: L) => { const r = l.tr.getBoundingClientRect(), top = table.tHead!.getBoundingClientRect().height + bars(); if (r.top < top || r.bottom > innerHeight - 80) scrollBy({ top: r.top - top - 20, behavior: 'instant' }); };
   body.addEventListener('click', (e) => {
     const t = e.target as Element, tr = t.closest('tr');
     if (tr && !tr.matches('.ht-open') && !t.closest('a')) toggle(tr.dataset.c!);
@@ -184,7 +186,8 @@ export function chooser<L extends Line>(root: HTMLElement, page: Page<L>): Choos
     if (below || top < 60) fig.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     if (below) $('[data-h-title]').focus({ preventScroll: true });
   }));
-  matchMedia('(max-width: 699px)').addEventListener('change', settle);
+  // Other cells are in view where the layout changes: on a phone, and on a phone with very large letters.
+  for (const width of ['43.69em', '19.9em']) matchMedia(`(max-width: ${width})`).addEventListener('change', settle);
   document.addEventListener('country', paint);
   addEventListener('popstate', () => { read(); paint(); });
   addEventListener('pageshow', (e) => { if (e.persisted) { read(); paint(); } });

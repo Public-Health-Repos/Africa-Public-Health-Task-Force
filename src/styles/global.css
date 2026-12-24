@@ -116,6 +116,8 @@ a:hover { color: var(--brand-2); }
   content: ''; content: '' / ' (another website)'; padding-left: 0.85em; background: currentColor; opacity: 0.8;
   -webkit-mask: var(--out) right 52% / 0.6em no-repeat; mask: var(--out) right 52% / 0.6em no-repeat;
 }
+/* Very large letters: the arrow is wider than the edge of the page, so a joiner ties it to the last word and both move to the next line. */
+@media (max-width: 19.9em) { :is(main, .site-footer) a[href^='http']:not(.board-row, .ways a, .org-box)::after, .board-row[href^='http'] strong::after, .ways a[href^='http'] b::after { content: '\2060'; content: '\2060' / ' (another website)'; } }
 :is(main, .site-footer) a.btn[href^='http']::after { width: 0.62em; height: 0.62em; padding: 0; -webkit-mask-size: contain; mask-size: contain; }
 @media (forced-colors: active) { :is(main, .site-footer) a[href^='http']::after { background: LinkText; forced-color-adjust: none; } }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
@@ -351,13 +353,16 @@ td a:hover { text-decoration: underline; }
 .assume + .stamp { margin-top: 0.6rem; }
 @media (max-width: 560px) { .assume > summary { flex-wrap: wrap; } }
 @media print { .assume > summary { cursor: auto; } }
+/* The note below follows the reader's letters: large letters make a table wider than its box on a wider screen too. */
+@media screen and (max-width: 43.75em), print and (max-width: 700px) {
+  .table-wrap[data-wide]::before { content: 'Swipe sideways for more columns \2192'; position: sticky; left: 0; display: block; width: max-content; max-width: 100%; padding: 0.45rem 0.7rem; font: 500 0.8rem var(--font-body); color: var(--ink-2); }
+}
 @media (max-width: 700px) {
   th { white-space: normal; letter-spacing: 0.02em; vertical-align: bottom; }
   th, td { padding: 0.55rem 0.6rem; }
   /* The region is already a filter above these tables. */
   .col-region { display: none; }
   /* Base.astro marks a table that is wider than its box. It then says so, and keeps its first column in view. */
-  .table-wrap[data-wide]::before { content: 'Swipe sideways for more columns \2192'; position: sticky; left: 0; display: block; width: max-content; max-width: 100%; padding: 0.45rem 0.7rem; font: 500 0.8rem var(--font-body); color: var(--ink-2); }
   .table-wrap[data-wide] :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--line); min-width: 6.75rem; max-width: 9.5rem; overflow-wrap: anywhere; }
   .table-wrap[data-wide] thead th:first-child { background: var(--surface-2); }
   .table-wrap[data-wide] :is(th, td)[colspan]:first-child { position: static; max-width: none; box-shadow: none; }
