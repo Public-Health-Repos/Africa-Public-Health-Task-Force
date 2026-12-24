@@ -116,7 +116,7 @@ const fs = require('fs'); const a = process.argv.slice(2); const all = JSON.pars
 const input = () => fs.readFileSync(0, 'utf8'); const save = () => fs.writeFileSync('${store}', JSON.stringify(all)); const it = all.find((i) => i.number === Number(a[2]));
 if (a[1] === 'list') console.log(JSON.stringify(all));
 if (a[1] === 'create') { if (a.includes('--assignee') && a.at(-1) === 'an-organisation') process.exit(1); const n = Math.max(0, ...all.map((i) => i.number)) + 1; all.push({ number: n, title: a[a.indexOf('--title') + 1], state: 'OPEN', body: input(), author: { login: 'app/github-actions', is_bot: true } }); save(); console.log('https://github.com/x/y/issues/' + n); }
-if (a[1] === 'edit') { it.body = input(); save(); } if (a[1] === 'comment') { (it.comments ??= []).push(input()); save(); } if (a[1] === 'reopen') { it.state = 'OPEN'; save(); } if (a[1] === 'close') { it.state = 'CLOSED'; save(); }
+if (a[1] === 'edit' && a[3] === '--add-assignee') { if (a[4] === 'an-organisation') process.exit(1); it.assignees = [{ login: a[4] }]; save(); } else if (a[1] === 'edit') { it.body = input(); save(); } if (a[1] === 'comment') { (it.comments ??= []).push(input()); save(); } if (a[1] === 'reopen') { it.state = 'OPEN'; save(); } if (a[1] === 'close') { it.state = 'CLOSED'; save(); }
 `);
     chmodSync(path.join(dir, 'gh'), 0o755);
     const run = (env) => execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/alarm.mjs', import.meta.url)), 'refresh'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], env: { PATH: `${dir}:${process.env.PATH}`, ...env } });
@@ -130,6 +130,13 @@ if (a[1] === 'edit') { it.body = input(); save(); } if (a[1] === 'comment') { (i
     assert.equal(ours().comments.length, 1);
     assert.match(ours().comments[0], /GitHub Pages did not publish it/);
     assert.doesNotMatch(ours().comments[0], /could not be saved/);
+    // An issue that nobody has is given to the person in charge with the next piece of news. An organisation cannot have one.
+    run({ STEP_SAVED: 'failure', STEP_DEPLOY: 'failure', STEP_OWN: 'failure', OWNER: 'an-organisation' });
+    assert.equal(ours().assignees, undefined);
+    assert.equal(ours().comments.length, 2);
+    run({ STEP_SAVED: 'failure', STEP_DEPLOY: 'failure', STEP_OWN: 'failure', STEP_DRILL: 'failure', OWNER: 'a-person' });
+    assert.deepEqual(ours().assignees, [{ login: 'a-person' }]);
+    assert.match(ours().comments[2], /The gate for new figures has a hole/);
     assert.equal(JSON.parse(readFileSync(store, 'utf8'))[0].body, 'opened by a stranger');
     assert.ok(existsSync(log));
   } finally {

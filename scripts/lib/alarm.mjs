@@ -22,6 +22,7 @@ const STEPS = {
   data: 'No source could be read in the last run. The site keeps the last good copies.',
   review: 'The review of the sources did not finish, so the page "Today\'s data check" shows an older result.',
   saved: 'The new copies could not be saved in the repository. The site is up to date. The record of this refresh is lost, and so are the days counted for versions that are kept back. A rule on the main branch that refuses pushes is the usual cause: see docs/MEMBERS.md, one-time setup, step 2.',
+  drill: 'The gate for new figures has a hole, or it has become too strict. After the last refresh we broke the new figures on purpose, and a fault got through or an honest change was stopped. The real figures did pass the gate and are on the site. The log of the step "Break the new figures on purpose" names the fault, and so does the page /sources/#drill. Do not loosen the gate: see docs/PUBLISHING.md, "When new figures are kept back".',
   own: 'The task force\'s own figures could not be read from the private repository. The token PRIVATE_DATA_TOKEN has probably expired: see docs/PRIVATE-DATA.md.',
 };
 

@@ -141,8 +141,12 @@ export function limits(series, { unit = '', key = '', kind = 'estimate' } = {}) 
     possible: possible({ key, unit }),
     /** How far the middle country's newest figure may move, as a ratio, over `gap` years. */
     middle: (gap = 1) => (p.typical == null ? 1.35 : 1.15 * exp(2 * p.typical * min(3, max(1, gap)))),
-    /** How far one country's newest figure may move. A country with a wild past gets more room. */
-    single: count ? 8 : p.single == null ? 5 : min(5, max(2, exp(4 * p.single))),
+    /**
+     * How far one country's newest figure may move. A country with a wild past gets more room (tooFar). This is as strict as
+     * it can be while two in three of the 282 real updates still go through on the same day. A figure at half of what it
+     * should be is noticed for about every second country, and one at a tenth for nine in ten.
+     */
+    single: count ? 8 : p.single == null ? 5 : min(5, max(1.4, exp(2 * p.single))),
     /** A move that only one in a hundred earlier steps of this measure went beyond. When many countries make it at once, something is wrong. */
     crowd: max(1.4, exp(p.single ?? 0)),
     /** Counts below this are too small to judge by a ratio. */
@@ -177,14 +181,40 @@ function exchanged(prev, next) {
   return out;
 }
 
-/** The share of figures that are the ones we had, each under the next year (1) or the year before (-1). Honest updates stay below 0.25. */
-function late(prev, next, by) {
-  const hits = Object.entries(next).flatMap(([i, s]) => {
-    const m = new Map(prev[i] ?? []);
-    return s.filter(([y]) => m.has(y) && m.has(y - by) && m.get(y) !== m.get(y - by)).map(([y, x]) => x === m.get(y - by));
+/**
+ * Two countries whose newest figures alone changed places. Where two figures lie close together this happens by chance, so
+ * they must be a fifth apart. In 282 real updates that was seen four times.
+ */
+function exchangedNow(prev, next) {
+  const l = Object.keys(prev).flatMap((i) => {
+    const [a, b] = [prev[i]?.at(-1), next[i]?.at(-1)];
+    return a && b && a[0] === b[0] && a[1] !== b[1] && a[1] > 0 && b[1] > 0 ? [{ i, was: a[1], is: b[1] }] : [];
   });
-  return hits.length >= 20 ? hits.filter(Boolean).length / hits.length : 0;
+  return l.flatMap((p, k) => l.slice(k + 1).filter((q) => p.is === q.was && q.is === p.was && abs(ln(p.is / p.was)) > ln(1.2)).map((q) => [p.i, q.i]));
 }
+
+/** Which figures are the ones we had, `by` years later (or earlier, below nought): [[figure, whether it is one], …]. */
+const shifted = (prev, next, by) => {
+  const m = new Map(prev ?? []);
+  return (next ?? []).filter(([y]) => m.has(y) && m.has(y - by) && m.get(y) !== m.get(y - by)).map(([y, x]) => [x, x === m.get(y - by)]);
+};
+const AWAY = [1, -1, 2, -2, 3, -3, 4, -4, 5, -5];
+const yearsAway = (by) => `${abs(by) === 1 ? 'one year' : `${abs(by)} years`} ${by > 0 ? 'later' : 'earlier'}`;
+
+/** Everything under another year: how many years, and for which share of the figures. In honest updates the share stays below 0.26. */
+const late = (prev, next) => AWAY.map((by) => {
+  const hits = Object.keys(next).flatMap((i) => shifted(prev[i], next[i], by));
+  return { by, share: hits.length >= 20 ? hits.filter(([, hit]) => hit).length / hits.length : 0 };
+}).sort((a, b) => b.share - a.share)[0];
+
+/** The same for one country by itself. With fewer than ten different figures it happens in honest updates too. */
+const lateAlone = (prev, next) => Object.keys(next).flatMap((i) => {
+  const by = AWAY.find((k) => {
+    const hits = shifted(prev[i], next[i], k);
+    return new Set(hits.map(([x]) => x)).size >= 10 && hits.filter(([, hit]) => hit).length / hits.length > 0.95;
+  });
+  return by ? [[i, by]] : [];
+});
 
 /** Groups of countries with exactly the same figures in every year. Short and flat series can agree by chance and do not count. */
 function twins(series) {
@@ -243,11 +273,16 @@ export function compareSeries(prev, next, { unit = '', key = '', kind = 'estimat
     if (far > 0.25) v.ask(`${pct(far)} of past figures moved by more than half`);
     else if (far > 0.1) v.wait(`${pct(far)} of past figures moved by more than half`);
   }
+  const both = (l) => list(l.map(([a, b]) => `${name(a)} and ${name(b)}`), 3);
   const swapped = exchanged(prev, next);
-  if (swapped.length) v.ask(`the figures of ${list(swapped.map(([a, b]) => `${name(a)} and ${name(b)}`), 3)} changed places`);
-  for (const [by, where] of [[1, 'the next year'], [-1, 'the year before']]) {
-    const share = late(prev, next, by);
-    if (share > 0.6) v.ask(`${pct(share)} of the figures are the ones we had, now under ${where}`);
+  if (swapped.length) v.ask(`the figures of ${both(swapped)} changed places`);
+  const swappedNow = exchangedNow(prev, next).filter((p) => !swapped.some((q) => String(p) === String(q)));
+  if (swappedNow.length) v.wait(`the newest figures of ${both(swappedNow)} changed places`);
+  const shift = late(prev, next);
+  if (shift.share > 0.6) v.ask(`${pct(shift.share)} of the figures are the ones we had, now dated ${yearsAway(shift.by)}`);
+  else {
+    const alone = lateAlone(prev, next);
+    if (alone.length) v.ask(`the figures of ${list(alone.map(([i, by]) => `${name(i)} are the ones we had for it, now dated ${yearsAway(by)}`), 3)}`);
   }
   const old = new Set(twins(prev).map(String));
   const alike = twins(next).filter((t) => !old.has(String(t)));
@@ -345,6 +380,37 @@ function oddities({ series, bySex, range, outside = [] }) {
   return out;
 }
 
+/** WHO's own ranges around the figures. They may not vanish, and in the middle case they keep their width. */
+function compareRanges(was, is, before, now, name) {
+  const v = verdict();
+  const pairs = Object.entries(was ?? {}).flatMap(([i, l]) => {
+    const [r, a, b] = [new Map((is?.[i] ?? []).map(([y, lo, hi]) => [y, hi - lo])), new Map(before?.[i]), new Map(now?.[i])];
+    // The width beside the figure itself: when a figure doubles, an honest range doubles with it.
+    return l.filter(([y]) => b.has(y)).map(([y, lo, hi]) => ({ i, kept: r.has(y), ratio: r.has(y) && hi > lo && a.get(y) > 0 && b.get(y) > 0 ? r.get(y) / b.get(y) / ((hi - lo) / a.get(y)) : null }));
+  });
+  if (pairs.length < 20) return v.result();
+  const gone = pairs.filter((p) => !p.kept).length;
+  const without = [...new Set(pairs.map((p) => p.i))].filter((i) => !pairs.some((p) => p.i === i && p.kept));
+  if (gone > pairs.length * 0.3) v.ask(`WHO's range is missing for ${pct(gone / pairs.length)} of the figures that had one`);
+  else if (without.length) v.wait(`WHO's range is missing for ${list(without.map(name))}`);
+  else if (gone > max(10, pairs.length * 0.05)) v.wait(`WHO's range is missing for ${n(gone)} of ${n(pairs.length)} figures that had one`);
+  const ratio = pairs.filter((p) => p.ratio != null).map((p) => p.ratio);
+  if (ratio.length >= 20 && (mid(ratio) > 1.5 || mid(ratio) < 1 / 1.5)) v.ask(`WHO's ranges now have ${times(mid(ratio))} the width they had, in the middle case`);
+  return v.result();
+}
+
+/** What WHO writes beside a figure of a country: the year of its last survey, or that only smoking was counted. */
+function compareNotes(old, next, name) {
+  const v = verdict();
+  const have = (x) => (Array.isArray(x) ? x : Object.keys(x ?? {}));
+  for (const [field, what] of [['lastSurvey', 'when the last survey was'], ['smokingOnly', 'that only smoking was counted']]) {
+    const had = have(old?.[field]).filter((i) => next.series[i]?.length);
+    const lost = had.filter((i) => !have(next[field]).includes(i));
+    if (lost.length) (lost.length > max(2, had.length * 0.12) ? v.ask : v.wait)(`WHO no longer says ${what} in ${list(lost.map(name))}`);
+  }
+  return v.result();
+}
+
 /**
  * One WHO measure: the figures for everybody, for women and for men, and WHO's own
  * range around each of them. `next.outside` lists figures that lie outside that range
@@ -373,6 +439,11 @@ export function compareIndicator(prev, next, { people = null, name = same } = {}
       if (both.length >= 20 && both.filter(([k, x]) => x === m0.get(k) && m.get(k) === f0.get(k)).length / both.length > 0.9) v.ask('the figures for women and men changed places');
     }
   }
+  if (old) {
+    v.add(compareRanges(old.range, next.range, old.series, next.series, name));
+    for (const [who, k] of [['women', 'F'], ['men', 'M']]) if (next.bySex) v.add(compareRanges(old.rangeBySex?.[k], next.rangeBySex?.[k], old.bySex?.[k], next.bySex[k], name), `${who}: `);
+    v.add(compareNotes(old, next, name));
+  }
   const had = new Map((old ? oddities(old) : []).map((o) => [o.id, o.at]));
   for (const { id, why, at } of oddities(next)) {
     const l = Object.keys(at), fresh = l.filter((k) => had.get(id)?.[k] !== at[k]);
@@ -381,53 +452,94 @@ export function compareIndicator(prev, next, { people = null, name = same } = {}
   return v.result();
 }
 /** What makes one version of an indicator different from another. */
-export const versionOf = (ind) => ({ series: ind.series, bySex: ind.bySex ?? null, range: ind.range ?? null, ...(ind.rangeBySex && { rangeBySex: ind.rangeBySex }) });
+export const versionOf = (ind) => ({
+  series: ind.series, bySex: ind.bySex ?? null, range: ind.range ?? null,
+  ...Object.fromEntries(['rangeBySex', 'lastSurvey', 'smokingOnly'].filter((k) => ind[k]).map((k) => [k, ind[k]])),
+});
 
 // ------------------------------------------------------------------ Outbreak notices
 
+const allNotices = (d) => [...(d?.items ?? []), ...(d?.wider ?? [])];
 const isMissing = (known) => (s) => !known.has(s.url) && !known.has(s.id);
-const seenIn = (d) => new Set([...(d?.items ?? []), ...(d?.wider ?? [])].flatMap((s) => [s.url, s.id].filter(Boolean)));
+const seenIn = (d) => new Set(allNotices(d).flatMap((s) => [s.url, s.id].filter(Boolean)));
+
+/**
+ * The newest day among the notices about Africa. A date in the future is a slip of the pen and does not count: the notice
+ * then has the date we show for it, `had`, and one that is new to us has none.
+ */
+const newestNotice = (d, today, had) => (d?.items ?? []).map((s) => (s.date <= today ? s.date : had?.get(s.url) ?? '')).filter((x) => x <= today).sort().at(-1) ?? '';
+const datesOf = (d) => new Map(allNotices(d).map((s) => [s.url, s.date]));
+/** Notices we have and WHO's list has not, marked or not. */
+const goneFrom = (prev, next, today) => missingNotices(mergeNotices(prev, next, today, { keep: true }));
+/** Notices that carry another date than before, by more than three days. WHO corrects one now and then. */
+const redated = (prev, next) => {
+  const had = datesOf(prev);
+  return allNotices(next).filter((s) => had.has(s.url) && abs(Date.parse(s.date) - Date.parse(had.get(s.url))) > 3 * DAY);
+};
 
 /**
  * Outbreak notices. A new notice is never held back: whatever this says, mergeNotices()
  * publishes it. The list as a whole is doubted when its newest notice is older than the
- * newest one we had, or when more than two notices are gone. One or two can be a withdrawal
- * by WHO: they stay for three days, marked, and then leave.
+ * newest one we had, or when notices are gone. One or two can be a withdrawal by WHO: they
+ * stay for three days, marked, and then leave. When one in ten is gone, the list was cut
+ * short, and all of them stay until a person has looked.
  */
 export function compareNotices(prev, next, now = Date.now()) {
   const v = verdict();
+  const today = new Date(now).toISOString().slice(0, 10);
   if (!next.items?.length) v.refuse('no notices about Africa were found');
   if (prev?.items?.length && next.items?.length) {
-    // A date in the future is a slip of the pen and must not count as the newest.
-    const cap = new Date(now + DAY).toISOString().slice(0, 10);
-    const newest = (d) => d.items.map((s) => s.date).filter((d) => d <= cap).sort().at(-1) ?? '';
+    const many = max(5, allNotices(prev).length * 0.1);
+    const gone = goneFrom(prev, next, today);
+    const [before, after] = [newestNotice(prev, today), newestNotice(next, today, datesOf(prev))];
     // Those that have been marked for three days have had their time and are no reason for new doubts.
-    const gone = missingNotices(mergeNotices(prev, next, new Date(now).toISOString().slice(0, 10), { keep: true })).filter((s) => now - Date.parse(s.missing) < MISSING_DAYS * DAY).length;
-    if (newest(next) < newest(prev)) (gone > 2 ? v.ask : v.wait)(`the newest notice went back from ${newest(prev)} to ${newest(next)}`);
-    else if (gone > 2) v.wait(`${gone} notices that we had are no longer on WHO's list`);
+    const lately = gone.filter((s) => now - Date.parse(s.missing) < MISSING_DAYS * DAY).length;
+    if (after < before) (gone.length > 2 ? v.ask : v.wait)(`the newest notice went back from ${before} to ${after}`);
+    else if (gone.length > many) v.ask(`${gone.length} notices that we had are no longer on WHO's list`);
+    else if (lately > 2) v.wait(`${lately} notices that we had are no longer on WHO's list`);
+    const moved = redated(prev, next).length;
+    if (moved > many) v.ask(`${moved} notices that we had now carry another date`);
   }
   return v.result();
 }
-/** What makes one list different from another. */
-export const versionOfNotices = (d) => [...(d.items ?? []), ...(d.wider ?? [])].map((s) => [s.url, s.date]).sort();
+/**
+ * What makes one doubt about the list different from another: which notices are gone, which carry another date, and
+ * how far the list went back. New notices come in every week and are no part of it.
+ */
+export function versionOfNotices(prev, next, today) {
+  const after = newestNotice(next, today, datesOf(prev));
+  return {
+    gone: goneFrom(prev, next, today).map((s) => s.url).sort(),
+    dates: redated(prev, next).map((s) => [s.url, s.date]).sort(),
+    back: after < newestNotice(prev, today) ? after : null,
+  };
+}
 
 /**
  * The list we publish: everything WHO sends today, plus notices that were on WHO's list
  * and no longer are. Those carry `missing`, the first day we did not find them, and leave
- * after MISSING_DAYS. With `keep` (the list is doubted) none of them leaves.
+ * after MISSING_DAYS. With `keep` (the list is doubted) none of them leaves, and those we
+ * had keep their date. No notice comes from the future: a slip in the year would put an
+ * old one on top of the board. It gets the date we had for it, or today's.
  */
 export function mergeNotices(prev, next, today, { keep = false } = {}) {
   const known = seenIn(next);
+  const had = datesOf(prev);
+  const dated = (s) => {
+    const before = had.get(s.url);
+    if (s.date <= today && !(keep && before)) return s;
+    return { ...s, date: before && before <= today ? before : s.date <= today ? s.date : today };
+  };
   // A notice about to turn two years old leaves by itself and is not missing.
   const window = new Date(Date.parse(today) - 725 * DAY).toISOString().slice(0, 10);
   const left = (list) => (list ?? []).filter((s) => s.date >= window && isMissing(known)(s))
     .map((s) => ({ ...s, missing: s.missing ?? today }))
     .filter((s) => keep || Date.parse(today) - Date.parse(s.missing) < MISSING_DAYS * DAY);
-  const join = (now, before) => [...(now ?? []), ...left(before)].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  const join = (now, before) => [...(now ?? []).map(dated), ...left(before)].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   return { items: join(next.items, prev?.items), wider: join(next.wider, prev?.wider) };
 }
 /** Notices we still show although WHO's list no longer has them. */
-export const missingNotices = (d) => [...(d?.items ?? []), ...(d?.wider ?? [])].filter((s) => s.missing);
+export const missingNotices = (d) => allNotices(d).filter((s) => s.missing);
 
 // ------------------------------------------------------------------ Rainfall
 
@@ -444,8 +556,11 @@ export function checkRain(next, cities) {
   return v.result();
 }
 
-/** Rain that has already fallen does not change, the days run on without a gap, and cities differ. */
-export function compareRain(prev, next, cities, today) {
+/**
+ * Rain that has already fallen does not change, the days run on without a gap, cities differ, and somewhere in Africa it
+ * will rain in the coming week. `held` is what we wrote down when the last version was kept back.
+ */
+export function compareRain(prev, next, cities, today, held) {
   const v = verdict();
   v.add(checkRain(next, cities));
   const days = next.cities.map((c) => c.days.map(([d]) => d));
@@ -454,8 +569,14 @@ export function compareRain(prev, next, cities, today) {
   if (today && days.some((l) => !l.includes(today))) v.refuse(`today, ${today}, is not among the days`);
   const wet = next.cities.filter((c) => c.days.some(([, x]) => x > 0));
   if (wet.length >= 10 && new Set(wet.map((c) => JSON.stringify(c.days))).size === 1) v.refuse('every city has the same rain');
+  const from = today ?? next.today;
+  if (from && !next.cities.some((c) => c.days.some(([d, x]) => d >= from && x > 0))) v.refuse('no rain in any city for all of the coming days');
   if (prev?.cities?.length) {
     const old = new Map(prev.cities.map((c) => [c.iso3, new Map(c.days)]));
+    // The forecast for the same days, all cities together. In December 2026 a newer one gave 0.66 to 1.49 times the older, even six days on.
+    const again = from ? next.cities.flatMap((c) => c.days.filter(([d, x]) => d >= from && d >= prev.today && x != null && old.get(c.iso3)?.get(d) != null).map(([d, x]) => [old.get(c.iso3).get(d), x])) : [];
+    const [before, now] = [0, 1].map((k) => again.reduce((t, p) => t + p[k], 0));
+    if (before >= 50 && (now > before * 2.5 || now < before / 2.5)) v.ask(`the rain forecast for the same days is now ${times(now / before)} what it was, all cities together`);
     // Only days that were over when we took the old copy: anything later was a forecast.
     const pairs = next.cities.map((c) => c.days.filter(([d, x]) => d < prev.today && x != null && old.get(c.iso3)?.get(d) != null).map(([d, x]) => [old.get(c.iso3).get(d), x]));
     const sum = (l, k) => l.reduce((t, p) => t + p[k], 0);
@@ -463,18 +584,21 @@ export function compareRain(prev, next, cities, today) {
     const rainy = pairs.flat().filter(([a, b]) => a > 0.2 || b > 0.2);
     const changed = rainy.filter(([a, b]) => abs(a - b) > 0.2).length / (rainy.length || 1);
     if (r.length >= 10 && (mid(r) > 1.5 || mid(r) < 1 / 1.5)) v.ask(`rain that fell on past days is now ${times(mid(r))} what it was in the middle city`);
-    // In 46 versions kept in December 2026 not one past day changed.
+    // In 52 versions kept in December 2026 not one of 81,486 past days changed.
     else if (rainy.length >= 50 && changed > 0.5) v.ask(`${pct(changed)} of past rainy days now have another amount`);
+    // After a month our copy and the new one have no past day in common any more. That does not settle a doubt that a person was asked about.
+    else if (held?.person && !pairs.some((l) => l.length)) for (const why of held.reasons) v.ask(why);
   }
   return v.result();
 }
 /**
- * What makes one version of the rain different from another. New days come in every day, so
- * only the days that the old copy has as past are looked at. A held version can then repeat itself.
+ * What makes one version of the rain different from another. New days come in every day and old ones
+ * leave, so only five days are looked at, the last ones that the old copy has as past. A held version can
+ * then repeat itself for more than three weeks.
  */
 export function versionOfRain(prev, next) {
   if (!prev?.cities?.length) return next.cities;
-  const from = new Date(Date.parse(prev.today) - 20 * DAY).toISOString().slice(0, 10);
+  const from = new Date(Date.parse(prev.today) - 5 * DAY).toISOString().slice(0, 10);
   return next.cities.map((c) => [c.iso3, c.days.filter(([d]) => d >= from && d < prev.today)]);
 }
 
@@ -486,7 +610,7 @@ export function compareReadiness(prev, next, { name = same } = {}) {
   const all = Object.entries(next.countries ?? {});
   if (all.length < 10) v.refuse(`only ${all.length} countries`);
   const bad = all.filter(([, c]) => [...c.total.map(([, x]) => x), ...Object.values(c.caps)].some((x) => x != null && (x < 0 || x > 100)));
-  if (bad.length) v.refuse(`${bad.length} countries have a score outside 0 to 100`);
+  if (bad.length) v.refuse(`${bad.length} ${bad.length === 1 ? 'country has' : 'countries have'} a score outside 0 to 100`);
   const totals = (d) => Object.fromEntries(Object.entries(d?.countries ?? {}).map(([i, c]) => [i, c.total]));
   if (prev?.countries) {
     const s = compareSeries(totals(prev), totals(next), { unit: 'average of 15 capacities, 0 to 100', key: 'readiness', kind: 'reported', name });
@@ -495,6 +619,22 @@ export function compareReadiness(prev, next, { name = same } = {}) {
     // The scores for single capacities, all together.
     const r = all.flatMap(([i, c]) => Object.entries(c.caps).flatMap(([k, x]) => { const was = prev.countries[i]?.caps?.[k]; return was > 0 && x > 0 ? [x / was] : []; }));
     if (r.length >= 50 && (mid(r) > 1.35 || mid(r) < 1 / 1.35)) v.ask(`the middle score for one capacity is ${times(mid(r))} what it was`);
+    // And one by one. In four real updates (2022 to 2025) no capacity moved by more than 4.5 points in the average country, and
+    // at most 37% of countries had, for one capacity, the score they had before for another.
+    const caps = [...new Set(all.flatMap(([, c]) => Object.keys(c.caps)))];
+    const both = all.filter(([i]) => prev.countries[i]).map(([i, c]) => [prev.countries[i].caps, c.caps]);
+    const called = (k) => next.capacities?.[k] ?? k;
+    const far = caps.flatMap((k) => {
+      const d = both.filter(([a, b]) => a[k] != null && b[k] != null).map(([a, b]) => b[k] - a[k]);
+      const m = d.reduce((t, x) => t + x, 0) / (d.length || 1);
+      return d.length >= 20 && abs(m) > 9 ? [`${called(k)} by ${Math.round(abs(m))} points`] : [];
+    });
+    const taken = caps.flatMap((k) => caps.filter((o) => {
+      const d = both.filter(([a, b]) => a[k] != null && a[o] != null && b[k] != null && a[k] !== a[o]);
+      return o !== k && d.length >= 15 && d.filter(([a, b]) => b[k] === a[o]).length / d.length > 0.6;
+    }).map((o) => `${called(k)} has the scores that ${called(o)} had`));
+    if (taken.length) v.ask(`${list(taken, 2)}`);
+    else if (far.length) v.ask(`the average country moved in ${list(far, 3)}`);
   }
   return v.result();
 }
@@ -547,7 +687,8 @@ export function compareSurveys(prev, next, { units = {}, rules = true, mixed } =
       const [b, a] = [l[j], l[j + 1]].map((s) => s?.rows.length && j >= 0 ? mid(s.rows.map((r) => r[1])) : 0);
       return a > 0.5 && b > 0 ? [ln(b / a)] : [];
     });
-    if (move.length >= 6 && abs(mid(move)) > ln(1.6)) v.wait(`the new survey (${next.surveys[id].label ?? id}) is ${times(exp(mid(move)))} the survey before it in the middle measure`);
+    // The furthest of the 90 was 2.15 times (Burundi 2010). Beyond three times it is the unit, and the source will repeat it tomorrow.
+    if (move.length >= 6 && abs(mid(move)) > ln(1.6)) v[abs(mid(move)) > ln(3) ? 'ask' : 'wait'](`the new survey (${next.surveys[id].label ?? id}) is ${times(exp(mid(move)))} the survey before it in the middle measure`);
   }
   if (rules) {
     // A new list in which a county stands beside its own province.
@@ -578,7 +719,10 @@ export function decide({ refuse, hold, person = [] }, next, held, today, approve
   const print = fingerprint(next);
   const said = approved.find((a) => a.version === print);
   if (said && !said.no) return { action: 'accept', reasons: hold, approved: said.why };
-  const days = held?.fingerprint === print ? [...new Set([...held.days, today])] : [today];
+  // The days go on when the doubt is the same, word for word, although some other figure has moved since. Otherwise a source
+  // that corrects something every other day would keep a version waiting for ever.
+  const again = held && (held.fingerprint === print || String(held.reasons) === String(hold));
+  const days = again ? [...new Set([...held.days, today])] : [today];
   if (days.length >= HOLD_DAYS && !person.length && !said) return { action: 'accept', reasons: hold, afterHold: days.length };
   const record = { fingerprint: print, days, reasons: hold };
   if (person.length || said) record.person = true;

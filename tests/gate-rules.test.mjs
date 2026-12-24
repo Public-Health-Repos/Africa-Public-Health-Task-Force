@@ -63,14 +63,18 @@ test('the limit follows the measure: what is a leap for one is an ordinary year 
   const wild = each(world(0.01), (l, _, i) => l.map(([y, v], k) => [y, +(v * (1 + 0.9 * Math.abs(Math.sin(i + k * 2.1)))).toFixed(2)]));
   assert.ok(limits(calm, rate).middle(1) < 1.25);
   assert.ok(limits(wild, rate).middle(1) > limits(calm, rate).middle(1));
-  assert.equal(limits(calm, rate).single, 2);
-  assert.equal(limits(wild, rate).single, 5);
+  assert.equal(limits(calm, rate).single, 1.4);
+  assert.ok(limits(wild, rate).single > 3);
   const up = (s) => newYear(s, (v) => v * 1.4);
   says(judge(calm, up(calm)), 'hold', /middle country/, true);
   // One country with three times the figure: too far for the calm measure, possible for the wild one.
   const one = (s) => each(s, (l, i) => (i === 'C03' ? [...l.slice(0, -1), [l.at(-1)[0], l.at(-1)[1] * 3]] : l));
   says(judge(calm, one(calm)), 'hold', /the newest figure of one country moved much further/, false);
   assert.equal(judge(wild, one(wild)).action, 'accept');
+  // In a calm measure one figure at half of what it should be is seen, and a fall by a quarter is an ordinary year.
+  const at = (s, f) => each(s, (l, i) => (i === 'C03' ? [...l.slice(0, -1), [l.at(-1)[0], l.at(-1)[1] * f]] : l));
+  says(judge(calm, at(calm, 0.5)), 'hold', /the newest figure of one country moved much further than before \(C03/, false);
+  assert.equal(judge(calm, at(calm, 0.75)).action, 'accept');
 });
 
 test('countries that disappear: a few wait, many need a person', () => {
@@ -107,6 +111,47 @@ test('two countries that changed places', () => {
   const b = clone(a);
   [b.C04, b.C05] = [b.C05, b.C04];
   says(judge(a, b), 'hold', /the figures of C04 and C05 changed places/, true);
+  // In the newest year only. That can be a coincidence, so it waits for three days, and for close figures not even that.
+  const newest = (i, j) => { const d = clone(a); [d[i].at(-1)[1], d[j].at(-1)[1]] = [d[j].at(-1)[1], d[i].at(-1)[1]]; return d; };
+  const far = isos.find((i) => a[i].at(-1)[1] / a.C04.at(-1)[1] > 1.25 && a[i].at(-1)[1] / a.C04.at(-1)[1] < 1.38);
+  says(judge(a, newest('C04', far)), 'hold', new RegExp(`the newest figures of C04 and ${far} changed places`), false);
+  assert.ok(Math.abs(Math.log(a.C05.at(-1)[1] / a.C04.at(-1)[1])) < Math.log(1.2));
+  assert.equal(judge(a, newest('C04', 'C05')).action, 'accept');
+});
+
+test('figures under another year, for every country or for one', () => {
+  const a = each(world(), (l, _, i) => l.map(([y, v], k) => [y, +(v + ((i * k) % 7) / 10).toFixed(2)]));
+  const late = (l, by) => { const m = new Map(l); return l.map(([y, v]) => [y, m.get(y - by) ?? v]); };
+  for (const [by, words] of [[1, 'one year later'], [3, '3 years later'], [5, '5 years later'], [-1, 'one year earlier'], [-2, '2 years earlier']]) {
+    says(judge(a, each(a, (l) => late(l, by))), 'hold', new RegExp(`of the figures are the ones we had, now dated ${words}`), true);
+    says(judge(a, each(a, (l, i) => (i === 'C11' ? late(l, by) : l))), 'hold', new RegExp(`the figures of C11 are the ones we had for it, now dated ${words}`), true);
+  }
+  // Where a figure stays the same for years, "the one we had a year before" means nothing.
+  const still = Object.fromEntries(isos.map((iso, i) => [iso, Array.from({ length: 20 }, (_, k) => [2006 + k, 60 + (i % 9) + Math.floor(k / 10)])]));
+  assert.equal(judge(still, each(still, (l, i) => (i === 'C11' ? late(l, 1) : l)), share).action, 'accept');
+});
+
+test('WHO’s ranges do not vanish or shrink, and neither do its notes on surveys', () => {
+  const series = world(), wide = (s, w = 0.2) => each(s, (l) => l.map(([y, v]) => [y, +(v * (1 - w)).toFixed(2), +(v * (1 + w)).toFixed(2)]));
+  const surveys = Object.fromEntries(isos.map((i, k) => [i, 2010 + (k % 12)])), c = { today: '2026-12-23' };
+  const have = { ...rate, series, range: wide(series), lastSurvey: surveys, smokingOnly: ['C01', 'C02', 'C03', 'C04', 'C05'] };
+  const with_ = (more) => judgeIndicator(have, { ...have, ...more }, c);
+  const some = (o, keep) => Object.fromEntries(Object.entries(o).filter(([i]) => keep(i)));
+  assert.equal(with_({ series: newYear(series), range: wide(newYear(series)) }).action, 'accept');
+  // Every figure doubled in level is another matter; a range that grows with its figure is not.
+  assert.equal(with_({ range: wide(series, 0.25) }).action, 'accept');
+  says(with_({ range: undefined }), 'hold', /WHO's range is missing for 100% of the figures that had one/, true);
+  says(with_({ range: wide(series, 0.02) }), 'hold', /WHO's ranges now have 10% of the width they had/, true);
+  says(with_({ range: some(have.range, (i) => i !== 'C09') }), 'hold', /WHO's range is missing for C09/, false);
+  says(with_({ lastSurvey: undefined }), 'hold', /WHO no longer says when the last survey was in C00/, true);
+  says(with_({ lastSurvey: some(surveys, (i) => i !== 'C09') }), 'hold', /WHO no longer says when the last survey was in C09/, false);
+  says(with_({ smokingOnly: ['C01', 'C02', 'C03', 'C04'] }), 'hold', /WHO no longer says that only smoking was counted in C05/, false);
+  says(with_({ smokingOnly: undefined }), 'hold', /WHO no longer says that only smoking was counted/, true);
+  // A country with a new survey, and one that now counts all tobacco because of it, is what a person would add by hand.
+  assert.equal(with_({ lastSurvey: { ...surveys, C09: 2025 } }).action, 'accept');
+  // A country that WHO no longer lists at all is told once, as a country that disappeared.
+  const without = some(series, (i) => i !== 'C09');
+  says(with_({ series: without, range: some(have.range, (i) => i !== 'C09'), lastSurvey: some(surveys, (i) => i !== 'C09') }), 'hold', /^C09 disappeared$/, false);
 });
 
 test('women, men and everybody', () => {
@@ -222,6 +267,45 @@ test('many notices gone at once: the list is doubted although a new notice stand
   assert.deepEqual(judgeNotices(shown, now, { today: day(HOLD_DAYS, '2026-12-23') }).list.items.map((s) => s.id), ['new', 'e', 'a']);
 });
 
+test('a list that was cut short waits for a person, however long, and new notices still come in', () => {
+  const all = Array.from({ length: 30 }, (_, i) => notice(`n${String(i).padStart(2, '0')}`, day(-10 * i, '2026-12-20')));
+  let shown = board(...all), held;
+  for (let k = 0; k < 40; k++) {
+    // WHO sends only its newest ten, and one more every week.
+    const now = board(...Array.from({ length: Math.floor(k / 7) + 1 }, (_, w) => notice(`w${w}`, day(7 * w, '2026-12-23'))).reverse(), ...all.slice(0, 10));
+    const v = judgeNotices(shown, now, { today: day(k, '2026-12-23'), held });
+    says(v, 'hold', /20 notices that we had are no longer on WHO's list/, true);
+    [shown, held] = [v.list, v.held];
+  }
+  assert.equal(shown.items.length, 30 + 6);
+  assert.equal(held.days.length, 40);
+  // A person has looked. The line names this doubt, so it still fits although new notices have come in since.
+  const approved = [{ version: held.fingerprint, why: 'WHO now lists only its newest notices.' }];
+  const now = board(notice('w9', '2027-01-31'), ...all.slice(0, 10));
+  assert.deepEqual(judgeNotices(shown, now, { today: '2027-02-01', held, approved: [{ version: 'another', why: 'x' }] }).action, 'hold');
+  const later = judgeNotices(shown, board(notice('w9', '2027-01-31'), ...shown.items.filter((s) => s.id.startsWith('w')), ...all.slice(0, 10)), { today: '2027-02-01', held, approved });
+  assert.equal(later.action, 'accept');
+  assert.equal(later.list.items.length, 10 + 6 + 1);
+});
+
+test('the dates of notices: one correction is taken over, today’s date on all of them is not, and none comes from the future', () => {
+  const all = Array.from({ length: 12 }, (_, i) => notice(`n${i}`, day(-20 * i, '2026-12-18'))), today = '2026-12-23';
+  const one = judgeNotices(board(...all), board(...all.map((s) => (s.id === 'n4' ? { ...s, date: '2026-10-09' } : s))), { today });
+  assert.equal(one.action, 'accept');
+  assert.equal(one.list.items.find((s) => s.id === 'n4').date, '2026-10-09');
+  const each_ = judgeNotices(board(...all), board(...all.map((s) => ({ ...s, date: today }))), { today });
+  says(each_, 'hold', /12 notices that we had now carry another date/, true);
+  assert.deepEqual(each_.list.items.map((s) => s.date), all.map((s) => s.date));
+  // A slip in the year. The notice keeps the date we had for it; one that is new to us gets the day we first saw it, and keeps that.
+  const slip = judgeNotices(board(...all), board(notice('new', '2028-01-02'), ...all.map((s) => (s.id === 'n7' ? { ...s, date: '2027-12-05' } : s))), { today });
+  assert.equal(slip.action, 'accept');
+  assert.deepEqual(slip.list.items.slice(0, 2).map((s) => [s.id, s.date]), [['new', today], ['n0', '2026-12-18']]);
+  assert.equal(slip.list.items.find((s) => s.id === 'n7').date, all[7].date);
+  const next = judgeNotices(slip.list, board(notice('new', '2028-01-02'), ...all), { today: '2026-12-24' });
+  assert.equal(next.action, 'accept');
+  assert.equal(next.list.items[0].date, today);
+});
+
 test('an empty list of notices is refused, and a date in the future does not count as the newest', () => {
   const had = board(notice('d', '2026-12-18'), notice('b', '2026-11-20'));
   const v = judgeNotices(had, board(), { today: '2026-12-23' });
@@ -250,6 +334,30 @@ test('rain: past days do not change, days follow each other and cities differ', 
   const short = rain('2026-12-23');
   short.cities.pop();
   assert.match(judgeRain(a, short, c).reasons.join(), /1 city is missing/);
+  // The coming days: ten times the rain that was forecast yesterday for the same days, and no rain anywhere.
+  const ahead = (f) => { const b = rain('2026-12-23'); for (const x of b.cities) x.days = x.days.map(([d, v]) => [d, d >= '2026-12-23' ? f(v) : v]); return judgeRain(a, b, c); };
+  says(ahead((v) => v * 10), 'hold', /the rain forecast for the same days is now 10 times what it was, all cities together/, true);
+  assert.equal(ahead((v) => v * 1.5).action, 'accept');
+  assert.match(ahead(() => 0).reasons.join(), /no rain in any city for all of the coming days/);
+});
+
+test('rain in inches does not let itself in when our copy has grown too old to compare', () => {
+  const a = rain('2026-12-22'), wet = (i, k) => ((i * 7 + k * 5) % 11 > 6 ? (i + k) % 23 : 0);
+  let held;
+  const prints = new Set();
+  for (let k = 0; k < 90; k++) {
+    const today = day(k, '2026-12-23');
+    const v = judgeRain(a, rain(today, (i, x) => wet(i, x) / 25.4), { today, cities: 50, held });
+    says(v, 'hold', /of what it was/, true);
+    held = v.held;
+    if (k < 25) prints.add(held.fingerprint);
+  }
+  // A person who accepts a version has more than three weeks for it.
+  assert.equal(prints.size, 1);
+  // The right unit again within a month: our copy still knows some of the days, and the new one goes through by itself.
+  assert.equal(judgeRain(a, rain('2027-01-10'), { today: '2027-01-10', cities: 50, held }).action, 'accept');
+  // After that nothing can be compared any more, and the question stays with a person.
+  says(judgeRain(a, rain('2027-03-10'), { today: '2027-03-10', cities: 50, held }), 'hold', /of what it was/, true);
 });
 
 test('readiness: scores sent on another scale and countries that are missing', () => {
@@ -267,6 +375,18 @@ test('readiness: scores sent on another scale and countries that are missing', (
   for (const x of Object.values(old.countries)) x.total.pop();
   old.latestYear = 2024;
   says(judgeReadiness(a, old, c), 'hold', /the newest year went back from 2025 to 2024/, true);
+});
+
+test('readiness, area by area: one that falls everywhere, and scores under the name of another area', () => {
+  const names = Object.fromEntries(Array.from({ length: 15 }, (_, k) => [`C${k + 1}`, `Area ${k + 1}`]));
+  const score = (i, k) => 20 * (1 + ((i * 3 + k * 7 + ((i * k) % 5)) % 5));
+  const a = { latestYear: 2025, capacities: names, countries: Object.fromEntries(isos.map((iso, i) => [iso, { total: [[2025, 40 + i]], capYear: 2025, caps: Object.fromEntries(Object.keys(names).map((c, k) => [c, score(i, k)])) }])) };
+  const c = { today: '2026-12-23' };
+  const change = (f) => { const b = clone(a); Object.values(b.countries).forEach((x, i) => { x.caps = f(x.caps, i); }); return judgeReadiness(a, b, c); };
+  says(change((l) => ({ ...l, C4: Math.max(0, l.C4 - 20) })), 'hold', /^the average country moved in Area 4 by 20 points$/, true);
+  says(change((l) => Object.fromEntries(Object.keys(l).map((k, i, all) => [k, l[all[(i + 1) % all.length]]]))), 'hold', /^Area 1 has the scores that Area 2 had/, true);
+  // An ordinary year: every third country moves by one step, up or down, in some of the areas.
+  assert.equal(change((l, i) => Object.fromEntries(Object.entries(l).map(([k, v], j) => [k, (i + j) % 3 ? v : Math.min(100, Math.max(20, v + ((i + j) % 2 ? 20 : -20)))]))).action, 'accept');
 });
 
 test('surveys: published figures do not change, and a county is not listed beside its province', () => {
@@ -289,6 +409,17 @@ test('surveys: published figures do not change, and a county is not listed besid
   // A region that only got another name, and a new survey, are ordinary.
   assert.equal(change((b) => { for (const r of b.measures.fever[0].rows) r[0] = `${r[0]} (new name)`; }).action, 'accept');
   assert.equal(change((b) => { b.surveys.S3 = { year: 2026, label: '2026 DHS' }; b.measures.fever.unshift({ survey: 'S3', rows: rows((v) => v / 2) }); }).action, 'accept');
+});
+
+test('a new survey in another unit waits for a person, and one that is only far from the last one waits three days', () => {
+  const keys = ['fever', 'stunting', 'water', 'electricity', 'anc4', 'wasting', 'ari'], units = Object.fromEntries(keys.map((k) => [k, '% of people']));
+  const rows = (f = 1) => Array.from({ length: 12 }, (_, i) => [`Area ${i}`, +((20 + i) * f).toFixed(3), `area-${i}`, null, null, 200 + i]);
+  const a = { surveys: { S1: { year: 2020, label: '2020 DHS' } }, odd: {}, measures: Object.fromEntries(keys.map((k) => [k, [{ survey: 'S1', rows: rows() }]])) };
+  const next = (f) => ({ surveys: { ...a.surveys, S2: { year: 2026, label: '2026 DHS' } }, odd: {}, measures: Object.fromEntries(keys.map((k) => [k, [{ survey: 'S2', rows: rows(f) }, ...a.measures[k]]])) });
+  const c = { today: '2026-12-23', units };
+  says(judgeSurveys(a, next(0.01), c), 'hold', /the new survey \(2026 DHS\) is 1\.0% of the survey before it/, true);
+  says(judgeSurveys(a, next(0.5), c), 'hold', /the new survey \(2026 DHS\) is 50% of the survey before it/, false);
+  assert.equal(judgeSurveys(a, next(0.8), c).action, 'accept');
 });
 
 test('an ordinary update of a normal measure goes through at once', () => {

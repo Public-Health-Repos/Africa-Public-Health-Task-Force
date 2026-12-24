@@ -1,11 +1,15 @@
 /**
  * The fault drill: we break the data on purpose and check that it does not get through.
  *
- * Every fault starts from the copies we publish today, goes through the same readers
- * (parse.mjs) and the same gate (judge.mjs, gate.mjs) as a real refresh, and must be
- * stopped. tests/drill.test.mjs runs all of them before every publication: if one slips
- * through, nothing is published. The page "Today's data check" runs this same module while
- * it is built and shows the result, so what it says is worked out and never typed.
+ * Every fault starts from good copies, goes through the same readers (parse.mjs) and the
+ * same gate (judge.mjs, gate.mjs) as a real refresh, and must be stopped.
+ *
+ * It runs twice before every publication. First on a stored copy (tests/drill.test.mjs):
+ * that tests our program, and if a fault slips through, nothing is published. Then on the
+ * figures that were just read (scripts/run-drill.mjs, and the page "Today's data check"
+ * while it is built). A miss there is a hole that only shows with figures of a certain
+ * shape: the real figures did pass the gate, so the site is published, the page says how
+ * many got through, and the task force is told (scripts/lib/alarm.mjs).
  *
  * To add a fault, add one entry to FAULTS. `all` marks one that hits most countries at once:
  * waiting three days is no answer to those, because a source that is broken stays broken.
@@ -98,6 +102,22 @@ const rewriteNewest = (series, f) => each(series, (s) => [...s.slice(0, -1), [la
 const addYear = (series, f) => { const y = newest(series) + 1; return each(series, (s) => [...s, [y, f(last(s)[1])]]); };
 const timesTen = (s) => s.map(([y, v]) => [y, v * 10]);
 const two = (v) => Math.round(v * 100) / 100;
+/** The figure of `by` years earlier under every date, and nothing missing. */
+const older = (s, by) => { const m = new Map(s); return s.map(([y, v]) => [y, m.get(y - by) ?? v]); };
+/** A refresh on `days` days in a row, each with the answer that `answer` gives for that day. Gives the last list we would show. */
+function daysOn(days, first, prev, answer, judge) {
+  let shown = prev, held, v;
+  for (let i = 0; i < days; i++) {
+    const today = plus(first, i);
+    v = judge(shown, answer(today, i), { today, held });
+    if (v.action === 'accept') shown = v.list ?? answer(today, i);
+    else if (v.list) shown = v.list;
+    held = v.held;
+  }
+  return { shown, last: v };
+}
+/** All the notices of one list that are not about to leave because of their age are in the other. */
+const allThere = (ours, shown, today) => [...ours.items, ...(ours.wider ?? [])].filter((s) => s.date >= plus(today, -725)).every((s) => [...(shown?.items ?? []), ...(shown?.wider ?? [])].some((x) => x.url === s.url && x.date === s.date));
 
 export const FAULTS = [
   // ---------------------------------------------------------------- The wrong scale
@@ -112,6 +132,7 @@ export const FAULTS = [
   { id: 'half-ten', group: WHO, all: true, name: 'Nearly half of the countries ten times too high, in every year', run: (k) => { const m = k.measure('tb_incidence'); const n = Object.keys(m.series).length; return k.judge(m, each(m.series, (s, _, i) => (i < Math.floor(n * 0.48) ? timesTen(s) : s))); } },
   { id: 'one-ten', group: WHO, name: 'One country’s newest figure ten times too high', run: (k) => { const m = k.measure('malaria_deaths'); const iso = k.steady(m.series); return k.judge(m, each(m.series, (s, i) => (i === iso ? [...s.slice(0, -1), [last(s)[0], last(s)[1] * 10]] : s))); } },
   { id: 'one-tenth', group: WHO, name: 'One country’s newest figure ten times too low', run: (k) => { const m = k.measure('under5_mortality'); const iso = k.steady(m.series); return k.judge(m, each(m.series, (s, i) => (i === iso ? [...s.slice(0, -1), [last(s)[0], two(last(s)[1] / 10)]] : s))); } },
+  { id: 'one-half', group: WHO, name: 'Half of the real figure for newborn deaths, in one country', run: (k) => { const m = k.measure('neonatal_mortality'); const iso = k.steady(m.series); return k.judge(m, each(m.series, (s, i) => (i === iso ? [...s.slice(0, -1), [last(s)[0], two(last(s)[1] / 2)]] : s))); } },
   { id: 'decimal-point', group: WHO, name: 'A decimal point lost, for one country only', run: (k) => { const m = k.measure('neonatal_mortality'); const iso = k.steady(m.series); return k.judge(m, each(m.series, (s, i) => (i === iso ? s.map(([y, v]) => [y, Math.round(v * 10)]) : s))); } },
   { id: 'eastern', group: WHO, name: 'Seven neighbouring countries three times too high in the newest year', run: (k) => { const m = k.measure('tb_incidence'); return k.judge(m, each(m.series, (s, i) => (EASTERN.includes(i) ? [...s.slice(0, -1), [last(s)[0], last(s)[1] * 3]] : s))); } },
   { id: 'upper-end', group: WHO, all: true, name: 'The upper end of WHO’s range in place of the figure', run: (k) => {
@@ -121,6 +142,9 @@ export const FAULTS = [
     return k.judge(narrow, each(narrow.series, (s, iso) => { const hi = new Map((narrow.range[iso] ?? []).map(([y, , h]) => [y, h])); return s.map(([y, v]) => [y, hi.get(y) ?? v]); }));
   } },
   { id: 'outside-range', group: WHO, name: 'A figure outside WHO’s own range for it', run: (k) => { const m = k.measure('malaria_incidence', 'tb_incidence'); return k.read(m, k.rows(m).map((r, i) => (i ? r : { ...r, Low: r.NumericValue * 2 + 5, High: r.NumericValue * 3 + 9 }))); } },
+  { id: 'ranges-gone', group: WHO, all: true, name: 'WHO’s ranges missing, and only the figures left', run: (k) => { const m = k.measure('tb_incidence'); return k.judge(m, m.series, { range: {} }); } },
+  { id: 'ranges-narrow', group: WHO, all: true, name: 'Every range a tenth as wide as it should be', run: (k) => { const m = k.measure('tb_incidence'); return k.judge(m, m.series, { range: each(m.range, (r, iso) => { const v = new Map(m.series[iso]); return r.map(([y, lo, hi]) => [y, ...[lo, hi].map((x) => { const at = v.get(y) ?? (lo + hi) / 2; return two(at + (x - at) / 10); })]); }) }); } },
+  { id: 'notes-gone', group: WHO, all: true, name: 'No word any more on when the last survey was', run: (k) => { const m = k.measure('tobacco'); return m.lastSurvey ? k.judge(m, m.series, { lastSurvey: undefined, smokingOnly: undefined }) : missed; } },
   { id: 'new-limit', group: WHO, name: '“Under 1,000” sent as if it were exactly 1,000', run: (k) => {
     const m = k.measure('hiv_deaths');
     const rec = indicatorRecord(k.rows(m).map((r) => (r.NumericValue < 1000 ? { ...r, NumericValue: 1000, Value: '<1000 [<500 - <1000]' } : r)), INDICATORS.find((x) => x.key === m.key), k.isos);
@@ -133,6 +157,15 @@ export const FAULTS = [
   { id: 'two-gone', group: WHO, name: 'Two countries missing', run: (k) => { const m = k.measure('malaria_deaths'); return k.judge(m, pick(m.series, (iso) => iso !== 'ZMB' && iso !== 'NGA')); } },
   { id: 'half-gone', group: WHO, all: true, name: 'Half of the countries missing', run: (k) => { const m = k.measure('life_expectancy'); return k.judge(m, pick(m.series, (_, i) => i % 2)); } },
   { id: 'exchanged', group: WHO, name: 'Two countries exchanged', run: (k) => { const m = k.measure('tb_incidence'); const [a, b] = ['ZMB', 'NGA'].every((i) => m.series[i]) ? ['ZMB', 'NGA'] : Object.keys(m.series); return k.judge(m, { ...m.series, [a]: m.series[b], [b]: m.series[a] }); } },
+  { id: 'newest-exchanged', group: WHO, name: 'Two countries exchanged, in the newest year only', run: (k) => {
+    // Of all pairs whose figures lie a quarter apart or more, the closest: there it is hardest to see.
+    const m = k.measure('maternal_mortality'), y = newest(m.series);
+    const l = Object.entries(m.series).filter(([, s]) => last(s)[0] === y && last(s)[1] > 0);
+    const apart = ([, p], [, q]) => Math.exp(Math.abs(Math.log(last(p)[1] / last(q)[1])));
+    const [[a], [b]] = l.flatMap((p, i) => l.slice(i + 1).map((q) => [p, q])).filter(([p, q]) => apart(p, q) >= 1.25).sort((s, t) => apart(...s) - apart(...t))[0];
+    const has = (iso) => last(m.series[iso]);
+    return k.judge(m, each(m.series, (s, iso) => (iso === a ? [...s.slice(0, -1), has(b)] : iso === b ? [...s.slice(0, -1), has(a)] : s)));
+  } },
   { id: 'wrong-sex', group: WHO, all: true, name: 'Figures for women where everybody should be counted', run: (k) => { const m = k.measure('suicide', 'tobacco'); return k.judge(m, m.bySex.F); } },
   { id: 'rows-one-sex', group: WHO, all: true, name: 'Rows for women only, in a measure that is not split by sex', run: (k) => { const m = k.measure('malaria_incidence', 'tb_incidence'); return k.read(m, k.rows(m).map((r) => ({ ...r, Dim1: 'SEX_FMLE' }))); } },
   { id: 'sexes-exchanged', group: WHO, all: true, name: 'Women and men exchanged', run: (k) => { const m = k.measure('suicide', 'tobacco'); return k.judge(m, m.series, { bySex: { F: m.bySex.M, M: m.bySex.F } }); } },
@@ -150,6 +183,8 @@ export const FAULTS = [
   // ---------------------------------------------------------------- The wrong year
   { id: 'old-as-new', group: WHO, all: true, name: 'Last year’s figures under this year’s date', run: (k) => { const m = k.measure('under5_mortality'); return k.judge(m, addYear(m.series, (v) => v)); } },
   { id: 'year-late', group: WHO, all: true, name: 'Every figure under the next year', run: (k) => { const m = k.measure('under5_mortality'); return k.judge(m, each(m.series, (s) => s.map(([y, v]) => [y + 1, v]))); } },
+  { id: 'three-late', group: WHO, all: true, name: 'The figures of three years earlier under every date', run: (k) => { const m = k.measure('under5_mortality'); return k.judge(m, each(m.series, (s) => older(s, 3))); } },
+  { id: 'one-late', group: WHO, name: 'One country’s figures, each under the next year', run: (k) => { const m = k.measure('under5_mortality'); const iso = m.series.ZMB ? 'ZMB' : Object.keys(m.series)[0]; return k.judge(m, each(m.series, (s, i) => (i === iso ? older(s, 1) : s))); } },
   { id: 'year-twice', group: WHO, all: true, name: 'The same year listed twice', run: (k) => { const m = k.measure('life_expectancy'); return k.judge(m, each(m.series, (s) => [...s, [...last(s)]])); } },
   { id: 'year-lost', group: WHO, all: true, name: 'The newest year missing in every country', run: (k) => { const m = k.measure('dtp3', 'mcv1'); const y = newest(m.series); return k.judge(m, each(m.series, (s) => s.filter(([x]) => x < y))); } },
   { id: 'year-to-come', group: WHO, all: true, name: 'Figures for a year that has not come yet', run: (k) => { const m = k.measure('life_expectancy'); return k.judge(m, each(m.series, (s) => [...s, [k.year + 4, last(s)[1]]])); } },
@@ -181,6 +216,7 @@ export const FAULTS = [
   { id: 'survey-old', group: SURVEY, name: 'Figures of an old survey changed', run: (k) => k.surveys((c) => { for (const l of Object.values(c.measures)) for (const s of l) s.rows.forEach((r, i) => { if (i % 4 === 0) { r[1] = two(r[1] * 0.8 + 6); r[3] = r[4] = null; } }); }) },
   { id: 'survey-point', group: SURVEY, name: 'One province’s figure without its decimal point', run: (k) => k.surveys((c) => { const r = Object.values(c.measures).flatMap((l) => l.flatMap((s) => s.rows)).find((r) => r[1] > 2 && r[1] < 9 && r[1] % 1); r[1] = Math.round(r[1] * 10); r[3] = r[4] = null; }) },
   { id: 'survey-new-half', group: SURVEY, name: 'A new survey with every figure half of what it should be', run: (k) => k.surveys((c) => { c.surveys.NEW = { year: k.year, label: 'the newest' }; for (const [key, l] of Object.entries(c.measures)) c.measures[key] = [{ survey: 'NEW', rows: l[0].rows.map((r) => [r[0], two(r[1] / 2), r[2], null, null, r[5]]) }, ...l].slice(0, 3); }) },
+  { id: 'survey-new-share', group: SURVEY, all: true, name: 'A new survey with 0.32 where 32 per cent is meant', run: (k) => k.surveys((c) => { c.surveys.NEW = { year: k.year, label: 'the newest' }; for (const [key, l] of Object.entries(c.measures)) c.measures[key] = [{ survey: 'NEW', rows: l[0].rows.map((r) => [r[0], k.units[key].startsWith('%') ? Math.round(r[1] * 100) / 1e4 : r[1], r[2], null, null, r[5]]) }, ...l].slice(0, 3); }) },
   { id: 'survey-levels', group: SURVEY, all: true, name: 'Provinces listed beside their own districts, with nothing to tell them apart', run: (k) => {
     // The newest list in which every district says how many people were asked, turned back into the rows of the survey programme.
     const lists = Object.entries(k.now.subnational.countries).flatMap(([iso, c]) => Object.values(c.surveys).length ? Object.keys(c.surveys).map((id) => ({ iso, c, id, tables: Object.entries(c.measures).flatMap(([key, l]) => l.filter((s) => s.survey === id && s.asked && s.rows.length >= 12 && s.rows.every((r) => r[5] > 0)).map((s) => ({ key, ...s }))) })) : [])
@@ -206,6 +242,8 @@ export const FAULTS = [
   { id: 'levels', group: READY, all: true, name: 'Scores sent as levels 1 to 5 in place of 0 to 100', run: (k) => k.ready((d) => { for (const x of Object.values(d.countries)) { x.total = x.total.map(([y, v]) => [y, Math.round(v / 20)]); x.caps = Object.fromEntries(Object.entries(x.caps).map(([c, v]) => [c, Math.round(v / 20)])); } }) },
   { id: 'ready-gone', group: READY, name: 'Two countries missing from the readiness scores', run: (k) => k.ready((d) => { delete d.countries.ZMB; delete d.countries.KEN; }) },
   { id: 'ready-old', group: READY, all: true, name: 'Last year’s readiness report in place of this year’s', run: (k) => k.ready((d) => { const y = d.latestYear; for (const x of Object.values(d.countries)) if (x.total.length > 1) x.total = x.total.filter(([z]) => z < y); d.latestYear = y - 1; }) },
+  { id: 'areas-moved', group: READY, all: true, name: 'The scores of each area under the name of the next one', run: (k) => k.ready((d) => { for (const x of Object.values(d.countries)) { const l = Object.keys(x.caps); x.caps = Object.fromEntries(l.map((c, i) => [c, x.caps[l[(i + 1) % l.length]]])); } }) },
+  { id: 'area-lower', group: READY, all: true, name: 'One area 20 points lower in every country, and the totals as before', run: (k) => k.ready((d) => { const c = Object.keys(d.capacities).at(-1); for (const x of Object.values(d.countries)) if (x.caps[c] != null) x.caps = { ...x.caps, [c]: Math.max(0, x.caps[c] - 20) }; }) },
   { id: 'ready-over', group: READY, name: 'A readiness score of 140 out of 100', run: (k) => k.ready((d) => { const x = Object.values(d.countries)[0]; x.caps = { ...x.caps, [Object.keys(x.caps)[0]]: 140 }; }) },
 
   // ---------------------------------------------------------------- Notices
@@ -213,14 +251,26 @@ export const FAULTS = [
   { id: 'notices-old', group: NOTICE, all: true, name: 'A list of outbreak notices from two months ago', run: (k) => {
     const until = plus(last(k.now.signals.items.map((s) => s.date).sort()), -60);
     const v = k.drops((d) => { for (const l of ['items', 'wider']) d[l] = d[l].filter((s) => s.date < until); });
-    const all = [...k.now.signals.items, ...(k.now.signals.wider ?? [])].every((s) => [...(v.list?.items ?? []), ...(v.list?.wider ?? [])].some((x) => x.url === s.url));
-    return v.action !== 'accept' && all ? { how: 'kept', why: v.reasons.join('; ') } : missed;
+    return v.action !== 'accept' && allThere(k.now.signals, v.list, k.c.today) ? { how: 'kept', why: v.reasons.join('; ') } : missed;
   } },
   { id: 'notices-third', group: NOTICE, all: true, name: 'Every third notice missing, with a new one on top', run: (k) => {
     const fresh = { ...k.now.signals.items[0], id: 'drill', url: 'drill', date: k.c.today };
     const v = k.drops((d) => { d.items = [fresh, ...d.items.filter((_, i) => i % 3)]; });
-    const all = k.now.signals.items.every((s) => v.list?.items.some((x) => x.url === s.url)) && v.list?.items[0].url === 'drill';
-    return v.action !== 'accept' && all ? { how: 'kept', why: `${v.reasons.join('; ')}; the new notice is published at once` } : missed;
+    return v.action !== 'accept' && allThere(k.now.signals, v.list, k.c.today) && v.list.items.some((x) => x.url === 'drill') ? { how: 'kept', why: `${v.reasons.join('; ')}; the new notice is published at once` } : missed;
+  } },
+  { id: 'notices-cut', group: NOTICE, all: true, name: 'Only the newer half of the notices, on ten days in a row', run: (k) => {
+    const ours = k.now.signals, half = { ...ours, items: ours.items.slice(0, ours.items.length >> 1), wider: [] };
+    const { shown, last: v } = daysOn(10, k.c.today, ours, () => half, (a, b, c) => judgeNotices(a, b, { ...k.c, ...c }));
+    return allThere(ours, shown, plus(k.c.today, 9)) ? { how: 'kept', why: v.reasons.join('; ') } : missed;
+  } },
+  { id: 'notices-dates', group: NOTICE, all: true, name: 'Today’s date on every notice', run: (k) => {
+    const v = k.drops((d) => { for (const l of ['items', 'wider']) d[l] = d[l].map((s) => ({ ...s, date: k.c.today })); });
+    return v.action !== 'accept' && allThere(k.now.signals, v.list, k.c.today) ? { how: 'kept', why: `${v.reasons.join('; ')}; each keeps the date we had` } : missed;
+  } },
+  { id: 'notice-ahead', group: NOTICE, name: 'An old notice with the date of a day next year', run: (k) => {
+    const old = last(k.now.signals.items.filter((s) => s.date < k.c.today && s.date >= plus(k.c.today, -725)));
+    const v = k.drops((d) => { d.items = d.items.map((s) => (s === old ? { ...s, date: plus(k.c.today, 300) } : s)); });
+    return allThere(k.now.signals, v.list, k.c.today) && v.list.items.every((s) => s.date <= k.c.today) ? { how: 'kept', why: `“${old.title}” keeps its date, ${old.date}` } : missed;
   } },
   { id: 'notice-gone', group: NOTICE, name: 'One old notice missing from WHO’s list', run: (k) => {
     const gone = k.now.signals.items[k.now.signals.items.length >> 1];
@@ -232,6 +282,15 @@ export const FAULTS = [
   { id: 'capital-gone', group: RAIN, name: 'One city missing', run: (k) => k.rain((d) => { d.cities.pop(); }) },
   { id: 'inches', group: RAIN, all: true, name: 'Rain in inches', run: (k) => reading(() => { const c = k.now.countries[0]; readCity({ latitude: c.lat, longitude: c.lon, daily_units: { precipitation_sum: 'inch' }, daily: { time: [], precipitation_sum: [] } }, { ...c, city: c.capital ?? c.name }); }) },
   { id: 'inches-unsaid', group: RAIN, all: true, name: 'Rain in inches, without saying so', run: (k) => k.rain((d) => { for (const c of d.cities) c.days = c.days.map(([t, v]) => [t, v == null ? v : v / 25.4]); }) },
+  { id: 'inches-long', group: RAIN, all: true, name: 'Rain in inches, on sixty days in a row', run: (k) => {
+    const ours = k.now.rainfall, n = ours.cities[0].days.length, before = ours.cities[0].days.filter(([t]) => t < ours.today).length;
+    // The days that the old copy has keep their rain; after them its rain comes round again.
+    const answer = (today, i) => ({ ...ours, today, cities: ours.cities.map((c) => ({ ...c, days: c.days.map((_, j) => [plus(today, j - before), two((c.days[(i + j) % n][1] ?? 0) / 25.4)]) })) });
+    const { shown, last: v } = daysOn(60, ours.today, ours, answer, (a, b, c) => judgeRain(a, b, { ...k.c, ...c, cities: k.now.countries.length }));
+    return shown === ours ? { how: 'person', why: v.reasons.join('; ') } : missed;
+  } },
+  { id: 'forecast-ten', group: RAIN, all: true, name: 'Only the rain of the coming days ten times too high', run: (k) => k.rain((d) => { for (const c of d.cities) c.days = c.days.map(([t, v]) => [t, t >= d.today && v != null ? v * 10 : v]); }) },
+  { id: 'no-rain', group: RAIN, all: true, name: 'No rain in any of the cities in the coming days', run: (k) => k.rain((d) => { for (const c of d.cities) c.days = c.days.map(([t, v]) => [t, t >= d.today ? 0 : v]); }) },
   { id: 'elsewhere', group: RAIN, name: 'Rain for a place in another country', run: (k) => reading(() => { const c = k.now.countries[0]; readCity({ latitude: c.lat + 9, longitude: c.lon, daily_units: { precipitation_sum: 'mm' }, daily: { time: [], precipitation_sum: [] } }, { ...c, city: c.capital ?? c.name }); }) },
   { id: 'same-rain', group: RAIN, all: true, name: 'The same rain in every city', run: (k) => k.rain((d) => { const wet = d.cities.find((c) => c.days.some(([, v]) => v > 0)).days; for (const c of d.cities) c.days = wet; }) },
   { id: 'day-moved', group: RAIN, all: true, name: 'Every day’s rain under the next day’s date', run: (k) => k.rain((d) => { for (const c of d.cities) c.days = c.days.map(([t], i) => [t, c.days[Math.max(0, i - 1)][1]]); }) },
@@ -253,6 +312,7 @@ export const HONEST = [
     return missed;
   } },
   { id: 'small-changes', name: 'Small corrections to the whole past', run: (k) => { const m = k.measure('maternal_mortality'); return k.judge(m, each(m.series, (s, _, i) => s.map(([y, v], j) => [y, two(v * (1 + (((i + j) % 7) - 3) / 60))]))); } },
+  { id: 'one-quarter', name: 'One country’s newest figure a quarter lower than before', run: (k) => { const m = k.measure('under5_mortality'); const iso = k.steady(m.series); return k.judge(m, each(m.series, (s, i) => (i === iso ? [...s.slice(0, -1), [last(s)[0], two(last(s)[1] * 0.75)]] : s))); } },
   { id: 'new-notice', name: 'A new outbreak notice, even in a list we have doubts about', run: (k) => {
     const fresh = { id: 'drill', url: 'drill', title: 'A new notice', disease: 'Cholera', date: plus(k.c.today, -3), countries: ['ZMB'], regional: false, summary: '' };
     const v = k.drops((d) => { d.items = [fresh, ...d.items.slice(-5)]; d.wider = []; });
@@ -294,6 +354,23 @@ export function blindSpots(now) {
     const noticed = have.filter((s) => { const v = last(s)[1] * 10; return v > lim.possible[1] || tooFar(s, v, lim); }).length;
     return { key: m.key, label: m.label, noticed, of: have.length };
   }).filter((x) => x.of && x.noticed / x.of < 0.9).sort((a, b) => a.noticed / a.of - b.noticed / b.of);
+}
+
+/**
+ * The same question for a slip in one country. If its newest figure were `times` what it should be: for how many of
+ * all countries and measures would the gate notice?
+ */
+export function oneCountry(now, times) {
+  let noticed = 0, of = 0;
+  for (const m of Object.values(now.indicators.indicators)) {
+    const lim = limits(m.series, m);
+    for (const s of Object.values(m.series)) if (s.length && last(s)[1] > 0) {
+      const v = last(s)[1] * times;
+      of++;
+      if (v < lim.possible[0] || v > lim.possible[1] || tooFar(s, v, lim)) noticed++;
+    }
+  }
+  return { times, noticed, of };
 }
 
 /**

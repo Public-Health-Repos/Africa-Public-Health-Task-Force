@@ -1,6 +1,9 @@
 /**
- * The fault drill. It runs with all tests before every publication, and once more after the figures were refreshed
- * (.github/workflows/deploy.yml). When a fault gets through, nothing is published.
+ * The fault drill. It runs with all tests before every publication: when a fault gets through, nothing is published.
+ *
+ * It tests our program, so it runs on a stored copy of our data (scripts/freeze-drill.mjs) and not on what a source
+ * sent this morning. After every refresh the same drill runs once more on the new figures (scripts/run-drill.mjs). What
+ * it finds there is shown on the page /sources/ and goes to the task force, and does not stop the publishing.
  *
  * Never delete a fault or loosen the gate to make this pass. When a fault gets through, the gate has a hole. When an
  * honest update is stopped, the gate has become too strict: replay the real updates (tests/gate-history.test.mjs) first.
@@ -8,15 +11,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FAULTS, HONEST, OUTCOMES, blindSpots, drill } from '../scripts/lib/drill.mjs';
+import { gunzipSync } from 'node:zlib';
+import { FAULTS, HONEST, OUTCOMES, blindSpots, drill, oneCountry } from '../scripts/lib/drill.mjs';
 import { judgeIndicator } from '../scripts/lib/judge.mjs';
 import { limitOf } from '../src/lib/atmost.ts';
 
-const read = (f) => JSON.parse(readFileSync(new URL(`../src/data/${f}.json`, import.meta.url)));
-const copies = {
-  countries: read('countries'), areas: read('areas'), limitOf,
-  ...Object.fromEntries(['indicators', 'demographics', 'ihr', 'rainfall', 'signals', 'subnational'].map((f) => [f, read(`generated/${f}`)])),
-};
+const copies = { ...JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/drill.json.gz', import.meta.url))).toString('utf8')), limitOf };
 const before = JSON.stringify(copies);
 const result = drill(copies);
 
@@ -69,6 +69,24 @@ test('what the drill cannot promise is worked out as well: slips that look like 
   assert.ok(!keys.includes('under5_mortality'));
   assert.ok(!keys.includes('maternal_mortality'));
   assert.ok(blind.every((b) => b.noticed < b.of));
+  // One country's figure at a tenth of what it should be is nearly always noticed, at half of it in about every second case.
+  const [tenth, half] = [0.1, 0.5].map((t) => oneCountry(copies, t));
+  assert.ok(tenth.of > 900 && tenth.noticed / tenth.of > 0.85, `${tenth.noticed} of ${tenth.of}`);
+  assert.ok(half.noticed / half.of > 0.4 && half.noticed / half.of < 0.7, `${half.noticed} of ${half.of}`);
+});
+
+// What the review of 24 December 2026 found: on some days the drill called a fault missed although nothing was wrong. A
+// notice that is two years old leaves the list by itself, and the drill wanted to see it kept.
+test('the drill gives the same answer on every day of the year', () => {
+  const plus = (d, n) => new Date(Date.parse(d) + n * 86_400_000).toISOString().slice(0, 10);
+  const faults = FAULTS.filter((f) => f.id.startsWith('notice'));
+  assert.ok(faults.length >= 7);
+  for (let k = 0; k < 60; k++) {
+    // As if every notice had come out k days earlier. The last ones then reach two years, one after the other.
+    const earlier = (l) => l.map((s) => ({ ...s, date: plus(s.date, -k) }));
+    const r = drill({ ...copies, signals: { ...copies.signals, items: earlier(copies.signals.items), wider: earlier(copies.signals.wider) } }, { faults, honest: [] });
+    assert.deepEqual(r.faults.filter((f) => f.how === 'missed').map((f) => f.name), [], `${k} days earlier`);
+  }
 });
 
 // What the audit of 23 December 2026 found: the gate looked at the newest figure of each country only when a year had

@@ -46,16 +46,29 @@ test('nothing that a person can choose is written into a command', () => {
   for (const { file, id, job } of jobs) for (const s of job.steps) if (s.run) assert.doesNotMatch(s.run, /\$\{\{/, `${file} ${id}: ${s.name ?? s.run.slice(0, 40)}`);
 });
 
-test('publishing goes through the tests, the drill and the page check, in this order', () => {
+test('publishing goes through the repair, the tests, the page check and the browser, in this order', () => {
   const steps = flows['deploy.yml'].y.jobs.build.steps;
   const at = (f) => { const i = steps.findIndex(f); assert.ok(i >= 0); return i; };
-  const order = [(s) => s.run === 'npm test', (s) => s.id === 'data', (s) => /drill\.test/.test(s.run ?? ''), (s) => s.id === 'review', (s) => s.id === 'save', (s) => s.run === 'npm run build', (s) => /check-site/.test(s.run ?? ''), (s) => /press-buttons/.test(s.run ?? ''), (s) => /upload-pages/.test(s.uses ?? '')].map(at);
+  const order = [(s) => /mend-data/.test(s.run ?? ''), (s) => s.run === 'npm test', (s) => s.id === 'data', (s) => s.id === 'drill', (s) => s.id === 'review', (s) => s.id === 'save', (s) => s.run === 'npm run build', (s) => /check-site/.test(s.run ?? ''), (s) => /press-buttons/.test(s.run ?? ''), (s) => /upload-pages/.test(s.uses ?? '')].map(at);
   assert.deepEqual(order, order.slice().sort((a, b) => a - b));
   // What must stop the publishing has no way around it.
-  for (const i of [order[0], order[2], order[5], order[6], order[7]]) assert.equal(steps[i]['continue-on-error'], undefined, steps[i].name);
-  // What must not stop an urgent correction does not.
-  for (const id of ['data', 'own', 'review', 'save']) assert.equal(step('deploy.yml', id)['continue-on-error'], true, id);
+  for (const i of [order[0], order[1], order[6], order[7], order[8]]) assert.equal(steps[i]['continue-on-error'], undefined, steps[i].name);
+  // What must not stop an urgent correction does not, and the alarm hears of each.
+  for (const id of ['data', 'drill', 'own', 'review', 'save']) {
+    assert.equal(step('deploy.yml', id)['continue-on-error'], true, id);
+    assert.match(JSON.stringify(flows['deploy.yml'].y.jobs.build.outputs), new RegExp(`steps\\.${id}\\.outcome`));
+  }
   assert.match(flows['deploy.yml'].y.jobs.alarm.if, /always\(\)/);
+});
+
+test('an alarm goes to a person: GitHub gives no issue, and so no e-mail, to an organisation', () => {
+  const owners = jobs.flatMap(({ file, job }) => job.steps.filter((s) => /scripts\/alarm\.mjs/.test(s.run ?? '')).map((s) => ({ file, owner: s.env?.OWNER ?? '' })));
+  assert.equal(owners.length, 4);
+  for (const { file, owner } of owners) assert.match(owner, /^\$\{\{ vars\.ALARM_TO \|\| '[\w-]+' \}\}$/, file);
+});
+
+test('a run builds on the branch as it is, not on the commit that started it hours ago', () => {
+  assert.equal(flows['deploy.yml'].y.jobs.build.steps[0].with.ref, '${{ github.ref_name }}');
 });
 
 test('the refresh has less time in all than its step', async () => {
@@ -137,6 +150,27 @@ test('saving: when both changed the same file it stops, and leaves a clean copy 
   assert.equal(readFileSync(path.join(robot, 'src/data/generated/history.json'), 'utf8'), 'day 1\n');
   assert.equal(git(robot, 'status', '--porcelain'), '');
   assert.equal(show(server, 'main', 'src/data/generated/history.json'), 'by hand');
+}));
+
+test('a damaged file of ours is brought back from its last good version, in a copy that has only the newest commit', () => world(({ first, copy, run }) => {
+  const names = ['demographics', 'history', 'ihr', 'indicators', 'rainfall', 'review', 'signals', 'status', 'subnational'].map((f) => `src/data/generated/${f}.json`);
+  const save = (what) => { git(first, 'add', '-A'); git(first, 'commit', '-qm', what); git(first, 'push', '-q', 'origin', 'HEAD:main'); };
+  for (const f of names) put(first, f, '{"day":1}');
+  save('good');
+  put(first, names[3], '{"day":2}'); save('newer');
+  put(first, names[3], '{"day":3,"figures":[1,2'); rmSync(path.join(first, names[4])); put(first, 'src/data/generated/forecasts/2026.json', '[]'); save('damaged');
+  const robot = copy('robot'), mend = `node "${path.join(root, 'scripts/mend-data.mjs')}" .`;
+  const r = run(robot, mend);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^::warning title=A damaged file was brought back::src\/data\/generated\/indicators\.json could not be read\. It is now as it was saved on \d{4}-\d\d-\d\d\.$/m);
+  assert.deepEqual([names[3], names[4], names[0]].map((f) => readFileSync(path.join(robot, f), 'utf8')), ['{"day":2}', '{"day":1}', '{"day":1}']);
+  assert.match(run(robot, mend).stdout, /^Each of our 10 saved files can be read\.$/m);
+  // Never good: that is an error, and the others are still brought back.
+  put(first, 'src/data/generated/forecasts/2027.json', 'half'); put(first, names[0], ''); save('worse');
+  const other = copy('other'), w = run(other, mend);
+  assert.equal(w.status, 1);
+  assert.match(w.stdout, /::error title=A damaged file::src\/data\/generated\/forecasts\/2027\.json cannot be read/);
+  assert.equal(readFileSync(path.join(other, names[0]), 'utf8'), '{"day":1}');
 }));
 
 test('the task force’s own figures: an empty folder is no error', () => world(({ copy, run }) => {

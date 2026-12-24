@@ -9,8 +9,9 @@
  *   --dry                                     only print what would be done
  *
  * `refresh` reads how the steps of the run ended from the variables STEP_BUILD, STEP_DEPLOY, STEP_DATA,
- * STEP_REVIEW, STEP_SAVED and STEP_OWN, and the address of the run from RUN_URL. The issue is given to
- * the account named in OWNER, so that GitHub sends that person an e-mail.
+ * STEP_REVIEW, STEP_SAVED, STEP_OWN and STEP_DRILL, and the address of the run from RUN_URL. The issue is given
+ * to the account named in OWNER, so that GitHub sends that person an e-mail. It must be a person: GitHub gives no
+ * issue to an organisation.
  *
  * The rules are in scripts/lib/alarm.mjs. Nothing outside GitHub is used.
  */
@@ -32,7 +33,7 @@ if (what === 'refresh' || what === 'watch') {
   title = 'The site is not being refreshed';
   const countries = JSON.parse(await readFile(path.join(root, 'src/data/countries.json'), 'utf8'));
   const names = new Map([...[...INDICATORS, ...WB].map((m) => [m.key, m.label]), ...countries.map((c) => [c.iso3, c.name])]);
-  const steps = Object.fromEntries(['build', 'deploy', 'data', 'review', 'saved', 'own'].map((k) => [k, process.env[`STEP_${k.toUpperCase()}`] ?? '']));
+  const steps = Object.fromEntries(['build', 'deploy', 'data', 'review', 'saved', 'own', 'drill'].map((k) => [k, process.env[`STEP_${k.toUpperCase()}`] ?? '']));
   const [status, history, review] = await Promise.all(['status', 'history', 'review'].map(generated));
   const found = problems({ status, history, review, steps, label: (_, p) => names.get(p) ?? p, now: Date.now() });
   plan = { body: alarmText(found, { runUrl: process.env.RUN_URL, today: new Date().toISOString() }), keys: found.map((p) => p.key), news: found.map((p) => p.text), addOnly: what === 'watch' };

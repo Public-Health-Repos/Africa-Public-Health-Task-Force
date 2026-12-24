@@ -16,7 +16,8 @@ name: Refresh data and deploy
 # figures. "The site is not being refreshed" is about this workflow: it opens when
 # a refresh fails, is late, or a source is more than two days behind, and closes
 # by itself. GitHub sends an e-mail only when something new is wrong and when all
-# is well again (scripts/lib/alarm.mjs). A second workflow, watch.yml, looks at the
+# is well again (scripts/lib/alarm.mjs). It goes to the account in the variable
+# ALARM_TO (docs/PUBLISHING.md): an organisation cannot be given an issue. A second workflow, watch.yml, looks at the
 # age of the last refresh at other hours, in case this one no longer starts.
 on:
   push:
@@ -90,9 +91,13 @@ jobs:
       own: ${{ steps.own.outcome }}
       review: ${{ steps.review.outcome }}
       saved: ${{ steps.save.outcome }}
+      drill: ${{ steps.drill.outcome }}
     steps:
+      # The branch as it is now. A run can wait a long time for the one before it. With the commit that
+      # started it, it would then build on yesterday's figures and could not save its own.
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.ref_name }}
           ssh-key: ${{ secrets.MAIN_DEPLOY_KEY }}
       - uses: actions/setup-node@v4
         with:
@@ -100,8 +105,13 @@ jobs:
           cache: npm
       - run: npm ci
 
-      # The rules for reading sources, the gate every new copy must pass, and the
-      # statistics behind the tools. If one of these fails, nothing is published.
+      # The tests below read our saved figures, so one damaged file would stop everything, the refresh
+      # that would repair it included. A file that cannot be read is taken from its last good version.
+      - name: Repair a damaged copy of our own
+        run: node scripts/mend-data.mjs
+
+      # The rules for reading sources, the gate every new copy must pass, the fault drill on
+      # a stored copy, and the statistics behind the tools. If one fails, nothing is published.
       - name: Test the data rules and the statistics
         run: npm test
 
@@ -114,10 +124,13 @@ jobs:
         timeout-minutes: 15
         continue-on-error: true
 
-      # The fault drill once more, now with the figures that were just read. If a
-      # made-up fault gets past the gate, nothing is saved and nothing is published.
+      # The fault drill once more, now with the figures that were just read. They have passed the gate
+      # themselves, so a fault that gets through here does not stop the site: the page "Today's data
+      # check" says how many did, and the alarm below tells the owner that the gate has a hole.
       - name: Break the new figures on purpose
-        run: node --test tests/drill.test.mjs
+        id: drill
+        run: node scripts/run-drill.mjs
+        continue-on-error: true
 
       # Every 2030 projection is saved on the day it first appears on the site, in a file that is
       # never changed afterwards, so that WHO's later figures can prove it right or wrong.
@@ -180,7 +193,7 @@ jobs:
         if: steps.review.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
-          OWNER: ${{ github.repository_owner }}
+          OWNER: ${{ vars.ALARM_TO || 'moseschisunka' }}
         run: node scripts/alarm.mjs review "$RUNNER_TEMP/review.md"
         continue-on-error: true
 
@@ -274,7 +287,7 @@ jobs:
         run: node scripts/alarm.mjs refresh
         env:
           GH_TOKEN: ${{ github.token }}
-          OWNER: ${{ github.repository_owner }}
+          OWNER: ${{ vars.ALARM_TO || 'moseschisunka' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           STEP_BUILD: ${{ needs.build.result }}
           STEP_DEPLOY: ${{ needs.deploy.result }}
@@ -282,6 +295,7 @@ jobs:
           STEP_REVIEW: ${{ needs.build.outputs.review }}
           STEP_SAVED: ${{ needs.build.outputs.saved }}
           STEP_OWN: ${{ needs.build.outputs.own }}
+          STEP_DRILL: ${{ needs.build.outputs.drill }}
       - name: Turn the run red when the snapshots were not saved
         if: needs.build.outputs.saved == 'failure'
         run: exit 1

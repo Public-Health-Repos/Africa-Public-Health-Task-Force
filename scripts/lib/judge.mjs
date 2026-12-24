@@ -24,7 +24,7 @@ export const judgeReadiness = (prev, next, c = {}) => settle(compareReadiness(pr
 export const judgeMeasure = (prev, next, c = {}) => settle(compareSeries(prev?.series, next.series, { ...c, unit: next.unit, key: next.key, people: null }), next.series, c);
 
 /** The rain in one city of each country. `cities` is how many there must be. */
-export const judgeRain = (prev, next, c = {}) => settle(compareRain(prev, next, c.cities, c.today), versionOfRain(prev, next), c);
+export const judgeRain = (prev, next, c = {}) => settle(compareRain(prev, next, c.cities, c.today, c.held), versionOfRain(prev, next), c);
 
 /** One country's survey results. `rules` is false when we read the surveys in a new way since the old copy. */
 export const judgeSurveys = (prev, next, c = {}) => settle(compareSurveys(prev, next, c), next.measures, c);
@@ -35,6 +35,6 @@ export const judgeSurveys = (prev, next, c = {}) => settle(compareSurveys(prev, 
  */
 export function judgeNotices(prev, next, c = {}) {
   const now = Date.parse(`${c.today}T12:00:00Z`);
-  const verdict = settle(compareNotices(prev, next, now), versionOfNotices(next), c);
+  const verdict = settle(compareNotices(prev, next, now), versionOfNotices(prev, next, c.today), c);
   return { ...verdict, list: verdict.action === 'refuse' ? null : mergeNotices(prev, next, c.today, { keep: verdict.action === 'hold' }) };
 }

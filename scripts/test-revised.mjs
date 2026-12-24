@@ -9,7 +9,7 @@
  * A test in tests/ that fails stops all publishing. Most of these tests read our real data, so a test can be right
  * today and wrong after the next refresh: "Morocco is at 99%", "nobody is above 100". This script makes copies of
  * the project in a folder of the system for passing files, changes the data in each the way the sources change them,
- * and runs every test there:
+ * and runs every test there, and the fault drill on the changed figures (a miss would set off a false alarm):
  *   - half of the measures get a figure for one more year, and all older figures move by a few percent;
  *   - the figures for women and for men move with the figure for everybody, which always lies between them;
  *   - a figure that WHO gives only as a limit, such as "<500", mostly stays one, and nothing exact lies below it;
@@ -134,6 +134,8 @@ async function trial(number) {
     const { text: out } = await run('--test', '--test-concurrency=2', '--test-reporter=tap', ...tests);
     if (!/^# pass [1-9]/m.test(out)) return ['the tests did not run'];
     const pages = [];
+    const live = await run('scripts/run-drill.mjs');
+    if (!live.ok) pages.push(`the fault drill on these figures\n      ${live.text.trim().split('\n').slice(1, 6).join('\n      ')}`);
     if (build) {
       const made = await run(join(root, 'node_modules/astro/bin/astro.mjs'), 'build');
       const seen = made.ok && (await run('scripts/check-site.mjs', 'dist'));

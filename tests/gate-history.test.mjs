@@ -10,12 +10,13 @@ const fixture = (f) => readFileSync(new URL(`./fixtures/${f}`, import.meta.url))
 const updates = updatesIn(fixture('editions.json.gz'));
 const day = (k) => new Date(Date.parse('2026-12-09') + k * 86_400_000).toISOString().slice(0, 10);
 
-test('ten years of real updates get through: none is refused and most are used the same day', () => {
+test('ten years of real updates get through: none is refused and two in three are used the same day', () => {
   const r = replay(updates);
   assert.equal(r.total, 282);
   assert.equal(r.measures, 41);
   assert.deepEqual(r.refused, []);
-  assert.ok(r.atOnce.length / r.total > 0.75, `${r.atOnce.length} of ${r.total} at once`);
+  // The price of seeing a figure that is only twice too high in one country: a third of the real updates wait three days.
+  assert.ok(r.atOnce.length / r.total > 0.63, `${r.atOnce.length} of ${r.total} at once`);
   // The updates that a person would have had to look at. Every one of them came with a new method or a cut in
   // the years. When a change to the gate makes this list longer or shorter, look at the figures before you change it.
   assert.deepEqual(r.person.map((u) => `${u.key} ${u.month}`).sort(), ['alcohol 2023-12', 'diabetes 2021-12', 'suicide 2017-12', 'suicide 2018-11', 'suicide 2021-12', 'tobacco 2022-12']);

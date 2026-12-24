@@ -30,5 +30,5 @@ jobs:
         run: node scripts/alarm.mjs watch
         env:
           GH_TOKEN: ${{ github.token }}
-          OWNER: ${{ github.repository_owner }}
+          OWNER: ${{ vars.ALARM_TO || 'moseschisunka' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

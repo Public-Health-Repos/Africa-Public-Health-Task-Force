@@ -40,8 +40,10 @@ test('a held version is accepted only when it keeps coming back', () => {
   // Several runs on one day count once.
   assert.equal(decide(v, { a: 1 }, held, held.days.at(-1)).action, 'hold');
   assert.equal(decide(v, { a: 1 }, held, '2026-12-09').action, 'accept');
-  // A different new version starts the count again.
-  assert.equal(decide(v, { a: 2 }, held, '2026-12-09').action, 'hold');
+  // Another doubt about another version starts the count again.
+  assert.equal(decide({ refuse: [], hold: ['4 countries disappeared'] }, { a: 2 }, held, '2026-12-09').action, 'hold');
+  // The same doubt goes on. A source that corrects some other figure every day would otherwise be kept waiting for ever.
+  assert.equal(decide(v, { a: 2 }, held, '2026-12-09').action, 'accept');
   assert.equal(decide({ refuse: ['x'], hold: [] }, { a: 1 }, held, '2026-12-09').action, 'refuse');
 });
 
