@@ -28,7 +28,7 @@ if (root) {
     if (was === i) return;
     was = i;
     const a = areas[i], mid = a ? a.mid : data.mid;
-    $('[data-h-title]').textContent = a ? a.name : $<HTMLSelectElement>('[data-h-t]').options[0].text;
+    $('[data-h-title]').textContent = a ? a.name : $<HTMLSelectElement>('[data-h-t]').options[0].dataset.title!;
     if (a) about.replaceChildren(el('p', { textContent: `Scores for ${data.year}. WHO calls this area “${a.who}”.${a.low && data.lowest > 1 ? ` It is one of ${NUMBERS[data.lowest] ?? data.lowest} areas that share the lowest African median.` : a.low ? ' It has the lowest African median of all areas.' : ''}` }));
     else about.replaceChildren(...aboutAll);
     // A change is known for the average only, so the last column of an area gives the average for comparison.

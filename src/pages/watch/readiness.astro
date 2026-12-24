@@ -74,7 +74,8 @@ const data = {
           <div class="ht-about" data-h-about><p>Scores for {year}. The change is in points since {since}.</p></div>
           <div class="filterbar ht-bar" data-h-bar hidden>
             <label class="fgroup keep ht-show"><span class="flabel">Show</span>
-              <select data-h-t><option value="">{every}</option>{areas.map((a) => <option value={a.slug}>{a.name}</option>)}</select>
+              {/* A phone's narrow menu cuts long names at the end, so the word that matters comes first. */}
+              <select data-h-t><option value="" data-title={every}>All areas, average</option>{areas.map((a) => <option value={a.slug}>{a.name}</option>)}</select>
             </label>
             <label class="fgroup ht-find"><span class="flabel">Find a country</span><input type="search" data-h-q placeholder="Type a country name" autocomplete="off" /></label>
             <label class="fgroup"><span class="flabel">Region</span>

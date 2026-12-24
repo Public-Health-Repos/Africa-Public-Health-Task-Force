@@ -127,7 +127,7 @@
   .lab-switch { white-space: nowrap; }
   .lab-top > .lab-notes { margin-top: 0; }
   /* The tabs scroll away on these pages, so that the curve can stand right under the header. */
-  :root:has(.lab) { --top: 64px; } :root:has(.lab) .subnav { position: static; }
+  :root:has(.lab) { --top: var(--bar); } :root:has(.lab) .subnav { position: static; }
 }
 /* The curve stands still while the sliders move under it. Held sideways there is no room for that, and it scrolls. */
 @media (max-width: 979px) and (min-height: 560px) {
