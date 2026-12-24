@@ -10,7 +10,7 @@ import { limitOf, sayEnd, sayLimit } from '../../../lib/atmost';
 import { figure } from '../../../lib/diseasewords';
 import { ageUnit } from '../../../lib/adjusted';
 import { projectedShort, SMOKING_SHORT } from '../../../lib/projected';
-import { OLDEST, pack, resultOf, type About, type Found, type SurveyResults, type SurveyRun } from '../../../lib/survey';
+import { OLDEST, pack, packNation, resultOf, type About, type Found, type SurveyResults, type SurveyRun } from '../../../lib/survey';
 import { areaName, regionName } from '../../../lib/surveywords';
 
 export function getStaticPaths() {
@@ -63,7 +63,7 @@ function surveysOf(iso: string): SurveyResults | null {
     const r = resultOf(m, runs, src.surveys, { iso, inside: src.inside, alone: src.alone, partly: partlyVisited(iso) });
     const name = named(r.regions);
     const doubt = surveyDoubts(iso).filter((d) => (!d.measure || d.measure === m.key) && [r.survey, r.before].includes(d.survey)).map((d) => d.says).join(' ');
-    results[m.key] = { s: r.survey, b: r.before, y: r.why, ...(doubt && { d: doubt }), r: r.regions.map((x) => pack({ ...x, name: name.get(x.name)!, inside: x.inside && (name.get(x.inside) ?? null) }, m.decimals)) };
+    results[m.key] = { s: r.survey, b: r.before, y: r.why, ...(doubt && { d: doubt }), ...(r.whole && { w: packNation(r.whole, m.decimals) }), r: r.regions.map((x) => pack({ ...x, name: name.get(x.name)!, inside: x.inside && (name.get(x.inside) ?? null) }, m.decimals)) };
     fit[m.key] = r.regions.filter((x) => x.area).length / r.regions.length;
   }
   const keys = Object.keys(results);

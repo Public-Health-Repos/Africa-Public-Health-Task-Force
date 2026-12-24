@@ -117,11 +117,15 @@ export function readinessLines(a, b) {
 /** Surveys we had already whose figures are not the same any more, one line for each survey. */
 export function surveyChanges(a, b, country) {
   if (!a) return [];
-  const of = (c, key, id) => c.measures?.[key]?.find((s) => s.survey === id)?.rows;
+  const of = (c, key, id) => c.measures?.[key]?.find((s) => s.survey === id);
   return Object.entries(b.surveys ?? {}).filter(([id]) => a.surveys?.[id]).flatMap(([id, s]) => {
     // A measure keeps its last three surveys, so one that left the list was not withdrawn. Only what both copies hold is compared.
     const keys = Object.keys(b.measures ?? {}).filter((k) => of(a, k, id) && of(b, k, id));
-    const list = (c) => keys.flatMap((k) => of(c, k, id).map(([name, v]) => [`${country}|${s.year}|${k}|${name}`, v]));
+    const list = (c) => keys.flatMap((k) => [
+      ...of(c, k, id).rows.map(([name, v]) => [`${country}|${s.year}|${k}|${name}`, v]),
+      // The figure for the whole country is kept since 24 December 2026. Where the older copy has none, it is not a change.
+      ...(of(a, k, id).whole && of(b, k, id).whole ? [[`${country}|${s.year}|${k}|`, of(c, k, id).whole[0]]] : []),
+    ]);
     const said = describeParts({ ...diffEntries(list(a), list(b)), newest: 0 });
     return said ? [`${country}, survey ${s.label}: ${said}`] : [];
   });

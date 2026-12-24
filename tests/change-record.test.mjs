@@ -120,6 +120,11 @@ test('figures of a published survey that changed are on record, and a survey tha
   assert.deepEqual(now((x) => { x.measures.stunting[1].rows.pop(); }), ['Zambia, survey 2013 DHS: 1 withdrawn']);
   assert.deepEqual(now((x) => { x.surveys.C = { year: 2024, label: '2024 DHS' }; x.measures.stunting = [{ survey: 'C', rows: rows(3) }, x.measures.stunting[0]]; delete x.measures.toilets; }), []);
   assert.deepEqual(surveyChanges(undefined, was, 'Zambia'), []);
+  // The figure for the whole country came into our file on 24 December 2026: that is no change, and a later one is.
+  const country = (v) => { const x = structuredClone(was); for (const l of Object.values(x.measures)) for (const s of l) s.whole = [v, null, null, 900]; return x; };
+  assert.deepEqual(surveyChanges(was, country(20), 'Zambia'), []);
+  assert.deepEqual(surveyChanges(country(20), was, 'Zambia'), []);
+  assert.deepEqual(surveyChanges(country(20), country(21), 'Zambia'), ['Zambia, survey 2013 DHS: 2 revised', 'Zambia, survey 2018 DHS: 1 revised']);
   // A line like this is a change in the figures, so the date of the last change follows it.
   assert.equal(lastFigureChange([{ at: '2026-12-23T04:00:00Z', changes: ['Zambia, survey 2018 DHS: 3 revised'] }], ['2026-12-01']), '2026-12-23');
 });

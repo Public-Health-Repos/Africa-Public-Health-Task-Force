@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { caution, changeWord, fig, hasSentence, inPlace, kindOf, kindWords, mainKind, oneIn, regionName, sayChanges, sayMissing, sayMonths, sayRegion, sayRegionChange, sayWhole, sayWhy } from '../src/lib/surveywords.ts';
+import { caution, changeWord, fig, hasSentence, inPlace, kindOf, kindWords, mainKind, oneIn, regionName, sayChanges, sayMissing, sayMonths, sayNation, sayRegion, sayRegionChange, sayWhole, sayWhy } from '../src/lib/surveywords.ts';
 import { resultOf } from '../src/lib/survey.ts';
 
 const net = { key: 'itn_children', label: 'Children sleeping under a treated net', unit: '% of children under 5', dir: 'better', decimals: 1 };
@@ -28,6 +28,29 @@ test('the highest and the lowest, among how many, and who is too close to call',
   assert.match(sayWhole(net, result(net, { Luapula: 50, Lusaka: 49, Northern: 48 }, null, 100).regions, setting(3)), /Too close to Luapula to call: all other provinces\.$/);
   // Without a range or a number of people nothing is said about ties, and nothing is claimed about certainty.
   assert.doesNotMatch(sayWhole(net, result(net, { Luapula: 50, Lusaka: 49 }, null, null).regions, setting(2)), /Too close/);
+});
+
+test('the whole country comes first, and beside a region it says whether the two can be told apart', () => {
+  const r = result(net, { Luapula: 90.3, Northern: 88, Lusaka: 45, Eastern: 70 });
+  const whole = { value: 71.2, lo: 68, hi: 74, was: { value: 60.1, lo: 57, hi: 63 }, change: 'rise' };
+  const s = { ...setting(4, 2018), whole };
+  assert.equal(sayWhole(net, r.regions, s), 'In the whole country, 71.2% of children under 5 slept under a treated net (about 7 in 10). Of the four provinces in the 2024 survey, Luapula has the highest figure, 90.3%. Lusaka has the lowest, 45%. Too close to Luapula to call: Northern.');
+  const tie = result(net, { Luapula: 90, Northern: 90, Lusaka: 0, Eastern: 0, Western: 0, Southern: 0 });
+  assert.match(sayWhole(net, tie.regions, { ...setting(6), whole }), /Of the six provinces in the 2024 survey, Luapula and Northern Province have the highest figure, 90%\. Four provinces have the lowest, 0%\.$/);
+  const at = (name) => sayRegion(net, r.regions, r.regions.find((x) => x.name === name), s);
+  assert.match(at('Eastern'), /The figure for the whole country is 71\.2%, too close to call\.$/);
+  assert.match(at('Lusaka'), /The figure for the whole country is 71\.2%\.$/);
+  // A survey that left places out does not speak for the whole country.
+  const partly = r.regions.map((x, i) => (i ? x : { ...x, part: 'half of it was left out' }));
+  assert.match(sayWhole(net, partly, s), /^In the parts of the country that were visited, 71\.2% of/);
+  // Then and now.
+  assert.equal(sayNation(net, s), 'The whole country went from 60.1% in 2018 to 71.2% in 2024: clearly better.');
+  assert.equal(sayNation(net, { ...s, whole: { ...whole, change: 'none' } }), 'The whole country went from 60.1% in 2018 to 71.2% in 2024: no clear change.');
+  assert.equal(sayNation(hiv, { ...s, whole }), 'The whole country went from 60.1% in 2018 to 71.2% in 2024: a clear rise.');
+  assert.equal(sayNation(net, { ...s, whole: { ...whole, lo: null, hi: null } }), 'The whole country went from 60.1% in 2018 to 71.2% in 2024. Without a margin of error we cannot say whether that is more than chance.');
+  assert.equal(sayNation(net, { ...s, whole: { ...whole, was: { ...whole.was, value: 71.2 }, change: 'none' } }), 'In the whole country the figure is the same in both surveys, 71.2%.');
+  assert.equal(sayNation(net, { ...s, whole: { ...whole, was: null, change: null } }), '');
+  assert.equal(sayNation(net, setting(4, 2018)), '');
 });
 
 test('one region: its figure, its place, and the margin of error of both', () => {

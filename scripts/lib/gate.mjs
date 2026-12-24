@@ -657,7 +657,10 @@ export function compareReadiness(prev, next, { name = same } = {}) {
 export function compareSurveys(prev, next, { units = {}, rules = true, mixed } = {}) {
   const v = verdict();
   if (mixed) v.ask(mixed);
-  const rows = (c) => Object.entries(c?.measures ?? {}).flatMap(([k, l]) => l.flatMap((s) => s.rows.map((r) => ({ k, s: s.survey, name: r[0], x: r[1], lo: r[3], hi: r[4] }))));
+  const rows = (c) => Object.entries(c?.measures ?? {}).flatMap(([k, l]) => l.flatMap((s) => [
+    ...s.rows.map((r) => ({ k, s: s.survey, name: r[0], x: r[1], lo: r[3], hi: r[4] })),
+    ...(s.whole ? [{ k, s: s.survey, name: 'the whole country', x: s.whole[0], lo: s.whole[1], hi: s.whole[2] }] : []),
+  ]));
   const now = rows(next);
   if (!now.length) v.refuse('its surveys came back empty');
   const bad = now.filter((r) => { const [lo, hi] = possible({ key: r.k, unit: units[r.k] ?? '' }); return !Number.isFinite(r.x) || r.x < lo || r.x > hi + 0.05; });

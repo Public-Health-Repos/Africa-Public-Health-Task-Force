@@ -109,6 +109,32 @@ test('a region with new borders is drawn only where the map has those borders', 
   assert.deepEqual(congo.measures.fever[0].rows.map((r) => [r[0], r[2]]), [['Brazzaville 2009', null], ['Kouilou', 'kouilou'], ['Pool', 'pool'], ['Cuvette-Ouest', 'cuvette-ouest']]);
 });
 
+test('the whole country: the survey’s own figure for the same years, and none that cannot be the average of its regions', () => {
+  const kenya = read('KE2025DHS');
+  assert.deepEqual(kenya.measures.itn_children[0].whole, [41.7, null, null, 12151]);
+  assert.equal(Object.values(kenya.measures).filter(([t]) => t.whole).length, surveys.KE2025DHS.whole.length);
+  // Child deaths come over five years and over ten. The regions are over ten, so the preferred figure is not theirs.
+  const years = (n) => `${n} years preceding the survey`;
+  const rows = [['Coast', 60], ['Lake', 110]].map(([CharacteristicLabel, Value], i) => ({ SurveyId: 'XX2020DHS', SurveyYear: 2020, SurveyYearLabel: '2020', SurveyType: 'DHS', IndicatorId: 'CM_ECMR_C_U5M', CharacteristicLabel, Value, CharacteristicOrder: i, LevelRank: 1, IsPreferred: 1, CILow: Value - 9, CIHigh: Value + 9, DenominatorUnweighted: '', ByVariableLabel: years('Ten') }));
+  const nation = (label, Value, IsPreferred, more = {}) => ({ SurveyId: 'XX2020DHS', IndicatorId: 'CM_ECMR_C_U5M', Value, IsPreferred, CILow: Value - 4, CIHigh: Value + 5, DenominatorUnweighted: '', ByVariableLabel: years(label), ...more });
+  const from = (whole) => readSurveys(rows, { whole, measures: SUBNATIONAL }).measures.under5[0].whole;
+  assert.deepEqual(from([nation('Five', 71, 1), nation('Ten', 84, 0)]), [84, 80, 89, null]);
+  assert.equal(from([nation('Five', 71, 1)]), undefined, 'the figure for other years is not shown in its place');
+  assert.equal(from([nation('Ten', 84, 0), nation('Ten', 79, 0)]), undefined, 'two different answers are none');
+  assert.equal(from([nation('Ten', 8.4, 0)]), undefined, 'an average lies between the lowest and the highest');
+  assert.deepEqual(from([nation('Ten', 84, 0, { CILow: '', CIHigh: '' })]), [84, null, null, null]);
+});
+
+test('one country figure outside its regions is left out, and when it is two of a survey, all are', () => {
+  const id = 'KE2025DHS', s = surveys[id];
+  const country = (wrong) => {
+    const kept = s.whole;
+    s.whole = kept.map((w, i) => (i < wrong ? [w[0], 0, ...w.slice(2)] : w));
+    try { return Object.values(read(id).measures).filter(([t]) => t.whole).length; } finally { s.whole = kept; }
+  };
+  assert.deepEqual([country(0), country(1), country(2)], [3, 2, 0]);
+});
+
 test('every row has six items, with nothing in place of what the survey does not give', () => {
   for (const id of Object.keys(surveys)) for (const list of Object.values(read(id).measures)) for (const t of list) for (const r of t.rows) {
     assert.equal(r.length, 6);

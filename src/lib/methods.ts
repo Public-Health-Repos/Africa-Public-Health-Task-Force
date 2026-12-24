@@ -233,6 +233,7 @@ export const methods: Method[] = [
       'Some surveys list a large area and also the smaller areas inside it. We keep the smaller ones only, so that no home is counted twice.',
       'We match each survey region to the area on the map with the same name and borders. When they do not match, the figure is in the list, and the map has stripes there.',
       'The place of a region is counted among all regions of the survey, also those that the map cannot show.',
+      'The figure for the whole country is the survey’s own, not our sum. We show it only when it lies between the lowest and the highest region, as an average must. It is compared with an earlier survey only when both list the same regions and reached all of them.',
       'Where the survey programme publishes a range for a region, we use it. For other percentages we work the range out from the number of people who were asked. A survey asks many neighbours, and neighbours are often alike, so we make the range 1.5 times as wide as for people picked one by one. On average, 48 earlier surveys of this kind needed that. For reading we make it 2.5 times as wide, because neighbours are more alike in that.',
       'Water, toilets and electricity are the same for everyone in a home, and often for a whole village. There we count 150 people, about 30 homes, as one answer.',
       'A region is compared with an earlier survey only when it had the same borders then. Fever, malaria, diarrhoea, chest infections, bed nets and thinness follow the seasons, so there the visits must also have been in the same months of the year.',
@@ -252,6 +253,7 @@ export const methods: Method[] = [
     ],
     limits: [
       'A clear change does not say what caused it.',
+      'WHO’s figure for the same country and year can differ from the survey’s. WHO’s is an estimate that also uses records and other surveys.',
       'Child deaths in a region are the average of the ten years before the survey, because one year has too few to count. We compare two surveys only when those ten years do not overlap.',
       'The HIV surveys changed their test around 2015. We compare only surveys from the same side of that year, and a survey of 2015 itself with none.',
       'Surveys differ in which latrines they count as improved, so we never compare that figure. The share with no toilet at home is compared.',

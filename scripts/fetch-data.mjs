@@ -209,7 +209,7 @@ async function fetchSubnational(prev, { held, approved }) {
   };
   // How many people each survey asked in the whole country, and what it found, for all countries at once: the regions must add up to it.
   const whole = [];
-  for (let i = 0; i < ids.length; i += 9) whole.push(...await ask(`countryIds=${[...list.values()].join(',')}&indicatorIds=${ids.slice(i, i + 9).join(',')}&breakdown=national`, 'SurveyId,IndicatorId,Value,DenominatorUnweighted,IsPreferred'));
+  for (let i = 0; i < ids.length; i += 9) whole.push(...await ask(`countryIds=${[...list.values()].join(',')}&indicatorIds=${ids.slice(i, i + 9).join(',')}&breakdown=national`, 'SurveyId,IndicatorId,Value,CILow,CIHigh,DenominatorUnweighted,IsPreferred,ByVariableLabel'));
   const units = Object.fromEntries(SUBNATIONAL.map((d) => [d.key, d.unit]));
   const { data, ...report } = await byPart(
     [...new Set([...list.keys(), ...Object.keys(prev?.countries ?? {})])].map((iso) => ({
@@ -217,7 +217,7 @@ async function fetchSubnational(prev, { held, approved }) {
       get: async () => {
         const code = list.get(iso);
         if (!code) throw new Error('the survey programme no longer lists this country');
-        const rows = await ask(`countryIds=${code}&indicatorIds=${ids.join(',')}&breakdown=subnational`, 'IndicatorId,Value,SurveyId,SurveyYear,SurveyYearLabel,SurveyType,CharacteristicLabel,CharacteristicOrder,CILow,CIHigh,LevelRank,IsPreferred,DenominatorUnweighted');
+        const rows = await ask(`countryIds=${code}&indicatorIds=${ids.join(',')}&breakdown=subnational`, 'IndicatorId,Value,SurveyId,SurveyYear,SurveyYearLabel,SurveyType,CharacteristicLabel,CharacteristicOrder,CILow,CIHigh,LevelRank,IsPreferred,DenominatorUnweighted,ByVariableLabel');
         const { left, added, ...record } = readSurveys(rows, { whole: whole.filter((r) => r.SurveyId.startsWith(code)), measures: SUBNATIONAL, areas: areas[iso]?.areas, oldMap: OLD_MAP[iso], apart: CITY_APART[iso], leaveOut });
         for (const [id, s] of Object.entries(record.surveys)) { const [from, to] = field.get(id) ?? []; if (from && to && from <= to) Object.assign(s, { from, to }); }
         for (const [survey, l] of Object.entries(left)) console.log(`  ${iso} ${survey}: left out ${l.join(', ')}, whose people are also in smaller regions of the list`);

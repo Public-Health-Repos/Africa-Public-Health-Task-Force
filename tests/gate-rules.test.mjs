@@ -419,6 +419,9 @@ test('surveys: published figures do not change, and a county is not listed besid
   says(change((b) => { b.odd = { S2: 200 }; }), 'hold', /more people than the whole country \(2022 DHS: 200%\)/, true);
   says(change((b) => { b.measures.fever[0].rows.splice(0, 8); }), 'hold', /8 of 90 regional figures disappeared/, false);
   says(change((b) => { b.measures.fever.pop(); delete b.surveys.S1; }), 'hold', /a survey disappeared \(2014 DHS\)/, false);
+  // The figure for the whole country is new in our file. That it appears is no change, and one that is impossible is.
+  assert.equal(change((b) => { for (const l of Object.values(b.measures)) for (const s of l) s.whole = [20, null, null, 900]; }).action, 'accept');
+  assert.equal(change((b) => { b.measures.fever[0].whole = [240, null, null, 900]; }).action, 'refuse');
   // A region that only got another name, and a new survey, are ordinary.
   assert.equal(change((b) => { for (const r of b.measures.fever[0].rows) r[0] = `${r[0]} (new name)`; }).action, 'accept');
   assert.equal(change((b) => { b.surveys.S3 = { year: 2026, label: '2026 DHS' }; b.measures.fever.unshift({ survey: 'S3', rows: rows((v) => v / 2) }); }).action, 'accept');

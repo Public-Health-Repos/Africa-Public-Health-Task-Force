@@ -16,7 +16,9 @@ import { Z, placesOf, quantile, seedOf } from './stats.ts';
  * Copies of the file from before 23 December 2026 have three items, or five where a range is published.
  */
 export type SurveyRow = readonly [string, number, string | null, (number | null)?, (number | null)?, (number | null)?];
-export interface SurveyRun { survey: string; rows: SurveyRow[] }
+/** The same survey's figure for the whole country: figure, low, high, people or homes asked. Copies of the file from before 24 December 2026 do not have it. */
+export type SurveyNation = readonly [number, (number | null)?, (number | null)?, (number | null)?];
+export interface SurveyRun { survey: string; rows: SurveyRow[]; whole?: SurveyNation }
 
 export interface Region {
   name: string;
@@ -81,7 +83,7 @@ export function wilson(p: number, n: number, z = Z[95]): [number, number] {
   return [Math.max(0, mid - half), Math.min(1, mid + half)];
 }
 /** The published range, or one worked out from the number of people asked. Null when neither is possible. */
-export function rangeOf(r: Region, key: string, unit: string): [number, number] | null {
+export function rangeOf(r: Pick<Region, 'value' | 'lo' | 'hi' | 'n'>, key: string, unit: string): [number, number] | null {
   if (r.lo != null && r.hi != null) return [r.lo, r.hi];
   if (!r.n || !unit.startsWith('%')) return null;
   const [lo, hi] = wilson(r.value / 100, r.n / (SHARED.has(key) ? PLACE : (ALIKE[key] ?? WIDER) ** 2));
@@ -201,7 +203,7 @@ export interface Found extends Region {
 /** What a reader is told about one region: a clear change or none, that nobody can tell, or that it cannot be compared. */
 export type Told = Change | 'unknown' | 'apart';
 /** Without a range and without a number of people asked, a real change cannot be told from chance. */
-export const told = (r: Found): Told => (!r.was || !r.change ? 'apart' : r.lo == null || r.was.lo == null ? 'unknown' : r.change);
+export const told = (r: Pick<Found, 'lo' | 'was' | 'change'>): Told => (!r.was || !r.change ? 'apart' : r.lo == null || r.was.lo == null ? 'unknown' : r.change);
 /**
  * Why no earlier survey is shown: there is none, it divided the country in another way (fewer than a third of today's
  * regions had the same borders), it had the same regions but a figure that can be compared for too few of them, the
@@ -209,10 +211,14 @@ export const told = (r: Found): Told => (!r.was || !r.change ? 'apart' : r.lo ==
  * survey is out of line with the ones around it.
  */
 export type Why = 'first' | 'regions' | 'gaps' | 'periods' | 'test' | 'season' | 'kinds' | 'alone';
+/** The whole country in one survey, and in the one before it. */
+export interface Nation extends Value { was: Value | null; change: Change | null }
 export interface Result {
   survey: string;
   /** Highest figure first. */
   regions: Found[];
+  /** Null where the source gives none that fits its own regions. */
+  whole: Nation | null;
   before: string | null;
   why: Why | null;
 }
@@ -276,7 +282,29 @@ export function resultOf(m: { key: string; unit: string }, runs: SurveyRun[], su
       partThen: p ? null : best?.old.find((x) => same(r, x))?.part ?? null,
     };
   });
-  return { survey: runs[0].survey, regions: regions.sort((a, b) => b.value - a.value || a.name.localeCompare(b.name)), before: best?.survey ?? null, why: best ? null : why };
+  return { survey: runs[0].survey, regions: regions.sort((a, b) => b.value - a.value || a.name.localeCompare(b.name)), whole: wholeOf(), before: best?.survey ?? null, why: best ? null : why };
+
+  /**
+   * The whole country, now and then. Two surveys are compared there only when both list the same regions and reached
+   * all of them: where one left a part of the country out, its figure is not about the same people. A border that moved
+   * between two provinces does not matter here. This is one comparison and not one of many, so the plain rule holds:
+   * chance alone would do it less than 1 time in 20.
+   */
+  function wholeOf(): Nation | null {
+    const of = (run?: SurveyRun): Value | null => {
+      if (!run?.whole) return null;
+      const [value, lo = null, hi = null, n = null] = run.whole;
+      const range = rangeOf({ value, lo, hi, n }, m.key, m.unit);
+      return { value, lo: range?.[0] ?? null, hi: range?.[1] ?? null };
+    };
+    const here = of(runs[0]);
+    if (!here) return null;
+    const old = best?.old ?? [];
+    const all = now.length === old.length && now.every((r) => !r.part && old.some((x) => !x.part && same(r, x)));
+    const was = all ? of(runs.find((r) => r.survey === best!.survey)) : null;
+    const clear = was != null && (byChance(was, here) ?? 1) <= FALSE_ALARMS;
+    return { ...here, was, change: !was ? null : !clear ? 'none' : here.value > was.value ? 'rise' : 'fall' };
+  }
 }
 
 // ------------------------------------------------------------------ Places
@@ -366,10 +394,11 @@ export interface SurveyResults {
   surveys: Record<string, Fieldwork & { label: string }>;
   catalogue: { key: string; label: string; unit: string; group: string; dir: string; decimals: number }[];
   /** For each measure: the survey, the one before it, or the reason why there is none, the regions, and what others doubt about the figure. */
-  results: Record<string, { s: string; b: string | null; y: Why | null; r: Packed[]; d?: string }>;
+  results: Record<string, { s: string; b: string | null; y: Why | null; r: Packed[]; w?: Packed; d?: string }>;
 }
 
 const MARK: Record<Change, number> = { rise: 1, fall: -1, none: 0 };
+const unmark = (n: number | null | undefined): Change | null => (n == null ? null : n > 0 ? 'rise' : n < 0 ? 'fall' : 'none');
 /** A region as a short list, so that a country's file stays small on a slow connection. */
 export type Packed = (string | number | null)[];
 export function pack(r: Found, decimals: number): Packed {
@@ -384,6 +413,17 @@ export function unpack(p: Packed): Found {
   return {
     name, value, area: area ?? null, lo: lo ?? null, hi: hi ?? null, n: n ?? null, inside, part, partThen,
     was: was == null ? null : { value: was, lo: wasLo ?? null, hi: wasHi ?? null },
-    change: mark == null ? null : mark > 0 ? 'rise' : mark < 0 ? 'fall' : 'none',
+    change: unmark(mark),
   };
+}
+/** The whole country, in the same way. */
+export function packNation(w: Nation, decimals: number): Packed {
+  const x = (v: number | null | undefined) => (v == null ? null : asPrinted(v, decimals));
+  const out: Packed = [w.value, x(w.lo), x(w.hi), x(w.was?.value), x(w.was?.lo), x(w.was?.hi), w.change ? MARK[w.change] : null];
+  while (out.at(-1) == null) out.pop();
+  return out;
+}
+export function unpackNation(p: Packed): Nation {
+  const [value, lo, hi, was, wasLo, wasHi, mark] = p as (number | null)[];
+  return { value: value!, lo: lo ?? null, hi: hi ?? null, was: was == null ? null : { value: was, lo: wasLo ?? null, hi: wasHi ?? null }, change: unmark(mark) };
 }

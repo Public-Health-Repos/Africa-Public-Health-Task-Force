@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { chanceOfChange } from '../src/lib/stats.ts';
-import { MOVED, NEVER, SEASONAL, byChance, clearOnes, closeTo, commonKind, pack, placeOf, placeSpan, ranked, rangeOf, regionId, regionsOf, resultOf, sameSeason, shades, told, tone, unpack, wilson } from '../src/lib/survey.ts';
+import { MOVED, NEVER, SEASONAL, byChance, clearOnes, closeTo, commonKind, pack, packNation, placeOf, placeSpan, ranked, rangeOf, regionId, regionsOf, resultOf, sameSeason, shades, told, tone, unpack, unpackNation, wilson } from '../src/lib/survey.ts';
 
 const net = { key: 'itn_children', unit: '% of children under 5', dir: 'better' };
 const hiv = { key: 'hiv', unit: '% of adults tested', dir: 'worse' };
@@ -252,6 +252,32 @@ test('places and near ties once the margin of error is allowed for', () => {
   // Regions that share the lowest figure share its place in the simulation too.
   const none = regionsOf(run('X', [['A', 0, 'a', 0, 2, null], ['B', 0, 'b', 0, 2, null], ['C', 0, 'c', 0, 2, null], ['D', 30, 'd', 25, 35, null]]));
   assert.equal(placeSpan(none, none[2], 'k')[0], 1);
+});
+
+test('the whole country is compared only when both surveys reached all of it', () => {
+  const at = (id, rows, whole) => ({ survey: id, rows: rows.map(([n, v]) => [n, v, n, null, null, 600]), whole: whole && [whole, null, null, 1800] });
+  const now = at('D2024', [['a', 60], ['b', 50], ['c', 40]], 50.4), then = at('C2020', [['a', 50], ['b', 42], ['c', 33]], 41.8);
+  const { whole } = resultOf(net, [now, then], years);
+  assert.deepEqual([whole.value, whole.was.value, whole.change, told(whole)], [50.4, 41.8, 'rise', 'rise']);
+  assert.ok(whole.lo > 46 && whole.hi < 55, 'its margin is worked out from everybody who was asked');
+  assert.deepEqual(unpackNation(JSON.parse(JSON.stringify(packNation(whole, 1)))), { value: 50.4, lo: 46.9, hi: 53.9, was: { value: 41.8, lo: 38.4, hi: 45.2 }, change: 'rise' });
+  // Little has changed.
+  assert.equal(resultOf(net, [now, at('C2020', [['a', 60], ['b', 49], ['c', 41]], 49.9)], years).whole.change, 'none');
+  // One of the two left a region out, or reached only a part of it: the figure is not about the same people.
+  const apart = (r) => [r.whole.value, r.whole.was, r.whole.change, told(r.whole)];
+  const alone = [50.4, null, null, 'apart'];
+  const four = at('D2024', [['a', 60], ['b', 50], ['c', 40], ['d', 20]], 50.4);
+  assert.deepEqual(apart(resultOf(net, [four, then], years)), alone);
+  assert.deepEqual(apart(resultOf(net, [now, at('C2020', [['a', 50], ['b', 42], ['c', 33], ['d', 9]], 41.8)], years)), alone);
+  assert.deepEqual(apart(resultOf(net, [now, then], years, { partly: { C2020: { a: 'half of it was left out' } } })), alone);
+  // A border that moved between two provinces changes nothing for the country.
+  const zambia = resultOf(net, [at('D2024', [['muchinga', 60], ['eastern', 50], ['a', 40], ['b', 40], ['c', 40]], 45), at('C2020', [['muchinga', 60], ['eastern', 50], ['a', 40], ['b', 40], ['c', 40]], 45)], years, { iso: 'ZMB' });
+  assert.deepEqual([zambia.regions.filter((r) => !r.was).length, zambia.whole.was.value, zambia.whole.change], [2, 45, 'none']);
+  // A file from before 24 December 2026 has none, and a figure without a margin of error cannot be judged.
+  assert.equal(resultOf(net, [at('D2024', [['a', 1], ['b', 2]]), then], years).whole, null);
+  const births = resultOf({ key: 'fertility', unit: 'total fertility rate' }, [now, then], years).whole;
+  assert.deepEqual([births.lo, told(births)], [null, 'unknown']);
+  assert.deepEqual(unpackNation(packNation(births, 1)), births);
 });
 
 test('the short form for the browser keeps everything the page needs', () => {

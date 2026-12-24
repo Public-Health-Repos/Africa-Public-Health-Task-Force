@@ -632,7 +632,7 @@ function countedTwice(tables, inside) {
  * never listed beside the province that contains it.
  *
  *   rows      as the survey programme sends them: one row for a measure, a survey and a region
- *   whole     the same for the whole country, for the number of people asked and for surveys that are out of line
+ *   whole     the same for the whole country: its figure, the number of people asked, and to see which survey is out of line
  *   measures  what we ask for: [{ id, key }]
  *   areas     the areas on our map of the country: [{ id, name, alt }]
  *   oldMap    the year of a reform that our map does not show yet
@@ -640,7 +640,8 @@ function countedTwice(tables, inside) {
  *   leaveOut  surveys that are not used at all
  *
  * Every region becomes [name, figure, area on our map, low, high, people or households asked],
- * always six items, with null where the survey programme gives nothing.
+ * always six items, with null where the survey programme gives nothing. `whole` beside them is the same survey's
+ * figure for the whole country, as [figure, low, high, people or households asked].
  */
 export function readSurveys(all, { whole = [], measures: wanted, areas = [], oldMap = null, apart = {}, leaveOut = new Set(), newest = 3 }) {
   const rows = all.filter((r) => !leaveOut.has(r.SurveyId));
@@ -672,6 +673,21 @@ export function readSurveys(all, { whole = [], measures: wanted, areas = [], old
   const num = (v) => (v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
   const asked = new Map();
   for (const r of whole) if (r.IsPreferred && num(r.DenominatorUnweighted)) asked.set(`${r.SurveyId}|${keys.get(r.IndicatorId)}`, num(r.DenominatorUnweighted));
+  // Child deaths come twice for the whole country, over five years and over ten. The regions say which of the two is theirs.
+  const span = (r) => r.ByVariableLabel ?? '';
+  const nation = new Map();
+  for (const r of whole) if (num(r.Value) != null) { const k = `${r.SurveyId}|${keys.get(r.IndicatorId)}|${span(r)}`; nation.set(k, [...(nation.get(k) ?? []), r]); }
+  /** The survey's own figure for the whole country. It is an average of the regions, so one that lies outside them cannot be right. */
+  const wholeOf = (survey, t) => {
+    const all = nation.get(`${survey}|${t.key}|${t.span}`) ?? [], first = all.filter((r) => r.IsPreferred);
+    const list = first.length ? first : all, values = t.rows.map((x) => x.value);
+    if (new Set(list.map((r) => num(r.Value))).size !== 1) return null;
+    const [value, lo, hi] = [list[0].Value, list[0].CILow, list[0].CIHigh].map(num);
+    return {
+      fits: value >= Math.min(...values) - 0.05 && value <= Math.max(...values) + 0.05,
+      figure: [value, ...(lo != null && hi != null && hi > lo ? [lo, hi] : [null, null]), num(list[0].DenominatorUnweighted)],
+    };
+  };
   const surveys = {};
   const by = {}; // survey → [{ key, asked, ranks: { rank → rows } }]
   rows.forEach((r, i) => {
@@ -687,7 +703,7 @@ export function readSurveys(all, { whole = [], measures: wanted, areas = [], old
     const n = num(r.DenominatorUnweighted);
     const tables = (by[r.SurveyId] ??= []);
     let t = tables.find((x) => x.key === key);
-    if (!t) tables.push((t = { key, asked: asked.get(`${r.SurveyId}|${key}`) ?? null, ranks: {} }));
+    if (!t) tables.push((t = { key, span: span(r), asked: asked.get(`${r.SurveyId}|${key}`) ?? null, ranks: {} }));
     const list = (t.ranks[rank] ??= []);
     // Some surveys list a region twice with the same figure.
     if (!list.some((x) => x.label === label)) list.push({ label, name, id, value: r.Value, range, n, rank, dots: /^\.*/.exec(r.CharacteristicLabel)[0].length, order: r.CharacteristicOrder ?? i });
@@ -705,6 +721,7 @@ export function readSurveys(all, { whole = [], measures: wanted, areas = [], old
       // One rank is one way of dividing the country. Take the one that lines up with our map; otherwise the broadest.
       t.best = Object.values(t.ranks).sort((a, b) => b.filter((x) => x.id).length - a.filter((x) => x.id).length || a[0].rank - b[0].rank)[0];
     }
+    const nations = [];
     for (const rank of new Set(tables.map((t) => t.best[0].rank))) {
       const same = tables.filter((t) => t.best[0].rank === rank);
       const larger = largerRegions(tables.map((t) => t.ranks[rank]).filter(Boolean));
@@ -728,9 +745,15 @@ export function readSurveys(all, { whole = [], measures: wanted, areas = [], old
         const share = known ? plus(t.rows.filter((x) => !inside.has(x.label))) / t.asked : 1;
         const counts = share <= 1.02;
         if (!counts) odd[survey] = Math.max(odd[survey] ?? 0, Math.round(share * 100));
-        (out[t.key] ??= []).push({ survey, ...(t.asked && { asked: t.asked }), rows: t.rows.map((x) => [x.name, x.value, x.id, ...x.range, counts ? x.n : null]) });
+        const table = { survey, ...(t.asked && { asked: t.asked }), rows: t.rows.map((x) => [x.name, x.value, x.id, ...x.range, counts ? x.n : null]) };
+        (out[t.key] ??= []).push(table);
+        const country = wholeOf(survey, t);
+        if (country) nations.push({ table, ...country });
       }
     }
+    // One figure outside its regions is a slip of the source, and only that one is left out. Two or more, and one in ten of the survey, mean that they are not what we take them for: then none is shown.
+    const strange = nations.filter((x) => !x.fits).length;
+    if (strange < 2 || strange * 10 < nations.length) for (const x of nations) if (x.fits) x.table.whole = x.figure;
   }
   const measures = {};
   for (const { key } of wanted) if (out[key]) measures[key] = out[key].sort((a, b) => surveys[b.survey].year - surveys[a.survey].year).slice(0, newest);

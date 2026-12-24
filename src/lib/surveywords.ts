@@ -7,7 +7,7 @@
  */
 import { exact } from './chartwords.ts';
 import { capital, inWords, listed, ordinal } from './format.ts';
-import { OLDEST, SEASONAL, TEN_YEARS, closeTo, commonKind, goodEnd, placeOf, placeSpan, ranked, told, type Fieldwork, type Found, type Region, type Result, type Told, type Why } from './survey.ts';
+import { FALSE_ALARMS, OLDEST, SEASONAL, TEN_YEARS, byChance, closeTo, commonKind, goodEnd, placeOf, placeSpan, ranked, told, type Fieldwork, type Found, type Nation, type Region, type Result, type Told, type Why } from './survey.ts';
 
 export interface Measure { key: string; label: string; unit: string; dir: string; decimals: number; group?: string }
 
@@ -130,6 +130,8 @@ export interface Setting {
   /** The year of the survey, and of the earlier one. */
   year: number;
   then?: number | null;
+  /** The survey's own figure for the whole country. */
+  whole?: Nation | null;
 }
 const count = (n: number, k: Kind) => `${inWords(n)} ${n === 1 ? k.one : k.many}`;
 const the = (k: Kind, n: number) => `the ${inWords(n)} ${k.many}`;
@@ -148,7 +150,11 @@ export const sayPart = (name: string, left: string, year: number): string => `Th
 /** Beside a figure in a list or on the map. */
 export const PARTLY = 'Only partly visited';
 
-/** The highest and the lowest region of a survey, as two or three short sentences. */
+/** "88.2% of children … (about 9 in 10)". */
+const share = (m: Measure, v: number): string => { const x = m.unit.startsWith('%') ? oneIn(v) : ''; return `${says(m, v)}${x ? ` (${x})` : ''}`; };
+/** What the figure for the country stands for. A survey that left places out speaks only for the rest. */
+const everywhere = (regions: Region[]): string => (regions.some((r) => r.part) ? 'the parts of the country that were visited' : 'the whole country');
+/** The whole country, and the highest and the lowest region of a survey, as two or three short sentences. */
 export function sayWhole(m: Measure, regions: Region[], s: Setting): string {
   const all = ranked(regions);
   if (!all.length) return '';
@@ -160,9 +166,11 @@ export function sayWhole(m: Measure, regions: Region[], s: Setting): string {
   if (high.length === all.length) return `In every one of ${the(s.kind, all.length)}, ${says(m, all[0].value)}.`;
   const where = (rs: Region[]) => (rs.length > 3 ? count(rs.length, s.kind) : listed(rs.map(at)));
   const cut = [high, low].flatMap((rs) => (rs.length > 3 ? [] : rs)).filter((r) => r.part);
+  const has = (rs: Region[]) => (rs.length > 1 ? 'have' : 'has');
   return [
-    `In ${where(high)}, ${says(m, high[0].value)}.`,
-    `That is the highest of ${the(s.kind, all.length)} in the ${s.year} survey. The lowest is ${fig(m, low[0].value)}, in ${where(low)}.`,
+    ...(s.whole
+      ? [`In ${everywhere(regions)}, ${share(m, s.whole.value)}.`, `Of ${the(s.kind, all.length)} in the ${s.year} survey, ${where(high)} ${has(high)} the highest figure, ${fig(m, high[0].value)}. ${capital(where(low))} ${has(low)} the lowest, ${fig(m, low[0].value)}.`]
+      : [`In ${where(high)}, ${says(m, high[0].value)}.`, `That is the highest of ${the(s.kind, all.length)} in the ${s.year} survey. The lowest is ${fig(m, low[0].value)}, in ${where(low)}.`]),
     cut.length ? `The survey reached only a part of ${names(cut)}.` : '',
     high.length === 1 ? sayClose(regions, high[0], s.kind) : '',
   ].filter(Boolean).join(' ');
@@ -173,8 +181,7 @@ const end = (k: number, word: string) => `${k === 1 ? '' : `${ordinal(k)} `}${wo
 export const sayPlace = (p: { high: number; low: number }): string => (p.high <= p.low ? end(p.high, 'highest') : end(p.low, 'lowest'));
 /** One region: what the survey found there, its place among all regions, and how sure both are. */
 export function sayRegion(m: Measure, regions: Region[], r: Region, s: Setting): string {
-  const share = m.unit.startsWith('%') ? oneIn(r.value) : '';
-  const out = [`In ${inPlace(r.name, s.type(r))}, ${says(m, r.value)}${share ? ` (${share})` : ''}.`];
+  const out = [`In ${inPlace(r.name, s.type(r))}, ${share(m, r.value)}.`];
   const p = placeOf(regions, r);
   const word = p && p.high <= p.low ? 'highest' : 'lowest';
   const span = placeSpan(regions, r, m.key);
@@ -186,6 +193,10 @@ export function sayRegion(m: Measure, regions: Region[], r: Region, s: Setting):
   }
   if (r.lo != null && r.hi != null) out.push(`With its margin of error the figure is between ${fig(m, r.lo)} and ${fig(m, r.hi)}${p && span && span[0] !== span[1] && p.ties < p.n - 1 ? `, and its place between the ${end(span[0], word)} and the ${end(span[1], word)}` : ''}.`);
   if (r.part) out.push(sayPart(r.name, r.part, s.year));
+  if (s.whole && ranked(regions).length > 1) {
+    const chance = byChance(s.whole, r);
+    out.push(`The figure for ${everywhere(regions)} is ${fig(m, s.whole.value)}${s.whole.value !== r.value && chance != null && chance > FALSE_ALARMS ? ', too close to call' : ''}.`);
+  }
   return out.join(' ');
 }
 
@@ -200,6 +211,15 @@ export function changeWord(m: Measure, c: Told): string {
   return !good ? (c === 'rise' ? 'Clear rise' : 'Clear fall') : (c === 'rise') === (good === 'high') ? 'Clearly better' : 'Clearly worse';
 }
 
+/** "The whole country went from 86.1% in 2018 to 88.2% in 2024: no clear change." Empty when the two cannot be compared. */
+export function sayNation(m: Measure, s: Setting): string {
+  const w = s.whole;
+  if (!w?.was || !s.then) return '';
+  if (w.value === w.was.value) return `In the whole country the figure is the same in both surveys, ${fig(m, w.value)}.`;
+  const is = told(w);
+  const move = `The whole country went from ${fig(m, w.was.value)} in ${s.then} to ${fig(m, w.value)} in ${s.year}`;
+  return is === 'unknown' ? `${move}. Without a margin of error we cannot say whether that is more than chance.` : `${move}: ${changeWord(m, is).toLowerCase().replace(/^clear /, 'a clear ')}.`;
+}
 /** How many regions have clearly changed since the earlier survey, and which. */
 export function sayChanges(m: Measure, regions: Found[], s: Setting): string {
   const all = ranked(regions);
@@ -276,4 +296,4 @@ export function sayMonths(s: Fieldwork): string {
 }
 
 /** All sentences about one result, for the list that we read before publishing. */
-export const sayAll = (m: Measure, res: Result, s: Setting): string[] => [sayWhole(m, res.regions, s), caution(m.key, false), ...(res.before ? [sayChanges(m, res.regions, s), caution(m.key, true)] : [sayWhy(res.why ?? 'first', s.year)])].filter(Boolean);
+export const sayAll = (m: Measure, res: Result, s: Setting): string[] => [sayWhole(m, res.regions, { ...s, whole: res.whole }), caution(m.key, false), ...(res.before ? [sayNation(m, { ...s, whole: res.whole }), sayChanges(m, res.regions, s), caution(m.key, true)] : [sayWhy(res.why ?? 'first', s.year)])].filter(Boolean);

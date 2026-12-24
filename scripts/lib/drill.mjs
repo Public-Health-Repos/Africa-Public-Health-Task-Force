@@ -29,6 +29,7 @@ const DAY = 86_400_000;
 const clone = structuredClone;
 const mid = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
 const last = (s) => s.at(-1);
+const sum = (l) => l.reduce((a, b) => a + b, 0);
 const newest = (series) => Math.max(...Object.values(series).filter((s) => s.length).map((s) => last(s)[0]));
 const each = (series, f) => Object.fromEntries(Object.entries(series).map(([iso, s], i) => [iso, f(s.map((p) => [...p]), iso, i)]));
 const pick = (series, keep) => Object.fromEntries(Object.entries(series).filter(([iso], i) => keep(iso, i)));
@@ -118,6 +119,23 @@ function daysOn(days, first, prev, answer, judge) {
 }
 /** All the notices of one list that are not about to leave because of their age are in the other. */
 const allThere = (ours, shown, today) => [...ours.items, ...(ours.wider ?? [])].filter((s) => s.date >= plus(today, -725)).every((s) => [...(shown?.items ?? []), ...(shown?.wider ?? [])].some((x) => x.url === s.url && x.date === s.date));
+
+/**
+ * The newest survey in which every district says how many people were asked, turned back into the rows that the survey
+ * programme sends: the districts of each measure, and the whole country as their average.
+ */
+function asSent(k) {
+  const lists = Object.entries(k.now.subnational.countries).flatMap(([iso, c]) => Object.keys(c.surveys).map((id) => ({ iso, c, id, tables: Object.entries(c.measures).flatMap(([key, l]) => l.filter((s) => s.survey === id && s.asked && s.rows.length >= 12 && s.rows.every((r) => r[5] > 0)).map((s) => ({ key, ...s }))) })))
+    .filter((x) => x.tables.length >= 3 && !x.c.inside?.[x.id] && !x.c.odd?.[x.id]);
+  const { iso, c, id, tables } = lists.sort((a, b) => b.tables[0].rows.length - a.tables[0].rows.length || (a.id < b.id ? 1 : -1))[0];
+  const idOf = (key) => SUBNATIONAL.find((d) => d.key === key).id;
+  const base = { SurveyId: id, SurveyYear: c.surveys[id].year, SurveyYearLabel: String(c.surveys[id].year), SurveyType: 'DHS', LevelRank: 1, IsPreferred: 1 };
+  return {
+    iso, id, tables,
+    sent: (key, r, order) => ({ ...base, IndicatorId: idOf(key), CharacteristicLabel: r[0], CharacteristicOrder: order, Value: r[1], CILow: r[3] ?? '', CIHigh: r[4] ?? '', DenominatorUnweighted: r[5] }),
+    whole: tables.map((t) => ({ SurveyId: id, IndicatorId: idOf(t.key), Value: two(sum(t.rows.map((r) => r[1] * r[5])) / sum(t.rows.map((r) => r[5]))), DenominatorUnweighted: t.asked, IsPreferred: 1 })),
+  };
+}
 
 export const FAULTS = [
   // ---------------------------------------------------------------- The wrong scale
@@ -218,24 +236,23 @@ export const FAULTS = [
   { id: 'survey-new-half', group: SURVEY, name: 'A new survey with every figure half of what it should be', run: (k) => k.surveys((c) => { c.surveys.NEW = { year: k.year, label: 'the newest' }; for (const [key, l] of Object.entries(c.measures)) c.measures[key] = [{ survey: 'NEW', rows: l[0].rows.map((r) => [r[0], two(r[1] / 2), r[2], null, null, r[5]]) }, ...l].slice(0, 3); }) },
   { id: 'survey-new-share', group: SURVEY, all: true, name: 'A new survey with 0.32 where 32 per cent is meant', run: (k) => k.surveys((c) => { c.surveys.NEW = { year: k.year, label: 'the newest' }; for (const [key, l] of Object.entries(c.measures)) c.measures[key] = [{ survey: 'NEW', rows: l[0].rows.map((r) => [r[0], k.units[key].startsWith('%') ? Math.round(r[1] * 100) / 1e4 : r[1], r[2], null, null, r[5]]) }, ...l].slice(0, 3); }) },
   { id: 'survey-levels', group: SURVEY, all: true, name: 'Provinces listed beside their own districts, with nothing to tell them apart', run: (k) => {
-    // The newest list in which every district says how many people were asked, turned back into the rows of the survey programme.
-    const lists = Object.entries(k.now.subnational.countries).flatMap(([iso, c]) => Object.values(c.surveys).length ? Object.keys(c.surveys).map((id) => ({ iso, c, id, tables: Object.entries(c.measures).flatMap(([key, l]) => l.filter((s) => s.survey === id && s.asked && s.rows.length >= 12 && s.rows.every((r) => r[5] > 0)).map((s) => ({ key, ...s }))) })) : [])
-      .filter((x) => x.tables.length >= 3 && !x.c.inside?.[x.id] && !x.c.odd?.[x.id]);
-    const { iso, c, id, tables } = lists.sort((a, b) => b.tables[0].rows.length - a.tables[0].rows.length || (a.id < b.id ? 1 : -1))[0];
-    const base = { SurveyId: id, SurveyYear: c.surveys[id].year, SurveyYearLabel: String(c.surveys[id].year), SurveyType: 'DHS', LevelRank: 1, IsPreferred: 1 };
-    const rows = [], whole = [];
-    for (const t of tables) {
-      const IndicatorId = SUBNATIONAL.find((d) => d.key === t.key).id;
-      whole.push({ SurveyId: id, IndicatorId, DenominatorUnweighted: t.asked, IsPreferred: 1 });
-      for (let i = 0; i < t.rows.length; i += 6) {
-        const part = t.rows.slice(i, i + 6), n = part.reduce((a, r) => a + r[5], 0);
-        [[`Province ${i / 6 + 1}`, two(part.reduce((a, r) => a + r[1] * r[5], 0) / n), null, null, null, n], ...part].forEach((r, j) => rows.push({ ...base, IndicatorId, CharacteristicLabel: r[0], CharacteristicOrder: i * 10 + j, Value: r[1], CILow: r[3] ?? '', CIHigh: r[4] ?? '', DenominatorUnweighted: r[5] }));
-      }
+    const { iso, id, tables, sent, whole } = asSent(k);
+    const rows = [];
+    for (const t of tables) for (let i = 0; i < t.rows.length; i += 6) {
+      const part = t.rows.slice(i, i + 6), n = sum(part.map((r) => r[5]));
+      [[`Province ${i / 6 + 1}`, two(sum(part.map((r) => r[1] * r[5])) / n), null, null, null, n], ...part].forEach((r, j) => rows.push(sent(t.key, r, i * 10 + j)));
     }
     const read = (rows) => readSurveys(rows, { whole, measures: SUBNATIONAL, areas: k.now.areas[iso]?.areas });
     const before = read(rows.filter((r) => !/^Province \d+$/.test(r.CharacteristicLabel))), after = read(rows);
     if (JSON.stringify(after.measures) === JSON.stringify(before.measures)) return { how: 'refused', why: 'the provinces were recognised and left out' };
     return outcome(judgeSurveys(before, after, { ...k.c, units: k.units }));
+  } },
+  { id: 'survey-nation', group: SURVEY, all: true, name: 'The figure for the whole country at a tenth of what its provinces say', run: (k) => {
+    const { iso, id, tables, sent, whole } = asSent(k);
+    const read = (f) => readSurveys(tables.flatMap((t) => t.rows.map((r, i) => sent(t.key, r, i))), { whole: whole.map((r) => ({ ...r, Value: two(r.Value * f) })), measures: SUBNATIONAL, areas: k.now.areas[iso]?.areas });
+    const shown = (o) => Object.values(o.measures).flat().filter((s) => s.survey === id && s.whole).length;
+    if (!shown(read(1))) throw new Error('the right figure is not shown either');
+    return shown(read(0.1)) ? missed : { how: 'refused', why: 'the figures lie below all of their provinces, so none is shown' };
   } },
 
   // ---------------------------------------------------------------- Readiness
