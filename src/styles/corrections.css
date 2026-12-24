@@ -20,6 +20,7 @@
 .fix .table-wrap { width: fit-content; max-width: 100%; margin: 0.4rem 0 1.1rem; }
 .fix table.fit { width: auto; min-width: min(100%, 24rem); }
 .fix caption { text-align: left; font-size: 0.86rem; color: var(--ink-2); padding: 0.7rem 0.9rem 0.6rem; }
+.fix th { white-space: normal; }
 .fix tbody th { font: 500 0.95rem var(--font-body); letter-spacing: 0; text-transform: none; color: var(--ink); background: none; text-align: left; }
 .fix s { color: var(--ink-3); }
 .fix .facts { margin: 1rem 0 0; display: grid; gap: 0.9rem clamp(1.4rem, 4vw, 2.6rem); }

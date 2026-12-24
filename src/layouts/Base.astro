@@ -237,13 +237,20 @@ const built = new Date().toISOString();
       // A table wider than the screen scrolls inside its own box; make that box reachable from the keyboard.
       const headings = [...document.querySelectorAll<HTMLElement>('main :is(h1, h2, h3)')];
       const reachable = () => document.querySelectorAll<HTMLElement>('.table-wrap').forEach((t, n) => {
+        // The mark itself makes the first column narrower, so a table is measured without it.
+        const left = t.scrollLeft;
+        t.removeAttribute('data-wide');
         const wide = t.scrollWidth > t.clientWidth + 1;
         t.toggleAttribute('data-wide', wide);
+        t.scrollLeft = left;
         if (wide) { t.tabIndex = 0; t.setAttribute('role', 'region'); t.setAttribute('aria-label', t.getAttribute('aria-label') ?? `Table ${n + 1}: ${headings.filter((h) => h.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING).at(-1)?.textContent?.trim() ?? ''}. Scrolls sideways.`); }
         else { t.removeAttribute('tabindex'); t.removeAttribute('role'); }
       });
       reachable();
-      addEventListener('resize', reachable);
+      // The words get their real width when the typeface has arrived. A phone also reports a new size when its address bar goes away.
+      document.fonts?.addEventListener('loadingdone', reachable);
+      let across = innerWidth;
+      addEventListener('resize', () => { if (across !== innerWidth) { across = innerWidth; reachable(); } });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
     </script>
   </body>

@@ -167,8 +167,8 @@ const parts = [
       </a>
       <a class="pr-tile" href="#indicators">
         <span class="pr-label">Life expectancy</span>
-        <span class="pr-big"><b>{life.text}</b> years</span>
-        <span class="pr-note">{life.mine ? `${life.mine.year}. African median ${life.medianText}` : 'No figure'}</span>
+        <span class="pr-big">{life.mine ? <><b>{life.text}</b> years</> : <b>No figure</b>}</span>
+        <span class="pr-note">{life.mine ? `${life.mine.year}. African median ${life.medianText}` : `African median ${life.medianText} years`}</span>
       </a>
       {total && (
         <a class="pr-tile" href="#readiness">
