@@ -114,14 +114,15 @@ test('the range of places in the list holds the place beside it', () => {
 });
 
 test('the row of a chosen country says where its answer is, and no other row does', () => {
-  const rows = H.listHtml(look('malaria_deaths'), 'high', ['ZMB', null, 'KEN', null], byIso, null).split('<li ').slice(1);
+  const v = look('malaria_deaths');
+  const rows = H.listHtml(v, 'high', [v.rows[3].iso, null, v.rows[9].iso, null], byIso, null).split('<li ').slice(1);
   const pressed = (r) => r.includes('aria-pressed="true"');
   assert.equal(rows.filter(pressed).length, 2);
   for (const r of rows) assert.equal(count(r, 'Chosen. Its figures are above this list and its line is below.'), pressed(r) ? 1 : 0, r);
 });
 
 test('one chosen country has its sentences, two have their figures side by side', () => {
-  const v = look('malaria_deaths');
+  const v = then('malaria_deaths');
   const one = H.pickedHtml(v, [null, 'ZMB', null, null], byIso, 'high', null, '/countries/');
   assert.match(one, /class="ex-one s2"/);
   assert.match(one, /malaria killed an estimated/i);
@@ -181,7 +182,9 @@ test('a row that is heard says the place, the country, the figure with its unit,
 });
 
 test('names with an apostrophe are safe inside the HTML', () => {
-  const v = look('malaria_incidence');
+  // Côte d'Ivoire has the only such name, and WHO could leave it out one day.
+  const m = indicators.malaria_incidence;
+  const v = X.look({ ...m, series: { ...m.series, CIV: m.series.CIV ?? Object.values(m.series)[0] } }, population, places, { sex: 'B', region: '', year: 0, unit: 'rate' });
   const li = H.listHtml(v, 'az', [], byIso, null).split('<li ').find((x) => x.includes('data-iso="CIV"'));
   assert.ok(li && !/="[^"]*"[^ >/][^=]*"/.test(li.split('>')[1]), li);
 });

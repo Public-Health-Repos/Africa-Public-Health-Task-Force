@@ -134,7 +134,8 @@ test('two countries, a year, a country with no figure, and a country chosen befo
   assert.equal(old.figure, undefined, 'the figure of another year must not stand beside 2010');
   const none = Object.keys(indicators).find((k) => index.measures.find((m) => m.key === k).v.includes(null));
   const gap = index.countries[index.measures.find((m) => m.key === none).v.indexOf(null)][2];
-  assert.equal(top(`${indicators[none].label} ${gap}`).figure, 'No figure');
+  // "Congo" is answered with both countries of this name, so the figure can stand in the second line.
+  assert.equal(ask(`${indicators[none].label} ${gap}`).hits.find((h) => h.figure).figure, 'No figure');
   const home = ask('malaria', { home: 'ZMB' }).hits;
   assert.equal(home[0].href, '/watch/diseases/malaria/');
   assert.equal(home[1].kind, 'Your country');

@@ -101,9 +101,9 @@ test('the highest and the lowest are two sentences where one would have more tha
 
 test('a rate is the number over the population of the same year', () => {
   const v = look('measles_cases', { year: 2019 });
-  const r = v.of.get('COD');
-  const cases = indicators.measles_cases.series.COD.find(([y]) => y === 2019)[1];
-  const people = population.COD.find(([y]) => y === 2019)[1];
+  const r = v.rows[0];
+  const cases = indicators.measles_cases.series[r.iso].find(([y]) => y === 2019)[1];
+  const people = population[r.iso].find(([y]) => y === 2019)[1];
   assert.equal(r.n, cases);
   assert.equal(r.pop, people);
   assert.ok(Math.abs(r.v - (cases / people) * 1e5) < 1e-9);

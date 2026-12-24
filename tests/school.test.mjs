@@ -20,6 +20,8 @@ const places = countries.flatMap(({ iso3: iso, name }) => {
   const few = d2 === 0 && b.some(([y, v]) => y >= years.from && y <= years.to && v > 0);
   return [{ iso, name, d1, d2: Math.min(d1, d2), l1: Math.round(a.at(-1)[1]), l2: Math.round(b.at(-1)[1]), ...(few ? { few } : {}), runs: [1, 1, 1] }];
 });
+/** One country by its code. WHO could leave it out one day: then its name stands with the figures of the first country in the list. */
+const named = (iso) => places.find((p) => p.iso === iso) ?? { ...places[0], iso, name: countries.find((c) => c.iso3 === iso).name };
 const setup = (d1, d2, size = 100, camp = 0) => ({ size, dose1: d1 / 100, dose2: d2 / 100, camp: camp / 100 });
 /** A sentence a reader can be shown: no hole in it, one full stop at its end, no figure without its noun. */
 const whole = (text, what) => {
@@ -166,7 +168,7 @@ test('each ready-made coverage is recognised as itself, and anything else is the
 });
 
 test('the answer reads well for nobody, one, many and the same number', () => {
-  const p = places.find((x) => x.iso === 'ZMB');
+  const p = named('ZMB');
   const o = summary([0, 1, 1, 5, 9], 100);
   const say = (here, there, out = o, d = { d1: 94, d2: 66 }, src = 'real', who = p, bare = null) => { const a = answerText(here, there, out, 100, d, who, src, bare); return [a.run, a.half, a.other].filter(Boolean).join(' '); };
   assert.equal(say(12, 6), 'In this run, 12 of 100 children caught measles. In half of all runs, 1 or fewer did. With both doses for 95 in 100 and the same luck, 6 would have.');
@@ -319,7 +321,7 @@ test('the bars are drawn to one scale, stay inside the drawing, and mark the run
 });
 
 test('the three facts, the curve and the marker say what was counted', () => {
-  const p = places.find((x) => x.iso === 'ZMB');
+  const p = named('ZMB');
   const { here, who, curve } = studyNow(setup(p.d1, p.d2), { who: true, curve: true });
   const src = sourceOf(p, p.d1, p.d2, years);
   assert.deepEqual(facts(here).map((f) => f.value), [`${about(here.none)} runs`, `${here.middle} children`, `${here.low} to ${here.high}`]);
@@ -358,19 +360,18 @@ test('why outbreaks still grow at 95% follows the first dose of the school, also
 });
 
 test('a share too small to be one child in 100 is never called none, and none is never called 0', () => {
-  for (const p of places) for (const x of presets(p, years)) for (const camp of [0, 50]) {
+  // The last one is made up: a year may come in which no country is in this position.
+  for (const p of [...places, { ...places[0], d1: 69, d2: 0, l1: 69, l2: 1, few: true }]) for (const x of presets(p, years)) for (const camp of [0, 50]) {
     const says = coverageText(p, x.d1, x.d2, years, camp);
     assert.doesNotMatch(says.main + says.note, /\b0 (with|had) both/, says.note);
     if (p.few) assert.doesNotMatch(says.note, /none with both/, says.note);
   }
-  const few = places.filter((p) => p.few).map((p) => p.name);
-  assert.ok(few.length > 0, 'at least one country is in this position, so the rule is used');
   assert.equal(dosesText(69, 0, 0, 'under 1'), 'First dose 69%, both under 1%');
   assert.equal(dosesText(42, 0), 'First dose 42%, both 0%');
 });
 
 test('with a campaign, the curve has two lines and the sentences say what it changed', () => {
-  const p = places.find((x) => x.iso === 'ETH');
+  const p = named('ETH');
   const d = { d1: p.d1, d2: p.d2, camp: 80 };
   const { here, who, curve, plain } = studyNow(setup(d.d1, d.d2, 100, d.camp), { who: true, curve: true, plain: true });
   const spec = curveSpec(curve, 100, undefined, plain);
