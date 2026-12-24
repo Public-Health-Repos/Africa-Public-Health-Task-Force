@@ -18,8 +18,8 @@ import { recentEvents, refreshedAt, behind } from '../lib/data';
 interface Props {
   title?: string;
   description?: string;
-  /** The page's own photo or cover; or a share picture made for it, 1200 by 630, with words for people who cannot see it. Without one the site draws a card. */
-  image?: string | { file: string; alt: string };
+  /** The page's own photo or cover, with words for people who cannot see it. `card`: a share picture of 1200 by 630. Without one the site draws a card. */
+  image?: string | { file: string; alt?: string; card?: boolean };
   /** Data pages use a wider canvas so charts and maps get the room. */
   wide?: boolean;
 }
@@ -30,7 +30,7 @@ const canonical = new URL(path, Astro.site);
 // The picture shown when this page is shared: its own photo or cover if it has one, else one drawn from its data.
 const here = path.slice(import.meta.env.BASE_URL.replace(/\/$/, '').length);
 const card = cardAt(here, title);
-const shot: { file: string; alt?: string } = (typeof image === 'string' ? { file: image } : image) ?? card;
+const shot: { file: string; alt?: string; card?: boolean } = (typeof image === 'string' ? { file: image } : image) ?? { ...card, card: true };
 const active30 = recentEvents(30).length;
 const refreshed = refreshedAt;
 const built = new Date().toISOString();
@@ -53,7 +53,8 @@ const built = new Date().toISOString();
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={new URL(u(shot.file), Astro.site)} />
-    {shot.alt && <><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:image:alt" content={shot.alt} /></>}
+    {shot.card && <><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /></>}
+    {shot.alt && <meta property="og:image:alt" content={shot.alt} />}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#0f2a23" />
     <link rel="manifest" href={u('/site.webmanifest')} />
@@ -123,7 +124,7 @@ const built = new Date().toISOString();
       <div class="wrap">
         <div class="foot-grid">
           <div>
-            <Logo variant="seal" id="logo-foot" class="foot-seal" label={`Seal of the ${site.name}`} />
+            <img class="foot-seal" src={u('/brand/seal-on-dark.svg')} alt={`Seal of the ${site.name}`} width="132" height="132" loading="lazy" decoding="async" />
             <div class="foot-name">{site.name}</div>
             <p>{site.tagline}</p>
             <p>Independent and voluntary. Not part of WHO, Africa CDC or any government. Founded {site.founded}, {site.base}.</p>

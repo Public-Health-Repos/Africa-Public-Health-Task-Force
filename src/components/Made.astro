@@ -6,10 +6,14 @@ import ReviewBadge from './ReviewBadge.astro';
 import Declared from './Declared.astro';
 import { tools, type Tool } from '../data/tools';
 import { reviewStatus } from '../lib/review';
-import { indicatorsFetchedAt } from '../lib/data';
+import { indicatorsFetchedAt, olderMeasures } from '../lib/data';
 import { fmtDate, listed } from '../lib/format';
 import { u } from '../lib/paths';
-interface Props { id: keyof typeof tools }
+interface Props {
+  id: keyof typeof tools;
+  /** The WHO measures it stands on, when they are always the same. One of them can be from an earlier copy. */
+  measures?: string[];
+}
 const t: Tool = tools[Astro.props.id];
 const people = await getCollection('people');
 const names = t.authors.map((id) => people.find((p) => p.id === id)!.data.name);
@@ -18,5 +22,5 @@ const rv = reviewStatus(t, people, `Tool ${Astro.props.id}`);
 <div class="made">
   <TrialStamp status={t.status} confirmedBy={t.confirmedBy} says={t.says} />
   <p class="review-line"><ReviewBadge s={rv} /></p>
-  <p class="small muted">Made by {listed(names)}, who {names.length === 1 ? 'answers' : 'answer'} for it. This version is of {fmtDate(t.updated)}. WHO’s figures were fetched on {fmtDate(indicatorsFetchedAt)}. <Declared authors={t.authors} funding={t.funding} /> Found a mistake? <a href={u('/corrections/#report')}>Tell us</a> and we will correct it in public.</p>
+  <p class="small muted">Made by {listed(names)}, who {names.length === 1 ? 'answers' : 'answer'} for it. This version is of {fmtDate(t.updated)}. WHO’s figures were fetched on {fmtDate(indicatorsFetchedAt)}. {Astro.props.measures && olderMeasures(Astro.props.measures)} <Declared authors={t.authors} funding={t.funding} /> Found a mistake? <a href={u('/corrections/#report')}>Tell us</a> and we will correct it in public.</p>
 </div>

@@ -153,7 +153,7 @@ const parts = [
   ...(rain ? [{ id: 'rain', label: 'Rain' }] : []),
 ];
 ---
-<Base wide title={`${c.name}: health profile`} description={`Health in ${the} on one page: key figures beside the African median and beside its neighbours, 13 health targets, outbreak notices, trends and emergency readiness.`}>
+<Base wide title={`${c.name}: health profile`} description={`${life.mine ? `Life expectancy in ${the} is ${life.text} years (WHO, ${life.mine.year}).` : `Health in ${the} on one page.`} Key figures beside the African median and the neighbours, ${targets.length} health targets, outbreak notices and trends.`}>
   <PageHero compact eyebrow={`Country profile · ${c.region} Africa`} title={c.name} crumbs={[{ href: `/watch/countries/${c.slug}/`, label: c.name }]}>
     <div class="pr-act">
       <CountryPicker iso={c.iso3} />

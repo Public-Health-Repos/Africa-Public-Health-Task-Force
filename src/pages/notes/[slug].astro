@@ -12,7 +12,7 @@ const { n } = Astro.props;
 const { Content } = await render(n);
 const author = (await getCollection('people')).find((p) => p.id === n.data.owner);
 ---
-<Base title={n.data.title} description={n.data.summary} image={n.data.cover}>
+<Base title={n.data.title} description={n.data.summary} image={n.data.cover && { file: n.data.cover, alt: n.data.coverAlt }}>
   <article>
     <section class="page-hero">
       <div class="wrap">

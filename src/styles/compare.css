@@ -296,4 +296,6 @@
   .tw-axis b { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
   .tw-regions button { display: inline-flex !important; border: 0; min-height: 0; background: none; }
   .tw-regions i { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  /* Drawn for the screen, and two thirds of that size here. */
+  .tw-plot, .tw-plot > svg { height: auto; } .tw-plot .axes text { font-size: 15px; }
 }

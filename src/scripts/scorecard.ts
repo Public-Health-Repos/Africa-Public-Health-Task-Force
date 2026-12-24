@@ -19,6 +19,8 @@ if (root) {
   const about = $('[data-h-about]'), aboutAll = [...about.childNodes], rule = $('[data-h-rule]'), ruleAll = [...rule.childNodes].map((n) => n.cloneNode(true)), orders = [...order.children];
   const slugs = targets.map((t) => t.slug), good = (t: Info) => (t.kind === 'min' ? 'right' : 'left') as 'left' | 'right';
   const wordsOf = (td: Element) => td.querySelector('.visually-hidden')!.textContent!;
+  /** A mark and its figure: "Target met. 9.2%". Where there is none, "No figure" is said once. */
+  const both = (c: Cell) => (c.brief === c.label ? c.label : `${c.label}. ${c.brief}`);
 
   // ------------------------------------------------------------------ One target on its scale
   const px = (v: number) => `${(v * 100).toFixed(2)}%`;
@@ -87,7 +89,7 @@ if (root) {
     const road = (key = '') => el('a', { href: `${data.base}outlook/?c=${l.slug}${key && `&m=${key}`}`, textContent: 'Where it is heading by 2030' });
     if (i < 0) {
       more.append(road());
-      return [el('ul', { className: 'ht-words' }, ...l.cells.map((c, n) => el('li', {}, quiet(el('i', { className: `sc ${c.k}`, textContent: kindMark[c.k] })), el('b', { textContent: targets[n].short }), el('span', { textContent: `${c.label}. ${c.brief}` })))), more];
+      return [el('ul', { className: 'ht-words' }, ...l.cells.map((c, n) => el('li', {}, quiet(el('i', { className: `sc ${c.k}`, textContent: kindMark[c.k] })), el('b', { textContent: targets[n].short }), el('span', { textContent: both(c) })))), more];
     }
     if (targets[i].road && l.cells[i].x != null) more.append(road(targets[i].key));
     const back = el('button', { type: 'button', textContent: `All ${targets.length} marks of ${l.name}` });
@@ -106,7 +108,7 @@ if (root) {
     },
     says: (i, s, seen) => {
       const t = targets[i], where = s.region && !s.q ? `${s.region} Africa` : '', cells = seen.flatMap((l) => (t ? [l.cells[i]] : l.cells)), n = tallyKinds(cells.map((c) => c.k));
-      if (t) return seen.length === 1 ? `${seen[0].name}: ${cells[0].label}. ${cells[0].brief}.` : sayTally(n, where, t.due ? 'target' : 'benchmark');
+      if (t) return seen.length === 1 ? `${seen[0].name}: ${both(cells[0])}.` : sayTally(n, where, t.due ? 'target' : 'benchmark');
       const who = where || (seen.length === lines.length ? '' : seen.length === 1 ? seen[0].name : `${seen.length} countries`);
       return `${who && `${who}: `}${n.met} of ${cells.length - n.none} marks are “Target met”. ${n.open} ${n.open === 1 ? 'is' : 'are'} too close to call.`;
     },

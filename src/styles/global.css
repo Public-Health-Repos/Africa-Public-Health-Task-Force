@@ -363,9 +363,12 @@ td a:hover { text-decoration: underline; }
   :is(.table-wrap, .lc-table)[data-wide] :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--surface) padding-box; box-shadow: 1px 0 0 var(--line); }
   :is(.table-wrap, .lc-table)[data-wide] thead th:first-child { background: var(--surface-2) padding-box; }
   /* The numbers of a chart scroll down as well: its corner stays above both the years and the names, and its title within the box. */
-  .lc-table[data-wide] { container-type: inline-size; } .lc-table[data-wide] caption { position: sticky; left: 0; max-width: 100cqi; } .lc-table[data-wide] thead th:first-child { z-index: 2; }
+  :is(.table-wrap, .lc-table)[data-wide] { container-type: inline-size; } :is(.table-wrap, .lc-table)[data-wide] caption:not(.visually-hidden, .sr) { position: sticky; left: 0; max-width: 100cqi; } .lc-table[data-wide] thead th:first-child { z-index: 2; }
   .table-wrap[data-wide] :is(th, td)[colspan]:first-child { position: static; box-shadow: none; }
+  .table-wrap[data-wide] .tgroup span { display: inline-block; position: sticky; left: 0.6rem; max-width: calc(100cqi - 1.2rem); }
 }
+.tgroup th { font: 600 0.92rem/1.4 var(--font-body); letter-spacing: 0; text-transform: none; white-space: normal; color: var(--ink); padding-top: 0.9rem; }
+.tgroup small { font-weight: 400; color: var(--ink-2); }
 @media screen and (max-width: 43.75em), screen and (pointer: coarse) { :is(.table-wrap, .lc-table)[data-wide]::before { content: 'Swipe sideways for more columns \2192'; } }
 @media (max-width: 700px) {
   th { white-space: normal; letter-spacing: 0.02em; vertical-align: bottom; }
@@ -904,8 +907,9 @@ td .spark { width: 90px; height: 24px; }
 .logo { display: block; color: var(--brand); }
 .logo .logo-accent { fill: var(--accent); }
 .brand-mark.logo { width: 38px; height: 38px; }
-.site-footer .logo { color: var(--on-deep); width: 132px; height: 132px; margin-bottom: 1.1rem; }
-.site-footer .logo .logo-accent { fill: #e0a040; }
+.foot-seal { display: block; width: 132px; height: 132px; margin-bottom: 1.1rem; }
+/* A picture keeps its own pale colours, so with the reader's high-contrast colours it brings its ground along. */
+@media (forced-colors: active) { .foot-seal { background: #0f2a23; border-radius: 50%; forced-color-adjust: none; } }
 .brand-show { display: grid; place-items: center; padding: clamp(1.5rem, 4vw, 3rem); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 .brand-show .logo { width: min(100%, 340px); height: auto; }
 .print-mark { display: none; }
@@ -1198,8 +1202,8 @@ a.plain:hover { text-decoration: underline; }
 .sources-list { margin: 0; padding-left: 1.6rem; display: grid; gap: 0.5rem; font-size: 0.92rem; max-width: 90ch; }
 .sources-list li { padding-left: 0.3rem; }
 .sources-list li:target, tr:target > td { background: var(--surface-2); border-radius: 4px; }
-/* On a phone the picture is about half its drawn size, so its words and numbers are drawn larger. */
-@media (max-width: 30em) {
+/* On a phone and on paper the picture is about half its drawn size, so its words and numbers are drawn larger. */
+@media print, (max-width: 30em) {
   .tri-node text { font-size: 22px; } .tri-centre { font-size: 21px; } .tri-node ~ .tri-centre:not(.tri-centre + .tri-centre) { translate: 0 -6px; }
   .triad-fig a { transform-box: fill-box; transform-origin: center; scale: 1.5; }
 }

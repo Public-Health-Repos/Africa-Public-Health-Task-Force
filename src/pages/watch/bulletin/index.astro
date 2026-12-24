@@ -2,7 +2,7 @@
 import Base from '../../../layouts/Base.astro';
 import Share from '../../../components/Share.astro';
 import { getCollection } from 'astro:content';
-import { countries, byIso, signals, isOver, endedIn, recentEvents, recentCountries, recentNamed, rainSummary, rainfall, indicatorList, indicatorsFetchedAt, refreshedAt, familyOf, ihr } from '../../../lib/data';
+import { countries, byIso, signals, isOver, endedIn, recentEvents, recentCountries, recentNamed, rainSummary, rainfall, indicatorList, indicatorsFetchedAt, olderMeasures, refreshedAt, familyOf, ihr } from '../../../lib/data';
 import { forecastDays } from '../../../lib/ages';
 import { targets, scorecard } from '../../../lib/targets';
 import { fmtDate, fmtNum, isoWeek, daysBetween, inSentence, listed } from '../../../lib/format';
@@ -152,7 +152,7 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
       )}
 
       <footer class="b-foot">
-        <p><strong>About this bulletin.</strong> It is compiled by software each time the site’s data refresh. It draws on three public sources: <a href={signals.sourceUrl} rel="noopener">WHO Disease Outbreak News</a> (retrieved {fmtDate(signals.fetchedAt)}), the <a href="https://www.who.int/data/gho" rel="noopener">WHO Global Health Observatory</a> (retrieved {fmtDate(indicatorsFetchedAt)}) and <a href={rainfall.sourceUrl} rel="noopener">Open-Meteo</a> (retrieved {fmtDate(rainfall.fetchedAt)}). No one has edited this issue by hand. It contains no unpublished information, and it is not an official alert. For decisions, go to the source and to your national public health institute.</p>
+        <p><strong>About this bulletin.</strong> It is compiled by software each time the site’s data refresh. It draws on three public sources: <a href={signals.sourceUrl} rel="noopener">WHO Disease Outbreak News</a> (retrieved {fmtDate(signals.fetchedAt)}), the <a href="https://www.who.int/data/gho" rel="noopener">WHO Global Health Observatory</a> (retrieved {fmtDate(indicatorsFetchedAt)}) and <a href={rainfall.sourceUrl} rel="noopener">Open-Meteo</a> (retrieved {fmtDate(rainfall.fetchedAt)}). {olderMeasures()} No one has edited this issue by hand. It contains no unpublished information, and it is not an official alert. For decisions, go to the source and to your national public health institute.</p>
         <p>Cite as: {site.name}. Africa Health Bulletin, week {wk.week} of {wk.year}. Issued {fmtDate(issued)}. {new URL(u('/watch/bulletin/'), Astro.site).href}</p>
       </footer>
     </div>

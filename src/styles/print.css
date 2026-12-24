@@ -23,7 +23,7 @@
   .th-sort { display: contents; } .th-sort::after { content: none !important; }
 
   /* Keep a chart whole. Only the tallest panels run on to the next page, so that they do not leave a hole. */
-  .ol-stage, .rw-list, .figure:has(table) { break-inside: auto; }
+  .ol-stage, .rw-list, .figure:has(table), .table-wrap:has(tr:nth-child(16)) { break-inside: auto; }
   svg, figure, .stamp, .legend, .ol-dots, .numbers > div, li { break-inside: avoid; }
   .fig-head, .section-head, .kicker, .eyebrow, .legend { break-after: avoid; }
   .map svg, .rw-map > svg { max-height: 122mm; }

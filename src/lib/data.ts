@@ -7,6 +7,7 @@ import rainfallRaw from '../data/generated/rainfall.json';
 import statusRaw from '../data/generated/status.json';
 import reviewRaw from '../data/generated/review.json';
 import type { Gap } from './secondview.ts';
+import { olderAmong } from './ages.ts';
 
 export interface Country {
   iso3: string;
@@ -57,6 +58,8 @@ export const indicators = indicatorsRaw.indicators as unknown as Record<string, 
 /** Where the World Bank's figure for the same country and year is far from WHO's (secondview.ts), from the last nightly review. */
 export const gaps: Gap[] = (reviewRaw.checks as { gaps?: Gap[] }[]).flatMap((c) => c.gaps ?? []);
 export const indicatorsFetchedAt = indicatorsRaw.fetchedAt;
+/** When one WHO measure was read: earlier than the others when its newest version could not be used. */
+export const readAt = (key: string): string => indicators[key]?.fetchedAt ?? indicatorsFetchedAt;
 /** WHO's published range around one figure, or null when WHO gives none. */
 export function rangeOf(key: string, iso: string, year?: number): { lo: number; hi: number } | null {
   const r = indicators[key]?.range?.[iso];
@@ -287,6 +290,11 @@ export const sourceStatus = statusRaw as unknown as Record<string, SourceStatus>
  * fallen more than three days behind the rest is counted separately.
  */
 export const refreshedAt = [sourceStatus.signals?.lastSuccess ?? signals.fetchedAt, sourceStatus.indicators?.lastSuccess ?? indicatorsFetchedAt].sort()[0];
+/** A sentence on those of these WHO measures that are older than the date beside them. Empty when there is none. */
+export const olderMeasures = (keys: string[] = Object.keys(indicators)): string => olderAmong(keys.flatMap((k) => {
+  const since = sourceStatus.indicators?.carried?.[k]?.since;
+  return indicators[k] && since && since < indicatorsFetchedAt.slice(0, 10) ? [{ name: indicators[k].label, read: since }] : [];
+}));
 export const behind = Object.values(sourceStatus).filter((s) => !s.lastSuccess || new Date(refreshedAt).getTime() - new Date(s.lastSuccess).getTime() > 3 * 86_400_000).length;
 
 // ---- Demographics (World Bank) -------------------------------------------

@@ -56,11 +56,22 @@ test('the list and the chart both begin with the unit', () => {
       const v = look(m.key, { unit, region: 'West' });
       for (const line of [H.listNote(v, null), H.trendNote(v, 0), H.trendNote(v, 2)]) assert.ok(line.startsWith(`${X.unitLine(v)}.`), `${m.key} ${unit}: ${line}`);
     }
-  assert.equal(H.trendNote(look('malaria_deaths'), 1), 'Per 100,000 people.');
-  assert.equal(H.trendNote(look('malaria_deaths'), 0), 'Per 100,000 people. The line is Africa as a whole. Choose countries to add their lines.');
+  const line = (v, chosen) => H.trendNote(v, chosen).replace(/ WHO also has .*$/, '');
+  assert.equal(line(look('malaria_deaths'), 1), 'Per 100,000 people.');
+  assert.equal(line(look('malaria_deaths'), 0), 'Per 100,000 people. The line is Africa as a whole. Choose countries to add their lines.');
   assert.match(H.trendNote(look('malaria_deaths', { unit: 'number' }), 0), / The line is the African total\. /);
   assert.match(H.trendNote(look('dtp3'), 0), / The line is the African median\. /);
-  assert.equal(H.trendNote(look('malaria_deaths', { region: 'West' }), 0), 'Per 100,000 people. Each thin line is a country of West Africa. Choose countries to add their lines.');
+  assert.equal(line(look('malaria_deaths', { region: 'West' }), 0), 'Per 100,000 people. Each thin line is a country of West Africa. Choose countries to add their lines.');
+});
+
+test('figures from before the first year on offer are not left out in silence', () => {
+  for (const m of Object.values(indicators))
+    for (const region of ['', 'West']) {
+      const v = look(m.key, { region }), isos = new Set(v.scope.map((p) => p.iso));
+      const n = [...v.at].filter(([iso]) => isos.has(iso)).flatMap(([, c]) => [...c.keys()]).filter((y) => y < v.years[0]).length;
+      const said = / WHO also has (one|\d+) figures? from before (\d{4}), too few for a map\. (It is|They are) in the download below\.$/.exec(H.trendNote(v, 1));
+      assert.deepEqual(said && [said[1], said[2]], n ? [n === 1 ? 'one' : String(n), String(v.years[0])] : null, `${m.key} ${region}`);
+    }
 });
 
 test('countries with the same figure share a place in the list, from either end', () => {

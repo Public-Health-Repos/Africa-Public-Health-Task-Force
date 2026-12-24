@@ -6,6 +6,7 @@ import { fmtDate } from '../../lib/format';
 import { u } from '../../lib/paths';
 import { site } from '../../site';
 import { coverageOf, atlasHref } from '../../lib/coverage';
+import { cardAt } from '../../lib/cards';
 import { reviewStatus } from '../../lib/review';
 import ReviewBadge from '../../components/ReviewBadge.astro';
 import Listen from '../../components/Listen.astro';
@@ -22,7 +23,9 @@ const who = (ids: string[]) => ids.map((id) => people.find((x) => x.id === id)?.
 const rv = reviewStatus(p.data, people, `Briefing ${p.id}`);
 const authors = p.data.authors.map((id) => people.find((x) => x.id === id)).filter(Boolean) as typeof people;
 const others = (await getCollection('briefings', (b) => !b.data.draft && b.id !== p.id)).sort((a, b) => +b.data.date - +a.data.date).slice(0, 2);
-const ld = { '@context': 'https://schema.org', '@type': 'Article', headline: p.data.title, description: p.data.summary, datePublished: p.data.date.toISOString(), dateModified: (p.data.updated ?? p.data.date).toISOString(), author: who(p.data.authors).map((a) => ({ '@type': 'Person', name: a.name })), publisher: { '@type': 'Organization', name: site.name } };
+const url = new URL(Astro.url.pathname, Astro.site).href;
+const picture = new URL(u(p.data.cover ?? cardAt(`/briefings/${p.id}/`, p.data.title).file), Astro.site).href;
+const ld = { '@context': 'https://schema.org', '@type': 'Article', url, mainEntityOfPage: url, image: [picture], headline: p.data.title, description: p.data.summary, datePublished: p.data.date.toISOString(), dateModified: (p.data.updated ?? p.data.date).toISOString(), author: who(p.data.authors).map((a) => ({ '@type': 'Person', name: a.name })), publisher: { '@type': 'Organization', name: site.name } };
 const words = (p.body ?? '').split(/\s+/).length;
 /** Turn a YouTube or Vimeo page link into its embeddable player address. */
 const embed = (url?: string) => {
@@ -36,7 +39,7 @@ const embed = (url?: string) => {
 const player = embed(p.data.video);
 const isFile = p.data.video && !player;
 ---
-<Base title={p.data.title} description={p.data.summary} image={p.data.cover}>
+<Base title={p.data.title} description={p.data.summary} image={p.data.cover && { file: p.data.cover, alt: p.data.coverAlt }}>
   <script type="application/ld+json" slot="head" set:html={JSON.stringify(ld)} />
   <article>
     <section class="page-hero">

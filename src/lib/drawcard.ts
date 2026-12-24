@@ -132,4 +132,4 @@ export function draw(card: Card): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${out.join('')}</svg>`;
 }
 
-export const png = (card: Card): Promise<Buffer> => sharp(Buffer.from(draw(card))).png({ palette: true, colours: 96, effort: 4 }).toBuffer();
+export const png = (card: Card): Promise<Buffer> => sharp(Buffer.from(draw(card))).png({ palette: true, colours: 96, dither: 0, effort: 4 }).toBuffer();

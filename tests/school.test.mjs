@@ -427,6 +427,6 @@ test('the picture that goes with a shared link shows what the model still says',
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
   assert.ok(png.length < 100_000, 'small enough for a phone on a slow line');
   const page = readFileSync(new URL('../src/pages/models/measles-school.astro', import.meta.url), 'utf8');
-  assert.match(page, /image=\{\{ file: '\/og-measles-school\.png', alt: SHARED \}\}/);
+  assert.match(page, /image=\{\{ file: '\/og-measles-school\.png', alt: SHARED, card: true \}\}/);
   assert.match(page, /const SHARED = '[^']*first dose of 54% and both doses of 8%, 54 children catch it\. With both doses at 95%, 6 do\.'/);
 });

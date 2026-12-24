@@ -66,19 +66,21 @@ const tip = (p: Panel, id: string, s: Standing) =>
   <summary>Show the numbers</summary>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Measure</th><th>Country</th><th class="num">Figure</th><th class="num">WHO’s range</th><th class="num">Year</th><th>Beside the African median</th></tr></thead>
-      <tbody>
-        {panels.flatMap((p) => p.rows.map(({ iso: id, s }, i) => (
-          <tr>
-            <td>{i === 0 ? <><a href={u(`/watch/explorer/?i=${p.key}&c=${iso}`)}>{p.ind.label}</a><br /><small class="muted">{p.ind.unit}</small></> : <span class="visually-hidden">{p.ind.label}</span>}</td>
-            <td>{name(id)}</td>
-            <td class="num">{s.text}</td>
-            <td class="num">{range(p, s) || 'not published'}</td>
-            <td class="num">{s.mine?.year ?? ''}</td>
-            <td>{s.word ? `${s.word} (${say(p, p.median)})` : 'Not compared'}</td>
-          </tr>
-        )))}
-      </tbody>
+      <thead><tr><th scope="col">Country</th><th scope="col" class="num">Figure</th><th scope="col" class="num">WHO’s range</th><th scope="col" class="num">Year</th><th scope="col">Beside the African median</th></tr></thead>
+      {panels.map((p) => (
+        <tbody>
+          <tr class="tgroup"><th colspan="5" scope="rowgroup"><span><a href={u(`/watch/explorer/?i=${p.key}&c=${iso}`)}>{p.ind.label}</a> <small>{p.ind.unit}</small></span></th></tr>
+          {p.rows.map(({ iso: id, s }) => (
+            <tr>
+              <td>{name(id)}</td>
+              <td class="num">{s.text}</td>
+              <td class="num">{range(p, s) || 'not published'}</td>
+              <td class="num">{s.mine?.year ?? ''}</td>
+              <td>{s.word ? `${s.word} (${say(p, p.median)})` : 'Not compared'}</td>
+            </tr>
+          ))}
+        </tbody>
+      ))}
     </table>
   </div>
 </details>

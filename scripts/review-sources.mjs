@@ -70,7 +70,10 @@ const curly = (s) => s.replace(/'/g, '’');
 const add = (group, level, title, detail, items = [], more = {}) => checks.push({ id: `${group}-${checks.length + 1}`, group, level, title: curly(title), detail: curly(detail), items: items.slice(0, 2000), more: Math.max(0, items.length - 2000), ...Object.fromEntries(Object.entries(more).filter(([, v]) => v?.length)) });
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 const fig = (v) => v.toLocaleString('en-GB', { maximumFractionDigits: 3 });
-const getJson = async (url) => { const r = await fetch(url, { headers: { 'user-agent': 'open-data-check/1.0' }, signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error(`${r.status} ${url}`); return r.json(); };
+const getJson = async (url, again = 1) => {
+  try { const r = await fetch(url, { headers: { 'user-agent': 'open-data-check/1.0' }, signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error(`${r.status} ${url}`); return await r.json(); }
+  catch (err) { if (!again) throw err; await new Promise((done) => setTimeout(done, 5000)); return getJson(url, again - 1); }
+};
 
 const put = (list) => { for (const c of list) add(c.group, c.level, c.title, c.detail, c.items, { tech: c.tech, todo: c.todo }); };
 

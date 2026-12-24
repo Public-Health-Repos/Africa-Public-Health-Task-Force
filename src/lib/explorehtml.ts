@@ -50,7 +50,13 @@ export const trendNote = (v: View, chosen: number): string => [
   v.region ? `Each thin line is a country of ${regionName(v.region)}.` : chosen ? '' : `The line is ${v.rate ? '' : 'the '}${middleName(v)}.`,
   chosen ? '' : 'Choose countries to add their lines.',
   v.m.newMethod && v.years[0] < v.m.newMethod.from ? v.m.newMethod.note : '',
+  earlier(v),
 ].filter(Boolean).join(' ');
+/** The years begin where enough countries have a figure. What WHO has from before is in the file, and the page says so. */
+function earlier(v: View): string {
+  const n = v.scope.reduce((sum, p) => sum + [...(v.at.get(p.iso)?.keys() ?? [])].filter((y) => y < v.years[0]).length, 0);
+  return n ? `WHO also has ${n === 1 ? 'one figure' : `${n} figures`} from before ${v.years[0]}, too few for a map. ${n === 1 ? 'It is' : 'They are'} in the download below.` : '';
+}
 /** The class that gives a chosen country its colour. */
 const slot = (chosen: (string | null)[], iso: string): string => { const k = chosen.indexOf(iso); return k < 0 ? '' : ` on s${k + 1}`; };
 

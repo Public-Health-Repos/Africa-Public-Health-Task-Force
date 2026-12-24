@@ -124,10 +124,14 @@ export function mountChart(el: HTMLElement, initial: ChartSpec, after?: After): 
     tip.style.maxWidth = `${Math.max(150, (flip ? left : el.clientWidth - left) - 14)}px`;
   };
 
-  const draw = () => {
+  const paper = matchMedia('print');
+  const draw = (wide = plot.clientWidth) => {
     const x = at < 0 ? null : spec.x[at];
-    width = Math.max(280, Math.round(plot.clientWidth));
-    plot.innerHTML = renderLineChart(spec, width);
+    width = Math.max(280, Math.round(wide));
+    // On paper a narrow chart is flatter than on a screen, so that more of them share a page.
+    const tall = (Array.isArray(spec.height) ? spec.height[1] : spec.height) ?? 300;
+    plot.toggleAttribute('data-paper', paper.matches);
+    plot.innerHTML = renderLineChart(paper.matches ? { ...spec, height: Math.min(tall, Math.max(160, Math.round(width * 0.55))) } : spec, width);
     const svg = plot.querySelector('svg')!;
     // The plot around the picture carries its label, because that is what takes the keyboard.
     svg.setAttribute('aria-hidden', 'true');
@@ -192,9 +196,14 @@ export function mountChart(el: HTMLElement, initial: ChartSpec, after?: After): 
     live.textContent = `${nameX(spec.x[k], spec)}. ${[...lines.map((l) => `${l.name}: ${l.v == null ? spec.none ?? 'no figure' : bounded(l.is, full(l.v))}${l.flag ? ', flagged' : ''}`), ...ranges.map((r) => `${r.name}: ${r.say(full)}`)].join('. ')}.`;
   });
 
-  new ResizeObserver(() => {
-    if (Math.abs(plot.clientWidth - width) > 4) draw();
-  }).observe(plot);
+  const fit = () => { if (Math.abs(plot.clientWidth - width) > 4) draw(); };
+  new ResizeObserver(fit).observe(plot);
+  // A picture that is only made smaller for the paper gets letters that nobody can read. So it is drawn again for the width it
+  // has there. Chrome and Edge tell the page once the paper is laid out. The others only say that they will print: there a wide
+  // chart is drawn for a page of A4.
+  addEventListener('beforeprint', () => { if (plot.clientWidth > 640) draw(640); });
+  paper.addEventListener('change', fit);
+  addEventListener('afterprint', fit);
   const update = (next: ChartSpec) => {
     spec = next;
     draw();

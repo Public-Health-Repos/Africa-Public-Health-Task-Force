@@ -82,7 +82,7 @@ const ICON = {
   end: 'M5 5v14l9.4-7zM15.6 5H18v14h-2.4z',
 };
 ---
-<Base wide image={{ file: '/og-measles-school.png', alt: SHARED }} title="Measles in one school" description="A simulation: one child with measles walks into a school. Pick an African country, press play, and watch how far it spreads with that country’s estimated vaccine coverage, next to the same school at 95%.">
+<Base wide image={{ file: '/og-measles-school.png', alt: SHARED, card: true }} title="Measles in one school" description="A simulation: one child with measles walks into a school. Pick an African country, press play, and watch how far it spreads with that country’s estimated vaccine coverage, next to the same school at 95%.">
   <PageHero compact eyebrow="Simulation · 54 countries" title="Measles in one school" said="A simulation." lede="One child with measles walks in. How many others catch it?" />
 
   <section class="section tight">
@@ -308,7 +308,7 @@ const ICON = {
       </div>
       <div>
         <h2 class="h3">Who made this</h2>
-        <Made id="school" />
+        <Made id="school" measures={['mcv1', 'mcv2']} />
         <h2 class="h3 mt2">Measles in the published figures</h2>
         <ul class="ms-links">
           <li><a data-s="to-figures" href={u(`/watch/explorer/?i=mcv1&c=${START.iso}`)}>Measles vaccine coverage in {place.name}, year by year</a></li>

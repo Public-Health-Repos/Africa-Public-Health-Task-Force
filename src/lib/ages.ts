@@ -35,6 +35,17 @@ export function whyOlder({ since, tried, kind }: Older, who = 'WHO'): string | n
 }
 
 /**
+ * Many measures stand under one date. This names the ones that are from an earlier copy: "One measure is from an earlier copy,
+ * read on 20 December 2026: “Measles vaccine coverage (first dose)”." Empty when there is none.
+ */
+export function olderAmong(old: { name: string; read: string }[]): string {
+  const days = [...new Set(old.map((m) => day(m.read)))].sort();
+  if (!old.length) return '';
+  const copy = days.length === 1 ? `an earlier copy, read on ${longDate(days[0])}` : `earlier copies, the oldest read on ${longDate(days[0])}`;
+  return `${old.length === 1 ? 'One measure is' : `${old.length} measures are`} from ${copy}${old.length < 3 ? `: ${old.map((m) => `“${m.name}”`).join(' and ')}` : ''}.`;
+}
+
+/**
  * A forecast grows old even when nothing is wrong. `from` is its first day and it covers `days` days.
  *   'new'   made today or yesterday
  *   'made'  some of its days are over: say when it was made

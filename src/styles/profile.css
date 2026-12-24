@@ -246,8 +246,9 @@ body.wide .pr-first { padding-top: 0.4rem; }
   .pr-trends { grid-template-columns: 1fr 1fr; gap: 6pt; } .pr-trends > .figure { break-inside: avoid; padding: 7pt 8pt; } .pr-trends > details > summary { margin-bottom: 4pt; }
   .pr-trends h3 { font-size: 9.4pt; } .pr-trends .sub, .pr-trends .lc-legend { font-size: 7.6pt; line-height: 1.35; } .pr-trends .lc-say { font-size: 8.4pt; line-height: 1.4; margin-block: 3pt 0; }
   .pr-trends .stamp { font-size: 6.4pt; line-height: 1.45; gap: 0 7pt; margin-top: 4pt; padding-top: 3pt; } .pr-trends .stamp a[href$='.csv'] { display: none; }
-  /* The chart is drawn for the screen and shrinks to half the paper: its numbers are set larger to stay readable. */
-  .pr-trends :is(.lc-tick, .lc-axis) { font-size: 14.5px; }
+  /* Some browsers print the chart as it was drawn for the screen, at half its size: there its numbers are set larger. The others draw it anew (scripts/charts.ts). */
+  .pr-trends .lc-plot:not([data-paper]) :is(.lc-tick, .lc-axis) { font-size: 14.5px; }
+  .loc text, .loc .loc-km { font-size: 14px; }
   .rb li { font-size: 8.6pt; padding-block: 3pt; } .pr-ready { gap: 0 7mm; } .pr-ready > details .rb { column-gap: 7mm; }
   .nb-track i, .nb-key i, .loc path, .rain i, .rb-track, .rb-track i, .fam { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

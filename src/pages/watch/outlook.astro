@@ -245,7 +245,7 @@ const noBetter = fitted.filter((f) => f.model.track.ratio > 0.98).map((f) => goa
       </div>
       <div>
         <h2 class="h3">Who made this</h2>
-        <Made id="outlook" />
+        <Made id="outlook" measures={fitted.map((f) => f.m.key)} />
       </div>
     </div>
   </section>

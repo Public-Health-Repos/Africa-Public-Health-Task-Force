@@ -38,7 +38,7 @@ const jsonld = {
   sameAs: [...d.links.map((l) => l.url), ...(d.orcid ? [`https://orcid.org/${d.orcid}`] : [])],
 };
 ---
-<Base title={`${d.name}: ${d.discipline}`} description={d.headline ?? `${d.name}, ${d.role}, ${site.name}.`} image={d.photo}>
+<Base title={`${d.name}: ${d.discipline}`} description={d.headline ?? `${d.name}, ${d.role}, ${site.name}.`} image={d.photo && { file: d.photo, alt: `Portrait of ${d.name}` }}>
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonld).replace(/</g, '\\u003c')} />
   <section class="page-hero">
     <div class="wrap">

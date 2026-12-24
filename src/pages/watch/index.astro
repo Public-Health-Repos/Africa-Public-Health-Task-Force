@@ -17,6 +17,7 @@ import { targets } from '../../lib/targets';
 import { fmtNum, fmtDate, listed } from '../../lib/format';
 import { areasAt, areasListed } from '../../lib/readiness';
 import { READ_OFTEN } from '../../lib/facts';
+import { forecastDays } from '../../lib/ages';
 import { changesOf, type Run } from '../../lib/changes';
 import { u } from '../../lib/paths';
 
@@ -58,7 +59,7 @@ const more = [
     <div class="numbers">
       <div><b>{month}</b><span>outbreak {month === 1 ? 'event' : 'events'} with a WHO notice in the last 30 days</span></div>
       <div><b>{named}</b><span>{named === 1 ? 'country' : 'countries'} named in WHO notices in the last 120 days</span></div>
-      <div><b>{heavy}</b><span>{heavy === 1 ? 'city' : 'cities'} of {rain.length} with {HEAVY} mm of rain or more forecast for 7 days</span></div>
+      <div data-forecast-from={rainfall.today}><b>{heavy}</b><span>{heavy === 1 ? 'city' : 'cities'} of {rain.length} with {HEAVY} mm of rain or more forecast for {forecastDays(rainfall.today)}</span></div>
       <div><b>{answered} of {status.length}</b><span>sources answered when we last read them. <a href={u('/sources/')}>Today’s data check</a></span></div>
     </div>
   </PageHero>

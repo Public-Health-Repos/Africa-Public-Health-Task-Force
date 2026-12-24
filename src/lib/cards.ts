@@ -4,7 +4,7 @@
  * about its own date. Articles and menu pages show their title. What each picture says is decided here;
  * src/lib/drawcard.ts draws it, and src/pages/share/ writes the files.
  */
-import { atYear, countries, demographics, fullYear, indicators, indicatorsFetchedAt, isCount, latest, latestMap, median, type Country } from './data';
+import { atYear, countries, demographics, fullYear, indicators, isCount, latest, latestMap, median, readAt, type Country } from './data';
 import { capital, fmtDate, fmtNum, soften, theName } from './format';
 import { topics, type Topic } from './topics';
 import { ageUnit } from './adjusted';
@@ -25,19 +25,19 @@ export interface Card {
   foot?: string;
 }
 
-const read = `WHO figures, read ${fmtDate(indicatorsFetchedAt)}`;
+const read = (key: string) => `WHO figures, read ${fmtDate(readAt(key))}`;
 const LIFE = 'life_expectancy';
 
 export function countryCard(c: Country): Card {
   const v = latest(LIFE, c.iso3), file = `/share/countries/${c.slug}.png`, kicker = `Country profile · ${c.region} Africa`, onMap = `${capital(theName(c.name))} on a map of Africa.`;
   // WHO can take back the figures of one country. The picture then shows the country alone, and the site still goes out.
-  if (!v) return { file, look: 'paper', kicker, title: c.name, line: 'Health figures, each with its year and source', map: { one: c.iso3 }, foot: read, alt: onMap };
+  if (!v) return { file, look: 'paper', kicker, title: c.name, line: 'Health figures, each with its year and source', map: { one: c.iso3 }, foot: read(LIFE), alt: onMap };
   const mid = median(Object.values(latestMap(LIFE).values).map((x) => x.value));
   const [value, middle] = [v.value, mid].map((x) => fmtNum(x, indicators[LIFE].decimals));
   return {
     file, look: 'paper', kicker, title: c.name,
     figure: { value, unit: 'years', what: `Life expectancy at birth, ${v.year}`, beside: `The middle African country: ${middle} years` },
-    map: { one: c.iso3 }, foot: read,
+    map: { one: c.iso3 }, foot: read(LIFE),
     alt: `${onMap} Life expectancy at birth in ${v.year}: ${value} years. The middle African country: ${middle}.`,
   };
 }
@@ -56,7 +56,7 @@ export function topicCard(t: Topic): Card {
   return {
     file: `/share/diseases/${t.slug}.png`, look: 'paper', kicker: 'Disease data · Africa', title: t.name,
     figure: { value, what: `${ind.label}, ${year}`, beside },
-    map: { values: shade, ramp: ind.dir === 'better' ? 'cover' : 'burden', key: ['Lowest', count ? 'Highest per 100,000 people' : 'Highest'] }, foot: read,
+    map: { values: shade, ramp: ind.dir === 'better' ? 'cover' : 'burden', key: ['Lowest', count ? 'Highest per 100,000 people' : 'Highest'] }, foot: read(key),
     alt: `Map of Africa shaded by ${soften(ind.label)}${count ? ' for every 100,000 people' : ''}, ${year}: ${value} ${beside}.`,
   };
 }

@@ -13,7 +13,7 @@ import namesLicence from '../data/unicode-licence.txt?raw';
 import reviewRaw from '../data/generated/review.json';
 import { site } from '../site';
 import {
-  countries, byIso, indicatorList, indicatorsFetchedAt, families, demographics, ihr, signals, rainfall, newMethod, isCount, seriesOf, demo, type Country, gaps,
+  countries, byIso, indicatorList, indicatorsFetchedAt, readAt, families, demographics, ihr, signals, rainfall, newMethod, isCount, seriesOf, demo, type Country, gaps,
 } from './data';
 import { rangeLevels } from './levels.ts';
 import { targets, read, statusLabel } from './targets';
@@ -120,7 +120,7 @@ const who: Table[] = indicatorList.map((ind) => {
     level: ind.range && level && level.stated !== 'no' ? level.level : null, levelNote: ind.range ? level?.note : undefined,
     methodFrom: change?.from, methodNote: change?.note, updated: ind.sourceUpdated,
   };
-  const retrieved = day(ind.fetchedAt ?? indicatorsFetchedAt);
+  const retrieved = day(readAt(ind.key));
   return {
     id: ind.key, title: ind.label, text: MEANINGS[ind.key].text, note: [MEANINGS[ind.key].note, MEANINGS[ind.key].limits, surveyNote(ind), listGaps(gaps, ind, nameOf)].filter(Boolean).join(' ') || undefined, topic: ind.group, source: 'who', method: ind.range ? 'ranges' : undefined,
     page: { href: `/watch/explorer/?i=${ind.key}`, label: 'See it on the map' }, columns: MEASURE_COLUMNS, key: ['iso3', 'year', 'sex'],
@@ -169,13 +169,13 @@ const rows: Record<string, () => Cell[][]> = {
     const [year, value] = r.value != null ? [r.year, r.value] : t.key === 'workforce' ? [] : series.at(-1) ?? [];
     const base = r.base ?? (t.baseYear ? series.find(([y]) => y === t.baseYear)?.[1] : undefined);
     const unknown = !label && leavesOpen(t.key, { status: r.status, value, base });
-    return [c.iso3, c.name, t.key, t.label, t.goal, t.source, unknown ? 'Too low to measure' : label || statusLabel[r.status] || r.status, unknown ? 'The rate is so low that we cannot say how far there is to go.' : r.note, year, value, valueIs(t.key, value), base == null ? null : t.baseYear, base, valueIs(t.key, base), unknown || r.need == null ? null : trim(r.need, 3), region(c.iso3), day(indicatorsFetchedAt)];
+    return [c.iso3, c.name, t.key, t.label, t.goal, t.source, unknown ? 'Too low to measure' : label || statusLabel[r.status] || r.status, unknown ? 'The rate is so low that we cannot say how far there is to go.' : r.note, year, value, valueIs(t.key, value), base == null ? null : t.baseYear, base, valueIs(t.key, base), unknown || r.need == null ? null : trim(r.need, 3), region(c.iso3), day((t.key === 'workforce' ? ['doctors', 'nurses'] : [t.key]).map(readAt).sort()[0])];
   })),
   // One row for each country and goal. Where nothing is projected the row says why, so that a gap is never taken for a zero.
   outlook_2030: () => countries.flatMap((c) => fitted.map((f) => {
     const x = chances[c.iso3][f.m.key];
     // As on the pages, the chance is never 0 or 100: the method is not that sure of anything. The last column says so.
-    const tail = (latest?: number, p = 0.5) => [region(c.iso3), day(indicatorsFetchedAt), valueIs(f.m.key, latest), chanceOf(p).is];
+    const tail = (latest?: number, p = 0.5) => [region(c.iso3), day(readAt(f.m.key)), valueIs(f.m.key, latest), chanceOf(p).is];
     if (!x) {
       const last = seriesOf(f.m.key, c.iso3).at(-1);
       const why = gapOfCell(f.m.key, c.iso3);
