@@ -138,8 +138,9 @@ test('two countries, a year, a country with no figure, and a country chosen befo
   assert.equal(ask(`${indicators[none].label} ${gap}`).hits.find((h) => h.figure).figure, 'No figure');
   const home = ask('malaria', { home: 'ZMB' }).hits;
   assert.equal(home[0].href, '/watch/diseases/malaria/');
-  assert.equal(home[1].kind, 'Your country');
-  assert.equal(home[1].href, '/watch/explorer/?i=malaria_incidence&c=ZMB');
+  // Your own country comes second, as long as WHO has a figure for it.
+  if (indicators.malaria_incidence.series.ZMB?.length) assert.deepEqual([home[1].kind, home[1].href], ['Your country', '/watch/explorer/?i=malaria_incidence&c=ZMB']);
+  else assert.ok(home.every((h) => h.kind !== 'Your country'));
   assert.equal(ask('malaria kenya', { home: 'ZMB' }).hits.some((h) => h.kind === 'Your country'), false);
 });
 test('a figure that is only a limit says so, and words in brackets do not decide what a measure is about', () => {

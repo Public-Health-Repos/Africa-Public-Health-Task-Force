@@ -976,6 +976,8 @@ a.org-box { text-decoration: none; }
   .filter-toggle b { font: 500 0.68rem var(--font-mono); background: var(--ink); color: var(--bg); border-radius: 999px; min-width: 1.15rem; height: 1.15rem; display: inline-grid; place-items: center; padding: 0 0.25rem; }
   .filterbar .fmeta { margin-left: 0; flex: 1 1 100%; justify-content: space-between; }
 }
+/* Very large letters: the menu that stays in view gets a line of its own, or only its first letter would show beside the button. */
+@media (max-width: 19.9em) { .filterbar.collapsible > .fgroup.keep { flex-basis: 100%; } .stamp { overflow-wrap: anywhere; } }
 
 /* ───────── Visual-first layout: data pages ───────── */
 /* Charts, maps and tables get a wider canvas and a slim page header, so the

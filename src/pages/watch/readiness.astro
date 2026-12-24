@@ -118,7 +118,7 @@ const data = {
                   ))}
                 </tbody>
               </table>
-              <p class="empty mt1" data-h-empty hidden>No country fits. Try another name or another region.</p>
+              <p class="empty mt1" role="status" data-h-empty hidden>No country fits. Try another name or another region.</p>
             </div>
           </div>
           <Assumptions id="readiness" />
@@ -161,7 +161,7 @@ const data = {
     <div class="wrap">
       <div class="section-head"><div><h2>Where our work could help</h2><p>{weak.length > 0 && <>{capital(areasListed(weak))} {weak.length === 1 ? 'is' : 'are'} among the weakest areas, and {weak.length === 1 ? 'one' : 'areas'} we plan to work on. </>}{strong.length > 0 && <>{capital(areasListed(strong))} {strong.length === 1 ? 'scores' : 'score'} higher.</>}</p></div></div>
       <div class="rd-help">
-        <div><h3>From scores to a plan</h3><p>A ministry or a district can ask us to help turn its scores, and what outside experts found, into a short list of steps in order of need.</p><p><a href={u('/advisory/')}>Ask for help</a></p></div>
+        <div><h3>From scores to a plan</h3><p>A ministry or a district can ask us to help turn its scores into a short list of steps in order of need. What outside experts found goes into it too.</p><p><a href={u('/advisory/')}>Ask for help</a></p></div>
         <div><h3>Scores that can be checked</h3><p>We want to find out which areas can be checked from outside, and how the scores compare with what happened in real emergencies. This study is a proposal, and we are looking for people to join it.</p><p><a href={u('/research/#programmes')}>See the research programmes</a></p></div>
       </div>
     </div>

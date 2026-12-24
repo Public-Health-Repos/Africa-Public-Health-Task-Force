@@ -21,7 +21,7 @@ import { READ_OFTEN } from '../../lib/facts';
 import { u } from '../../lib/paths';
 import { corrections } from '../../data/corrections';
 import { SOURCES, sourceStates } from '../../../scripts/lib/review.mjs';
-import { OUTCOMES, blindSpots, drill, smallSlips } from '../../../scripts/lib/drill.mjs';
+import { OUTCOMES, blindSpots, drill, oneCountry, smallSlips } from '../../../scripts/lib/drill.mjs';
 import { replay, updatesIn } from '../../../scripts/lib/replay.mjs';
 import { RULES } from '../../../scripts/lib/pagecheck.mjs';
 import statusRaw from '../../data/generated/status.json';
@@ -77,6 +77,11 @@ const blind = blindSpots(copies), hardest = blind.filter((b) => b.noticed / b.of
 const slips = [1.1, 1.2, 1.3, 1.5, 2, 3].map((t) => smallSlips(copies, t));
 const first = slips[0], sure = slips.find((s) => s.noticed === s.of);
 const per = (t: number) => `${Math.round((t - 1) * 100)}%`;
+// One wrong figure in one country: how often it is noticed, in every 100 cases.
+const alone = (times: number) => { const s = oneCountry(copies, times); return Math.round((100 * s.noticed) / s.of); };
+const [half, tenth] = [alone(0.5), alone(0.1)];
+// A fault that only waits would be used if the source kept sending it.
+const onlyWait = result.faults.filter((f) => f.how === 'held').length;
 
 // ---- What the check found
 const of = (level: Check['level']) => review.checks.filter((c) => c.level === level);
@@ -170,16 +175,16 @@ const onPage = [
         <h2>What the check found</h2>
         <p>{flags.length ? `${flags.length} of ${review.checks.length} findings ${flags.length === 1 ? 'needs' : 'need'} a person to look.` : `None of the ${review.checks.length} findings needs a person to step in.`} Last run on {longDate(review.checkedAt)}{review.fullCheckedAt && review.fullCheckedAt.slice(0, 10) !== review.checkedAt.slice(0, 10) && `; the longer one, which asks a second publisher, on ${longDate(review.fullCheckedAt)}`}.</p>
       </div></div>
-      {[{ list: flags, name: 'A person should look', cls: 'flag', open: true }, { list: notes, name: 'Known gaps, worth knowing before you quote', cls: 'note', open: false }].filter((g) => g.list.length).map((g) => (
+      {[{ id: 'flags', list: flags, name: 'A person should look', cls: 'flag', open: true }, { id: 'notes', list: notes, name: 'Known gaps, worth knowing before you quote', cls: 'note', open: false }].filter((g) => g.list.length).map((g) => (
         <>
-          <h3 class="dc-h3">{g.name} <span>{g.list.length}</span></h3>
+          <h3 class="dc-h3" id={g.id}>{g.name} <span>{g.list.length}</span></h3>
           <div class={`dc-found ${g.cls}`}>
             {g.list.map((c) => (
               <details open={g.open}>
                 <summary><span><small>{forReaders(c.group)}{c.fullAt && c.fullAt.slice(0, 10) !== review.checkedAt.slice(0, 10) && `, checked ${fmtDate(c.fullAt)}`}</small>{forReaders(c.title)}</span></summary>
                 <div>
                   <p>{forReaders(c.detail)}</p>
-                  {c.items.length > 0 && <ul>{c.items.slice(0, SHOW).map((i) => <li>{forReaders(i)}</li>)}{total(c) > SHOW && <li>and {total(c) - SHOW} more, in the <a href={u('/data/review.csv')}>spreadsheet of this check</a></li>}</ul>}
+                  {c.items.length > 0 && <ul {...(c.items.length > 9 && { class: 'long', tabindex: 0 })}>{c.items.slice(0, SHOW).map((i) => <li>{forReaders(i)}</li>)}{total(c) > SHOW && <li>and {total(c) - SHOW} more, in the <a href={u('/data/review.csv')}>spreadsheet of this check</a></li>}</ul>}
                   {c.tech && c.tech.length > 0 && <details class="dc-more"><summary>What the program wrote down</summary><ul class="dc-raw">{c.tech.map((t) => <li>{t}</li>)}</ul></details>}
                 </div>
               </details>
@@ -189,7 +194,7 @@ const onPage = [
       ))}
       {passed.length > 0 && (
         <>
-          <h3 class="dc-h3">In order <span>{passed.length}</span></h3>
+          <h3 class="dc-h3" id="passed">In order <span>{passed.length}</span></h3>
           <div class="dc-found ok">
             <details><summary><span>See what was looked at</span></summary><div><ul class="dc-passed">{passed.map((c) => <li><b>{forReaders(c.title)}.</b> {forReaders(c.detail)}</li>)}</ul></div></details>
           </div>
@@ -203,7 +208,7 @@ const onPage = [
     <div class="wrap">
       <div class="section-head"><div>
         <h2>We break the data on purpose</h2>
-        <p>Before every publication, a program damages our figures in {result.faults.length} ways, one after the other. It sends each through the same gate as a real refresh. If one got through, nothing would be published.</p>
+        <p>Before every publication, a program damages copies of our figures in {result.faults.length} ways, one after the other. It sends each through the same gate as a real refresh. If one gets through, this page shows it and a person is told.</p>
       </div></div>
       <div class="dc-two">
         <div class="figure">
@@ -212,9 +217,10 @@ const onPage = [
             <thead><tr><th>What we did</th><th>What happened</th></tr></thead>
             <tbody>{examples.map((f) => <tr><td>{f.name}</td><td>{OUTCOMES[f.how as keyof typeof OUTCOMES]}</td></tr>)}</tbody>
           </table>
+          {onlyWait > 0 && <p class="small muted">{onlyWait} of the {result.faults.length} only wait. If a source sends the same figures on three different days, they are used.</p>}
           <details class="dc-more">
             <summary>All {result.faults.length} faults</summary>
-            {groups.map((g) => <><h4>{g.name}: {g.faults.filter((f) => f.how !== 'missed').length} of {g.faults.length}</h4><ul class="dc-faults">{g.faults.map((f) => <li>{f.name}. <span>{OUTCOMES[f.how as keyof typeof OUTCOMES]}</span></li>)}</ul></>)}
+            {groups.map((g) => <><h3>{g.name}: {g.faults.filter((f) => f.how !== 'missed').length} of {g.faults.length}</h3><ul class="dc-faults">{g.faults.map((f) => <li>{f.name}. <span>{OUTCOMES[f.how as keyof typeof OUTCOMES]}</span></li>)}</ul></>)}
           </details>
           <Assumptions id="gate" />
         </div>
@@ -232,6 +238,7 @@ const onPage = [
             <ul class="dc-past">
               {first.noticed < first.of && <li><b>Small mistakes.</b> If everything WHO sent for one measure were {per(first.times)} too high, we would notice in {first.noticed} of {first.of} measures.{sure && ` From ${per(sure.times)} on, we would notice in all ${sure.of}.`}</li>}
               {hardest.length > 0 && <li><b>One country in an outbreak.</b> Cases can rise tenfold within a year, so a figure ten times too high looks like news. We would notice it for {listed(hardest.map((b, i) => `${inSentence(b.label)} in ${b.noticed} of ${b.of}${i ? '' : ' countries'}`))}.</li>}
+              <li><b>One wrong figure in one country.</b> If its newest figure were sent at half its size, we would notice in {half} of 100 cases. At a tenth of its size, we would notice in {tenth}.</li>
               <li><b>Figures that were wrong from the start.</b> The gate compares a new copy with the last one. It cannot tell whether the first was right.</li>
             </ul>
           </div>
@@ -258,7 +265,7 @@ const onPage = [
         <p class="muted">WHO and others add new years and revise old ones. Each time we read a source, we compare the new copy with the last and write down the difference. Where a change was our doing, the line says so.</p>
         <p><a class="btn ghost sm" href={u('/corrections/')}>{corrections.length} corrections on record</a></p>
       </div>
-      <ol class="changes">
+      <ol class="changes" id="record">
         {changes.slice(0, 3).map((r) => (
           <li>
             <time datetime={r.day}>{fmtDate(r.day)}</time>

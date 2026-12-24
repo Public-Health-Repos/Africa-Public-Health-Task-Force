@@ -13,7 +13,7 @@
 
 .sheet { min-width: 0; color: var(--ink); display: flex; flex-direction: column; font-size: 9.4pt; line-height: 1.36; }
 /* Paper is white in the dark theme too. */
-@media print, (min-width: 43.81em) {
+@media print, (min-width: 46em) {
   .sheet { --ink: #14211c; --ink-2: #3f4b45; --ink-3: #5b6660; --line: #d5d0c4; --line-2: #bdb7a8; --surface: #fff; --surface-2: #efede6; --ok: #1d7a55; --ok-ink: #14664a; --alert: #b0391f; --alert-bg: #f8e4dc; --accent: #b86e0e; --nodata: #e6e1d5; --brand: #0e5a48; --bg: #fff;
     width: min(210mm, 100%); min-height: 297mm; background: var(--surface); padding: 12mm 14mm 10mm; box-shadow: var(--shadow); }
   .sheet .sc.met, .sheet .sc.far { color: var(--surface); }
@@ -56,7 +56,7 @@
 .b-score b { font: 560 24pt/1 var(--font-display); }
 .b-score span { font-size: 8.4pt; color: var(--ink-2); line-height: 1.3; }
 .b-table { width: 100%; border-collapse: collapse; font-size: 8.4pt; }
-@media print, (min-width: 43.81em) {
+@media print, (min-width: 46em) {
   .b-table { table-layout: fixed; }
   .b-table thead th:nth-child(1) { width: 27.4%; } .b-table thead th:nth-child(2) { width: 9.6%; } .b-table thead th:nth-child(3) { width: 7%; } .b-table thead th:nth-child(4) { width: 13.8%; }
   .b-table thead th:nth-child(5) { width: 19%; } .b-table thead th:nth-child(6) { width: 9%; } .b-table thead th:nth-child(7) { width: 14.2%; }
@@ -75,7 +75,7 @@
 .b-notes p { overflow-wrap: anywhere; margin-bottom: 1mm; }
 .sheet-foot { margin-top: auto; padding-top: 1.6mm; border-top: 0.5pt solid var(--line-2); display: flex; justify-content: space-between; gap: 4mm; font-size: 7.4pt; color: var(--ink-2); }
 
-@media screen and (max-width: 43.75em) {
+@media screen and (max-width: 45.94em) {
   .brief-tools > .btn { flex: 1 1 auto; justify-content: center; }
   .sheets { padding: 0 var(--gut) 2.5rem; background: none; gap: 0; }
   .sheet { font-size: 1rem; line-height: 1.5; padding-top: 1.2rem; }

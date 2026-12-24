@@ -79,8 +79,9 @@
 .dc-found small { display: block; font: 500 0.7rem/1.5 var(--font-mono); letter-spacing: 0.05em; color: var(--ink-3); }
 .dc-found > details > div { padding-bottom: 1rem; font-size: 0.93rem; color: var(--ink-2); }
 .dc-found > details > div > p { margin: 0 0 0.6rem; max-width: 70ch; }
-.dc-found > details > div > ul { margin: 0; padding-left: 1.1rem; line-height: 1.5; max-height: 19rem; overflow: auto; overscroll-behavior: contain; }
-.dc-found .dc-passed { max-height: none !important; columns: 2 24rem; column-gap: 3rem; }
+.dc-found > details > div > ul { margin: 0; padding-left: 1.1rem; line-height: 1.5; }
+.dc-found > details > div > ul.long { max-height: 19rem; overflow: auto; overscroll-behavior: contain; }
+.dc-found .dc-passed { columns: 2 24rem; column-gap: 3rem; }
 .dc-passed li { break-inside: avoid; margin-bottom: 0.45rem; }
 .dc-passed b { font-weight: 500; color: var(--ink); }
 
@@ -93,7 +94,7 @@
 .dc-ex { width: 100%; min-width: 0; font-size: 0.92rem; }
 .dc-ex :is(th, td) { padding: 0.55rem 0.8rem 0.55rem 0; vertical-align: top; white-space: normal; }
 .dc-ex td:last-child { color: var(--ink-2); }
-.dc-more h4 { margin: 1rem 0 0.4rem; font: 600 0.92rem/1.3 var(--font-body); letter-spacing: 0; }
+.dc-more h3 { margin: 1rem 0 0.4rem; font: 600 0.92rem/1.3 var(--font-body); letter-spacing: 0; }
 .dc-faults li { margin-bottom: 0.3rem; color: var(--ink); }
 .dc-faults span { color: var(--ink-3); }
 .dc-bar { display: flex; gap: 2px; height: 16px; margin: 0.4rem 0 0.7rem; }
@@ -136,4 +137,8 @@
 }
 /* Very large letters on a small screen: the date and the state of a source stand below its name. */
 @media screen and (max-width: 19.9em) { .dc-row { grid-template-columns: minmax(0, 1fr); } .dc-last { text-align: left; } .dc-state { justify-content: flex-start; } }
-@media print { .dc-pick, .dc-say[data-day-says] { display: none !important; } }
+@media print {
+  .dc-pick, .dc-say[data-day-says] { display: none !important; }
+  /* Paper has no folds: the known gaps are listed by name. */
+  .dc-found:is(.flag, .note) > details:not([open]) { display: block; } .dc-found > details > summary { min-height: 0; padding: 0.35rem 0; } .dc-found > details > summary::after { content: none; }
+}

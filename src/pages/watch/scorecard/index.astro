@@ -105,7 +105,7 @@ const data = {
               ))}
             </tbody>
           </table>
-          <p class="empty mt1" data-h-empty hidden>No country fits. Try another name or another region.</p>
+          <p class="empty mt1" role="status" data-h-empty hidden>No country fits. Try another name or another region.</p>
           <Assumptions id="targets" extra={['In the view of one target, countries stand in the order of their published figures. Where two ranges overlap, the true order may be the other way round.']} />
           <Stamp source="WHO Global Health Observatory" sourceUrl="https://www.who.int/data/gho" fetchedAt={indicatorsFetchedAt} note="Our reading, not an official assessment" download={tableFile('health_targets')} />
         </div>
@@ -116,7 +116,7 @@ const data = {
 
   <section class="section tight" id="rules">
     <div class="wrap">
-      <div class="section-head"><div><h2>How each mark is decided</h2><p>The same rule for every country, from the latest figure that WHO publishes.</p></div></div>
+      <div class="section-head"><div><h2 id="method">How each mark is decided</h2><p>The same rule for every country, from the latest figure that WHO publishes.</p></div></div>
       <dl class="ht-rules">
         <div><dt><i class="sc met" aria-hidden="true">{kindMark.met}</i>Target met</dt><dd>The figure is at the target or beyond it.</dd></div>
         <div><dt><i class="sc near" aria-hidden="true">{kindMark.near}</i>Close</dt><dd>At most half above a limit, or at least nine tenths of a minimum. For TB and malaria cases, past the step that WHO’s own plans set for 2025. For other cuts, at least nine tenths of the cut.</dd></div>

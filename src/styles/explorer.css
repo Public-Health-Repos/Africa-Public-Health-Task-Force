@@ -110,11 +110,16 @@
 .ex-rank.short .ex-li:nth-child(n + 16):not(.on) { display: none; }
 .ex-rank.short .ex-li.on:nth-child(n + 17) { margin-top: 0.5rem; }
 .ex-all { width: 100%; justify-content: center; margin-top: 0.7rem; }
-@container (min-width: 440px) {
+@container (min-width: 27.5em) {
   .ex-rank { grid-template-columns: 1.9rem fit-content(38%) minmax(0, 1fr) auto auto; }
   .ex-row { min-height: 30px; padding-block: 0.2rem; }
   .ex-row .bar { grid-area: 1 / 3; height: 11px; } .ex-row .v { grid-area: 1 / 4; } .ex-row .r { grid-area: 1 / 5; }
 }
+/* Very large letters on a small screen: the name, the figure, the possible places and the bar stand one below the other. */
+@container (max-width: 11em) {
+  .ex-row :is(.n, .v, .r, .bar) { grid-column: 2 / -1; text-align: left; } .ex-row .n { overflow-wrap: anywhere; } .ex-row .v { grid-row: 2; } .ex-row .r { grid-row: 3; } .ex-row .bar { grid-row: 4; }
+}
+@media (max-width: 19.9em) { .ex-unit button { white-space: normal; } }
 
 /* With two or more countries the bands would hide the lines, so the ranges stand in the read-out alone. */
 .ex-many :is(.lc-band, .lc-key:has(.lc-sw-band)) { display: none; }

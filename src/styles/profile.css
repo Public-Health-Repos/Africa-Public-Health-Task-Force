@@ -151,6 +151,7 @@ body.wide .pr-first { padding-top: 0.4rem; }
 .pr-near { display: none; }
 .pr-table td:nth-child(5) { white-space: nowrap; }
 .pr-table small { display: block; line-height: 1.35; }
+.pr-table td:first-child > a { display: inline-block; padding-block: 3px; margin-block: -3px; }
 .pr-table small.pr-near { display: none; }
 .pr-old { color: var(--ink-3); }
 .pr-upd { white-space: nowrap; }
