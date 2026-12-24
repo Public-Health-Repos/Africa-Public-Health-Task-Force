@@ -153,12 +153,26 @@ test('the range of places holds the published place, and is the same every time'
     }
   }
 });
-test('women or men alone have no range in our files, so their places stand alone and no side is taken', () => {
-  assert.equal(X.placesQuestion(look('obesity', { sex: 'F' }), 'high'), null);
-  assert.ok(X.placesQuestion(look('obesity'), 'high'));
+test('women and men are judged by their own ranges', () => {
+  // Made-up ranges: narrow for women, and so wide for men that they hold every middle figure.
+  const around = (series, part) => Object.fromEntries(Object.entries(series).map(([iso, s]) => [iso, s.map(([y, x]) => [y, x * (1 - part), x * (1 + part)])]));
+  const m = { ...indicators.obesity, rangeBySex: { F: around(indicators.obesity.bySex.F, 0.001), M: around(indicators.obesity.bySex.M, 50) } };
+  const of = (sex) => X.look(m, population, places, { sex, region: '', year: 0, unit: 'rate' });
+  const texts = (sex) => places.map((p) => X.aboutCountry(of(sex), p, 'high').join(' ')).filter((t) => !/no figure/.test(t));
+  assert.ok(texts('F').length > 40 && texts('M').length > 40);
+  assert.ok(texts('F').filter((t) => /That is (higher|lower) than in/.test(t)).length > 0.9 * texts('F').length);
+  assert.ok(texts('M').every((t) => /WHO’s range is too wide to say/.test(t)));
+  for (const sex of ['F', 'M']) for (const r of of(sex).rows) assert.ok(r.lo <= r.v && r.v <= r.hi && r.v === new Map(m.bySex[sex][r.iso]).get(of(sex).year), `${sex} ${r.iso}`);
+  // The page remembers the answer to a question by its name, so the three questions need three names.
+  assert.equal(new Set(['B', 'F', 'M'].map((sex) => X.placesQuestion(of(sex), 'high').id)).size, 3);
+});
+test('a copy without ranges for women or men says so, and takes no side', () => {
+  const bare = (key, sex) => X.look({ ...indicators[key], rangeBySex: undefined }, population, places, { sex, region: '', year: 0, unit: 'rate' });
+  assert.equal(X.placesQuestion(bare('obesity', 'F'), 'high'), null);
+  assert.ok(X.placesQuestion(bare('obesity', 'B'), 'high'));
   for (const m of all.filter((x) => x.sex && x.range))
     for (const sex of ['F', 'M']) {
-      const v = look(m.key, { sex });
+      const v = bare(m.key, sex);
       for (const p of places) {
         const r = v.of.get(p.iso);
         if (!r || r.edge || v.middleEdge) continue;

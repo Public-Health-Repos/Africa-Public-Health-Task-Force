@@ -167,7 +167,7 @@ export const MEASURE_COLUMNS: Column[] = [
   { name: 'who_gho_code', type: 'string', text: 'WHO’s own code for the measure in its Global Health Observatory. Empty when the figure is not from there.' },
   REGION,
   { name: 'kind', type: 'string', text: 'estimate: worked out from surveys, records and models. country report: the number the country itself sent in.' },
-  { name: 'low', type: 'number', text: 'The lower end of the range WHO publishes around the figure. Empty when there is none, and on rows for women or men alone.' },
+  { name: 'low', type: 'number', text: 'The lower end of the range WHO publishes around the figure. Women and men have their own. Empty when there is none.' },
   { name: 'high', type: 'number', text: 'The upper end of that range.' },
   { name: 'range_level', type: 'integer', text: 'How sure the range is meant to be. With 95, the true figure should be inside it 95 times in 100. Empty when there is no range, or when we could not find the level in WHO’s documents.' },
   { name: 'year_method_changed', type: 'year', text: 'The first year worked out with a new method. Do not compare years before it with that year or later ones. Empty when we know of no such change.' },

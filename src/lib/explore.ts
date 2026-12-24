@@ -19,6 +19,8 @@ import type { ChartSpec } from './linechart.ts';
 
 export type Pt = [number, number];
 export type SeriesMap = Record<string, Pt[]>;
+/** WHO's own ranges, by country: [year, low, high]. */
+export type Ranges = Record<string, [number, number, number][]>;
 export type Sex = 'B' | 'F' | 'M';
 /** Counts can be shown for every 100,000 people, or as they are. */
 export type Unit = 'rate' | 'number';
@@ -33,8 +35,8 @@ export interface Measure {
   rated?: boolean;
   newMethod?: { from: number; note: string } | null;
   series: SeriesMap; bySex?: { F: SeriesMap; M: SeriesMap };
-  /** WHO's own range around a figure for both sexes: [year, low, high]. */
-  range?: Record<string, [number, number, number][]>;
+  /** The range around a figure for both sexes, and those for women and for men. A copy from before December 2026 lacks the second. */
+  range?: Ranges; rangeBySex?: { F: Ranges; M: Ranges };
 }
 export interface Place { iso: string; name: string; slug: string; region: string }
 export interface Choice { sex: Sex; region: string; year: number; unit: Unit }
@@ -86,6 +88,10 @@ interface Ready {
 }
 const kept = new WeakMap<Measure, Map<string, Ready>>();
 
+/** WHO's ranges around the figures that are shown: those for everyone together, for women, or for men. */
+const rangesOf = (m: Measure, sex: Sex): Ranges | undefined => (sex === 'B' ? m.range : m.rangeBySex?.[sex]);
+const some = (r?: Ranges): boolean => !!r && Object.keys(r).length > 0;
+
 /** The truth lies at or below this figure. */
 const low = (edge?: Limit) => edge === 'under' || edge === 'or less';
 /**
@@ -107,9 +113,7 @@ function ready(m: Measure, sex: Sex, unit: Unit, population: SeriesMap | null): 
   const at = new Map<string, Map<number, Cell>>();
   const n = new Map<number, number>();
   for (const [iso, s] of Object.entries(series)) {
-    // Our files hold WHO's range for both sexes together. WHO publishes one for women and one for men as well, and until
-    // those are here too, nothing is called higher or lower for one sex alone (againstMiddle).
-    const range = new Map(sex === 'B' ? (m.range?.[iso] ?? []).map(([y, lo, hi]) => [y, [lo, hi]] as const) : []);
+    const range = new Map((rangesOf(m, sex)?.[iso] ?? []).map(([y, lo, hi]) => [y, [lo, hi]] as const));
     const pop = rate ? new Map(population![iso] ?? []) : null;
     const mine = new Map<number, Cell>();
     for (const [y, x] of s) {
@@ -279,7 +283,7 @@ export function placesQuestion(v: View, from: End): Question | null {
   // In the order of the data and with the seed of the measure, as the country profiles do. So the same view gives the same
   // answer to everyone, and the two pages cannot disagree.
   const items = [...v.at.keys()].flatMap((iso) => { const r = v.of.get(iso); return r ? [{ id: iso, value: at(r), lo: end(r, r.lo), hi: end(r, r.hi) }] : []; });
-  return { id: [v.m.key, v.year, v.region, from].join(' '), items, from, level: levelOf(v.m.key), seed: seedOf(v.m.key) };
+  return { id: [v.m.key, v.sex, v.year, v.region, from].join(' '), items, from, level: levelOf(v.m.key), seed: seedOf(v.m.key) };
 }
 /** For each country, the middle 90% of the places it takes in 1,000 simulated lists: the lowest and the highest of them. */
 export type Places = Map<string, [number, number]>;
@@ -309,8 +313,8 @@ export const sexName = (v: View): string => {
 };
 /** ", men" after a name or a unit. Nothing for everyone together. */
 const forSex = (v: View): string => (v.sex === 'B' ? '' : `, ${sexName(v)}`);
-/** WHO has a range for these figures, and our files do not have it: only one sex is shown. */
-export const rangeWanting = (v: View): boolean => v.sex !== 'B' && !!v.m.range && Object.keys(v.m.range).length > 0;
+/** WHO has a range for these figures, and our copy does not have it: one sex is shown, from a file of before December 2026. */
+export const rangeWanting = (v: View): boolean => v.sex !== 'B' && some(v.m.range) && !some(rangesOf(v.m, v.sex));
 /** A capital at the start, also behind a bold mark. */
 const capital = (text: string) => text.replace(/^\**\p{L}/u, (c) => c.toUpperCase());
 /** "under 500", "0.1 or less", "over 98": the words of sayLimit() in atmost.ts, for a rate and a total as well. */
