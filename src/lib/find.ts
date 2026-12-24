@@ -98,7 +98,7 @@ function answer(f: Finder, m: FindMeasure, c: number, year?: number, yours = fal
   const edge = (b: number, sign = '') => (limitOf(m.key, b) ? sayLimit(m.key, b, `${b}${sign}`) : `${num(b, m)}${sign}`);
   return {
     title, kind, href, figure: said,
-    note: [`${unit}, ${y}${m.from?.[c] ? ` (${projectedShort(m.from[c])})` : ''}`, r && r[1] > r[0] ? `WHO’s range ${edge(r[0])} to ${edge(r[1], pc ? '%' : '')}` : '', m.page ? '' : m.smoking?.includes(c) ? `${SMOKING_SHORT}, not compared` : `middle African country ${num(m.mid, m)}${pc ? '%' : ''}`].filter(Boolean).join(' · '),
+    note: [`${unit}, ${y}${m.from?.[c] ? ` (${projectedShort(m.from[c])})` : ''}`, r && r[1] > r[0] ? `WHO’s range ${edge(r[0])} to ${edge(r[1], pc ? '%' : '')}` : '', m.bank?.[c] != null ? `World Bank: ${num(m.bank[c], m)}${pc ? '%' : ''}` : '', m.page ? '' : m.smoking?.includes(c) ? `${SMOKING_SHORT}, not compared` : `middle African country ${num(m.mid, m)}${pc ? '%' : ''}`].filter(Boolean).join(' · '),
   };
 }
 

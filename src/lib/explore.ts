@@ -12,6 +12,7 @@ import { MARGIN, extremes, verdict } from './judge.ts';
 import { limitOf, type Limit } from './atmost.ts';
 import { levelOf, rangeName } from './levels.ts';
 import { inWords, theName } from './format.ts';
+import { gapOf, sayGap, shortGap, type Gap } from './secondview.ts';
 import { amount, cell, figure, fill, fine, listed, ordinal, rounded, tiny } from './say.ts';
 import { nameInText, unitInText, words } from './measures.ts';
 import { ageUnit, isAdjusted, WHY_ADJUSTED } from './adjusted.ts';
@@ -42,6 +43,8 @@ export interface Measure {
   range?: Ranges; rangeBySex?: { F: Ranges; M: Ranges };
   /** For tobacco: the year of each country's last survey, and the countries where only smoking is counted (projected.ts). */
   lastSurvey?: Record<string, number>; smokingOnly?: string[];
+  /** The World Bank's figure for the same country and year, where it is far from WHO's (secondview.ts). */
+  bank?: Gap[];
 }
 export interface Place { iso: string; name: string; slug: string; region: string }
 export interface Choice { sex: Sex; region: string; year: number; unit: Unit }
@@ -522,6 +525,8 @@ function standing(v: View, r: Row, from: End, sure?: [number, number]): string {
   const [lo, hi] = sure;
   return `${place} Allowing for doubt in the estimates, it ${lo === hi ? `stays ${ordinal(lo)}` : hi - lo === 1 ? `could be ${ordinal(lo)} or ${ordinal(hi)}` : `could be anywhere from ${ordinal(lo)} to ${ordinal(hi)}`}.`;
 }
+/** The World Bank's figure beside the one that is shown. It is for both sexes, and for the measure as WHO counts it. */
+const bankOf = (v: View, iso: string, x: Cell): Gap | null => (v.sex === 'B' && !v.rate ? gapOf(v.m.bank ?? [], v.m.key, iso, { value: x.v, year: v.year }) : null);
 /** Everything there is to say about one chosen country, a sentence at a time. */
 export function aboutCountry(v: View, p: Place, from: End, sure?: [number, number]): string[] {
   const Name = capital(theName(p.name));
@@ -534,6 +539,8 @@ export function aboutCountry(v: View, p: Place, from: End, sure?: [number, numbe
   if (v.counts && x.pop && x.n! > 0) out.push(perText(v, (x.n! / x.pop) * 100_000, x.edge));
   const span = spanText(v, x, v.counts);
   if (span) out.push(`${rangeName(v.m.key)} ${/^up/.test(span) ? 'goes' : /^from/.test(span) ? 'runs' : 'is'} ${span}${v.counts ? ` ${count(v).unit[1]}` : ''}.`);
+  const g = bankOf(v, p.iso, x);
+  if (g) out.push(sayGap(g, v.m.decimals));
   const r = v.of.get(p.iso);
   if (!r) out.push(`${Name} is in ${regionName(p.region)}, so it has no place in the list for ${regionName(v.region)}.`);
   else if (v.ranked > 1) {
@@ -576,6 +583,7 @@ export function tipOf(v: View, p: Place, from: End, sure?: [number, number]): st
     isAdjusted(v.m.key) ? AGE_NOTE : '',
     projectedFrom(v.m, p.iso, v.year) ? projectedShort(projectedFrom(v.m, p.iso, v.year)!) : '',
     smokingOnly(v.m, p.iso) ? 'Smoking only, without other tobacco' : '',
+    bankOf(v, p.iso, x) ? shortGap(bankOf(v, p.iso, x)!, v.m.decimals) : '',
     v.rate ? `${bound(`${people(v, x.n!)} ${count(v).unit[x.n === 1 ? 0 : 1]}`, x.edge, 'fewer')} in all` : '',
     r?.over ? 'More than its whole population' : '',
     r?.high && v.ranked > 1 && !(v.counts && r.v === 0) && !smokingOnly(v.m, p.iso) ? `${capital(placeText(v, r, from))}${sure && sure[0] !== sure[1] ? `, could be ${placesText(sure)}` : ''}` : '',

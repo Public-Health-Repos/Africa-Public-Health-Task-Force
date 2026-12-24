@@ -110,7 +110,7 @@ test('a limit is never read as a change of its own', () => {
   assert.equal(changeWord[at(0.1, 0.1)], 'Too low to measure');
 });
 test('a small figure is never printed as nought', () => {
-  assert.equal(figureText('malaria_incidence', 0.12, 0), '<1');
+  assert.deepEqual([0.12, 0.69, 0.8, 0.996, 0.004, 1.4].map((v) => figureText('malaria_incidence', v, 0)), ['0.12', '0.69', '0.8', '1', '<0.01', '1'], 'and 0.69 is not 1');
   assert.equal(figureText('malaria_incidence', 0, 0), '0');
   assert.equal(figureText('leprosy_cases', null, 0), 'No figure');
   assert.equal(exactText(0.12), '0.12');

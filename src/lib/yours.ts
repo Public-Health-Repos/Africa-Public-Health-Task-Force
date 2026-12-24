@@ -37,14 +37,16 @@ export const titleShort = (e: InTitles): string =>
 export const titleNamed = (e: InTitles & { disease: string }): string => `${inSentence(e.disease)} (last on ${fmtDate(e.latest.date)}${e.over ? `, ${overLine(e)}` : ''})`;
 
 /** Outbreaks that WHO has written about in the countries that touch this one. Those declared over are left out. */
-export interface Near extends Notice { name: string }
-/** Says nothing when there is none: a quiet border is no news, and no proof that nothing is there. */
-export function nextDoorLine(near: Near[], now: string | number, days = 120): string {
+export interface Near extends Notice { name: string; url?: string }
+/** One disease next door: where, and WHO's latest notice about it. */
+export interface NearPart { disease: string; where: string; url?: string }
+export function nextDoorParts(near: Near[], now: string | number, days = 120): NearPart[] {
   const since = (typeof now === 'number' ? now : Date.parse(now)) - days * 86_400_000;
-  const groups = new Map<string, { disease: string; region: boolean; seen: Map<string, string> }>();
+  const groups = new Map<string, { disease: string; region: boolean; seen: Map<string, string>; url?: string; date: string }>();
   for (const n of near) {
     if (n.scope === 'world' || n.over || Date.parse(n.date) < since) continue;
-    const key = `${n.disease}|${n.scope}`, g = groups.get(key) ?? { disease: n.disease, region: n.scope === 'region', seen: new Map() };
+    const key = `${n.disease}|${n.scope}`, g = groups.get(key) ?? { disease: n.disease, region: n.scope === 'region', seen: new Map(), date: '' };
+    if (n.date > g.date) { g.date = n.date; g.url = n.url; }
     if (n.date > (g.seen.get(n.name) ?? '')) g.seen.set(n.name, n.date);
     groups.set(key, g);
   }
@@ -58,7 +60,13 @@ export function nextDoorLine(near: Near[], now: string | number, days = 120): st
     return new Set(g.seen.values()).size === 1 ? listed(names.map((x) => x[0])) + day(names[0][1]) : listed(names.map(([name, d]) => name + day(d)));
   };
   // One sentence for each disease, so that nobody has to work out which country goes with which.
-  return all.length ? `Next door, in the last ${days} days: ${all.map((g, i) => { const says = `${inSentence(g.disease)} in ${where(g)}`; return i ? capital(says) : says; }).join('. ')}.` : '';
+  return all.map((g, i) => ({ disease: i ? capital(inSentence(g.disease)) : inSentence(g.disease), where: where(g), ...(g.url && { url: g.url }) }));
+}
+export const NEXT_DOOR = (days = 120): string => `Next door, in the last ${days} days: `;
+/** Says nothing when there is none: a quiet border is no news, and no proof that nothing is there. */
+export function nextDoorLine(near: Near[], now: string | number, days = 120): string {
+  const parts = nextDoorParts(near, now, days);
+  return parts.length ? `${NEXT_DOOR(days)}${parts.map((p) => `${p.disease} in ${p.where}`).join('. ')}.` : '';
 }
 
 /** Rain in the capital. Days the weather service sent nothing for are said, never counted as dry. */

@@ -50,7 +50,7 @@ export function explain(html: string, glossaryPage: string): string {
       stack.push({
         name,
         take: at.take || TAKE.has(name),
-        leave: at.leave || LEAVE.has(name) || /\sdata-no-terms\b/.test(attrs) || /\sclass="[^"]*\b(refs|tag|eyebrow|kicker|sr)\b/.test(attrs),
+        leave: at.leave || LEAVE.has(name) || /\sdata-no-terms\b/.test(attrs) || /\sclass="[^"]*\b(refs|tag|eyebrow|kicker|sr|visually-hidden)\b/.test(attrs),
         folded: at.folded || (name === 'details' && !/\sopen\b/.test(attrs)),
       });
     }

@@ -4,7 +4,7 @@
  * printed briefs, the plain sentences and the neighbours' strip, so that they cannot disagree.
  * The rules are in judge.ts and places.ts; this file puts the figures in.
  */
-import { indicators, indicatorList, latestMap, isCount, notRated, comparable, seriesOf, median, countries, byIso, type Indicator } from './data';
+import { gaps, indicators, indicatorList, latestMap, isCount, notRated, comparable, seriesOf, median, countries, byIso, type Indicator } from './data';
 import { figureOf } from './targets';
 import { verdict, type Good, type Verdict } from './judge.ts';
 import { sharedPlaces, shareOf, byRank, changeOver, figureText, ordering, verdictWord, verdictTone, type Change, type Place, type Tone } from './places.ts';
@@ -12,6 +12,7 @@ import { limitOf } from './atmost.ts';
 import { levelOf } from './levels.ts';
 import { projectedFrom, smokingOnly } from './projected.ts';
 import { seedOf } from './stats.ts';
+import { gapOf, type Gap } from './secondview.ts';
 
 /** Which end of a measure is the healthy one. HIV prevalence has none. */
 export const goodOf = (ind: Indicator): Good => (notRated.has(ind.key) ? 'neutral' : ind.dir === 'better' ? 'high' : 'low');
@@ -58,6 +59,8 @@ export interface Standing {
   survey: number | null;
   /** WHO counts only smoking here and not other tobacco. The full figure could be higher, so it is not called better and has no place. */
   smoking: boolean;
+  /** The World Bank's figure for the same year, where it is far from WHO's. */
+  other: Gap | null;
   verdict: Verdict | null;
   /** "Better", "Worse", "Too close to call", "About the same", or '' when it is not compared. */
   word: string;
@@ -78,7 +81,7 @@ export function standingOf(key: string, iso: string): Standing {
     const all = mine && !count && !old ? verdict(mine, m.median, goodOf(ind)) : null;
     const v = smoking && all?.is !== 'worse' ? null : all;
     s = {
-      key, ind, mine, count, old, smoking, survey: mine && projectedFrom(ind, iso, mine.year), n: m.n, median: m.median, verdict: v?.is === 'unrated' ? null : v,
+      key, ind, mine, count, old, smoking, other: gapOf(gaps, key, iso, mine), survey: mine && projectedFrom(ind, iso, mine.year), n: m.n, median: m.median, verdict: v?.is === 'unrated' ? null : v,
       text: figureText(key, mine?.value, ind.decimals), medianText: count ? '' : figureText(key, m.median, ind.decimals),
       word: verdictWord(v), tone: verdictTone(v), place: (!smoking && m.places.get(iso)) || null,
     };

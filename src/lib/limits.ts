@@ -5,7 +5,8 @@
  * and the full set is published on /limitations/. Keep these honest and specific:
  * a limit a reader could not act on does not belong here.
  */
-import { areas, subnational, countries, byIso, indicators, latest, sourceStatus } from './data';
+import { areas, subnational, countries, byIso, gaps, indicators, latest, sourceStatus } from './data';
+import { standing, tellGap, whyApart } from './secondview.ts';
 import { theName } from './format';
 import review from '../data/generated/review.json';
 import looked from '../data/surveys-checked.json';
@@ -278,8 +279,8 @@ export function countryLimits(iso: string): string[] {
     }
     if (rows && hit < rows) out.push(`${rows - hit} of ${rows} survey regions do not line up with an area on this map. Their figures are listed but not shaded.`);
     const measures = Object.keys(src.measures).length;
-    if (measures < subnational.catalogue.length) out.push(`Only ${measures} of our ${subnational.catalogue.length} survey measures are available below national level for ${theName(c.name)}.`);
-    out.push('Survey figures have a margin of error. A small gap between two areas may not be a real difference.');
+    if (newest >= 2010 && measures < subnational.catalogue.length) out.push(`Only ${measures} of our ${subnational.catalogue.length} survey measures are available below national level for ${theName(c.name)}.`);
+    if (newest >= 2010) out.push('Survey figures have a margin of error. A small gap between two areas may not be a real difference.');
     const kept = sourceStatus.subnational?.carried?.[iso];
     if (kept) out.push(`The survey figures are an earlier copy${kept.since ? `, from ${fmtDate(kept.since)}` : ''}. The newest one could not be read, or did not pass our checks.`);
     for (const s of looked.filter((x) => x.iso === iso && !x.keep)) out.push(`We leave out the survey of ${s.year}. ${s.why}`);
@@ -297,6 +298,9 @@ export function countryLimits(iso: string): string[] {
     .filter((i) => i.includes(`, ${c.name}, `))
     .map((i) => i.replace(`, ${c.name}`, ''));
   if (doubtful.length) out.push(`Our daily data check doubts ${doubtful.length === 1 ? 'one figure' : `${doubtful.length} figures`} in the published series for ${theName(c.name)}. ${doubtful.length === 1 ? 'It is' : 'They are'} ${doubtful.join('; ')}. We show ${doubtful.length === 1 ? 'it' : 'them'} as published. Treat ${doubtful.length === 1 ? 'it' : 'them'} with care.`);
+
+  // Figures for which a second publisher gives something very different.
+  for (const g of gaps.filter((x) => x.iso === iso).flatMap((x) => standing([x], x.key, indicators[x.key].series))) out.push(`${tellGap(g, indicators[g.key], c.name)} ${whyApart(g.key)} We show WHO’s.`);
 
   // How old the national figures are.
   const years = Object.keys(indicators).map((k) => latest(k, iso)?.year).filter((y): y is number => y != null);

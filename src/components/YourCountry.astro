@@ -6,8 +6,8 @@
  */
 import '../styles/yours.css';
 import CountryPick from './CountryPick.astro';
-import { countries, ihr, ihrLatest, median, rainfall, rainSummary, signals } from '../lib/data';
-import { capital, theName } from '../lib/format';
+import { countries, ihr, ihrLatest, median, noticesOf, rainfall, rainSummary, signals } from '../lib/data';
+import { capital, fmtDate, theName } from '../lib/format';
 import { nextDoor, noticesAbout } from '../lib/nearby';
 import { noticeLine, rainLine, readyLine } from '../lib/yours.ts';
 import { u } from '../lib/paths';
@@ -21,6 +21,7 @@ const says = (iso: string): string[] => {
   const wet = rain.get(iso), own = ready[iso];
   return [
     page !== 'rain' && noticeLine(noticesAbout(iso), signals.fetchedAt),
+    ...(page !== 'rain' ? noticesOf(iso).own.flatMap((e) => (e.word ? [`WHO wrote on ${fmtDate(e.word.date)}: “${e.word.text}”`] : [])) : []),
     page !== 'rain' && nextDoor(iso),
     page !== 'signals' && wet && rainLine(wet, rainfall.today),
     page === 'today' && own && readyLine(own.value, own.year, middle),

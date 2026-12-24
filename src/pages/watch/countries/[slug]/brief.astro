@@ -12,7 +12,7 @@ import '../../../../styles/targets.css';
 import '../../../../styles/brief.css';
 import { countries, seriesOf, sparkPath, median, newMethod, ihr, ihrLatest, noticesOf, isNamed, rainfall, rainSummary, signals, indicatorsFetchedAt, refreshedAt } from '../../../../lib/data';
 import { forecastDays } from '../../../../lib/ages';
-import { targets, read, kindOf, kindMark } from '../../../../lib/targets';
+import { targets, read, kindOf, kindMark, aimText } from '../../../../lib/targets';
 import { standingOf, extremesOf, tenYears, tallyOf, HEADLINE, type Standing } from '../../../../lib/standing';
 import { ordinal, spanText, placeText, measuredText, figureText, changeWord, changeTone } from '../../../../lib/places';
 import { peopleStory } from '../../../../lib/story';
@@ -21,6 +21,7 @@ import { areasAt, areasListed, pointsInWords } from '../../../../lib/readiness';
 import { spoken } from '../../../../lib/spoken';
 import { ageUnit } from '../../../../lib/adjusted';
 import { SMOKING_SHORT, projectedShort } from '../../../../lib/projected';
+import { shortGap } from '../../../../lib/secondview';
 import { fmtNum, fmtDate, theName, capital, inSentence, inWords } from '../../../../lib/format';
 import { site } from '../../../../site';
 import { titleShort } from '../../../../lib/yours';
@@ -60,7 +61,7 @@ const open = card.filter((x) => x.r.tooClose).length;
 const notices = noticesOf(c.iso3);
 const since = fmtDate(signals.items.at(-1)!.date);
 const outbreaks = [
-  ...notices.own.map((e) => ({ date: e.latest.date, disease: e.disease, text: titleShort(e) })),
+  ...notices.own.map((e) => ({ date: e.latest.date, disease: e.disease, text: `${titleShort(e)}${e.word && !e.over ? `. WHO on ${fmtDate(e.word.date)}: “${e.word.text}”` : ''}` })),
   ...notices.regional.map((e) => ({ date: e.latest.date, disease: e.disease, text: `In a regional notice with ${e.latest.named!.length - 1} other ${e.latest.named!.length === 2 ? 'country' : 'countries'}, ${fmtDate(e.latest.date)}` })),
 ].sort((a, b) => b.date.localeCompare(a.date));
 const shown = outbreaks.length > 4 ? outbreaks.slice(0, 3) : outbreaks;
@@ -104,7 +105,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
           <div>
             <span>{NAMES[key] ?? s.ind.label}</span>
             <b>{s.text}</b>
-            <small>{unitAndYear(s)}</small>
+            <small>{unitAndYear(s)}{s.other && `. ${shortGap(s.other, s.ind.decimals)}`}</small>
             {s.word && <p><em class={`cmp ${s.tone}`}>{s.word}</em> <small>Median {s.medianText}</small></p>}
             {s.place && <small>{ordinal(s.place.rank)} of {s.place.of}{s.place.sharing > 1 && `, shared by ${s.place.sharing}`}</small>}
             {s.place && spanText(s.place) && <small>{spanText(s.place)}</small>}
@@ -130,7 +131,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
       <h2>Health targets: {met} of {rated} met{open > 0 && `, ${open} too close to call`}</h2>
       <div class="b-tgrid">
         {card.map(({ t, r, k }) => (
-          <div><i class={`sc ${k}`} aria-hidden="true">{kindMark[k]}</i><span><strong>{t.short}</strong><small>{r.label}. {r.brief}</small></span></div>
+          <div><i class={`sc ${k}`} aria-hidden="true">{kindMark[k]}</i><span><strong>{t.short}</strong><small>{r.label === r.brief ? r.label : `${r.label}. ${r.brief}`}</small><small>{aimText(t)}</small></span></div>
         ))}
       </div>
 
@@ -160,7 +161,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
       </div>
 
       <div class="b-notes">
-        <p><strong>How to read this.</strong> The African median is the figure of the country in the middle. “Better” and “worse” allow for whether a high number is good or bad. “Too close to call” means that WHO’s range leaves the answer open. Where WHO gives no range, a figure within 5% of the median is “about the same”. A place of 1st is the healthiest. “Could be” gives the places that WHO’s ranges allow. Of all {tally.all} measures in the full profile, {tally.better} {tally.better === 1 ? 'is' : 'are'} better, {tally.worse} worse and {tally.close} too close to call. Most figures are modelled estimates, and the latest year differs between measures.</p>
+        <p><strong>How to read this.</strong> The African median is the figure of the country in the middle. “Better” and “worse” allow for whether a high number is good or bad. “Too close to call” means that WHO’s range leaves the answer open. Where WHO gives no range, a figure within 5% of the median is “about the same”. A place of 1st is the healthiest. “Could be” gives the places that WHO’s ranges allow. The median is taken over each country’s latest figure, up to three years old. Of all {tally.all} measures in the full profile, {tally.better} {tally.better === 1 ? 'is' : 'are'} better, {tally.worse} worse and {tally.close} too close to call. Most figures are modelled estimates, and the latest year differs between measures.</p>
       </div>
       <footer class="sheet-foot"><span>{url}</span><span>Not an official assessment. Not clinical advice.</span></footer>
     </section>
@@ -183,7 +184,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
                   <strong>{NAMES[key] ?? s.ind.label}</strong><small>{unitAndYear(s)}</small>
                   <small class="b-near">{[s.mine && s.medianText && `African median ${s.medianText}`, s.place && placeText(s.place), ten && `Since ${ten.from}: ${changeWord[ten.change].toLowerCase()}`].filter(Boolean).join('. ')}</small>
                 </td>
-                <td role="cell" class="num"><b>{s.text}</b></td>
+                <td role="cell" class="num"><b>{s.text}</b>{s.other && <small>{shortGap(s.other, s.ind.decimals)}</small>}</td>
                 <td role="cell" class="num b-far">{s.medianText}</td>
                 <td role="cell">{s.word && <span class={`cmp ${s.tone}`}>{s.word}</span>}{s.old && <small>Too old to compare</small>}{s.smoking && <small>{SMOKING_SHORT}</small>}</td>
                 <td role="cell" class="b-far">{s.place && <>{ordinal(s.place.rank)} of {s.place.of}<small>{[spanText(s.place).replace('could be ', ''), s.place.sharing > 1 && `shared by ${s.place.sharing}`].filter(Boolean).join(', ')}</small></>}</td>

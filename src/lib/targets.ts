@@ -7,7 +7,7 @@ import { targets, judge, type Target, type Reading, type Facts } from './goals.t
 import { levelOf } from './levels.ts';
 import { seedOf } from './stats.ts';
 
-export { targets, dated, benchmarks, statusLabel, statusMark, kinds, kindOf, kindLabel, kindMark, stripOf, changeText, MAX_AGE, NEAR } from './goals.ts';
+export { targets, dated, benchmarks, aimText, statusLabel, statusMark, kinds, kindOf, kindLabel, kindMark, stripOf, changeText, MAX_AGE, NEAR } from './goals.ts';
 export type { Target, Reading, Status, Kind, Strip } from './goals.ts';
 
 const newestOf = new Map<string, number>();
@@ -33,7 +33,7 @@ function factsFor(t: Target, iso: string): Facts {
   const since = (indicators[t.key].series[iso] ?? []).filter(([y]) => y >= (t.baseYear ?? 0));
   return {
     now: figureOf(t.key, iso), first: t.baseYear ? figureOf(t.key, iso, t.baseYear) : undefined, newest: newest(t.key), level: levelOf(t.key),
-    allZero: t.kind === 'cut' && since.length > 0 && since.every(([, v]) => v === 0),
+    allZero: since.length > 0 && since.every(([, v]) => v === 0),
   };
 }
 

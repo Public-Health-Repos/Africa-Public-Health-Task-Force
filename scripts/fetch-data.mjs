@@ -287,7 +287,7 @@ const fetchIhr = whole(
 
 const fetchSignals = whole(
   async () => {
-    const select = 'Title,PublicationDate,PublicationDateAndTime,UrlName,Summary,Overview,DonId';
+    const select = 'Title,PublicationDate,PublicationDateAndTime,UrlName,Summary,Overview,Advice,DonId';
     const rows = await noticeRows((skip) => getJson(`https://www.who.int/api/news/diseaseoutbreaknews?$orderby=PublicationDate%20desc&$top=100&$skip=${skip}&$select=${select}`));
     const { items, wider, inWindow } = readNotices(rows, countries);
     console.log(`  signals: ${items.length} notices about Africa and ${wider.length} wider ones naming it, of ${inWindow} in two years; newest ${items[0]?.date}`);

@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
-import { countries, indicators, demographics, areas, noticesOf, outbreakEvents, signals, widerEvents } from '../lib/data';
+import { countries, gaps, indicators, demographics, areas, noticesOf, outbreakEvents, signals, widerEvents } from '../lib/data';
 import { topics } from '../lib/topics';
 import { methods } from '../lib/methods';
 import { glossary } from '../data/glossary';
@@ -20,9 +20,10 @@ export const GET: APIRoute = async () => {
   for (const p of await getCollection('people')) add(p.data.name, 'Member', `/task-force/${p.id}/`, p.data.role, `${p.data.discipline} ${p.data.skills.join(' ')} ${p.data.interests.join(' ')}`);
   for (const s of await getCollection('seats', (x) => x.data.open)) add((s.data as any).title, 'Open seat', '/join/', 'volunteer seat job');
   for (const n of await getCollection('notes', (x) => !x.data.draft)) add(n.data.title, 'Member note', `/notes/${n.id}/`, '', n.data.summary ?? '');
+  add('What WHO advises in an outbreak', 'Page', '/watch/signals/#advice', 'advice advise recommend recommendation recommendations guidance guidelines action actions what should be done to do respond response measures protect prevent', 'WHO’s own advice, notice by notice. We publish figures, not advice.');
   const menu = sections.flatMap((s) => s.pages);
   const index = buildIndex({
-    countries: countries as any, areas, topics, indicators: indicators as any, people: demographics.measures,
+    countries: countries as any, areas, topics, gaps, indicators: indicators as any, people: demographics.measures,
     pages: [...menu, ...trustPages.filter((t) => !menu.some((p) => p.href === t.href))], glossary,
     events: outbreakEvents(), wider: widerEvents(), noticesOf, since: signals.items.at(-1)!.date, now: signals.fetchedAt, more,
   });

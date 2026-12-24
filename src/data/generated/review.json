@@ -375,7 +375,7 @@
    "group": "Cross-checks",
    "level": "note",
    "title": "WHO and the World Bank disagree on 9 of 216 figures",
-   "detail": "Same country, same year, two publishers. They use different methods, so some gap is normal; these are the widest. Quote either with care.",
+   "detail": "Same country, same year, two publishers. For life expectancy each has its own method. For the other three the World Bank names the same estimate as its source that we read from WHO, so one of the two may hold another edition. Every page with one of these figures names both.",
    "items": [
     "Life expectancy at birth, Benin, 2023: WHO 65, World Bank 60.8",
     "Life expectancy at birth, Nigeria, 2023: WHO 62.9, World Bank 54.5",
@@ -388,7 +388,72 @@
     "Tuberculosis incidence, Zimbabwe, 2024: WHO 161, World Bank 203"
    ],
    "more": 0,
-   "fullAt": "2026-12-24T03:29:35.090Z"
+   "fullAt": "2026-12-24T03:29:35.090Z",
+   "gaps": [
+    {
+     "key": "life_expectancy",
+     "iso": "BEN",
+     "year": 2023,
+     "who": 65,
+     "bank": 60.77
+    },
+    {
+     "key": "life_expectancy",
+     "iso": "NGA",
+     "year": 2023,
+     "who": 62.9,
+     "bank": 54.46
+    },
+    {
+     "key": "life_expectancy",
+     "iso": "CAF",
+     "year": 2023,
+     "who": 52.7,
+     "bank": 57.41
+    },
+    {
+     "key": "life_expectancy",
+     "iso": "TCD",
+     "year": 2023,
+     "who": 61.2,
+     "bank": 55.07
+    },
+    {
+     "key": "life_expectancy",
+     "iso": "SSD",
+     "year": 2023,
+     "who": 61.7,
+     "bank": 57.62
+    },
+    {
+     "key": "life_expectancy",
+     "iso": "SWZ",
+     "year": 2023,
+     "who": 59.1,
+     "bank": 64.12
+    },
+    {
+     "key": "maternal_mortality",
+     "iso": "KEN",
+     "year": 2023,
+     "who": 378.8,
+     "bank": 149
+    },
+    {
+     "key": "tb_incidence",
+     "iso": "DJI",
+     "year": 2024,
+     "who": 253,
+     "bank": 495
+    },
+    {
+     "key": "tb_incidence",
+     "iso": "ZWE",
+     "year": 2024,
+     "who": 161,
+     "bank": 203
+    }
+   ]
   },
   {
    "id": "Sources-1",

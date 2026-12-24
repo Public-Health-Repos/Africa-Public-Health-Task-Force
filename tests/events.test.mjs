@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { groupNotices, eventsNaming, everNamed, noticesNaming, isNamed } from '../src/lib/events.ts';
+import { groupNotices, eventsNaming, everNamed, laterWords, noticesNaming, isNamed } from '../src/lib/events.ts';
 
 const n = (date, disease, countries, more = {}) => ({ id: `${disease}-${date}`, title: '', disease, date, url: `u/${date}`, countries, regional: false, summary: '', ...more });
 // Newest first, as WHO's list is stored.
@@ -40,6 +40,16 @@ test('a country sees its own notices: its dates, its count and its link', () => 
   assert.equal(kenya.total, 6);
   assert.equal(kenya.since, 2);
   assert.deepEqual(eventsNaming('GHA', groupNotices(made)), []);
+});
+
+test('WHO’s later words about a country are kept with the notice they come from, and only when they are later', () => {
+  const says = (text, ...countries) => ({ also: [{ text, countries }] });
+  const list = made.map((x) => (x.date === '2026-12-18' ? { ...x, ...says('Kenya will be declared free of Ebola on 23 December.', 'KEN') } : x.date === '2026-12-04' ? { ...x, ...says('Kenya has had no new case.', 'KEN') } : x.date === '2026-05-17' ? { ...x, ...says('Nigeria has no case.', 'NGA') } : x));
+  const [ebola] = groupNotices(list);
+  assert.deepEqual(laterWords(ebola), [{ iso: 'KEN', text: 'Kenya will be declared free of Ebola on 23 December.', date: '2026-12-18', url: 'u/2026-12-18' }], 'the newest, and nothing from before the last headline');
+  assert.equal(eventsNaming('KEN', groupNotices(list))[0].word.date, '2026-12-18');
+  assert.equal(eventsNaming('NGA', groupNotices(list))[0].word, undefined);
+  assert.equal(eventsNaming('COD', groupNotices(list))[0].word, undefined, 'a country in the newest headline needs none');
 });
 
 test('in the published data, every date shown for a country comes from a notice that names it', () => {

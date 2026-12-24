@@ -84,6 +84,12 @@ export const slugOf = (t: Target): string => t.short.toLowerCase().replace(/,.*$
 /** A name that fits over a narrow column. */
 export const colOf = (t: Target): string => ({ mcv: 'Measles vaccine', hbv: 'Hepatitis B', ncd: 'Chronic disease' })[t.id] ?? t.short;
 
+/** The target in as few words as it can be said: "Target: 140 or less", "Benchmark: 95% or more", "Target: 90% lower". */
+export function aimText(t: Target): string {
+  if (t.kind === 'cut') return `Target: ${t.cut === 1 / 3 ? 'one third' : `${Math.round(t.cut! * 100)}%`} lower`;
+  return `${t.due ? 'Target' : 'Benchmark'}: ${withSign(t.key, t.threshold!.toLocaleString('en-GB', { maximumFractionDigits: 2 }))} or ${t.kind === 'max' ? 'less' : 'more'}`;
+}
+
 export type Status = 'met' | 'near' | 'far' | 'none';
 export interface Reading {
   /** 'none' means not rated, for the reason in `label`. It never counts as rated, met or missed. */
@@ -149,7 +155,7 @@ export interface Facts {
   newest: number;
   /** The level of WHO's range: 80, 90 or 95. */
   level: number;
-  /** Every figure from the first year to the latest is 0. */
+  /** Every figure is 0: from the first year of a cut to the latest, or in the whole series. */
   allZero?: boolean;
 }
 
@@ -189,6 +195,8 @@ export function judge(t: Target, f: Facts, seed = 1): Reading {
     if (edge && !(met && (edge === 'over') === !max)) return only(said);
     const doubt = tooClose(now, line, level);
     const base = { value: now.value, year: now.year, lo: now.lo, hi: now.hi, need: line, brief: inShort, note: `${said}. ${t.due ? 'Target' : 'Benchmark'}: ${withSign(t.key, x(line))} or ${max ? 'less' : 'more'}${by}.` };
+    // WHO gives 0% in every year for a country that has not added the second dose to its programme (see `targets` in methods.ts).
+    if (t.key === 'mcv2' && f.allZero) return { ...base, status: 'far', label: 'No second dose yet', why: 'WHO gives 0% in every year. The second dose is not yet part of the country’s vaccination programme.' };
     if (doubt) return { ...base, status: 'near', label: 'Too close to call', why: range, tooClose: true };
     if (met) return { ...base, status: 'met', label: statusLabel.met, why: `At or ${max ? 'below' : 'above'} ${what}.` };
     if (near) return { ...base, status: 'near', label: statusLabel.near, why: max ? `Above ${what}, by no more than half of it.` : `Below ${what}, but at nine tenths of it or more.` };

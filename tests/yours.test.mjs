@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { nextDoorLine, noticeLine, rainLine, readyLine, titleLine, titleNamed, titleShort } from '../src/lib/yours.ts';
+import { nextDoorLine, nextDoorParts, noticeLine, rainLine, readyLine, titleLine, titleNamed, titleShort } from '../src/lib/yours.ts';
 import { eventsNaming, groupNotices } from '../src/lib/events.ts';
 
 const now = '2026-12-23T04:00:00Z';
@@ -30,6 +30,9 @@ test('outbreaks next door: by disease, with the countries, and never one that is
   assert.equal(nextDoorLine([near[0], { ...n('Ebola disease', '2026-11-20'), name: 'Kenya' }], now), 'Next door, in the last 120 days: Ebola disease in the Democratic Republic of the Congo (18 Dec 2026) and Kenya (20 Nov 2026).', 'each country keeps the date of its own notice');
   assert.equal(nextDoorLine(near.slice(4), now), '');
   assert.equal(nextDoorLine([], now), '');
+  // The same with an address for each disease: the newest notice about it, whichever neighbour it names.
+  const linked = nextDoorParts([{ ...near[0], url: 'new' }, { ...n('Ebola disease', '2026-11-20'), name: 'Kenya', url: 'old' }, { ...near[2], url: 'region' }], now);
+  assert.deepEqual(linked.map((p) => [p.disease, p.url]), [['Ebola disease', 'new'], ['Yellow fever', 'region']]);
 });
 test('a notice exactly at the edge of the period still counts', () => {
   assert.match(noticeLine([n('Cholera', '2026-08-26')], '2026-12-24T00:00:00Z'), /^Named/);

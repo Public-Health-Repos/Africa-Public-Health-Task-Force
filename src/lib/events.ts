@@ -17,6 +17,10 @@ export interface Signal {
   over?: string[];
   /** The running total in WHO's summary, when it is written in the one form we read (scripts/lib/parse.mjs). */
   count?: Count;
+  /** WHO's own sentences about African countries that the headline leaves out, each about one country. */
+  also?: { text: string; countries: string[] }[];
+  /** The notice has a part called "WHO advice". */
+  advice?: boolean;
 }
 /** Confirmed cases up to one day, and how many of those people had died. */
 export interface Count {
@@ -110,6 +114,17 @@ export function isOver(e: OutbreakEvent): boolean {
   return all.length > 0 && all.every((c) => done.has(c));
 }
 
+/** WHO's latest words on a country, in a notice that no longer has it in the headline. */
+export interface LaterWord { iso: string; text: string; date: string; url: string }
+/** For one outbreak: what WHO wrote about each country after the last headline that named it. */
+export function laterWords(e: OutbreakEvent): LaterWord[] {
+  return e.earlier.flatMap(({ iso, last }) => {
+    const about = (n: Signal) => (n.also ?? []).filter((q) => q.countries.includes(iso)).map((q) => q.text);
+    const n = e.notices.find((x) => x.date > last && about(x).length);
+    return n ? [{ iso, text: about(n).join(' '), date: n.date, url: n.url }] : [];
+  });
+}
+
 export interface CountryEvent extends OutbreakEvent {
   /** Notices about the outbreak in all, whoever they name. */
   total: number;
@@ -117,6 +132,8 @@ export interface CountryEvent extends OutbreakEvent {
   since: number;
   /** WHO has said that the outbreak is over in this country. */
   over?: Ended;
+  /** What WHO wrote about this country after the last headline that named it. */
+  word?: LaterWord;
 }
 /** The outbreaks that named one country, each cut down to the notices that named it: its own dates, count and link. */
 export function eventsNaming(iso: string, events: OutbreakEvent[]): CountryEvent[] {
@@ -124,8 +141,8 @@ export function eventsNaming(iso: string, events: OutbreakEvent[]): CountryEvent
     .flatMap((e) => {
       const mine = e.notices.filter((n) => n.countries.includes(iso));
       if (!mine.length) return [];
-      const over = endedIn(e).find((x) => x.iso === iso);
-      return [{ ...e, notices: mine, latest: mine[0], first: mine.at(-1)!.date, total: e.notices.length, since: e.notices.filter((n) => n.date > mine[0].date).length, ...(over && { over }) }];
+      const over = endedIn(e).find((x) => x.iso === iso), word = laterWords(e).find((x) => x.iso === iso);
+      return [{ ...e, notices: mine, latest: mine[0], first: mine.at(-1)!.date, total: e.notices.length, since: e.notices.filter((n) => n.date > mine[0].date).length, ...(over && { over }), ...(word && { word }) }];
     })
     .sort((a, b) => b.latest.date.localeCompare(a.latest.date));
 }

@@ -7,13 +7,15 @@ import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import Replay from '../../components/Replay.astro';
 import Counts from '../../components/Counts.astro';
+import OnThisPage from '../../components/OnThisPage.astro';
 import { grown } from '../../lib/nearby';
+import { endedIn, laterWords } from '../../lib/events';
 import { pageOf } from '../../lib/diseasepage';
 import Stamp from '../../components/Stamp.astro';
 import YourCountry from '../../components/YourCountry.astro';
 import FilterScript from '../../components/FilterScript.astro';
 import { signals, outbreakEvents, findable, inText, isOver, widerEvents, recentEvents, byIso, regions, countries } from '../../lib/data';
-import { fmtDate } from '../../lib/format';
+import { fmtDate, inSentence, theName } from '../../lib/format';
 import { countryText } from '../../lib/match';
 import { u } from '../../lib/paths';
 
@@ -27,11 +29,23 @@ const nameList = (isos: string[]) => isos.map((c) => byIso.get(c)?.name).filter(
 
 const diseaseList = [...new Set(events.map((e) => e.disease))].sort();
 const eventCountries = countries.filter((c) => events.some((e) => findable(e).includes(c.iso3)));
+/** Recent outbreaks whose latest notice has a part called "WHO advice". */
+const advised = recent.filter((e) => e.latest.advice);
+/** WHO's latest words on countries that the newest headline leaves out, unless they only say that it is over, which the line above says. */
+const words = (e: (typeof recent)[number]) => laterWords(e).filter((w) => !endedIn(e).some((x) => x.iso === w.iso));
+const parts = [
+  { id: 'replay', label: 'Two years on the map' },
+  ...(grown.length ? [{ id: 'counts', label: 'How outbreaks grew' }] : []),
+  { id: 'recent', label: 'Recent events' },
+  ...(wider.length ? [{ id: 'wider', label: 'Wider notices' }] : []),
+  { id: 'all', label: 'All events' },
+];
 const yearsList = [...new Set(events.map((e) => e.latest.date.slice(0, 4)))];
 ---
 <Base wide title="Outbreak notices about Africa" description="WHO Disease Outbreak News notices about African countries, grouped into outbreaks. Play back two years of them on the map, notice by notice.">
   <PageHero compact eyebrow="From WHO · Read twice a day" title="Outbreak notices" lede={`Every WHO Disease Outbreak News notice about an African country since ${fmtDate(signals.items.at(-1)!.date)}, read automatically and grouped into events.`} />
   <YourCountry page="signals" />
+  <div class="wrap"><OnThisPage items={parts} /></div>
   <Reading says={saySignals()} how="On the map, red countries had a notice of their own in the 120 days up to the day shown. Paler ones were named in a regional notice. On the timeline, each line is one outbreak and each dot is a day on which WHO wrote about it." limits={LIMITS.signals} />
 
   <section class="section tight"><div class="wrap"><Replay /></div></section>
@@ -40,7 +54,7 @@ const yearsList = [...new Set(events.map((e) => e.latest.date.slice(0, 4)))];
   {grown.length === 0 && <span id="counts" hidden></span>}
   {grown.map(({ e, r, id }) => <section class="section tight"><div class="wrap"><Counts e={e} r={r} id={id} /></div></section>)}
 
-  <section class="section tight">
+  <section class="section tight" id="recent">
     <div class="wrap">
       <h2>Recent events</h2>
       <p class="muted">Events with a notice in the 120 days before {fmtDate(signals.fetchedAt)}.</p>
@@ -51,6 +65,7 @@ const yearsList = [...new Set(events.map((e) => e.latest.date.slice(0, 4)))];
             <div class="tags"><span class="tag alert">Recent</span>{isOver(e) && <span class="tag">Declared over</span>}{e.notices.length > 1 && <span class="tag">{e.notices.length} notices</span>}</div>
             <h3>{e.disease}</h3>
             <p><strong>{where(e.countries, e.regional)}</strong>{inText(e).length > 0 && <><br /><span class="small muted">Named in the text: {nameList(inText(e))}</span></>}{e.earlier.length > 0 && <><br /><span class="small muted">In the title of earlier notices only: {earlierText(e)}</span></>}</p>
+            {words(e).map((w) => <blockquote class="who-quote"><p>{w.text}</p><footer>WHO on {theName(byIso.get(w.iso)!.name)}, {fmtDate(w.date)}</footer></blockquote>)}
             <p>{e.latest.summary}</p>
             <div class="foot">
               <span>First notice {fmtDate(e.first)} · latest {fmtDate(e.latest.date)}</span>
@@ -60,6 +75,7 @@ const yearsList = [...new Set(events.map((e) => e.latest.date.slice(0, 4)))];
           </article>
         ))}
       </div>
+      <p class="callout mt2" id="advice"><strong>What should be done?</strong> We publish figures, not advice. WHO’s own is under the heading “WHO advice”, near the end of each notice{advised.length > 0 && <>: {advised.map((e, i) => <>{i > 0 && (i === advised.length - 1 ? ' and ' : ', ')}<a href={e.latest.url} rel="noopener">{inSentence(e.disease)}, {fmtDate(e.latest.date)}</a></>)}</>}.</p>
     </div>
   </section>
 
@@ -98,7 +114,7 @@ const yearsList = [...new Set(events.map((e) => e.latest.date.slice(0, 4)))];
           <tbody>
             {events.map((e) => (
               <tr id={eventId(e.key)} data-f-item data-disease={e.disease} data-country={findable(e).join('|')} data-region={[...new Set(findable(e).map((c) => byIso.get(c)?.region))].join('|')} data-year={e.latest.date.slice(0, 4)} data-status={[recentKeys.has(e.key) && 'recent', isOver(e) && 'over'].filter(Boolean).join('|')} data-text={[e.disease, where(findable(e), e.regional), ...findable(e).map((c) => countryText(byIso.get(c)!))].join(' | ')}>
-                <td><a href={e.latest.url} rel="noopener">{e.disease}</a>{recentKeys.has(e.key) && <> <span class="tag alert">Recent</span></>}{isOver(e) && <> <span class="tag">Declared over</span></>}</td>
+                <td><a href={e.latest.url} rel="noopener">{e.disease}</a>{recentKeys.has(e.key) && <> <span class="tag alert">Recent</span></>}{isOver(e) && <> <span class="tag">Declared over</span></>}{pageOf(e.disease) && <><br /><small><a href={u(`/watch/diseases/${pageOf(e.disease)!.slug}/`)}>{pageOf(e.disease)!.name} in figures</a></small></>}</td>
                 <td data-v={e.latest.date} style="white-space:nowrap">{fmtDate(e.latest.date)}</td>
                 <td>{where(e.countries, e.regional)}{inText(e).length > 0 && <><br /><small class="muted">Named in the text: {nameList(inText(e))}</small></>}{e.earlier.length > 0 && <><br /><small class="muted">In earlier titles: {earlierText(e)}</small></>}</td>
                 <td class="num">{e.notices.length}</td>
@@ -108,7 +124,7 @@ const yearsList = [...new Set(events.map((e) => e.latest.date.slice(0, 4)))];
           </tbody>
         </table>
       </div>
-      <p class="empty mt1" data-f-empty hidden>No event matches these filters.</p>
+      <p class="empty mt1" data-f-empty hidden>No event matches these filters.{wider.length > 0 && <> WHO may still name the country in <a href="#wider">a notice about several parts of the world</a>.</>}</p>
       <Stamp source={signals.source} sourceUrl={signals.sourceUrl} fetchedAt={signals.fetchedAt} updated={signals.items[0]?.date} period={`${fmtDate(signals.items.at(-1)!.date)} to ${fmtDate(signals.items[0].date)}`} note="Grouping by disease and date is automatic" download="/data/outbreak_signals.csv" />
       <p class="small mt2"><a href={u('/briefings/how-the-signals-board-works/')}>How the notices are read and grouped</a></p>
     </div>

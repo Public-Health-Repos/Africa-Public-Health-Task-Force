@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { targets, dated, benchmarks, judge, changeText, statusLabel, MAX_AGE } from '../src/lib/goals.ts';
+import { targets, dated, benchmarks, judge, aimText, changeText, statusLabel, MAX_AGE } from '../src/lib/goals.ts';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url)));
 const { indicators } = read('../src/data/generated/indicators.json');
@@ -33,6 +33,17 @@ test('0% with two doses is never told as 0% vaccinated', () => {
   const none = judge(T('mcv'), facts(0));
   assert.equal(none.note, '0% of children with two doses in 2025. Benchmark: 95% or more.');
   assert.match(T('mcv').short, /two doses/);
+});
+test('a second measles dose that a country does not offer is told as that, not as a failure to reach children', () => {
+  const never = judge(T('mcv'), facts(0, { allZero: true }));
+  assert.equal(never.status, 'far');
+  assert.equal(never.label, 'No second dose yet');
+  assert.match(never.why, /not yet part of the country’s vaccination programme/);
+  assert.equal(judge(T('mcv'), facts(0)).label, statusLabel.far, 'a single year of 0% is a figure like any other');
+  assert.equal(judge(T('u5'), facts(0, { allZero: true })).status, 'met', 'and zeros mean something else for other targets');
+});
+test('a target in a few words, for the printed brief', () => {
+  assert.deepEqual(['mmr', 'mcv', 'hbv', 'hiv', 'ncd', 'hwf'].map((id) => aimText(T(id))), ['Target: 140 or less', 'Benchmark: 95% or more', 'Target: 0.1% or less', 'Target: 90% lower', 'Target: one third lower', 'Benchmark: 44.5 or more']);
 });
 test('a limit is met at the line, close up to half above it, and far beyond', () => {
   assert.equal(judge(T('u5'), facts(25)).status, 'met');

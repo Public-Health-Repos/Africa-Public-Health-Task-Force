@@ -5,6 +5,8 @@ import ihrRaw from '../data/generated/ihr.json';
 import signalsRaw from '../data/generated/signals.json';
 import rainfallRaw from '../data/generated/rainfall.json';
 import statusRaw from '../data/generated/status.json';
+import reviewRaw from '../data/generated/review.json';
+import type { Gap } from './secondview.ts';
 
 export interface Country {
   iso3: string;
@@ -52,6 +54,8 @@ export interface Indicator {
   series: Record<string, [number, number][]>;
 }
 export const indicators = indicatorsRaw.indicators as unknown as Record<string, Indicator>;
+/** Where the World Bank's figure for the same country and year is far from WHO's (secondview.ts), from the last nightly review. */
+export const gaps: Gap[] = (reviewRaw.checks as { gaps?: Gap[] }[]).flatMap((c) => c.gaps ?? []);
 export const indicatorsFetchedAt = indicatorsRaw.fetchedAt;
 /** WHO's published range around one figure, or null when WHO gives none. */
 export function rangeOf(key: string, iso: string, year?: number): { lo: number; hi: number } | null {

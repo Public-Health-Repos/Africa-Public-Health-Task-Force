@@ -75,6 +75,17 @@ test('notices go to the right list and carry the right countries', () => {
   assert.equal(at(items, '2025-05-20', 'poliovirus'), undefined);
 });
 
+test('what WHO’s summary says about a country that is not in the headline is kept, in WHO’s words', () => {
+  const notice = (Summary, more = {}) => readNotices([{ Title: 'Ebola disease - Democratic Republic of the Congo', Summary, Overview: '', DonId: 'x', UrlName: 'x', PublicationDate: '2026-12-18T00:00:00Z', ...more }], countries, NOW).items[0];
+  const kenya = 'Kenya started its 42 days countdown on 12 November and will be declared free of Ebola on 23 December 2026 if no new case is recorded.';
+  assert.deepEqual(notice(`<p>Cases rose in the Democratic Republic of the Congo. ${kenya}</p>`).also, [{ text: kenya, countries: ['KEN'] }]);
+  assert.equal(notice('<p>Uganda, Kenya and South Sudan are at high risk.</p>').also, undefined, 'a list of countries is about none of them');
+  assert.equal(notice('<p>The outbreak in Ituri goes on, close to the border with Uganda.</p>').also, undefined, 'a neighbour is not the subject');
+  assert.equal(notice('<p>In Kenya, a 34-year-old man died on 3 November.</p>').also, undefined, 'a sentence about one patient is never repeated');
+  assert.equal(notice('<p>Cases rose.</p>', { Advice: `<p>${'WHO advises countries to look for cases early. '.repeat(6)}</p>` }).advice, true);
+  assert.equal(notice('<p>Cases rose.</p>', { Advice: '<p>None.</p>' }).advice, undefined);
+  assert.equal(notice('<p>Cases rose.</p>').advice, undefined);
+});
 test('old notices leave the two-year window', () => {
   const { items, wider } = readNotices(notices, countries, Date.parse('2030-01-01T00:00:00Z'));
   assert.equal(items.length + wider.length, 0);

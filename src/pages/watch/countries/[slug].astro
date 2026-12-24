@@ -24,7 +24,8 @@ import { countries, indicators, families, familyOf, sparkPath, indicatorsFetched
 import { topicFor } from '../../../lib/topics';
 import { ageUnit } from '../../../lib/adjusted';
 import { SMOKING_SHORT, projectedShort } from '../../../lib/projected';
-import { fmtNum, fmtDate, theName, possessive, capital, inWords } from '../../../lib/format';
+import { shortGap } from '../../../lib/secondview';
+import { fmtNum, fmtDate, theName, possessive, capital, inSentence, inWords } from '../../../lib/format';
 import { u } from '../../../lib/paths';
 import { forecastDays } from '../../../lib/ages';
 import { targets, read, kinds, kindLabel, kindMark } from '../../../lib/targets';
@@ -39,9 +40,9 @@ import type { ChartSpec } from '../../../lib/linechart';
 import { getCollection } from 'astro:content';
 import { countryStory } from '../../../lib/story';
 import { coverageOf, atlasHref } from '../../../lib/coverage';
-import { titleLine } from '../../../lib/yours';
+import { NEXT_DOOR, titleLine } from '../../../lib/yours';
 import { noticeNote } from '../../../lib/spoken';
-import { grownIn, nextDoor } from '../../../lib/nearby';
+import { adviceFor, grownIn, nextDoorLinks } from '../../../lib/nearby';
 import { sayCount, sayPace } from '../../../lib/counts';
 
 export function getStaticPaths() {
@@ -75,21 +76,28 @@ const notices = noticesOf(c.iso3);
 const events = notices.own;
 /** Whether the table of all notices can be filtered by this country. */
 const inTable = outbreakEvents().some((e) => findable(e).includes(c.iso3));
-const near = nextDoor(c.iso3);
+const near = nextDoorLinks(c.iso3);
+const advice = adviceFor(c.iso3);
 const since = fmtDate(signals.items.at(-1)!.date);
 type Quoted = { quotes?: { text: string; countries: string[] }[] };
 const board = [
-  ...events.map((e) => ({ date: e.latest.date, url: e.latest.url, disease: e.disease, quote: undefined as string | undefined, text: titleLine(e) })),
+  ...events.map((e) => ({
+    date: e.latest.date, url: e.latest.url, disease: e.disease, text: titleLine(e),
+    // What WHO wrote about this country after the last headline that named it. Not needed once it is declared over: the line says so.
+    quote: e.over ? undefined : e.word?.text, from: e.word as { date: string; url: string } | undefined,
+  })),
   ...notices.regional.map((e) => ({
     date: e.latest.date, url: e.latest.url, disease: e.disease,
     // WHO's own sentence about this country, when the notice has one.
-    quote: (e.latest as Quoted).quotes?.find((q) => q.countries.includes(c.iso3))?.text,
+    quote: (e.latest as Quoted).quotes?.find((q) => q.countries.includes(c.iso3))?.text, from: undefined,
     text: `${e.notices.length === 1 ? 'Named in a notice' : `Named in ${e.notices.length} notices`} about the African Region, with ${e.latest.named!.length - 1} other ${e.latest.named!.length === 2 ? 'country' : 'countries'}`,
   })),
 ].sort((a, b) => b.date.localeCompare(a.date));
 // Notices about several regions that mention this country, with WHO's own sentence.
 const mentions = notices.wider.map((w) => ({ ...w, quote: w.quotes.find((q) => q.countries.includes(c.iso3)) }));
 const doses = { one: latest('mcv1', c.iso3), two: latest('mcv2', c.iso3) };
+/** WHO gives 0% in every year for a country that has not added the second dose to its programme. */
+const noSecond = doses.two != null && seriesOf('mcv2', c.iso3).every(([, v]) => v === 0);
 
 // Emergency readiness.
 const myIhr = ihr.countries[c.iso3];
@@ -252,14 +260,15 @@ const parts = [
               {board.slice(0, 8).map((e) => (
                 <div class="board-row">
                   <time datetime={e.date}>{fmtDate(e.date)}</time>
-                  <div><strong><a href={e.url} rel="noopener">{e.disease}</a></strong><span class="where">{e.text}</span>{e.quote && <blockquote class="pr-quote">{e.quote}</blockquote>}</div>
+                  <div><strong><a href={e.url} rel="noopener">{e.disease}</a></strong><span class="where">{e.text}</span>{e.quote && <blockquote class="pr-quote">{e.quote}{e.from && <footer>WHO, <a href={e.from.url} rel="noopener">{fmtDate(e.from.date)}</a></footer>}</blockquote>}</div>
                 </div>
               ))}
               <div class="board-foot">Source: WHO Disease Outbreak News, retrieved {fmtDate(signals.fetchedAt)}.</div>
             </div>
           )}
           {grownIn(c.iso3).map(({ e, r, id }) => <p class="mt1">{sayCount(r.counts.at(-1)!, c.name, e.disease)} {sayPace(r)} <a href={u(`/watch/signals/#${id}`)}>See how it grew</a></p>)}
-          {near && <p class="mt1">{near}</p>}
+          {near.length > 0 && <p class="mt1">{NEXT_DOOR()}{near.map((n, i) => <>{i > 0 && ' '}{n.url ? <a href={n.url} rel="noopener">{n.disease}</a> : n.disease} in {n.where}.</>)} <span class="muted">Our figures are for whole countries. For the places inside them, open the notice.</span></p>}
+          {advice.length > 0 && <p class="mt1"><strong>What should be done?</strong> We publish figures, not advice. WHO’s is under “WHO advice”, near the end of its {advice.length === 1 ? 'notice' : 'notices'}: {advice.map((a, i) => <>{i > 0 && (i === advice.length - 1 ? ' and ' : ', ')}<a href={a.url} rel="noopener">{inSentence(a.disease)}, {fmtDate(a.date)}</a></>)}.</p>}
           {mentions.length > 0 && (
             <details class="mentions">
               <summary>{board.length ? 'Also mentioned' : 'Mentioned'} in {mentions.length} wider {mentions.length === 1 ? 'notice' : 'notices'}</summary>
@@ -276,7 +285,7 @@ const parts = [
         </div>
         <aside class="pr-next">
           <h3>What measles would do in one school</h3>
-          <p>{doses.one && doses.two ? `In ${doses.two.year}, ${fmtNum(doses.one.value)}% of children in ${the} had a first dose of measles vaccine${doses.one.year === doses.two.year ? '' : ` (${doses.one.year})`} and ${fmtNum(doses.two.value)}% a second. ` : ''}See a simulated outbreak in a school with the same share of vaccinated pupils. Then see what changes when more of them are vaccinated.</p>
+          <p>{doses.one && doses.two ? `${fmtNum(doses.one.value)}% of the children in ${the} who were due a first dose of measles vaccine in ${doses.one.year} had it. ${noSecond ? 'The second dose is not part of the vaccination programme.' : `Of the older children due a second dose${doses.one.year === doses.two.year ? '' : ` in ${doses.two.year}`}, ${fmtNum(doses.two.value)}% had it.`} ` : ''}See a simulated outbreak in a school with the same share of vaccinated pupils. Then see what changes when more of them are vaccinated.</p>
           <a href={u(`/models/measles-school/?c=${c.slug}${doses.one && doses.two ? `&d=${Math.round(doses.one.value)}-${Math.round(doses.two.value)}` : ''}`)}>Measles in one school</a>
         </aside>
       </div>
@@ -308,7 +317,7 @@ const parts = [
 
   <section class="section tight" id="indicators">
     <div class="wrap" data-filter data-short={main}>
-      <div class="section-head"><div><h2>All {all.length} measures</h2><p>{all.filter((a) => a.mine).length} have a figure for {the}. “Better” and “worse” already allow for whether a high number is good or bad. A place of 1st is the healthiest.</p></div></div>
+      <div class="section-head"><div><h2>All {all.length} measures</h2><p>{all.filter((a) => a.mine).length} have a figure for {the}. “Better” and “worse” already allow for whether a high number is good or bad. A place of 1st is the healthiest. The African median here is the middle of each country’s latest figure, which can be up to three years old. In a chart it is the middle of one year, so the two can differ a little.</p></div></div>
       <div class="filterbar">
         <label class="fgroup wide"><span class="flabel">Search</span><input type="search" data-f-search placeholder="Try HIV, vaccine, mortality" /></label>
         <div class="fgroup grow"><span class="flabel">Topic</span>
@@ -335,7 +344,7 @@ const parts = [
                     <small class="muted">{ageUnit(s.key, s.ind.unit)}{s.mine && <span class="pr-near">, {s.mine.year}{s.survey && `, ${projectedShort(s.survey)}`}</span>}</small>
                     {(s.medianText || place) && s.mine && <small class="muted pr-near">{[s.medianText && `African median ${s.medianText}`, place && `${place}${aside ? ` (${aside})` : ''}`].filter(Boolean).join('. ')}</small>}
                   </td>
-                  <td role="cell" class="num" data-v={s.mine?.value ?? ''}><strong class:list={[s.old && 'pr-old']}>{s.text}</strong></td>
+                  <td role="cell" class="num" data-v={s.mine?.value ?? ''}><strong class:list={[s.old && 'pr-old']}>{s.text}</strong>{s.other && <small class="muted">{shortGap(s.other, s.ind.decimals)}</small>}</td>
                   <td role="cell" class="num pr-far" data-v={s.count ? '' : s.median}>{s.medianText}</td>
                   <td role="cell">{s.word && <span class={`cmp ${s.tone}`}>{s.word}</span>}{s.old && <small class="muted">Too old to compare</small>}{s.smoking && <small class="muted">{SMOKING_SHORT}{!s.word && ', not compared'}</small>}</td>
                   <td role="cell" class="pr-far" data-v={s.place?.rank ?? ''}>{place}{aside && <small class="muted">{aside}</small>}</td>

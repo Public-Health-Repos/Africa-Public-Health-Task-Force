@@ -219,6 +219,18 @@ function quoteEach(find, htmls, only) {
   return { named, quotes: [...quotes].sort((a, b) => a[0].i - b[0].i).map(([q, countries]) => ({ text: clip(q.text, 420), countries })) };
 }
 
+/**
+ * What WHO's summary says about African countries that are not in the headline: "Kenya started its 42 days countdown on
+ * 12 November". Only a sentence that is about one country and names no other, in WHO's words, so that the country's page
+ * can quote the latest word on an outbreak that later headlines no longer name it in.
+ */
+function alsoAbout(find, summary, headline) {
+  return summary.flatMap((text) => {
+    const names = find(text), about = find(text.replace(WHEN, '').slice(0, 45));
+    return names.length === 1 && about.length === 1 && !headline.includes(names[0]) && text.length <= 420 && !ONE_PERSON.test(text) ? [{ text, countries: names }] : [];
+  });
+}
+
 /** A rolling two-year window of notices. Older ones are sometimes dated again in bulk by the source, which would look like a surge. */
 const noticesFrom = (now) => new Date(now - 730 * 86_400_000).toISOString();
 
@@ -289,6 +301,10 @@ export function readNotices(rows, countries, now = Date.now()) {
       if (over.length) item.over = over;
       const count = readCount(short, base.date, find, iso);
       if (count) item.count = count;
+      const also = iso.length ? alsoAbout(find, short, iso) : [];
+      if (also.length) item.also = also;
+      // WHO's page has a part called "WHO advice". A line of a few words there is not advice.
+      if (stripHtml(r.Advice).length > 200) item.advice = true;
       items.push(item);
       continue;
     }

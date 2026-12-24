@@ -175,6 +175,8 @@ const own = (v: number) => (String(v).split('.')[1] ?? '').length;
 export function figureText(key: string, value: number | null | undefined, decimals: number, sign = ''): string {
   if (value == null || Number.isNaN(value)) return 'No figure';
   if (limitOf(key, value)) return sayLimit(key, value, `${plain(value, own(value))}${sign}`);
+  // Under 1, whole numbers would hide the difference: 0.69 cases for every 1,000 people is not 1, and 0.12 is not 0.
+  if (value > 0 && value < 1 && !decimals) return `${value < 0.005 ? '<0.01' : plain(value, 2).replace(/\.?0+$/, '')}${sign}`;
   if (value > 0 && Number(value.toFixed(decimals)) === 0) return `<${plain(10 ** -decimals, decimals)}${sign}`;
   return `${plain(value, decimals)}${sign}`;
 }

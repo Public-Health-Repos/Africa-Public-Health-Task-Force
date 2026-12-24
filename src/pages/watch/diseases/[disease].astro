@@ -12,7 +12,8 @@ import Assumptions from '../../../components/Assumptions.astro';
 import Stamp from '../../../components/Stamp.astro';
 import { LIMITS } from '../../../lib/limits';
 import { factSheet, topics } from '../../../lib/topics';
-import { byIso, countries, demographics, familyOf, regions } from '../../../lib/data';
+import { byIso, countries, demographics, familyOf, gaps, regions } from '../../../lib/data';
+import { listGaps } from '../../../lib/secondview';
 import { fitted } from '../../../lib/outlooks';
 import { rangeName } from '../../../lib/levels';
 import { measuresOf, howTo, noticesFor, type As, type Measure, type View } from '../../../lib/diseasepage';
@@ -63,6 +64,8 @@ const items = [
 ];
 /** Figures that WHO projects from an older survey, where a measure has them. */
 const projected = measures.flatMap((m) => sayListProjected(m.ind, Object.keys(m.views[0].values), m.year, (isos) => names(isos.map((iso) => byIso.get(iso)!.name).sort().map((name) => theName(name))), `the figure on ${inSentence(m.ind.label)}`));
+/** Where the World Bank gives very different figures for the same measure. */
+const second = measures.map((m) => listGaps(gaps, m.ind, (iso) => byIso.get(iso)!.name)).filter(Boolean);
 const plain = [...measures.map((m) => m.lead), ...projected, ...(measures.some((m) => isAdjusted(m.key)) ? [WHY_ADJUSTED] : [])];
 /** What the figures of a list are: "Diabetes prevalence, % (adjusted for age)". The name of a count says it already. */
 const listed = (m: Measure, v: View) => (v.as ? v.title : named(v.title, `${v.unit}${v.unit === '%' && isAdjusted(m.key) ? ' (adjusted for age)' : ''}`));
@@ -194,7 +197,7 @@ const off = (as: As) => as === 'number';
     <div class="wrap grid g2">
       <div class="card flat">
         <h2 class="dz-h">Before you quote these numbers</h2>
-        <ul class="checks">{t.caveats.map((c) => <li>{c}</li>)}</ul>
+        <ul class="checks">{[...t.caveats, ...second].map((c) => <li>{c}</li>)}</ul>
       </div>
       <div class="card flat">
         <h2 class="dz-h">How to read them</h2>

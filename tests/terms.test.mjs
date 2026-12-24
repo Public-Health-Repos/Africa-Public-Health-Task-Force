@@ -17,6 +17,11 @@ test('headings, links, buttons, quotations, charts and programs are left alone',
   const body = '<h2>Incidence</h2><p><a href="/x/">incidence</a> <button>incidence</button> <strong>incidence</strong></p><blockquote><p>incidence</p></blockquote><svg><text>incidence</text></svg><script>const p = "<p>incidence</p>";</script><div>incidence</div><p title="incidence > 5" data-x=\'{"a":"incidence"}\'>Nothing here.</p><!-- <p>incidence</p> --><div class="m-refs refs"><ul><li>The incidence of measles. The Lancet.</li></ul></div>';
   assert.equal(run(body), body);
 });
+test('a word that is only there for screen readers is not made into a link that nobody can see', () => {
+  const out = run('<p><span class="visually-hidden">incidence </span><span class="sr">prevalence</span>5</p><p>The incidence is high.</p>');
+  assert.deepEqual(marked(out), ['incidence:incidence']);
+  assert.match(out, /<p>The <a class="term"/);
+});
 test('capital letters and whole words count', () => {
   const out = run('<p>Wash your hands. WASH works. The codes SDGHIV and IHRX mean nothing. R0 and R₀. A co-incidence, incidences.</p>');
   assert.deepEqual(marked(out), ['wash:WASH', 'basic-reproduction-number:R0']);

@@ -105,7 +105,7 @@ const briefings = (await getCollection('briefings', (b) => !b.data.draft)).sort(
               {wetAhead.map((r) => (
                 <tr>
                   <td><strong>{r.city}</strong></td>
-                  <td><a href={u(`/watch/countries/${r.country.slug}/`)}>{r.country.name}</a>{named.includes(r.iso3) && <span class="tag alert" style="margin-left:.5rem">Notice</span>}</td>
+                  <td><a href={u(`/watch/countries/${r.country.slug}/`)}>{r.country.name}</a>{named.includes(r.iso3) && <small class="muted"> also in an outbreak notice</small>}</td>
                   <td class="num"><strong>{fmtNum(r.next7)}</strong></td>
                   <td class="num">{fmtNum(r.last7)}</td>
                   <td class="num">{fmtNum(r.past30)}</td>

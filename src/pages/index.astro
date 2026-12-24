@@ -17,6 +17,7 @@ import { groups, downloads } from '../site';
 import { u } from '../lib/paths';
 import { capital, fmtDate, fmtNum, inWords } from '../lib/format';
 import { goalInText } from '../lib/aims';
+import { change } from '../lib/diseasewords';
 import { signals, countries, indicators, catalogue, continental, sparkPath, recentEvents, recentCountries, recentRegional } from '../lib/data';
 import { topics } from '../lib/topics';
 import { middleRounds } from '../lib/guessdata';
@@ -191,7 +192,7 @@ const fresh = ([['tool', 2], ['reading', 1], ['correction', 1]] as const).flatMa
                 <a class="mover" href={u(`/watch/explorer/?i=${m.key}`)}>
                   <span><span class="m-name">{m.ind.label}</span><small>{m.was} → {m.now}, {m.unit}</small></span>
                   <svg class="spark" viewBox="0 0 96 30" role="img" aria-label={`Trend from ${m.y0} to ${m.y1}`}><path class={m.tone} d={sparkPath(m.cont, 96, 30, undefined, true)} /></svg>
-                  <span class={`pct ${m.tone}`}>{m.tone === 'same' ? 'about the same' : `${m.pct > 0 ? '+' : ''}${fmtNum(m.pct, 0)}%`}</span>
+                  <span class={`pct ${m.tone}`}>{m.tone === 'same' ? 'about the same' : change(m.v0, m.v1, m.ind)}</span>
                 </a>
               ))}
             </div>
