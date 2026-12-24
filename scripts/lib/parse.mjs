@@ -289,6 +289,8 @@ const NAMED_SEX = { SEX_FMLE: 'women', SEX_MLE: 'men' };
 
 /** "The most recent national survey was conducted in 2018. This is a projection." One that ran from 2023 to 2024 is written "2023–24": its last year counts. */
 const SURVEYED = /most recent national survey was conducted in (\d{4})(?:\s?[–-]\s?(\d{4}|\d{2})\b)?/i;
+/** "Tobacco use estimates are not available. Tobacco smoking estimates are substituted for missing tobacco use estimates." */
+const SMOKING_ONLY = /smoking estimates are substituted/i;
 export function surveyYear(comment) {
   const m = SURVEYED.exec(comment ?? '');
   if (!m) return null;
@@ -305,7 +307,8 @@ export function surveyYear(comment) {
  * else (an age group, a place of residence) and we have not asked for the total.
  *
  * `outside` lists the figures that lie outside WHO's own lower and upper bound. `lastSurvey` gives
- * the year of each country's last survey, where WHO's comments tell it.
+ * the year of each country's last survey, and `smokingOnly` the countries where smoking stands in
+ * for tobacco of every kind. Both are told in WHO's comments.
  */
 export function readIndicator(rows, ind, isos) {
   const out = { B: {}, F: {}, M: {} };
@@ -314,6 +317,7 @@ export function readIndicator(rows, ind, isos) {
   const outside = [];
   const signed = new Map();
   const lastSurvey = {};
+  const smokingOnly = new Set();
   let sourceUpdated = '';
   for (const r of rows) {
     if (!isos.has(r.SpatialDim) || r.NumericValue == null) continue;
@@ -324,6 +328,7 @@ export function readIndicator(rows, ind, isos) {
     const survey = ind.lastSurvey ? surveyYear(r.Comments) : null;
     if (survey) lastSurvey[r.SpatialDim] = Math.max(survey, lastSurvey[r.SpatialDim] ?? 0);
     if (ind.maxYear && r.TimeDim > ind.maxYear) continue;
+    if (ind.lastSurvey && SMOKING_ONLY.test(r.Comments ?? '')) smokingOnly.add(r.SpatialDim);
     const s = ind.sex ? SEXES[r.Dim1] : 'B';
     if (!s) continue;
     const years = (out[s][r.SpatialDim] ??= new Map());
@@ -347,12 +352,12 @@ export function readIndicator(rows, ind, isos) {
   const tidy = (m) => Object.fromEntries(Object.entries(m).map(([iso, ys]) => [iso, [...ys.entries()].sort((a, b) => a[0] - b[0])]));
   const ranges = (of) => Object.fromEntries(Object.entries(of).map(([iso, ys]) => [iso, [...ys.entries()].sort((a, b) => a[0] - b[0]).map(([y, [lo, hi]]) => [y, lo, hi])]));
   const signs = [...signed].flatMap(([v, of]) => ['<', '>'].filter((k) => of[k]).map((k) => [v, k, of[k], of.all])).sort((a, b) => a[0] - b[0]);
-  return { series: tidy(out.B), F: tidy(out.F), M: tidy(out.M), range: ranges(range.B), rangeF: ranges(range.F), rangeM: ranges(range.M), outside: [...new Set(outside)], signs, lastSurvey, sourceUpdated };
+  return { series: tidy(out.B), F: tidy(out.F), M: tidy(out.M), range: ranges(range.B), rangeF: ranges(range.F), rangeM: ranges(range.M), outside: [...new Set(outside)], signs, lastSurvey, smokingOnly: [...smokingOnly].sort(), sourceUpdated };
 }
 
 /** The same, as it is kept in indicators.json. It also stops when hardly any country came back. */
 export function indicatorRecord(rows, ind, isos) {
-  const { series, F, M, range, rangeF, rangeM, outside, signs, lastSurvey, sourceUpdated } = readIndicator(rows, ind, isos);
+  const { series, F, M, range, rangeF, rangeM, outside, signs, lastSurvey, smokingOnly, sourceUpdated } = readIndicator(rows, ind, isos);
   const n = Object.keys(series).length;
   if (n < 10) throw new Error(`${ind.code}: only ${n} ${n === 1 ? 'country' : 'countries'} returned`);
   return {
@@ -366,6 +371,7 @@ export function indicatorRecord(rows, ind, isos) {
     ...(outside.length && { outside }),
     // Figures for years after a country's last survey are projections (catalogue.mjs).
     ...(Object.keys(lastSurvey).length && { lastSurvey }),
+    ...(smokingOnly.length && { smokingOnly }),
     // The figures that WHO gives only as a limit: [figure, sign, how many times with the sign, how many times in all].
     signs,
   };

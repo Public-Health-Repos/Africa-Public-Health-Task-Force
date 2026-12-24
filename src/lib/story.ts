@@ -3,11 +3,12 @@
  * "out of every 100" pictures. Every statement is computed from the same
  * snapshots as the charts, so the words can never drift from the numbers.
  */
-import { byIso, latest, demo, noticesOf } from './data';
+import { byIso, indicators, latest, demo, noticesOf } from './data';
 import { fmtDate, theName, capital } from './format';
 import { standingOf, extremesOf } from './standing';
 import { placeText } from './places.ts';
 import { limitOf } from './atmost.ts';
+import { PROJECTION, projectedFrom } from './projected.ts';
 import { called, listed, sayNotices, spoken } from './spoken.ts';
 
 export { ordinal } from './places.ts';
@@ -38,13 +39,13 @@ const HUNDRED: { key: string; src?: 'demo'; of: string; text: string; tone: 'wor
   { key: 'diabetes', of: 'adults', text: 'have diabetes, adjusted for age', tone: 'worse' },
   { key: 'tobacco', of: 'people aged 15 and over', text: 'use tobacco, adjusted for age', tone: 'worse' },
 ];
-export interface Hundred { key: string; n: number; exact: number; of: string; text: string; tone: string; year: number }
+export interface Hundred { key: string; n: number; exact: number; of: string; text: string; tone: string; year: number; projected?: string }
 export function hundreds(iso: string): Hundred[] {
   return HUNDRED.flatMap((h) => {
     const v = h.src === 'demo' ? demo(h.key, iso) : latest(h.key, iso);
     if (!v || v.value < 0 || v.value > 100) return [];
     // "Over 98%": the picture shows 98, and the words say that it may be more.
-    return [{ key: h.key, n: Math.round(v.value), exact: v.value, of: h.of, text: limitOf(h.key, v.value) === 'over' ? `${h.text}, or more` : h.text, tone: h.tone, year: v.year }];
+    return [{ key: h.key, n: Math.round(v.value), exact: v.value, of: h.of, text: limitOf(h.key, v.value) === 'over' ? `${h.text}, or more` : h.text, tone: h.tone, year: v.year, projected: !h.src && projectedFrom(indicators[h.key], iso, v.year) ? PROJECTION : undefined }];
   });
 }
 

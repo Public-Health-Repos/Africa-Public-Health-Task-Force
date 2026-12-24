@@ -156,6 +156,8 @@ body.wide .pr-first { padding-top: 0.4rem; }
 .pr-all { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 0.9rem 0 0; font-size: 0.92rem; color: var(--ink-2); }
 .pr-all[hidden] { display: none; }
 .pr-all .btn { min-height: 44px; }
+.pr-take { margin: 0.9rem 0 0; font-size: 0.92rem; color: var(--ink-2); }
+.pr-take a { display: inline-flex; align-items: center; min-height: 44px; margin-left: 0.4rem; font-weight: 500; }
 .cmp.same { white-space: normal; }
 /* On a phone each measure is a block: its name, figure and verdict on the first line, and its unit, median and place
    below them over the whole width. The rows keep their table roles, written out in the page. */
@@ -201,7 +203,7 @@ body.wide .pr-first { padding-top: 0.4rem; }
 @media (max-width: 559px) { .pr-nav { grid-template-columns: 1fr 1fr; } .pr-nav a:nth-child(2) { grid-area: 2 / 1 / 3 / 3; } }
 
 @media print {
-  .pr-act, .pr-next, .pr-explore, .pr-all, .nb-key + .data, .lc-data { display: none !important; }
+  .pr-act, .pr-next, .pr-explore, .pr-all, .pr-take, .nb-key + .data, .lc-data { display: none !important; }
   .pr-tiles { grid-template-columns: 1.6fr repeat(4, 1fr); box-shadow: none; break-inside: avoid; }
   .pr-wide { grid-column: auto; }
   .pr-tile { padding: 5pt 6pt; } .pr-big b, .pr-tally b { font-size: 14pt; }

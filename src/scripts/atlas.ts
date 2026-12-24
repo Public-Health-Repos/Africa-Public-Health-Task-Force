@@ -17,14 +17,14 @@ import { arrows } from './maparrows';
 import { asksFor } from '../lib/match';
 import { mine } from './mine';
 
-interface Figure { key: string; label: string; unit: string; v: string; y: number; range?: string; words: string; tone: string; reported?: true; s: [number, number][] }
+interface Figure { key: string; label: string; unit: string; v: string; y: number; range?: string; words: string; tone: string; reported?: true; from?: string; s: [number, number][] }
 interface People { key: string; label: string; unit: string; d: number; v: number; y: number; s?: [number, number][] }
 interface Writing { t: string; h: string; date: string; kind: string; by: string; areas: string[]; names: string[] }
 interface CountryData {
   iso3: string; slug: string; name: string; region: string; profile: string; brief: string;
-  story: string[]; hundred: { key: string; n: number; exact: number; of: string; text: string; tone: string; year: number }[];
+  story: string[]; hundred: { key: string; n: number; exact: number; of: string; text: string; tone: string; year: number; projected?: string }[];
   demog: People[]; figures: { group: string; items: Figure[] }[];
-  notices: { disease: string; date: string; first: string; n: number; url: string; shared: boolean; scope: 'country' | 'region' | 'world' }[];
+  notices: { disease: string; date: string; first: string; n: number; url: string; shared: boolean; scope: 'country' | 'region' | 'world'; over?: true }[];
   writing: Writing[]; africaWide: number; limits: string[]; sub: SurveyResults | null; sources: Record<string, string>;
 }
 interface Area { id: string; name: string; type: string; d: string; c: [number, number]; box: number[]; km2: number }
@@ -383,11 +383,11 @@ function init(el: HTMLElement) {
       <div><b>${esc(f.label)}</b><small>${esc(f.unit)}</small></div>
       <div class="val"><strong>${esc(f.v)}</strong>${f.range ? `<small>${esc(f.range)}</small>` : ''}</div>
       <div class="tr">${spark(f.s, f.key)}</div>
-      <div class="vs"><span class="cmp ${f.tone}">${esc(f.words)}</span><small>${f.y}, ${f.reported ? 'reported' : 'estimate'}${new Date().getFullYear() - f.y >= 5 ? ', five years old or more' : ''}</small></div>
+      <div class="vs"><span class="cmp ${f.tone}">${esc(f.words)}</span><small>${f.y}, ${f.from ? esc(f.from) : f.reported ? 'reported' : 'estimate'}${new Date().getFullYear() - f.y >= 5 ? ', five years old or more' : ''}</small></div>
     </li>`;
   const dots = (n: number) => `<div class="dots" aria-hidden="true">${Array.from({ length: 100 }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</div>`;
   const hundredTile = (h: CountryData['hundred'][number]) => `
-    <figure class="hund ${h.tone}">${dots(h.n)}<figcaption><b>${h.exact > 0 && h.n === 0 ? 'Fewer than 1' : h.exact < 100 && h.n === 100 ? 'More than 99' : h.n}</b> of every 100 ${esc(h.of)} <span>${esc(h.text)}</span><small>${h.year}</small></figcaption></figure>`;
+    <figure class="hund ${h.tone}">${dots(h.n)}<figcaption><b>${h.exact > 0 && h.n === 0 ? 'Fewer than 1' : h.exact < 100 && h.n === 100 ? 'More than 99' : h.n}</b> of every 100 ${esc(h.of)} <span>${esc(h.text)}</span><small>${h.year}${h.projected ? `, ${esc(h.projected)}` : ''}</small></figcaption></figure>`;
 
   const overview = (d: CountryData) => `
     <div class="atlas-story"><p class="kicker">In plain words</p>${d.story.map((t) => p(t)).join('')}</div>
@@ -500,7 +500,7 @@ function init(el: HTMLElement) {
     const items = a ? d.writing.filter((w) => w.areas.includes(a.id)) : d.writing;
     return `
       <h3 class="atlas-h">WHO outbreak notices naming ${esc(theName(d.name))}</h3>
-      ${d.notices.length ? `<ul class="atlas-list">${d.notices.map((n) => `<li><a href="${esc(n.url)}" rel="noopener">${esc(n.disease)}</a><span>${n.n > 1 ? `${n.n} notices, ${day(n.first)} to ${day(n.date)}` : day(n.date)}${n.scope === 'region' ? ' · named in a notice about the African Region' : n.scope === 'world' ? ' · named in a notice about several parts of the world' : n.shared ? ' · with other countries' : ''}</span></li>`).join('')}</ul>` : `<p class="small muted">We found no WHO outbreak notice about ${esc(theName(d.name))} in the last two years. That is not the same as no outbreaks.</p>`}
+      ${d.notices.length ? `<ul class="atlas-list">${d.notices.map((n) => `<li><a href="${esc(n.url)}" rel="noopener">${esc(n.disease)}</a><span>${n.n > 1 ? `${n.n} notices, ${day(n.first)} to ${day(n.date)}` : day(n.date)}${n.scope === 'region' ? ' · named in a notice about the African Region' : n.scope === 'world' ? ' · named in a notice about several parts of the world' : n.shared ? ' · with other countries' : ''}${n.over ? ' · declared over since' : ''}</span></li>`).join('')}</ul>` : `<p class="small muted">We found no WHO outbreak notice about ${esc(theName(d.name))} in the last two years. That is not the same as no outbreaks.</p>`}
       <p class="small"><a href="${cfg.root}watch/signals/">All outbreak notices, on a map and week by week</a></p>
       <h3 class="atlas-h">Our writing about ${esc(a ? `${a.name}, ${d.name}` : theName(d.name))}</h3>
       ${writingList(items) || `<p class="small muted">No briefing or member note is tagged to ${esc(a ? a.name : theName(d.name))} yet.</p>`}

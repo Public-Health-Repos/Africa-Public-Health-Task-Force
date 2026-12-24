@@ -193,6 +193,11 @@ test('tobacco: the year of a country’s last survey comes from WHO’s own comm
   assert.deepEqual(got.series, { ZMB: [[2024, 14.3]], BEN: [[2024, 7.4]] });
   // Zambia's figure for 2024 is a projection, six years after its survey. Benin's is not.
   assert.deepEqual(got.lastSurvey, { ZMB: 2018, BEN: 2024 });
+  // Where WHO has no figure for tobacco of every kind, it gives smoking alone and says so.
+  assert.deepEqual(got.smokingOnly, []);
+  const chad = real('TCD', 2024, 7.4, 4.8, 10, 'Tobacco use estimates are not available. Tobacco smoking estimates are substituted for missing tobacco use estimates. The most recent national survey was conducted in 2014–15. This is a projection.');
+  const both = readIndicator([chad], INDICATORS.find((i) => i.key === 'tobacco'), isos);
+  assert.deepEqual([both.smokingOnly, both.lastSurvey], [['TCD'], { TCD: 2015 }]);
   assert.deepEqual(['Tobacco use estimates are not available. Tobacco smoking estimates are substituted for missing tobacco use estimates.', null, 'The most recent national survey was conducted in 1999–00. This is a projection.', 'The most recent national survey was conducted in 2014-2015.'].map(surveyYear), [null, null, 2000, 2015]);
   // Other measures have comments too. They are not asked for this.
   assert.deepEqual(readIndicator([real('ZMB', 2024, 14.3, 10.4, 18.1, 'The most recent national survey was conducted in 2018.')], { code: 'X' }, isos).lastSurvey, {});

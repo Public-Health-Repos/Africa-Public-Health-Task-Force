@@ -1,0 +1,51 @@
+/**
+ * Figures that WHO itself calls projections. WHO works out tobacco use for every country and year, but a country's last
+ * survey is often older, and then WHO writes beside the figure: "The most recent national survey was conducted in 2018.
+ * This is a projection." `lastSurvey` holds those years, { ZMB: 2018, … }. For a few countries WHO has no figure for
+ * tobacco of every kind and gives smoking alone. They are listed in `smokingOnly`.
+ *
+ * Both come with the figures (scripts/lib/parse.mjs). There is no data in here: the pages, the browser and
+ * tests/projected.test.mjs share it.
+ */
+export interface Surveyed { lastSurvey?: Record<string, number>; smokingOnly?: string[] }
+
+/** The year of the country's last survey, when the figure is for a later year. Null for every other figure. */
+export const projectedFrom = (m: Surveyed, iso: string, year: number): number | null => {
+  const survey = m.lastSurvey?.[iso];
+  return survey != null && survey < year ? survey : null;
+};
+/** WHO counts only smoking in this country. With other tobacco the figure would be higher, so it is never called better than another one. */
+export const smokingOnly = (m: Surveyed, iso: string): boolean => m.smokingOnly?.includes(iso) ?? false;
+
+/** Beside a year, in small print: "2024, WHO’s projection, last survey 2018". */
+export const PROJECTION = 'WHO’s projection';
+export const projectedShort = (survey: number): string => `${PROJECTION}, last survey ${survey}`;
+export const SMOKING_SHORT = 'Smoking only';
+/** What someone who downloads the figures has to know. */
+export const surveyNote = (m: Surveyed): string => (m.lastSurvey ? `WHO calls a figure a projection when the country’s last survey is older. tobacco.json gives the year of each last survey, as lastSurvey.${m.smokingOnly?.length ? ' For the countries it lists as smokingOnly, WHO counts only smoking.' : ''}` : '');
+
+/** One country's figure, in whole sentences. Empty for a figure that rests on a survey of its own time. */
+export function sayProjected(m: Surveyed, iso: string, year: number): string[] {
+  const survey = projectedFrom(m, iso, year);
+  return [
+    survey ? `This figure is ${PROJECTION}, because the country’s last survey was in ${survey}.` : '',
+    smokingOnly(m, iso) ? SMOKING : '',
+  ].filter(Boolean);
+}
+export const SMOKING = 'WHO counts only smoking here, and not other tobacco, so the full figure could be higher.';
+
+/**
+ * The same for a list of countries: how many of the figures are projections, and where only smoking is counted.
+ *   listed  the names of the second group, as inside a sentence
+ *   thing   what the figures are, on a page with several measures: "the figure on tobacco use"
+ */
+export function sayListProjected(m: Surveyed, isos: string[], year: number, listed: (isos: string[]) => string, thing = 'the figure'): string[] {
+  const n = isos.filter((iso) => projectedFrom(m, iso, year)).length;
+  const only = isos.filter((iso) => smokingOnly(m, iso)).sort();
+  const all = n === isos.length;
+  return [
+    n === 0 ? '' : isos.length === 1 ? `${thing[0].toUpperCase()}${thing.slice(1)} is ${PROJECTION}, because the last survey was before ${year}.`
+    : `For ${all ? 'all' : n === 1 ? 'one of the' : `${n} of the`} ${isos.length} countries ${thing} is ${PROJECTION}, because ${n === 1 ? 'its' : 'their'} last survey was before ${year}.`,
+    only.length ? `For ${listed(only)} WHO counts only smoking, and not other tobacco.` : '',
+  ].filter(Boolean);
+}

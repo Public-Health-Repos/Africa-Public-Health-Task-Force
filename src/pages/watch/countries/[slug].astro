@@ -23,6 +23,7 @@ import '../../../styles/profile.css';
 import { countries, indicators, families, familyOf, sparkPath, indicatorsFetchedAt, latest, seriesOf, continental, rangeOf, ihr, ihrLatest, noticesOf, isNamed, newMethod, rainSummary, rainfall, median, signals, byIso, areas, subnational } from '../../../lib/data';
 import { topicFor } from '../../../lib/topics';
 import { ageUnit } from '../../../lib/adjusted';
+import { SMOKING_SHORT, projectedShort } from '../../../lib/projected';
 import { fmtNum, fmtDate, theName, possessive, capital, inWords } from '../../../lib/format';
 import { u } from '../../../lib/paths';
 import { forecastDays } from '../../../lib/ages';
@@ -39,6 +40,8 @@ import { getCollection } from 'astro:content';
 import { countryStory } from '../../../lib/story';
 import { coverageOf, atlasHref } from '../../../lib/coverage';
 import { titleLine } from '../../../lib/yours';
+import { grownIn, nextDoor } from '../../../lib/nearby';
+import { sayCount, sayPace } from '../../../lib/counts';
 
 export function getStaticPaths() {
   return countries.map((c) => ({ params: { slug: c.slug }, props: { c } }));
@@ -69,6 +72,7 @@ const life = standingOf('life_expectancy', c.iso3);
 // Outbreak notices.
 const notices = noticesOf(c.iso3);
 const events = notices.own;
+const near = nextDoor(c.iso3);
 const since = fmtDate(signals.items.at(-1)!.date);
 type Quoted = { quotes?: { text: string; countries: string[] }[] };
 const board = [
@@ -251,6 +255,8 @@ const parts = [
               <div class="board-foot">Source: WHO Disease Outbreak News, retrieved {fmtDate(signals.fetchedAt)}.</div>
             </div>
           )}
+          {grownIn(c.iso3).map(({ e, r, id }) => <p class="mt1">{sayCount(r.counts.at(-1)!, c.name, e.disease)} {sayPace(r)} <a href={u(`/watch/signals/#${id}`)}>See how it grew</a></p>)}
+          {near && <p class="mt1">{near}</p>}
           {mentions.length > 0 && (
             <details class="mentions">
               <summary>{board.length ? 'Also mentioned' : 'Mentioned'} in {mentions.length} wider {mentions.length === 1 ? 'notice' : 'notices'}</summary>
@@ -323,14 +329,14 @@ const parts = [
                 <tr role="row" data-f-item data-main={MAIN.has(s.key) ? '' : undefined} data-family={s.ind.group} data-verdict={kind} data-text={`${s.ind.label} ${s.ind.unit} ${s.ind.group} ${topicFor(s.key)?.name ?? ''}`}>
                   <td role="cell">
                     <a href={u(`/watch/explorer/?i=${s.key}&c=${c.iso3}`)}><i class={`fam f${familyOf(s.ind.group).slot}`}></i> {s.ind.label}</a>
-                    <small class="muted">{ageUnit(s.key, s.ind.unit)}{s.mine && <span class="pr-near">, {s.mine.year}</span>}</small>
+                    <small class="muted">{ageUnit(s.key, s.ind.unit)}{s.mine && <span class="pr-near">, {s.mine.year}{s.survey && `, ${projectedShort(s.survey)}`}</span>}</small>
                     {(s.medianText || place) && s.mine && <small class="muted pr-near">{[s.medianText && `African median ${s.medianText}`, place && `${place}${aside ? ` (${aside})` : ''}`].filter(Boolean).join('. ')}</small>}
                   </td>
                   <td role="cell" class="num" data-v={s.mine?.value ?? ''}><strong class:list={[s.old && 'pr-old']}>{s.text}</strong></td>
                   <td role="cell" class="num pr-far" data-v={s.count ? '' : s.median}>{s.medianText}</td>
-                  <td role="cell">{s.word && <span class={`cmp ${s.tone}`}>{s.word}</span>}{s.old && <small class="muted">Too old to compare</small>}</td>
+                  <td role="cell">{s.word && <span class={`cmp ${s.tone}`}>{s.word}</span>}{s.old && <small class="muted">Too old to compare</small>}{s.smoking && <small class="muted">{SMOKING_SHORT}{!s.word && ', not compared'}</small>}</td>
                   <td role="cell" class="pr-far" data-v={s.place?.rank ?? ''}>{place}{aside && <small class="muted">{aside}</small>}</td>
-                  <td role="cell" class="num pr-far" data-v={s.mine?.year ?? ''}>{s.mine?.year ?? ''}{s.mine && s.ind.sourceUpdated && <small class="muted pr-upd">source updated {fmtDate(s.ind.sourceUpdated)}</small>}</td>
+                  <td role="cell" class="num pr-far" data-v={s.mine?.year ?? ''}>{s.mine?.year ?? ''}{s.survey && <small class="muted">{projectedShort(s.survey)}</small>}{s.mine && s.ind.sourceUpdated && <small class="muted pr-upd">source updated {fmtDate(s.ind.sourceUpdated)}</small>}</td>
                   <td role="cell" class="pr-far">{line.length > 2 && <svg class="spark" viewBox="0 0 90 24" role="img" aria-label={`From ${line[0][0]} to ${line.at(-1)![0]}`}><path d={sparkPath(line, 90, 24, newMethod(s.key)?.from)} /></svg>}</td>
                 </tr>
               );
@@ -340,6 +346,7 @@ const parts = [
       </div>
       <p class="pr-all" hidden><button type="button" class="btn ghost">Show all {all.length} measures</button><span>The {inWords(main)} main ones are shown.</span></p>
       <p class="empty mt1" data-f-empty hidden>No measure matches these filters.</p>
+      <p class="pr-take">Every figure for {the}, all years, to take away: <a href={u(`/data/country/${c.iso3}.xlsx`)} download>Excel file</a> <a href={u(`/data/country/${c.iso3}.csv`)} download>CSV</a></p>
       <Assumptions id={['verdict', 'ranks']} />
       <Stamp source="WHO Global Health Observatory" sourceUrl="https://www.who.int/data/gho" fetchedAt={indicatorsFetchedAt} note="Counts of cases, deaths and people, and adults living with HIV, are not called better or worse" />
     </div>

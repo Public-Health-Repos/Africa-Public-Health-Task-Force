@@ -10,6 +10,7 @@ import { verdict, type Good, type Verdict } from './judge.ts';
 import { sharedPlaces, shareOf, changeOver, figureText, ordering, verdictWord, verdictTone, type Change, type Place, type Tone } from './places.ts';
 import { limitOf } from './atmost.ts';
 import { levelOf } from './levels.ts';
+import { projectedFrom, smokingOnly } from './projected.ts';
 import { seedOf } from './stats.ts';
 
 /** Which end of a measure is the healthy one. HIV prevalence has none. */
@@ -53,6 +54,10 @@ export interface Standing {
   count: boolean;
   /** More than three years older than the newest figure for this measure: shown in grey, never compared. */
   old: boolean;
+  /** The year of the country's last survey, when WHO calls this figure a projection from it. */
+  survey: number | null;
+  /** WHO counts only smoking here and not other tobacco. The full figure could be higher, so it is not called better and has no place. */
+  smoking: boolean;
   verdict: Verdict | null;
   /** "Better", "Worse", "Too close to call", "About the same", or '' when it is not compared. */
   word: string;
@@ -69,11 +74,13 @@ export function standingOf(key: string, iso: string): Standing {
     const mine = figureOf(key, iso) ?? null;
     const count = isCount(key);
     const old = mine != null && !latestMap(key).values[iso];
-    const v = mine && !count && !old ? verdict(mine, m.median, goodOf(ind)) : null;
+    const smoking = mine != null && smokingOnly(ind, iso);
+    const all = mine && !count && !old ? verdict(mine, m.median, goodOf(ind)) : null;
+    const v = smoking && all?.is !== 'worse' ? null : all;
     s = {
-      key, ind, mine, count, old, n: m.n, median: m.median, verdict: v?.is === 'unrated' ? null : v,
+      key, ind, mine, count, old, smoking, survey: mine && projectedFrom(ind, iso, mine.year), n: m.n, median: m.median, verdict: v?.is === 'unrated' ? null : v,
       text: figureText(key, mine?.value, ind.decimals), medianText: count ? '' : figureText(key, m.median, ind.decimals),
-      word: verdictWord(v), tone: verdictTone(v), place: m.places.get(iso) ?? null,
+      word: verdictWord(v), tone: verdictTone(v), place: (!smoking && m.places.get(iso)) || null,
     };
     standings.set(id, s);
   }

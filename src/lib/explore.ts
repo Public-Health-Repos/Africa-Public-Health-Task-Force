@@ -15,6 +15,7 @@ import { inWords, theName } from './format.ts';
 import { amount, cell, figure, fill, fine, listed, ordinal, rounded, tiny } from './say.ts';
 import { nameInText, unitInText, words } from './measures.ts';
 import { ageUnit, isAdjusted, WHY_ADJUSTED } from './adjusted.ts';
+import { PROJECTION, projectedFrom, projectedShort, sayListProjected, sayProjected, smokingOnly } from './projected.ts';
 import type { ChartSpec } from './linechart.ts';
 
 export type Pt = [number, number];
@@ -37,6 +38,8 @@ export interface Measure {
   series: SeriesMap; bySex?: { F: SeriesMap; M: SeriesMap };
   /** The range around a figure for both sexes, and those for women and for men. A copy from before December 2026 lacks the second. */
   range?: Ranges; rangeBySex?: { F: Ranges; M: Ranges };
+  /** For tobacco: the year of each country's last survey, and the countries where only smoking is counted (projected.ts). */
+  lastSurvey?: Record<string, number>; smokingOnly?: string[];
 }
 export interface Place { iso: string; name: string; slug: string; region: string }
 export interface Choice { sex: Sex; region: string; year: number; unit: Unit }
@@ -490,6 +493,7 @@ export function answer(v: View): Answer {
     v.m.kind === 'estimate' ? 'These are estimates, worked out by WHO and its partners from the records and surveys each country has.'
     : v.m.unit === 'reported cases' ? 'These are the cases that countries found and reported. A country that tests more finds more.'
     : 'Countries reported these figures themselves. Some report late, and some do not report at all.',
+    ...sayListProjected(v.m, v.rows.map((r) => r.iso), v.year, (isos) => listed(isos.map((iso) => v.of.get(iso)!.name).sort().map(theName))),
     isAdjusted(v.m.key) ? WHY_ADJUSTED : '',
   ];
   return { lead, more: more.filter(Boolean), notes: notes.filter(Boolean) };
@@ -534,6 +538,7 @@ export function aboutCountry(v: View, p: Place, from: End, sure?: [number, numbe
     out.push(standing(v, r, from, sure));
     if (!v.counts && v.ranked > 2) out.push(againstMiddle(v, r));
   }
+  out.push(...sayProjected(v.m, p.iso, v.year));
   return out;
 }
 /** Higher or lower than the middle country, or too close to call. The rule is the one the country profiles use. */
@@ -548,6 +553,8 @@ function againstMiddle(v: View, r: Row): string {
   // In six of ten such cases WHO's range for that sex holds the middle figure, so without it no side is taken.
   if (rangeWanting(v)) return `In ${mid(v.region)} it was ${withUnit(v, m)}. We do not have WHO’s range for ${sexName(v)} here, so we cannot say which of the two is higher.`;
   const a = verdict({ value: r.v, lo: r.lo, hi: r.hi }, v.middle!, 'neutral');
+  // Smoking is only a part of tobacco use, so a low figure proves nothing.
+  if (a.side === 'below' && smokingOnly(v.m, r.iso)) return `In ${mid(v.region)} it was ${withUnit(v, m)}, with tobacco of every kind.`;
   if (a.side !== 'same') return `That is ${a.side === 'above' ? 'higher' : 'lower'} than in ${middle}.`;
   return a.by === 'range' ? `WHO’s range is too wide to say whether that is higher or lower than in ${middle}.` : `That is about the same as in ${middle}.`;
 }
@@ -564,6 +571,8 @@ export function tipOf(v: View, p: Place, from: End, sure?: [number, number]): st
     p.name,
     `${withUnit(v, x)}${span ? ` (${rangeName(v.m.key)}: ${span})` : ''}`,
     isAdjusted(v.m.key) ? AGE_NOTE : '',
+    projectedFrom(v.m, p.iso, v.year) ? projectedShort(projectedFrom(v.m, p.iso, v.year)!) : '',
+    smokingOnly(v.m, p.iso) ? 'Smoking only, without other tobacco' : '',
     v.rate ? `${bound(`${people(v, x.n!)} ${count(v).unit[x.n === 1 ? 0 : 1]}`, x.edge, 'fewer')} in all` : '',
     r?.over ? 'More than its whole population' : '',
     r?.high && v.ranked > 1 && !(v.counts && r.v === 0) ? `${capital(placeText(v, r, from))}${sure && sure[0] !== sure[1] ? `, could be ${placesText(sure)}` : ''}` : '',
@@ -648,6 +657,8 @@ export function trend(v: View, chosen: (string | null)[], places: Place[]): Tren
         return runs.filter((r) => r.x.length > 1);
       })
     : [];
+  // One country: the years after its last survey are shaded, where WHO calls its own figures projections.
+  const survey = picked.length === 1 ? projectedFrom(v.m, picked[0].iso, last) : null;
   const real = (list: (number | null)[]) => list.filter((q): q is number => q != null);
   const drawn = real([...series.flatMap((s) => s.values), ...ghosts.flatMap((g) => g.values), ...(picked.length === 1 ? bands.flatMap((b) => b.hi) : [])]);
   const top = Math.max(0, ...drawn);
@@ -661,6 +672,7 @@ export function trend(v: View, chosen: (string | null)[], places: Place[]): Tren
     // Whole numbers of cases need an axis of whole numbers. The ranges of several countries must not flatten their lines.
     ...(drawn.length ? { yMax: v.counts && !v.rate ? Math.max(4, top) : top || 1 } : {}),
     marks: x.length > 1 ? [{ x: v.year, label: String(v.year) }] : [],
+    ...(survey && { projected: { after: survey, name: `${PROJECTION}, after the last survey (${survey})` } }),
     ...(v.rate ? {} : { key: v.m.key }), ...(v.counts && v.m.kind === 'reported' && { jumps: true }), ...(v.counts && !v.rate && v.m.kind === 'estimate' && { rounded: true }),
   };
 }

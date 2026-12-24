@@ -65,6 +65,8 @@ export interface ChartSpec {
   target?: { y: number; label: string };
   /** From this x on the figure is a projection or a simulation: shaded, and labelled on the figure itself. */
   ahead?: { x: number; label: string };
+  /** After this x the source itself calls its figures projections: shaded, and named in the key. They are read out like any other figure. */
+  projected?: { after: number; name: string };
   /** First year of a new method: no line is drawn from the years before it. */
   breakAt?: number;
   /** Words for a figure that is only a limit, wherever the read-out would print it: { 98: "over 98" }. */
@@ -176,6 +178,10 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
   if (spec.xLabel) out.push(`<text class="lc-axis" x="${f(L.l + pw / 2)}" y="${L.h - 6}" text-anchor="middle">${esc(spec.xLabel)}</text>`);
   out.push(`<line class="lc-base" x1="${L.l}" x2="${L.w - L.r}" y1="${f(sy(0))}" y2="${f(sy(0))}"/>`);
 
+  if (spec.projected && spec.projected.after < L.x1) {
+    const x = sx(Math.max(spec.projected.after, L.x0));
+    out.push(`<rect class="lc-ahead" x="${f(x)}" y="${L.t}" width="${f(L.w - L.r - x)}" height="${f(ph)}"/>`);
+  }
   if (spec.ahead && spec.ahead.x < L.x1) {
     const x = sx(Math.max(spec.ahead.x, L.x0));
     out.push(`<rect class="lc-ahead" x="${f(x)}" y="${L.t}" width="${f(L.w - L.r - x)}" height="${f(ph)}"/>`);
@@ -302,12 +308,13 @@ export function renderLineChart(spec: ChartSpec, width = 720): string {
 
 export function legendHTML(spec: ChartSpec): string {
   const loose = spec.series.some((s) => s.values.some((_, k) => limitAt({ key: spec.key }, s, k)));
-  if (spec.series.length < 2 && !spec.bands?.length && !spec.ghosts?.length && !loose && !spec.series.some((s) => s.flags?.length)) return '';
+  if (spec.series.length < 2 && !spec.bands?.length && !spec.ghosts?.length && !loose && !spec.projected && !spec.series.some((s) => s.flags?.length)) return '';
   const items = spec.series.map((s, i) => {
     const slot = s.slot ?? ((i % 4) + 1);
     return `<span class="lc-key"><i class="lc-sw lc-b${slot}${s.kind === 'bar' ? ' lc-sw-bar' : ''}${s.dashed ? ' lc-sw-dash' : ''}"></i>${esc(s.name)}</span>`;
   });
   for (const b of spec.bands ?? []) items.push(`<span class="lc-key"><i class="lc-sw lc-sw-band ${b.tone ?? 'narrow'} lc-b${b.slot ?? 1}"></i>${esc(b.name)}</span>`);
+  if (spec.projected) items.push(`<span class="lc-key"><i class="lc-sw lc-sw-band lc-sw-ahead"></i>${esc(spec.projected.name)}</span>`);
   if (loose) items.push('<span class="lc-key"><i class="lc-sw lc-sw-limit"></i>Only a limit is known</span>');
   if (spec.series.some((s) => s.flags?.length)) items.push('<span class="lc-key"><i class="lc-sw lc-sw-flag"></i>Flagged</span>');
   return items.join('');

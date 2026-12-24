@@ -25,6 +25,14 @@ export interface Correction {
 
 export const corrections: Correction[] = [
   {
+    id: 'tobacco-projections', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-05', wrongTo: '2026-12-24',
+    title: 'Most of our tobacco figures were projections, and five counted only smoking',
+    wrong: 'WHO works out tobacco use for every country and year. When a country’s last survey is older than the year, WHO calls its own figure a projection. Of our 44 figures for 2022, 30 were projections, and our pages did not say so. For Chad, Egypt, Mauritius, Morocco and South Africa WHO counts only smoking, and not tobacco that people chew or sniff. We set Chad’s figure (7.7%) beside the African median (11.2%) and called it better.',
+    found: 'In December 2026, by reading the notes that WHO sends with each figure.',
+    fix: 'The pages now say when a tobacco figure is a projection, and from which year the last survey is. Charts shade the projected years. The five countries carry the words “Smoking only”. None of them is called better, and none has a place in the ranking of a profile. The pages also show WHO’s newest year, 2024.',
+    where: [{ label: 'Tobacco and air pollution', href: '/watch/diseases/tobacco-and-air-pollution/' }, { label: 'Data explorer', href: '/watch/explorer/?i=tobacco' }, { label: 'Country profiles and briefs', href: '/watch/countries/' }],
+  },
+  {
     id: 'data-check-promise', fixed: '2026-12-24', origin: 'ours', wrongFrom: '2026-12-23', wrongTo: '2026-12-24',
     title: 'We said that broken data could not get in, and it could',
     wrong: 'Our page about the data check said that a new copy must have the countries, years and units it had before, and no impossible values. Our program did not check all of that. In our audit we made 13 kinds of broken data, such as figures ten times too high, and sent them through. All 13 would have gone on the site.',

@@ -9,6 +9,7 @@ import { verdict } from '../../../lib/judge';
 import { limitOf, sayLimit } from '../../../lib/atmost';
 import { figure } from '../../../lib/diseasewords';
 import { ageUnit } from '../../../lib/adjusted';
+import { projectedFrom, projectedShort, smokingOnly } from '../../../lib/projected';
 import { OLDEST, pack, resultOf, type About, type Found, type SurveyResults, type SurveyRun } from '../../../lib/survey';
 import { areaName, regionName } from '../../../lib/surveywords';
 
@@ -40,8 +41,11 @@ function figureOf(key: string, iso: string) {
   const middle = median(Object.values(values).map((x) => x.value));
   const is = !values[iso] || isCount(key) ? null : verdict({ value: v.value, lo: range?.lo, hi: range?.hi }, middle, notRated.has(key) ? 'neutral' : ind.dir === 'better' ? 'high' : 'low');
   const med = `African median (${say(middle)})`;
-  const words = !is ? 'Too old to compare' : is.is === 'better' ? `Better than the ${med}` : is.is === 'worse' ? `Worse than the ${med}` : is.is === 'unrated' ? `African median: ${say(middle)}` : is.by === 'range' ? `Too close to the ${med} to call` : `About the same as the ${med}`;
-  return [{ key, label: ind.label, unit: ageUnit(key, ind.unit).replace(/^% /, ''), v: sayLimit(key, v.value, say(v.value)), y: v.year, range: range ? `${say(range.lo)} to ${say(range.hi)}` : undefined, words, tone: is?.is === 'better' ? 'good' : is?.is === 'worse' ? 'bad' : '', reported: ind.kind === 'reported' || undefined, s: thin(seriesOf(key, iso)) }];
+  // Smoking is only a part of tobacco use, so a low figure is not called better.
+  const part = smokingOnly(ind, iso) && is?.is !== 'worse';
+  const survey = projectedFrom(ind, iso, v.year);
+  const words = part ? 'Smoking only, not compared' : !is ? 'Too old to compare' : is.is === 'better' ? `Better than the ${med}` : is.is === 'worse' ? `Worse than the ${med}` : is.is === 'unrated' ? `African median: ${say(middle)}` : is.by === 'range' ? `Too close to the ${med} to call` : `About the same as the ${med}`;
+  return [{ key, label: ind.label, unit: ageUnit(key, ind.unit).replace(/^% /, ''), v: sayLimit(key, v.value, say(v.value)), y: v.year, range: range ? `${say(range.lo)} to ${say(range.hi)}` : undefined, words, tone: part ? '' : is?.is === 'better' ? 'good' : is?.is === 'worse' ? 'bad' : '', reported: ind.kind === 'reported' || undefined, from: survey ? projectedShort(survey) : undefined, s: thin(seriesOf(key, iso)) }];
 }
 
 /** Everything surveys found inside a country, worked out by the rules in src/lib/survey.ts, so that the browser only has to show it. */
@@ -97,7 +101,7 @@ export const GET: APIRoute = async ({ props }) => {
 
   const { own, regional, wider } = noticesOf(iso);
   const notices = [
-    ...own.map((e) => ({ disease: e.disease, date: e.latest.date, first: e.first, n: e.notices.length, url: e.latest.url, shared: e.latest.countries.length > 1, scope: 'country' })),
+    ...own.map((e) => ({ disease: e.disease, date: e.latest.date, first: e.first, n: e.notices.length, url: e.latest.url, shared: e.latest.countries.length > 1, scope: 'country', over: e.over ? true : undefined })),
     ...regional.map((e) => ({ disease: e.disease, date: e.latest.date, first: e.first, n: e.notices.length, url: e.latest.url, shared: false, scope: 'region' })),
     ...wider.map((w) => ({ disease: w.disease, date: w.date, first: w.date, n: 1, url: w.url, shared: false, scope: 'world' })),
   ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);

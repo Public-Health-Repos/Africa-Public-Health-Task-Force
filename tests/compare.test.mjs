@@ -94,6 +94,14 @@ test('Numbers of cases, deaths and people are divided by the population of the s
   assert.ok(!C.warnings(view(x, made('obesity', [2020], (i) => i))).some((w) => w.id === 'count'));
 });
 
+test('Tobacco figures that WHO projects from an older survey are named, and counted', () => {
+  const lastSurvey = Object.fromEntries(isos.slice(0, 30).map((iso, i) => [iso, i < 4 ? 2020 : 2014]));
+  const says = (year) => C.warnings(view(made('tobacco', [2014, 2020], (i) => i, 30, { lastSurvey }), made('obesity', [2014, 2020], (i) => i), year)).find((w) => w.id === 'projected')?.says;
+  assert.match(says(2020), /^In 26 of the 30 countries the figure for .*tobacco.* is WHO’s projection from an older survey\.$/);
+  // In the year of the surveys themselves nothing is a projection.
+  assert.equal(says(2014), undefined);
+});
+
 test('A year needs both figures in 25 countries, and a country may stand on a figure from up to three years before, never on a later one', () => {
   const x = made('obesity', years(2010, 2020), (i, y) => (i < 24 && y === 2020 ? null : i + y / 1000));
   const y = made('diabetes', years(2010, 2020), (i, yr) => (i === 0 && yr > 2016 ? null : i === 1 && yr > 2017 ? null : i));

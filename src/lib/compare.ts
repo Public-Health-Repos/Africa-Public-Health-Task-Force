@@ -8,6 +8,7 @@
 import { spearman, seedOf, quantileSorted, sorted, rng } from './stats.ts';
 import { wordsOf, inText, tieOf, WITH_INCOME, type Words, type Question } from './comparewords.ts';
 import { limitOf, sayLimit, type Limit } from './atmost.ts';
+import { projectedFrom } from './projected.ts';
 import { fmtDate, fmtNum, capital, theName, inWords } from './format.ts';
 
 /** A year is offered when at least this many countries have both figures for it. */
@@ -28,6 +29,8 @@ export interface Data {
   series: Record<string, [number, number][]>;
   range?: Record<string, [number, number, number][]>;
   newMethod?: { from: number; note: string };
+  /** The year of each country's last survey, for tobacco (projected.ts). */
+  lastSurvey?: Record<string, number>;
   /** When this file came from WHO. A measure whose download failed keeps its older day, and so does a copy kept on the reader’s device. */
   fetchedAt?: string;
 }
@@ -473,7 +476,7 @@ export function limitsText(v: View): string {
   return `For ${inWords(who.size)} ${who.size === 1 ? 'country' : 'countries'} WHO’s figure is rough${such.length > 2 ? ', such as ' : ': '}${listed(such.slice(0, 2), 'or')}. An arrow shows which way the true figure can lie.`;
 }
 
-export interface Warning { id: 'tie' | 'count' | 'parts' | 'method' | 'reported' | 'few' | 'more' | 'limit' | 'same'; says: string; link?: string }
+export interface Warning { id: 'tie' | 'count' | 'parts' | 'method' | 'reported' | 'few' | 'more' | 'limit' | 'same' | 'projected'; says: string; link?: string }
 
 /**
  * "Gone" and "disappears" are kept for a link of nearly zero. When only the range takes in zero, a good part of the link
@@ -524,6 +527,10 @@ export function warnings(v: View, parts?: Part[], zero?: Link | null): Warning[]
     const n = points.filter((p) => isOpen(x, p.x) || isOpen(y, p.y)).length;
     const then = { gone: 'there is no clear link', turned: 'the link reverses', new: `there is ${STRENGTH[zero.word]}`, weaker: `the link is only ${zero.word}`, stronger: `the link is ${zero.word}` }[shift];
     out.push({ id: 'limit', says: `For ${inWords(n)} ${n === 1 ? 'country' : 'countries'} WHO’s figure is rough. With zero in its place ${then}: ${signed(zero.rho)}.` });
+  }
+  for (const [s, of] of [[y, 'y'], [x, 'x']] as const) {
+    const n = points.filter((p) => projectedFrom(s.d, p.iso, p[of].year)).length;
+    if (n) out.push({ id: 'projected', says: `In ${n} of the ${points.length} countries the figure for ${inText(s.w)} is WHO’s projection from an older survey.` });
   }
   for (const s of [y, x]) if (s.d.newMethod && v.year >= s.d.newMethod.from && v.stops[0] < s.d.newMethod.from) out.push({ id: 'method', says: `WHO’s figures for ${inText(s.w)} from ${s.d.newMethod.from} on are not comparable with earlier ones. The jump you would see is most likely a new method.` });
   const over = [y, x].flatMap((s, k) => (s.per ? points.filter((p) => (k ? p.x : p.y).value > 1e5).map((p) => p.iso) : []));

@@ -7,7 +7,7 @@ import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import Replay from '../../components/Replay.astro';
 import Counts from '../../components/Counts.astro';
-import { running } from '../../lib/counts';
+import { grown } from '../../lib/nearby';
 import Stamp from '../../components/Stamp.astro';
 import YourCountry from '../../components/YourCountry.astro';
 import FilterScript from '../../components/FilterScript.astro';
@@ -19,9 +19,6 @@ const events = outbreakEvents();
 const recent = recentEvents(120);
 const recentKeys = new Set(recent.map((e) => e.key));
 const where = (cs: string[], regional: boolean) => (cs.length ? cs.map((c) => byIso.get(c)?.name).join(', ') : regional ? 'WHO African Region' : '');
-
-/** Outbreaks for which WHO's notices give enough totals to show how they grew. */
-const grown = events.map((e) => ({ e, r: running(e) })).filter((x) => x.r);
 
 const wider = widerEvents();
 const nameList = (isos: string[]) => isos.map((c) => byIso.get(c)?.name).filter(Boolean).sort().join(', ');
@@ -42,7 +39,7 @@ const yearsList = [...new Set(events.map((e) => e.latest.date.slice(0, 4)))];
 
   <!-- The address #counts stays, also in a year without an outbreak that has enough totals to draw. -->
   {grown.length === 0 && <span id="counts" hidden></span>}
-  {grown.map(({ e, r }, i) => <section class="section tight"><div class="wrap"><Counts e={e} r={r!} id={i ? `counts-${i + 1}` : 'counts'} /></div></section>)}
+  {grown.map(({ e, r, id }) => <section class="section tight"><div class="wrap"><Counts e={e} r={r} id={id} /></div></section>)}
 
   <section class="section tight">
     <div class="wrap">

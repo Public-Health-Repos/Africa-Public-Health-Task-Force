@@ -20,6 +20,7 @@ import { capitalOf } from '../../../../lib/gazetteer';
 import { areasAt, areasListed, pointsInWords } from '../../../../lib/readiness';
 import { spoken } from '../../../../lib/spoken';
 import { ageUnit } from '../../../../lib/adjusted';
+import { SMOKING_SHORT } from '../../../../lib/projected';
 import { fmtNum, fmtDate, theName, capital, inSentence, inWords } from '../../../../lib/format';
 import { site } from '../../../../site';
 import { titleShort } from '../../../../lib/yours';
@@ -32,10 +33,10 @@ const { c } = Astro.props;
 const the = theName(c.name);
 const issued = fmtDate(refreshedAt);
 /** Units are printed small under a name, so long ones are cut to what tells the measures apart. */
-const short = (unit: string) => unit.replace(/^% chance of dying.*/, '% chance, ages 30 to 70').replace(/, age-standardised.*$/, '').replace(/^(% of children) by .*/, '$1').replace('index, 0 to 100', 'index from 0 to 100');
+const short = (unit: string) => unit.replace(/^% chance of dying.*/, '% chance, ages 30 to 70').replace(/, age-standardised.*$/, '').replace(/^(% of children) by .*/, '$1').replace('index, 0 to 100', 'index from 0 to 100').replace(/^% of (people|adults) aged/, '% aged');
 /** Names that would take two lines where they stand. */
 const NAMES: Record<string, string> = { uhc_index: 'Health service coverage', ncd_premature: 'Early death from chronic disease', art_coverage: 'HIV treatment coverage', mcv1: 'Measles vaccine, first dose', mcv2: 'Measles vaccine, second dose' };
-const unitAndYear = (s: Standing) => `${short(ageUnit(s.key, s.ind.unit))}${s.mine ? `, ${s.mine.year}` : ''}`;
+const unitAndYear = (s: Standing) => `${short(ageUnit(s.key, s.ind.unit))}${s.mine ? `, ${s.mine.year}` : ''}${s.survey ? ` (projection, last survey ${s.survey})` : ''}`;
 const line = (key: string) => ({ key, s: standingOf(key, c.iso3), series: seriesOf(key, c.iso3), ten: tenYears(key, c.iso3) });
 
 const facts = ['life_expectancy', 'under5_mortality', 'maternal_mortality', 'uhc_index'].map(line);
@@ -181,7 +182,7 @@ const url = new URL(u(`/watch/countries/${c.slug}/`), Astro.site).href;
                 </td>
                 <td role="cell" class="num"><b>{s.text}</b></td>
                 <td role="cell" class="num b-far">{s.medianText}</td>
-                <td role="cell">{s.word && <span class={`cmp ${s.tone}`}>{s.word}</span>}{s.old && <small>Too old to compare</small>}</td>
+                <td role="cell">{s.word && <span class={`cmp ${s.tone}`}>{s.word}</span>}{s.old && <small>Too old to compare</small>}{s.smoking && <small>{SMOKING_SHORT}</small>}</td>
                 <td role="cell" class="b-far">{s.place && <>{ordinal(s.place.rank)} of {s.place.of}<small>{[spanText(s.place).replace('could be ', ''), s.place.sharing > 1 && `shared by ${s.place.sharing}`].filter(Boolean).join(', ')}</small></>}</td>
                 <td role="cell" class="b-far">{series.length > 2 && <svg class="spark" viewBox="0 0 120 30" aria-hidden="true"><path d={sparkPath(series, 120, 30, newMethod(key)?.from)} /></svg>}</td>
                 <td role="cell" class="b-far">{ten && <span class={`cmp ${changeTone[ten.change]}`}>{changeWord[ten.change]}</span>}</td>

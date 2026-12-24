@@ -6,10 +6,10 @@
  */
 import '../styles/yours.css';
 import CountryPick from './CountryPick.astro';
-import { byIso, countries, ihr, ihrLatest, median, noticesOf, rainfall, rainSummary, signals } from '../lib/data';
+import { countries, ihr, ihrLatest, median, rainfall, rainSummary, signals } from '../lib/data';
 import { capital, theName } from '../lib/format';
-import { neighbours } from '../lib/borders';
-import { nextDoorLine, noticeLine, rainLine, readyLine, type Notice } from '../lib/yours.ts';
+import { nextDoor, noticesAbout } from '../lib/nearby';
+import { noticeLine, rainLine, readyLine } from '../lib/yours.ts';
 import { u } from '../lib/paths';
 interface Props { page: 'today' | 'signals' | 'rain' }
 const { page } = Astro.props;
@@ -17,16 +17,11 @@ const { page } = Astro.props;
 const rain = new Map(rainSummary().map((r) => [r.iso3, r]));
 const ready = ihrLatest();
 const middle = median(Object.values(ready).map((v) => v.value));
-const notices = (iso: string): Notice[] => {
-  const { own, regional, wider } = noticesOf(iso);
-  return [...own.map((e) => ({ disease: e.disease, date: e.latest.date, scope: 'country' as const, over: e.over?.said })), ...regional.map((e) => ({ disease: e.disease, date: e.latest.date, scope: 'region' as const })), ...wider.map((w) => ({ disease: w.disease, date: w.date, scope: 'world' as const }))]
-    .sort((a, b) => b.date.localeCompare(a.date));
-};
 const says = (iso: string): string[] => {
   const wet = rain.get(iso), own = ready[iso];
   return [
-    page !== 'rain' && noticeLine(notices(iso), signals.fetchedAt),
-    page !== 'rain' && nextDoorLine(neighbours(iso).flatMap((n) => notices(n).map((x) => ({ ...x, name: theName(byIso.get(n)!.name) }))), signals.fetchedAt),
+    page !== 'rain' && noticeLine(noticesAbout(iso), signals.fetchedAt),
+    page !== 'rain' && nextDoor(iso),
     page !== 'signals' && wet && rainLine(wet, rainfall.today),
     page === 'today' && own && readyLine(own.value, own.year, middle),
   ].filter((x): x is string => !!x);

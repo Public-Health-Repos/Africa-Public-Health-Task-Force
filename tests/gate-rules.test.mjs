@@ -249,7 +249,7 @@ test('rain: past days do not change, days follow each other and capitals differ'
   assert.match(judgeRain(a, gap, c).reasons.join(), /the days do not follow each other/);
   const short = rain('2026-12-23');
   short.cities.pop();
-  assert.match(judgeRain(a, short, c).reasons.join(), /1 capitals? (?:is|are) missing/);
+  assert.match(judgeRain(a, short, c).reasons.join(), /1 city is missing/);
 });
 
 test('readiness: scores sent on another scale and countries that are missing', () => {

@@ -156,9 +156,9 @@ put(noticeChecks(signals, now.getTime()));
 // ----------------------------------------------------------------- 6. Rainfall
 const noRain = countries.filter((c) => !(rainfall.cities ?? []).some((x) => x.iso3 === c.iso3 && x.days?.length >= 30)).map((c) => c.name);
 const dry = (rainfall.cities ?? []).flatMap((c) => { const n = c.days.filter(([, v]) => v == null).length; return n ? [`${c.city}: ${n} ${n === 1 ? 'day' : 'days'}`] : []; });
-if (dry.length) add('Rainfall', 'note', `The weather service sent no figure for some days in ${dry.length} ${dry.length === 1 ? 'capital' : 'capitals'}`, 'These days are shown as missing. They are never counted as dry days.', dry);
-if (noRain.length) add('Rainfall', 'flag', `Rainfall is missing or short for ${noRain.length} ${noRain.length === 1 ? 'capital' : 'capitals'}`, 'Each capital should have 30 days behind and a forecast ahead.', noRain);
-else add('Rainfall', 'ok', `All ${N} capitals have rainfall for the last 30 days and a forecast`, `Read on ${date(rainfall.today)}.`);
+if (dry.length) add('Rainfall', 'note', `The weather service sent no figure for some days in ${dry.length} ${dry.length === 1 ? 'city' : 'cities'}`, 'These days are shown as missing. They are never counted as dry days.', dry);
+if (noRain.length) add('Rainfall', 'flag', `Rainfall is missing or short for ${noRain.length} ${noRain.length === 1 ? 'city' : 'cities'}`, 'Each city should have 30 days behind and a forecast ahead.', noRain);
+else add('Rainfall', 'ok', `All ${N} cities have rainfall for the last 30 days and a forecast`, `Read on ${date(rainfall.today)}.`);
 
 // --------------------------------------------------- 7. Surveys and the map
 const surveyIds = {};

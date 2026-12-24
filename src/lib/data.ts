@@ -42,6 +42,10 @@ export interface Indicator {
   range?: Record<string, [number, number, number][]>;
   /** The same for women and for men, where WHO gives it. */
   rangeBySex?: { F: Record<string, [number, number, number][]>; M: Record<string, [number, number, number][]> };
+  /** The year of each country's last survey, for tobacco: WHO calls its figures for later years projections (projected.ts). */
+  lastSurvey?: Record<string, number>;
+  /** The countries where WHO counts only smoking and not other tobacco. */
+  smokingOnly?: string[];
   source: string;
   sourceUrl: string;
   api: string;

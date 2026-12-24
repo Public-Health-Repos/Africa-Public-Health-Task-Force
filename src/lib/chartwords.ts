@@ -114,6 +114,7 @@ export function chartLabel(spec: ChartSpec): string {
     if (k != null) parts.push(`${b.name}: ${rangeText(spec, b, k, say)} ${when(spec.x[k], spec.xFmt)}`);
   }
   if (spec.target) parts.push(`Line across the chart: ${spec.target.label}`);
+  if (spec.projected && spec.projected.after < (spec.x.at(-1) ?? 0)) parts.push(`Shaded: ${spec.projected.name}`);
   if (spec.ahead && spec.ahead.x < (spec.x.at(-1) ?? 0)) parts.push(`From ${fmtX(spec.ahead.x, spec.xFmt)} on: ${lower(spec.ahead.label)}`);
   if (spec.breakAt != null && spec.x[0] < spec.breakAt && (spec.x.at(-1) ?? 0) >= spec.breakAt) parts.push(`The method changed in ${spec.breakAt}`);
   return parts.map((p) => (/[.?]$/.test(p) ? p : `${p}.`)).join(' ');

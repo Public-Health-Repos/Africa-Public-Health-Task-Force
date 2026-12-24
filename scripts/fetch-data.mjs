@@ -322,7 +322,7 @@ const fetchRainfall = whole(
         `&daily=precipitation_sum&past_days=30&forecast_days=7&timezone=UTC`,
       );
       const list = Array.isArray(res) ? res : [res];
-      if (list.length !== chunk.length) throw new Error(`rain for ${list.length} of ${chunk.length} capitals`);
+      if (list.length !== chunk.length) throw new Error(`rain for ${list.length} of ${chunk.length} cities`);
       list.forEach((loc, j) => out.push(readCity(loc, chunk[j])));
     }
     console.log(`  rainfall: ${out.length} cities`);

@@ -6,6 +6,7 @@
  * What the tables and columns mean, in words, is in dictionary.ts. The figures are the same ones the
  * pages show: they are read here from src/lib/data.ts and never changed on the way.
  */
+import { surveyNote } from './projected.ts';
 import names from '../data/country-names.json';
 import namesLicence from '../data/unicode-licence.txt?raw';
 import reviewRaw from '../data/generated/review.json';
@@ -120,7 +121,7 @@ const who: Table[] = indicatorList.map((ind) => {
   };
   const retrieved = day(ind.fetchedAt ?? indicatorsFetchedAt);
   return {
-    id: ind.key, title: ind.label, text: MEANINGS[ind.key].text, note: [MEANINGS[ind.key].note, MEANINGS[ind.key].limits].filter(Boolean).join(' ') || undefined, topic: ind.group, source: 'who', method: ind.range ? 'ranges' : undefined,
+    id: ind.key, title: ind.label, text: MEANINGS[ind.key].text, note: [MEANINGS[ind.key].note, MEANINGS[ind.key].limits, surveyNote(ind)].filter(Boolean).join(' ') || undefined, topic: ind.group, source: 'who', method: ind.range ? 'ranges' : undefined,
     page: { href: `/watch/explorer/?i=${ind.key}`, label: 'See it on the map' }, columns: MEASURE_COLUMNS, key: ['iso3', 'year', 'sex'],
     measure, api: ind.api, about: whoPage(ind.key), retrieved, rows: once(() => measureRows(ind.key, ind.label, 'who', ind.api, retrieved, measure)),
   };

@@ -434,9 +434,9 @@ export const missingNotices = (d) => [...(d?.items ?? []), ...(d?.wider ?? [])].
 /** Rainfall: every capital, a full past month, a forecast, and believable amounts. */
 export function checkRain(next, cities) {
   const v = verdict();
-  if (next.cities.length < cities) v.refuse(`${cities - next.cities.length} capitals are missing`);
+  if (next.cities.length < cities) v.refuse(`${cities - next.cities.length} ${cities - next.cities.length === 1 ? 'city is' : 'cities are'} missing`);
   const short = next.cities.filter((c) => c.days.length < 30);
-  if (short.length) v.refuse(`${short.length} capitals have less than 30 days`);
+  if (short.length) v.refuse(`${short.length} ${short.length === 1 ? 'city has' : 'cities have'} less than 30 days`);
   const all = next.cities.flatMap((c) => c.days.map(([, x]) => x));
   const empty = all.filter((x) => x == null).length;
   if (all.length && empty / all.length > 0.25) v.refuse(`${Math.round((empty / all.length) * 100)}% of days have no figure`);

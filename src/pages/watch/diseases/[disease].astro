@@ -12,14 +12,15 @@ import Assumptions from '../../../components/Assumptions.astro';
 import Stamp from '../../../components/Stamp.astro';
 import { LIMITS } from '../../../lib/limits';
 import { factSheet, topics } from '../../../lib/topics';
-import { countries, demographics, familyOf, regions } from '../../../lib/data';
+import { byIso, countries, demographics, familyOf, regions } from '../../../lib/data';
 import { fitted } from '../../../lib/outlooks';
 import { rangeName } from '../../../lib/levels';
 import { measuresOf, howTo, noticesFor, type As, type Measure, type View } from '../../../lib/diseasepage';
 import { columnUnit, bigSay, counted, named, printed } from '../../../lib/diseasewords';
 import { NUMBER, PER_PEOPLE } from '../../../lib/percapita';
 import { ageUnit, isAdjusted, WHY_ADJUSTED } from '../../../lib/adjusted';
-import { capital, fmtDate, inSentence } from '../../../lib/format';
+import { sayListProjected } from '../../../lib/projected';
+import { capital, fmtDate, inSentence, listed as names, theName } from '../../../lib/format';
 import { u } from '../../../lib/paths';
 
 export function getStaticPaths() {
@@ -55,7 +56,9 @@ const items = [
   { id: 'further', label: 'Go further' },
   { id: 'countries', label: 'All countries' },
 ];
-const plain = [...measures.map((m) => m.lead), ...(measures.some((m) => isAdjusted(m.key)) ? [WHY_ADJUSTED] : [])];
+/** Figures that WHO projects from an older survey, where a measure has them. */
+const projected = measures.flatMap((m) => sayListProjected(m.ind, Object.keys(m.views[0].values), m.year, (isos) => names(isos.map((iso) => byIso.get(iso)!.name).sort().map((name) => theName(name))), `the figure on ${inSentence(m.ind.label)}`));
+const plain = [...measures.map((m) => m.lead), ...projected, ...(measures.some((m) => isAdjusted(m.key)) ? [WHY_ADJUSTED] : [])];
 /** What the figures of a list are: "Diabetes prevalence, % (adjusted for age)". The name of a count says it already. */
 const listed = (m: Measure, v: View) => (v.as ? v.title : named(v.title, `${v.unit}${v.unit === '%' && isAdjusted(m.key) ? ' (adjusted for age)' : ''}`));
 /** Both views of a count are in the page. The rate is shown first and the switch swaps them. */
