@@ -2,7 +2,7 @@
 .rd-track { position: relative; display: block; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
 .rd-track i { display: block; height: 100%; border-radius: 4px; background: var(--cover-4); }
 .rd-list a > span.rd-track { grid-column: 1 / -1; }
-@media (min-width: 1000px) { .rd-list a { row-gap: 0.2rem; padding-block: 0.32rem 0.42rem; } }
+@media (min-width: 62.5em) { .rd-list a { row-gap: 0.2rem; padding-block: 0.32rem 0.42rem; } }
 .rd-list a > span:not(.rd-track) { font: 600 0.9rem var(--font-body); font-variant-numeric: tabular-nums; color: var(--ink); }
 
 .rd-two { display: grid; gap: 1.4rem 2rem; align-items: start; border-top: 1px solid var(--line-2); }
@@ -53,12 +53,12 @@
 .rd-before p, .rd-help p { font-size: 0.93rem; line-height: 1.5; color: var(--ink-2); margin: 0 0 0.4rem; }
 .rd-help a { font-weight: 500; }
 
-@media (min-width: 1240px) {
+@media (min-width: 77.5em) {
   .rd-two { grid-template-columns: minmax(0, 0.88fr) minmax(0, 1fr); }
   .rd-map { position: sticky; top: 122px; }
 }
-@media (min-width: 700px) and (max-width: 1239px) { .rd-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: center; } }
-@media (max-width: 699px) {
+@media (min-width: 43.75em) and (max-width: 77.44em) { .rd-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: center; } }
+@media (max-width: 43.69em) {
   .rd-map .map { max-width: 19rem; }
   .rd-grid tr { grid-template-columns: 7.2rem minmax(0, 1fr) 3rem 1.6rem; column-gap: 0.35rem; }
   .rd-grid > thead .rd-d { white-space: normal; } .rd-grid > thead .rd-d > * { text-align: right; line-height: 1.15; }

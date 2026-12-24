@@ -184,7 +184,7 @@ export function chooser<L extends Line>(root: HTMLElement, page: Page<L>): Choos
     if (below || top < 60) fig.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     if (below) $('[data-h-title]').focus({ preventScroll: true });
   }));
-  matchMedia('(max-width: 699px)').addEventListener('change', settle);
+  matchMedia('(max-width: 43.69em)').addEventListener('change', settle);
   document.addEventListener('country', paint);
   addEventListener('popstate', () => { read(); paint(); });
   addEventListener('pageshow', (e) => { if (e.persisted) { read(); paint(); } });

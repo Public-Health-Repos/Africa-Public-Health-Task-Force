@@ -21,7 +21,7 @@ function init(root: HTMLElement) {
   const cards = new Map<string, Promise<Card>>([[cfg.start.id, Promise.resolve(cfg.start)]]);
   const links = [...root.querySelectorAll<HTMLAnchorElement>('.dl-list a[data-m]')];
   const byId = new Map(links.map((a) => [a.dataset.m!, a]));
-  const phone = matchMedia('(max-width: 899px)');
+  const phone = matchMedia('(max-width: 56.19em)');
   const el = { q: $<HTMLInputElement>('q'), topics: $('topics'), list: $('list'), card: $('card'), country: $<HTMLSelectElement>('country'), answer: $('answer'), live: $('live'), error: $('error'), pack: $<HTMLSelectElement>('pack'), hint: $('hint'), nothing: $('nothing') };
   const map = document.getElementById('dl-map')!;
   const today = new Date().toISOString().slice(0, 10);

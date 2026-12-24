@@ -22,7 +22,7 @@
 .figure.ht-fig > h3 { font: 600 1.45rem/1.25 var(--font-display); letter-spacing: -0.01em; margin-bottom: 0.3rem; }
 .ht-about { color: var(--ink-2); font-size: 0.9rem; line-height: 1.5; max-width: 46rem; }
 .ht-about p { margin: 0 0 0.4rem; } .ht-more { white-space: nowrap; }
-@media (min-width: 700px) { .ht-more { display: none; } }
+@media (min-width: 43.75em) { .ht-more { display: none; } }
 .ht-bar { margin: 0.9rem 0; box-shadow: none; background: var(--bg); }
 .ht-bar[hidden] { display: none; }
 .ht-bar .fgroup { flex: 1 1 9rem; } .ht-bar :is(.ht-find, .ht-show) { flex: 1.6 1 12rem; }
@@ -121,17 +121,17 @@
 .ht-src-in blockquote { margin: 0.5rem 0 0; padding: 0 0 0 0.8rem; border-left: 2px solid var(--line-2); font: inherit; color: var(--ink-2); }
 .ht-src details:target { box-shadow: -8px 0 0 var(--bg), -11px 0 0 var(--brand); }
 
-@media (min-width: 1000px) {
+@media (min-width: 62.5em) {
   .ht { grid-template-columns: minmax(15rem, 0.32fr) minmax(0, 1fr); gap: 2rem; }
   .ht-side { position: sticky; top: 122px; max-height: calc(100vh - 134px); overflow-y: auto; }
   .ht-list a { min-height: 44px; padding-block: 0.42rem 0.5rem; }
   .ht-bar .ht-show { display: none; }
 }
-@media (min-width: 700px) and (max-width: 999px) { .ht-list { columns: 2; column-gap: 2rem; } .ht-list li { break-inside: avoid; } }
+@media (min-width: 43.75em) and (max-width: 62.44em) { .ht-list { columns: 2; column-gap: 2rem; } .ht-list li { break-inside: avoid; } }
 @media (max-height: 480px) { .ht-grid > thead { position: static; } }
 
 /* On a phone the count stands under the name and all 13 marks fit beside it. */
-@media (max-width: 699px) {
+@media (max-width: 43.69em) {
   .ht-side { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 0.95rem 0.95rem 0.2rem; }
   .ht-list a { margin-inline: -0.95rem; padding-inline: 0.95rem; }
   .ht-fig { padding: 1rem 0.7rem; }
