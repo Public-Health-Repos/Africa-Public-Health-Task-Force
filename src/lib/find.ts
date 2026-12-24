@@ -9,6 +9,7 @@ import { ageUnit } from './adjusted.ts';
 import { limitOf, sayLimit } from './atmost.ts';
 import { fmtDate, fmtNum, inSentence, listed, theName } from './format.ts';
 import { mayslip, norm, slips } from './match.ts';
+import { projectedShort, SMOKING_SHORT } from './projected.ts';
 import type { FindIndex, FindMeasure } from './findindex.ts';
 
 export interface Hit { title: string; kind: string; href: string; note?: string; /** A figure that answers the question. */ figure?: string }
@@ -97,7 +98,7 @@ function answer(f: Finder, m: FindMeasure, c: number, year?: number, yours = fal
   const edge = (b: number, sign = '') => (limitOf(m.key, b) ? sayLimit(m.key, b, `${b}${sign}`) : `${num(b, m)}${sign}`);
   return {
     title, kind, href, figure: said,
-    note: [`${unit}, ${y}`, r && r[1] > r[0] ? `WHO’s range ${edge(r[0])} to ${edge(r[1], pc ? '%' : '')}` : '', m.page ? '' : `middle African country ${num(m.mid, m)}${pc ? '%' : ''}`].filter(Boolean).join(' · '),
+    note: [`${unit}, ${y}${m.from?.[c] ? ` (${projectedShort(m.from[c])})` : ''}`, r && r[1] > r[0] ? `WHO’s range ${edge(r[0])} to ${edge(r[1], pc ? '%' : '')}` : '', m.page ? '' : m.smoking?.includes(c) ? `${SMOKING_SHORT}, not compared` : `middle African country ${num(m.mid, m)}${pc ? '%' : ''}`].filter(Boolean).join(' · '),
   };
 }
 

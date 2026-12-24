@@ -19,12 +19,13 @@ const items = [notice('4', 'Ebola disease', '2026-12-18', ['COD', 'UGA']), notic
 const wider = [{ id: 'w1', title: 'Mpox, several countries', disease: 'Mpox', date: '2026-12-05', url: 'https://example.org/w1', named: ['ZMB'], quotes: [] }];
 const events = groupNotices(items);
 const menu = sections.flatMap((s) => s.pages);
-const index = buildIndex({
+const raw = {
   countries, areas: read('areas.json'), topics, indicators, people: read('generated/demographics.json').measures,
   pages: [...menu, ...trustPages.filter((t) => !menu.some((p) => p.href === t.href))], glossary,
   events, wider: wider.map((w) => ({ disease: w.disease, named: w.named, latest: w, notices: [w] })), noticesOf: (iso) => noticesNaming(iso, events, items, wider), since: '2024-12-27', now: '2026-12-23T12:00:00Z',
   more: [['Cholera, water and flood', 'Model', '/models/cholera-water-and-flood/', 'simulation simulator simulate', 'How a flood changes a cholera outbreak.'], ['EpiSphere', 'Software', '/software/', 'app tool program', 'Finds outbreaks in weekly counts.'], ['Biostatistician', 'Open seat', '/join/', 'volunteer seat job']],
-});
+};
+const index = buildIndex(raw);
 const f = prepare(index);
 const ask = (q, o) => find(f, q, o);
 const top = (q, o) => ask(q, o).hits[0];
@@ -147,6 +148,15 @@ test('a figure that is only a limit says so, and words in brackets do not decide
   const v = typeof last === 'number' ? last : last?.[0];
   if ([100, 200, 500].includes(v)) assert.equal(first.figure, `under ${v}`);
   assert.match(ask('tb deaths zambia').hits[0].title, /^Tuberculosis deaths/);
+});
+
+test('an answer about tobacco says when the figure is a projection, and when only smoking is counted', () => {
+  const tobacco = { ...indicators.tobacco, series: { ZMB: [[2022, 14.6], [2024, 14.3]], TCD: [[2024, 7.4]], BEN: [[2024, 6.9]] }, range: {}, lastSurvey: { ZMB: 2018, TCD: 2015, BEN: 2024 }, smokingOnly: ['TCD'] };
+  const own = prepare(buildIndex({ ...raw, indicators: { ...indicators, tobacco } }));
+  const says = (q) => find(own, q).hits[0].note;
+  assert.match(says('tobacco zambia'), /, 2024 \(WHO’s projection, last survey 2018\) · middle African country 7\.4%$/);
+  assert.match(says('tobacco chad'), /, 2024 \(WHO’s projection, last survey 2015\) · Smoking only, not compared$/);
+  assert.match(says('tobacco benin'), /, 2024 · middle African country 7\.4%$/);
 });
 test('everyday words for deaths, money, licences and jobs lead to the right place', () => {
   const figures = {

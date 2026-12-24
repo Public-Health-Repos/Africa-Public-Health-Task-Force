@@ -10,7 +10,7 @@ import {
   type Indicator, type OutbreakEvent,
 } from './data';
 import type { ChartSpec, Series } from './linechart';
-import type { Topic } from './topics';
+import { topics, type Topic } from './topics';
 import { verdict } from './judge';
 import { exact } from './chartwords';
 import { ageUnit, isAdjusted } from './adjusted';
@@ -350,6 +350,11 @@ const NOTICES: Record<string, RegExp> = {
   'diphtheria-and-tetanus': /^(diphtheria|tetanus)/i,
   'yellow-fever': /^yellow fever/i,
 };
+/** The other way round: the page with the figures on the disease of a notice. */
+export function pageOf(disease: string): { slug: string; name: string } | undefined {
+  const slug = Object.keys(NOTICES).find((s) => NOTICES[s].test(disease));
+  return topics.find((t) => t.slug === slug);
+}
 export function noticesFor(slug: string): { disease: string; events: OutbreakEvent[]; named: string; recent: boolean } | null {
   const re = NOTICES[slug];
   const events = re ? outbreakEvents().filter((e) => re.test(e.disease)) : [];

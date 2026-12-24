@@ -8,6 +8,7 @@ import PageHero from '../../components/PageHero.astro';
 import Replay from '../../components/Replay.astro';
 import Counts from '../../components/Counts.astro';
 import { grown } from '../../lib/nearby';
+import { pageOf } from '../../lib/diseasepage';
 import Stamp from '../../components/Stamp.astro';
 import YourCountry from '../../components/YourCountry.astro';
 import FilterScript from '../../components/FilterScript.astro';
@@ -56,6 +57,7 @@ const yearsList = [...new Set(events.map((e) => e.latest.date.slice(0, 4)))];
             <div class="foot">
               <span>First notice {fmtDate(e.first)} · latest {fmtDate(e.latest.date)}</span>
               <a href={e.latest.url} rel="noopener">Read on who.int</a>
+              {pageOf(e.disease) && <a href={u(`/watch/diseases/${pageOf(e.disease)!.slug}/`)}>{pageOf(e.disease)!.name} in figures</a>}
             </div>
           </article>
         ))}
