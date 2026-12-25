@@ -1,6 +1,6 @@
 {
- "checkedAt": "2026-12-24T17:28:50.516Z",
- "fullCheckedAt": "2026-12-24T03:29:35.090Z",
+ "checkedAt": "2026-12-25T02:26:48.702Z",
+ "fullCheckedAt": "2026-12-25T02:26:48.702Z",
  "totals": {
   "flag": 0,
   "note": 14,
@@ -11,7 +11,7 @@
    "key": "indicators",
    "publisher": "WHO Global Health Observatory",
    "what": "Health indicators for every country",
-   "lastSuccess": "2026-12-24T17:28:23.564Z",
+   "lastSuccess": "2026-12-25T02:26:09.291Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -22,7 +22,7 @@
    "key": "ihr",
    "publisher": "WHO e-SPAR",
    "what": "Emergency readiness scores",
-   "lastSuccess": "2026-12-24T17:28:28.470Z",
+   "lastSuccess": "2026-12-25T02:26:11.549Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -33,7 +33,7 @@
    "key": "signals",
    "publisher": "WHO Disease Outbreak News",
    "what": "Outbreak notices",
-   "lastSuccess": "2026-12-24T17:27:59.118Z",
+   "lastSuccess": "2026-12-25T02:25:42.781Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -44,7 +44,7 @@
    "key": "rainfall",
    "publisher": "Open-Meteo",
    "what": "Rainfall for one city in each country",
-   "lastSuccess": "2026-12-24T17:27:59.288Z",
+   "lastSuccess": "2026-12-25T02:25:42.931Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -55,7 +55,7 @@
    "key": "demographics",
    "publisher": "World Bank, World Development Indicators",
    "what": "Population and age structure",
-   "lastSuccess": "2026-12-24T17:28:29.220Z",
+   "lastSuccess": "2026-12-25T02:26:12.344Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -66,7 +66,7 @@
    "key": "subnational",
    "publisher": "The DHS Program",
    "what": "Survey results by province or county",
-   "lastSuccess": "2026-12-24T17:28:37.264Z",
+   "lastSuccess": "2026-12-25T02:26:22.509Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -382,7 +382,7 @@
    "more": 0
   },
   {
-   "id": "Cross-checks-23",
+   "id": "Cross-checks-24",
    "group": "Cross-checks",
    "level": "note",
    "title": "WHO and the World Bank disagree on 9 of 216 figures",
@@ -399,55 +399,54 @@
     "Tuberculosis incidence, Zimbabwe, 2024: WHO 161, World Bank 203"
    ],
    "more": 0,
-   "fullAt": "2026-12-24T03:29:35.090Z",
    "gaps": [
     {
      "key": "life_expectancy",
      "iso": "BEN",
      "year": 2023,
      "who": 65,
-     "bank": 60.77
+     "bank": 60.774
     },
     {
      "key": "life_expectancy",
      "iso": "NGA",
      "year": 2023,
      "who": 62.9,
-     "bank": 54.46
+     "bank": 54.462
     },
     {
      "key": "life_expectancy",
      "iso": "CAF",
      "year": 2023,
      "who": 52.7,
-     "bank": 57.41
+     "bank": 57.408
     },
     {
      "key": "life_expectancy",
      "iso": "TCD",
      "year": 2023,
      "who": 61.2,
-     "bank": 55.07
+     "bank": 55.069
     },
     {
      "key": "life_expectancy",
      "iso": "SSD",
      "year": 2023,
      "who": 61.7,
-     "bank": 57.62
+     "bank": 57.617
     },
     {
      "key": "life_expectancy",
      "iso": "SWZ",
      "year": 2023,
      "who": 59.1,
-     "bank": 64.12
+     "bank": 64.123
     },
     {
      "key": "maternal_mortality",
      "iso": "KEN",
      "year": 2023,
-     "who": 378.8,
+     "who": 378.795784,
      "bank": 149
     },
     {
@@ -464,7 +463,8 @@
      "who": 161,
      "bank": 203
     }
-   ]
+   ],
+   "fullAt": "2026-12-25T02:26:48.702Z"
   },
   {
    "id": "Sources-1",
@@ -524,7 +524,7 @@
    "id": "Outbreak notices-14",
    "group": "Outbreak notices",
    "level": "ok",
-   "title": "Newest notice is 6 days old",
+   "title": "Newest notice is 7 days old",
    "detail": "38 notices naming African countries are on the board, out of 100 read.",
    "items": [],
    "more": 0
@@ -534,7 +534,7 @@
    "group": "Rainfall",
    "level": "ok",
    "title": "All 54 cities have rainfall for the last 30 days and a forecast",
-   "detail": "Read on 24 December 2026.",
+   "detail": "Read on 25 December 2026.",
    "items": [],
    "more": 0
   },
@@ -548,24 +548,24 @@
    "more": 0
   },
   {
-   "id": "Cross-checks-22",
+   "id": "Cross-checks-23",
    "group": "Cross-checks",
    "level": "ok",
-   "title": "8,677 figures read again from WHO, and all match",
+   "title": "10,024 figures read again from WHO, and all match to the last digit",
    "detail": "Tonight’s share is 8 of 48 measures, read by a separate program. Every measure has its turn every six days.",
    "items": [],
    "more": 0,
-   "fullAt": "2026-12-24T03:29:35.090Z"
+   "fullAt": "2026-12-25T02:26:48.702Z"
   },
   {
-   "id": "Surveys and maps-24",
+   "id": "Surveys and maps-25",
    "group": "Surveys and maps",
    "level": "ok",
    "title": "No newer boundary files have been published",
    "detail": "Checked 54 countries against geoBoundaries.",
    "items": [],
    "more": 0,
-   "fullAt": "2026-12-24T03:29:35.090Z"
+   "fullAt": "2026-12-25T02:26:48.702Z"
   }
  ],
  "boundaries": {
