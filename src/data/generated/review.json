@@ -1,9 +1,9 @@
 {
- "checkedAt": "2026-12-25T17:26:35.693Z",
- "fullCheckedAt": "2026-12-25T02:26:48.702Z",
+ "checkedAt": "2026-12-26T02:14:26.098Z",
+ "fullCheckedAt": "2026-12-26T02:14:26.098Z",
  "totals": {
   "flag": 0,
-  "note": 14,
+  "note": 15,
   "ok": 11
  },
  "sources": [
@@ -11,7 +11,7 @@
    "key": "indicators",
    "publisher": "WHO Global Health Observatory",
    "what": "Health indicators for every country",
-   "lastSuccess": "2026-12-25T17:25:50.615Z",
+   "lastSuccess": "2026-12-26T02:13:52.508Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -22,7 +22,7 @@
    "key": "ihr",
    "publisher": "WHO e-SPAR",
    "what": "Emergency readiness scores",
-   "lastSuccess": "2026-12-25T17:25:57.224Z",
+   "lastSuccess": "2026-12-26T02:13:56.825Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -33,7 +33,7 @@
    "key": "signals",
    "publisher": "WHO Disease Outbreak News",
    "what": "Outbreak notices",
-   "lastSuccess": "2026-12-25T17:25:08.531Z",
+   "lastSuccess": "2026-12-26T02:13:18.562Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -44,7 +44,7 @@
    "key": "rainfall",
    "publisher": "Open-Meteo",
    "what": "Rainfall for one city in each country",
-   "lastSuccess": "2026-12-25T17:25:08.638Z",
+   "lastSuccess": "2026-12-26T02:13:18.804Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -55,7 +55,7 @@
    "key": "demographics",
    "publisher": "World Bank, World Development Indicators",
    "what": "Population and age structure",
-   "lastSuccess": "2026-12-25T17:26:02.801Z",
+   "lastSuccess": "2026-12-26T02:13:58.311Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -66,7 +66,7 @@
    "key": "subnational",
    "publisher": "The DHS Program",
    "what": "Survey results by province or county",
-   "lastSuccess": "2026-12-25T17:26:17.124Z",
+   "lastSuccess": "2026-12-26T02:14:11.084Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -464,7 +464,37 @@
      "bank": 203
     }
    ],
-   "fullAt": "2026-12-25T02:26:48.702Z"
+   "fullAt": "2026-12-26T02:14:26.098Z"
+  },
+  {
+   "id": "Surveys and maps-26",
+   "group": "Surveys and maps",
+   "level": "note",
+   "title": "Boundary files could not be checked for 19 countries",
+   "detail": "They will be checked again tomorrow.",
+   "items": [
+    "Congo",
+    "Burundi",
+    "Lesotho",
+    "Gabon",
+    "Ethiopia",
+    "Botswana",
+    "Tunisia",
+    "Sudan",
+    "South Sudan",
+    "Libya",
+    "Benin",
+    "Niger",
+    "Somalia",
+    "South Africa",
+    "Malawi",
+    "Chad",
+    "Guinea-Bissau",
+    "Sierra Leone",
+    "Mauritania"
+   ],
+   "more": 0,
+   "fullAt": "2026-12-26T02:14:26.098Z"
   },
   {
    "id": "Sources-1",
@@ -524,7 +554,7 @@
    "id": "Outbreak notices-14",
    "group": "Outbreak notices",
    "level": "ok",
-   "title": "Newest notice is 7 days old",
+   "title": "Newest notice is 8 days old",
    "detail": "38 notices naming African countries are on the board, out of 100 read.",
    "items": [],
    "more": 0
@@ -534,7 +564,7 @@
    "group": "Rainfall",
    "level": "ok",
    "title": "All 54 cities have rainfall for the last 30 days and a forecast",
-   "detail": "Read on 25 December 2026.",
+   "detail": "Read on 26 December 2026.",
    "items": [],
    "more": 0
   },
@@ -551,21 +581,21 @@
    "id": "Cross-checks-23",
    "group": "Cross-checks",
    "level": "ok",
-   "title": "10,024 figures read again from WHO, and all match to the last digit",
-   "detail": "Tonight’s share is 8 of 48 measures, read by a separate program. Every measure has its turn every six days.",
+   "title": "10,135 figures read again from WHO, and all match to the last digit",
+   "detail": "Tonight’s share is 8 of 48 measures, read by a separate program. In 298 rows WHO prints a sign for a limit, such as “<100”, and we have the same. Every measure has its turn every six days.",
    "items": [],
    "more": 0,
-   "fullAt": "2026-12-25T02:26:48.702Z"
+   "fullAt": "2026-12-26T02:14:26.098Z"
   },
   {
    "id": "Surveys and maps-25",
    "group": "Surveys and maps",
    "level": "ok",
    "title": "No newer boundary files have been published",
-   "detail": "Checked 54 countries against geoBoundaries.",
+   "detail": "Checked 35 countries against geoBoundaries.",
    "items": [],
    "more": 0,
-   "fullAt": "2026-12-25T02:26:48.702Z"
+   "fullAt": "2026-12-26T02:14:26.098Z"
   }
  ],
  "boundaries": {
