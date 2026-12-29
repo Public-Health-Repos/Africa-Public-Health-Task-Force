@@ -1,6 +1,6 @@
 {
- "checkedAt": "2026-12-28T21:12:36.448Z",
- "fullCheckedAt": "2026-12-28T02:03:29.984Z",
+ "checkedAt": "2026-12-29T04:12:54.433Z",
+ "fullCheckedAt": "2026-12-29T04:12:54.433Z",
  "totals": {
   "flag": 0,
   "note": 14,
@@ -11,7 +11,7 @@
    "key": "indicators",
    "publisher": "WHO Global Health Observatory",
    "what": "Health indicators for every country",
-   "lastSuccess": "2026-12-28T21:11:31.468Z",
+   "lastSuccess": "2026-12-29T04:12:21.952Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -22,7 +22,7 @@
    "key": "ihr",
    "publisher": "WHO e-SPAR",
    "what": "Emergency readiness scores",
-   "lastSuccess": "2026-12-28T21:11:34.964Z",
+   "lastSuccess": "2026-12-29T04:12:25.888Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -33,7 +33,7 @@
    "key": "signals",
    "publisher": "WHO Disease Outbreak News",
    "what": "Outbreak notices",
-   "lastSuccess": "2026-12-28T21:11:05.929Z",
+   "lastSuccess": "2026-12-29T04:11:50.502Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -44,7 +44,7 @@
    "key": "rainfall",
    "publisher": "Open-Meteo",
    "what": "Rainfall for one city in each country",
-   "lastSuccess": "2026-12-28T21:11:06.088Z",
+   "lastSuccess": "2026-12-29T04:11:51.059Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -55,7 +55,7 @@
    "key": "demographics",
    "publisher": "World Bank, World Development Indicators",
    "what": "Population and age structure",
-   "lastSuccess": "2026-12-28T21:12:08.743Z",
+   "lastSuccess": "2026-12-29T04:12:27.182Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -66,7 +66,7 @@
    "key": "subnational",
    "publisher": "The DHS Program",
    "what": "Survey results by province or county",
-   "lastSuccess": "2026-12-28T21:12:17.676Z",
+   "lastSuccess": "2026-12-29T04:12:40.681Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -136,18 +136,24 @@
     "Malaria deaths, São Tomé and Príncipe: 1 in 2024 to 0 in 2025",
     "Malaria deaths, Zimbabwe: 381 in 2024 to 1,233 in 2025",
     "Malaria deaths, Djibouti: 72 in 2024 to 30 in 2025",
-    "Tuberculosis deaths (HIV-negative), Egypt: 0.07 in 2024 to 0.03 in 2025",
     "Tuberculosis deaths (HIV-negative), Rwanda: 2.4 in 2024 to 3.8 in 2025",
     "Tuberculosis deaths (HIV-negative), Sudan: 12.0 in 2024 to 4.7 in 2025",
     "Tuberculosis deaths (HIV-negative), Eswatini: 17.0 in 2024 to 7.9 in 2025",
     "Tuberculosis deaths (HIV-negative), Uganda: 9.1 in 2024 to 15.0 in 2025",
+    "Tuberculosis deaths (HIV-negative), Egypt: 0.07 in 2024 to 0.03 in 2025",
     "Tuberculosis treatment coverage, Sudan: 51 in 2024 to 85 in 2025",
     "Deaths from unsafe water, sanitation and hygiene, Central African Republic: 749.5 in 2022 to 104.9 in 2023",
     "Deaths from unsafe water, sanitation and hygiene, Libya: 1.2 in 2022 to 2.1 in 2023",
-    "Measles vaccine coverage (second dose), Equatorial Guinea: 31 in 2024 to 53 in 2025",
     "Measles vaccine coverage (second dose), Sudan: 36 in 2024 to 56 in 2025",
+    "Measles vaccine coverage (second dose), Equatorial Guinea: 31 in 2024 to 53 in 2025",
     "DTP3 vaccine coverage, Sudan: 39 in 2024 to 71 in 2025",
     "Hepatitis B vaccine coverage (third dose), Sudan: 39 in 2024 to 71 in 2025",
+    "Deaths from air pollution, Angola: 150 in 2021 to 261 in 2023",
+    "Deaths from air pollution, Burundi: 198 in 2021 to 332 in 2023",
+    "Deaths from air pollution, Benin: 183 in 2021 to 355 in 2023",
+    "Deaths from air pollution, Burkina Faso: 183 in 2021 to 297 in 2023",
+    "Deaths from air pollution, Botswana: 81 in 2021 to 161 in 2023",
+    "Deaths from air pollution, Central African Republic: 264 in 2021 to 709 in 2023",
     "Deaths from air pollution, Côte d'Ivoire: 158 in 2021 to 326 in 2023",
     "Deaths from air pollution, Cameroon: 185 in 2021 to 343 in 2023",
     "Deaths from air pollution, Democratic Republic of the Congo: 220 in 2021 to 387 in 2023",
@@ -190,12 +196,6 @@
     "Deaths from air pollution, South Africa: 60 in 2021 to 118 in 2023",
     "Deaths from air pollution, Zambia: 153 in 2021 to 271 in 2023",
     "Deaths from air pollution, Zimbabwe: 191 in 2021 to 348 in 2023",
-    "Deaths from air pollution, Angola: 150 in 2021 to 261 in 2023",
-    "Deaths from air pollution, Burundi: 198 in 2021 to 332 in 2023",
-    "Deaths from air pollution, Benin: 183 in 2021 to 355 in 2023",
-    "Deaths from air pollution, Burkina Faso: 183 in 2021 to 297 in 2023",
-    "Deaths from air pollution, Botswana: 81 in 2021 to 161 in 2023",
-    "Deaths from air pollution, Central African Republic: 264 in 2021 to 709 in 2023",
     "Maternal mortality, Tanzania: 152 in 2022 to 276 in 2023",
     "Maternal mortality, Seychelles: 89 in 2022 to 42 in 2023",
     "Under-five mortality, Libya: 32 in 2023 to 9.8 in 2024",
@@ -464,7 +464,7 @@
      "bank": 203
     }
    ],
-   "fullAt": "2026-12-28T02:03:29.984Z"
+   "fullAt": "2026-12-29T04:12:54.433Z"
   },
   {
    "id": "Sources-1",
@@ -524,7 +524,7 @@
    "id": "Outbreak notices-14",
    "group": "Outbreak notices",
    "level": "ok",
-   "title": "Newest notice is 10 days old",
+   "title": "Newest notice is 11 days old",
    "detail": "37 notices naming African countries are on the board, out of 100 read.",
    "items": [],
    "more": 0
@@ -534,7 +534,7 @@
    "group": "Rainfall",
    "level": "ok",
    "title": "All 54 cities have rainfall for the last 30 days and a forecast",
-   "detail": "Read on 28 December 2026.",
+   "detail": "Read on 29 December 2026.",
    "items": [],
    "more": 0
   },
@@ -551,11 +551,11 @@
    "id": "Cross-checks-23",
    "group": "Cross-checks",
    "level": "ok",
-   "title": "9,812 figures read again from WHO, and all match to the last digit",
-   "detail": "Tonight’s share is 8 of 48 measures, read by a separate program. In 259 rows WHO prints a sign for a limit, such as “<100”, and we have the same. Every measure has its turn every six days.",
+   "title": "8,755 figures read again from WHO, and all match to the last digit",
+   "detail": "Tonight’s share is 8 of 48 measures, read by a separate program. In 68 rows WHO prints a sign for a limit, such as “<100”, and we have the same. Every measure has its turn every six days.",
    "items": [],
    "more": 0,
-   "fullAt": "2026-12-28T02:03:29.984Z"
+   "fullAt": "2026-12-29T04:12:54.433Z"
   },
   {
    "id": "Surveys and maps-25",
@@ -565,7 +565,7 @@
    "detail": "Checked 54 countries against geoBoundaries.",
    "items": [],
    "more": 0,
-   "fullAt": "2026-12-28T02:03:29.984Z"
+   "fullAt": "2026-12-29T04:12:54.433Z"
   }
  ],
  "boundaries": {

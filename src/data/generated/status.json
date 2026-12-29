@@ -1,32 +1,32 @@
 {
   "indicators": {
-    "lastSuccess": "2026-12-28T21:11:31.468Z",
-    "lastAttempt": "2026-12-28T21:11:06.090Z",
+    "lastSuccess": "2026-12-29T04:12:21.952Z",
+    "lastAttempt": "2026-12-29T04:11:51.061Z",
     "ok": true
   },
   "ihr": {
-    "lastSuccess": "2026-12-28T21:11:34.964Z",
-    "lastAttempt": "2026-12-28T21:11:31.536Z",
+    "lastSuccess": "2026-12-29T04:12:25.888Z",
+    "lastAttempt": "2026-12-29T04:12:22.001Z",
     "ok": true
   },
   "signals": {
-    "lastSuccess": "2026-12-28T21:11:05.929Z",
-    "lastAttempt": "2026-12-28T21:11:04.132Z",
+    "lastSuccess": "2026-12-29T04:11:50.502Z",
+    "lastAttempt": "2026-12-29T04:11:47.983Z",
     "ok": true
   },
   "rainfall": {
-    "lastSuccess": "2026-12-28T21:11:06.088Z",
-    "lastAttempt": "2026-12-28T21:11:05.947Z",
+    "lastSuccess": "2026-12-29T04:11:51.059Z",
+    "lastAttempt": "2026-12-29T04:11:50.739Z",
     "ok": true
   },
   "demographics": {
-    "lastSuccess": "2026-12-28T21:12:08.743Z",
-    "lastAttempt": "2026-12-28T21:11:34.967Z",
+    "lastSuccess": "2026-12-29T04:12:27.182Z",
+    "lastAttempt": "2026-12-29T04:12:25.901Z",
     "ok": true
   },
   "subnational": {
-    "lastSuccess": "2026-12-28T21:12:17.676Z",
-    "lastAttempt": "2026-12-28T21:12:08.749Z",
+    "lastSuccess": "2026-12-29T04:12:40.681Z",
+    "lastAttempt": "2026-12-29T04:12:27.190Z",
     "ok": true
   }
 }
