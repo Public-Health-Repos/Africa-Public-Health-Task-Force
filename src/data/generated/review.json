@@ -1,17 +1,17 @@
 {
- "checkedAt": "2026-12-31T18:17:31.393Z",
- "fullCheckedAt": "2026-12-31T02:28:55.342Z",
+ "checkedAt": "2027-01-01T02:39:49.388Z",
+ "fullCheckedAt": "2027-01-01T02:39:49.388Z",
  "totals": {
   "flag": 0,
   "note": 15,
-  "ok": 11
+  "ok": 10
  },
  "sources": [
   {
    "key": "indicators",
    "publisher": "WHO Global Health Observatory",
    "what": "Health indicators for every country",
-   "lastSuccess": "2026-12-31T18:14:57.072Z",
+   "lastSuccess": "2027-01-01T02:39:09.016Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -22,7 +22,7 @@
    "key": "ihr",
    "publisher": "WHO e-SPAR",
    "what": "Emergency readiness scores",
-   "lastSuccess": "2026-12-31T18:15:01.698Z",
+   "lastSuccess": "2027-01-01T02:39:15.266Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -33,7 +33,7 @@
    "key": "signals",
    "publisher": "WHO Disease Outbreak News",
    "what": "Outbreak notices",
-   "lastSuccess": "2026-12-31T18:14:21.045Z",
+   "lastSuccess": "2027-01-01T02:38:38.345Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -44,7 +44,7 @@
    "key": "rainfall",
    "publisher": "Open-Meteo",
    "what": "Rainfall for one city in each country",
-   "lastSuccess": "2026-12-31T18:14:21.154Z",
+   "lastSuccess": "2027-01-01T02:38:38.639Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -55,7 +55,7 @@
    "key": "demographics",
    "publisher": "World Bank, World Development Indicators",
    "what": "Population and age structure",
-   "lastSuccess": "2026-12-31T18:17:03.705Z",
+   "lastSuccess": "2027-01-01T02:39:19.484Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -66,7 +66,7 @@
    "key": "subnational",
    "publisher": "The DHS Program",
    "what": "Survey results by province or county",
-   "lastSuccess": "2026-12-31T18:17:17.302Z",
+   "lastSuccess": "2027-01-01T02:39:30.891Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -76,25 +76,7 @@
  ],
  "checks": [
   {
-   "id": "Sources-2",
-   "group": "Sources",
-   "level": "note",
-   "title": "3 parts of our data are older than the rest",
-   "detail": "The newest version did not arrive, or it could not be right. The last good copy stays, with its own date.",
-   "items": [
-    "Deaths: this copy is from 31 December 2026. The World Bank did not answer on 31 December 2026.",
-    "Population density: this copy is from 31 December 2026. The World Bank did not answer on 31 December 2026.",
-    "GDP per person: this copy is from 31 December 2026. The World Bank did not answer on 31 December 2026."
-   ],
-   "more": 0,
-   "tech": [
-    "Deaths: The operation was aborted due to timeout; the time for this source was used up",
-    "Population density: the time for this source was used up",
-    "GDP per person: the time for this source was used up"
-   ]
-  },
-  {
-   "id": "Health indicators-3",
+   "id": "Health indicators-2",
    "group": "Health indicators",
    "level": "note",
    "title": "3 out-of-range values have been looked at and explained",
@@ -107,12 +89,13 @@
    "more": 0
   },
   {
-   "id": "Health indicators-5",
+   "id": "Health indicators-4",
    "group": "Health indicators",
    "level": "note",
-   "title": "3 of 48 measures have no figure newer than five years",
+   "title": "4 of 48 measures have no figure newer than five years",
    "detail": "WHO has not published a newer year. Pages that use these say which year they show.",
    "items": [
+    "Diabetes prevalence: newest figure is for 2022",
     "Hypertension prevalence: newest figure is for 2019",
     "Hypertension: diagnosed: newest figure is for 2019",
     "Hypertension: under control: newest figure is for 2019"
@@ -120,7 +103,7 @@
    "more": 0
   },
   {
-   "id": "Health indicators-6",
+   "id": "Health indicators-5",
    "group": "Health indicators",
    "level": "note",
    "title": "1 estimate has changed method, and the site does not compare the years on either side",
@@ -131,7 +114,7 @@
    "more": 0
   },
   {
-   "id": "Health indicators-7",
+   "id": "Health indicators-6",
    "group": "Health indicators",
    "level": "note",
    "title": "82 figures moved by more than half between the last two published years",
@@ -223,7 +206,7 @@
    "more": 0
   },
   {
-   "id": "Health indicators-8",
+   "id": "Health indicators-7",
    "group": "Health indicators",
    "level": "note",
    "title": "WHO writes a warning beside the figures of 1 country",
@@ -234,7 +217,7 @@
    "more": 0
   },
   {
-   "id": "Health indicators-10",
+   "id": "Health indicators-9",
    "group": "Health indicators",
    "level": "note",
    "title": "People needing treatment for neglected tropical diseases: 41 counts are larger than the population of the country",
@@ -285,7 +268,16 @@
    "more": 0
   },
   {
-   "id": "Readiness-14",
+   "id": "Readiness-11",
+   "group": "Readiness",
+   "level": "note",
+   "title": "Readiness scores are for 2025",
+   "detail": "Every country has reported for that year.",
+   "items": [],
+   "more": 0
+  },
+  {
+   "id": "Readiness-13",
    "group": "Readiness",
    "level": "note",
    "title": "WHO’s ready-made score for one capacity disagrees with its own questions, or is missing, in 42 countries",
@@ -296,7 +288,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-17",
+   "id": "Surveys and maps-16",
    "group": "Surveys and maps",
    "level": "note",
    "title": "In 9 countries fewer than 7 in 10 survey regions match the map",
@@ -315,37 +307,38 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-18",
+   "id": "Surveys and maps-17",
    "group": "Surveys and maps",
    "level": "note",
-   "title": "The newest survey is more than six years old in 20 countries",
+   "title": "The newest survey is more than six years old in 21 countries",
    "detail": "The atlas marks these as old. Only a new survey can fix this.",
    "items": [
-    "Egypt: 2014 DHS (12 years old)",
-    "Morocco: 2003-04 DHS (23 years old)",
-    "Tunisia: 1988 DHS (38 years old)",
-    "Benin: 2017-18 DHS (9 years old)",
-    "Gambia: 2019-20 DHS (7 years old)",
-    "Sierra Leone: 2019 DHS (7 years old)",
-    "Togo: 2017 MIS (9 years old)",
-    "Burundi: 2016-17 DHS (10 years old)",
-    "Central African Republic: 1994-95 DHS (32 years old)",
-    "Chad: 2014-15 DHS (12 years old)",
-    "Congo: 2011-12 DHS (15 years old)",
-    "Gabon: 2019-21 DHS (7 years old)",
-    "São Tomé and Príncipe: 2008-09 DHS (18 years old)",
-    "Comoros: 2012 DHS (14 years old)",
-    "Eritrea: 2002 DHS (24 years old)",
-    "Sudan: 1989-90 DHS (36 years old)",
-    "Eswatini: 2006-07 DHS (20 years old)",
-    "Namibia: 2013 DHS (13 years old)",
-    "South Africa: 2016 DHS (10 years old)",
-    "Zimbabwe: 2015 DHS (11 years old)"
+    "Egypt: 2014 DHS (13 years old)",
+    "Mauritania: 2019-21 DHS (7 years old)",
+    "Morocco: 2003-04 DHS (24 years old)",
+    "Tunisia: 1988 DHS (39 years old)",
+    "Benin: 2017-18 DHS (10 years old)",
+    "Gambia: 2019-20 DHS (8 years old)",
+    "Sierra Leone: 2019 DHS (8 years old)",
+    "Togo: 2017 MIS (10 years old)",
+    "Burundi: 2016-17 DHS (11 years old)",
+    "Central African Republic: 1994-95 DHS (33 years old)",
+    "Chad: 2014-15 DHS (13 years old)",
+    "Congo: 2011-12 DHS (16 years old)",
+    "Gabon: 2019-21 DHS (8 years old)",
+    "São Tomé and Príncipe: 2008-09 DHS (19 years old)",
+    "Comoros: 2012 DHS (15 years old)",
+    "Eritrea: 2002 DHS (25 years old)",
+    "Sudan: 1989-90 DHS (37 years old)",
+    "Eswatini: 2006-07 DHS (21 years old)",
+    "Namibia: 2013 DHS (14 years old)",
+    "South Africa: 2016 DHS (11 years old)",
+    "Zimbabwe: 2015 DHS (12 years old)"
    ],
    "more": 0
   },
   {
-   "id": "Surveys and maps-19",
+   "id": "Surveys and maps-18",
    "group": "Surveys and maps",
    "level": "note",
    "title": "11 countries have no survey results below national level",
@@ -366,7 +359,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-20",
+   "id": "Surveys and maps-19",
    "group": "Surveys and maps",
    "level": "note",
    "title": "1 survey is left out, because a person found that the figures cannot be right",
@@ -377,7 +370,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-21",
+   "id": "Surveys and maps-20",
    "group": "Surveys and maps",
    "level": "note",
    "title": "In 2 surveys the regions add up to more people than were asked",
@@ -389,7 +382,7 @@
    "more": 0
   },
   {
-   "id": "Cross-checks-23",
+   "id": "Cross-checks-22",
    "group": "Cross-checks",
    "level": "note",
    "title": "1 national figure sits outside the range of that country’s own provinces",
@@ -482,7 +475,7 @@
      "bank": 203
     }
    ],
-   "fullAt": "2026-12-31T02:28:55.342Z"
+   "fullAt": "2027-01-01T02:39:49.388Z"
   },
   {
    "id": "Sources-1",
@@ -494,7 +487,7 @@
    "more": 0
   },
   {
-   "id": "Health indicators-4",
+   "id": "Health indicators-3",
    "group": "Health indicators",
    "level": "ok",
    "title": "All other values in 48 measures are within their possible range",
@@ -503,7 +496,7 @@
    "more": 0
   },
   {
-   "id": "Health indicators-9",
+   "id": "Health indicators-8",
    "group": "Health indicators",
    "level": "ok",
    "title": "Figures that are only a limit are shown as a limit",
@@ -512,7 +505,7 @@
    "more": 0
   },
   {
-   "id": "Demographics-11",
+   "id": "Demographics-10",
    "group": "Demographics",
    "level": "ok",
    "title": "Population figures are for 2025",
@@ -524,40 +517,31 @@
    "id": "Readiness-12",
    "group": "Readiness",
    "level": "ok",
-   "title": "Readiness scores are for 2025",
-   "detail": "Every country has reported for that year.",
-   "items": [],
-   "more": 0
-  },
-  {
-   "id": "Readiness-13",
-   "group": "Readiness",
-   "level": "ok",
    "title": "The fifteen capacities add up to WHO’s published score in every country",
    "detail": "Checked for each country’s latest year.",
    "items": [],
    "more": 0
   },
   {
-   "id": "Outbreak notices-15",
+   "id": "Outbreak notices-14",
    "group": "Outbreak notices",
    "level": "ok",
-   "title": "Newest notice is 13 days old",
+   "title": "Newest notice is 14 days old",
    "detail": "37 notices naming African countries are on the board, out of 100 read.",
    "items": [],
    "more": 0
   },
   {
-   "id": "Rainfall-16",
+   "id": "Rainfall-15",
    "group": "Rainfall",
    "level": "ok",
    "title": "All 54 cities have rainfall for the last 30 days and a forecast",
-   "detail": "Read on 31 December 2026.",
+   "detail": "Read on 1 January 2027.",
    "items": [],
    "more": 0
   },
   {
-   "id": "Surveys and maps-22",
+   "id": "Surveys and maps-21",
    "group": "Surveys and maps",
    "level": "ok",
    "title": "Survey regions and map areas are in step for 43 countries",
@@ -569,11 +553,11 @@
    "id": "Cross-checks-23",
    "group": "Cross-checks",
    "level": "ok",
-   "title": "10,024 figures read again from WHO, and all match to the last digit",
-   "detail": "Tonight’s share is 8 of 48 measures, read by a separate program. Every measure has its turn every six days.",
+   "title": "10,135 figures read again from WHO, and all match to the last digit",
+   "detail": "Tonight’s share is 8 of 48 measures, read by a separate program. In 298 rows WHO prints a sign for a limit, such as “<100”, and we have the same. Every measure has its turn every six days.",
    "items": [],
    "more": 0,
-   "fullAt": "2026-12-31T02:28:55.342Z"
+   "fullAt": "2027-01-01T02:39:49.388Z"
   },
   {
    "id": "Surveys and maps-25",
@@ -583,7 +567,7 @@
    "detail": "Checked 54 countries against geoBoundaries.",
    "items": [],
    "more": 0,
-   "fullAt": "2026-12-31T02:28:55.342Z"
+   "fullAt": "2027-01-01T02:39:49.388Z"
   }
  ],
  "boundaries": {
