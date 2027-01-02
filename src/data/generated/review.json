@@ -1,17 +1,17 @@
 {
- "checkedAt": "2027-01-01T18:36:10.268Z",
- "fullCheckedAt": "2027-01-01T02:39:49.388Z",
+ "checkedAt": "2027-01-02T02:43:42.347Z",
+ "fullCheckedAt": "2027-01-02T02:43:42.347Z",
  "totals": {
   "flag": 0,
-  "note": 15,
-  "ok": 10
+  "note": 18,
+  "ok": 9
  },
  "sources": [
   {
    "key": "indicators",
    "publisher": "WHO Global Health Observatory",
    "what": "Health indicators for every country",
-   "lastSuccess": "2027-01-01T18:35:16.062Z",
+   "lastSuccess": "2027-01-02T02:41:55.960Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -23,17 +23,17 @@
    "publisher": "WHO e-SPAR",
    "what": "Emergency readiness scores",
    "lastSuccess": "2027-01-01T18:35:20.858Z",
-   "ok": true,
+   "ok": false,
    "ageDays": 0,
    "behind": false,
-   "kind": null,
-   "error": null
+   "kind": "no-answer",
+   "error": "The operation was aborted due to timeout; the time for this source was used up"
   },
   {
    "key": "signals",
    "publisher": "WHO Disease Outbreak News",
    "what": "Outbreak notices",
-   "lastSuccess": "2027-01-01T18:34:35.915Z",
+   "lastSuccess": "2027-01-02T02:37:51.805Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -44,7 +44,7 @@
    "key": "rainfall",
    "publisher": "Open-Meteo",
    "what": "Rainfall for one city in each country",
-   "lastSuccess": "2027-01-01T18:34:36.271Z",
+   "lastSuccess": "2027-01-02T02:37:51.951Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -55,7 +55,7 @@
    "key": "demographics",
    "publisher": "World Bank, World Development Indicators",
    "what": "Population and age structure",
-   "lastSuccess": "2027-01-01T18:35:31.450Z",
+   "lastSuccess": "2027-01-02T02:42:59.079Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -66,7 +66,7 @@
    "key": "subnational",
    "publisher": "The DHS Program",
    "what": "Survey results by province or county",
-   "lastSuccess": "2027-01-01T18:35:44.605Z",
+   "lastSuccess": "2027-01-02T02:43:15.821Z",
    "ok": true,
    "ageDays": 0,
    "behind": false,
@@ -76,7 +76,107 @@
  ],
  "checks": [
   {
-   "id": "Health indicators-2",
+   "id": "Sources-1",
+   "group": "Sources",
+   "level": "note",
+   "title": "1 of 6 sources did not answer the last time we asked",
+   "detail": "We ask again within hours. The site still shows the last good copy, with its date.",
+   "items": [
+    "WHO e-SPAR: last read on 1 January 2027"
+   ],
+   "more": 0,
+   "tech": [
+    "WHO e-SPAR: The operation was aborted due to timeout; the time for this source was used up"
+   ]
+  },
+  {
+   "id": "Sources-2",
+   "group": "Sources",
+   "level": "note",
+   "title": "37 parts of our data are older than the rest",
+   "detail": "The newest version did not arrive, or it could not be right. The last good copy stays, with its own date.",
+   "items": [
+    "Tuberculosis treatment coverage: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "New HIV infections: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "DTP3 vaccine coverage: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Hepatitis B vaccine coverage (third dose): this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Diphtheria cases: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Yellow fever cases: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Rubella cases: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Neonatal tetanus cases: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Premature death from chronic disease: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Diabetes prevalence: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Hypertension prevalence: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Hypertension: diagnosed: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Hypertension: under control: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Suicide rate: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Obesity: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Tobacco use: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Alcohol consumption: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Deaths from air pollution: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Road traffic deaths: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Basic drinking water: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Basic sanitation: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Maternal mortality: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Under-five mortality: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Neonatal mortality: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Stunting in children under 5: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Anaemia in women aged 15 to 49: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Life expectancy at birth: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Healthy life expectancy at birth: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Universal health coverage index: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Medical doctors: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Nurses and midwives: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Health spending: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Out-of-pocket health spending: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Measles vaccine coverage (first dose): this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Measles vaccine coverage (second dose): this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Measles cases: this copy is from 1 January 2027. WHO did not answer on 2 January 2027.",
+    "Deaths from unsafe water, sanitation and hygiene: this copy is from 1 January 2027. WHO did not answer on 2 January 2027."
+   ],
+   "more": 0,
+   "tech": [
+    "Tuberculosis treatment coverage: https://ghoapi.azureedge.net/api/TB_1?$filter=SpatialDimType%20eq%20'COUNTRY'%20and%20Time… failed: The operation was aborted due to timeout",
+    "New HIV infections: https://ghoapi.azureedge.net/api/SDGHIV?$filter=SpatialDimType%20eq%20'COUNTRY'%20and%20Ti… failed: The operation was aborted due to timeout",
+    "DTP3 vaccine coverage: the time for this source was used up",
+    "Hepatitis B vaccine coverage (third dose): the time for this source was used up",
+    "Diphtheria cases: the time for this source was used up",
+    "Yellow fever cases: the time for this source was used up",
+    "Rubella cases: the time for this source was used up",
+    "Neonatal tetanus cases: not asked: the source had not answered 6 times in a row",
+    "Premature death from chronic disease: not asked: the source had not answered 6 times in a row",
+    "Diabetes prevalence: not asked: the source had not answered 6 times in a row",
+    "Hypertension prevalence: not asked: the source had not answered 6 times in a row",
+    "Hypertension: diagnosed: not asked: the source had not answered 6 times in a row",
+    "Hypertension: under control: not asked: the source had not answered 6 times in a row",
+    "Suicide rate: not asked: the source had not answered 6 times in a row",
+    "Obesity: not asked: the source had not answered 6 times in a row",
+    "Tobacco use: not asked: the source had not answered 6 times in a row",
+    "Alcohol consumption: not asked: the source had not answered 6 times in a row",
+    "Deaths from air pollution: not asked: the source had not answered 6 times in a row",
+    "Road traffic deaths: not asked: the source had not answered 6 times in a row",
+    "Basic drinking water: not asked: the source had not answered 6 times in a row",
+    "Basic sanitation: not asked: the source had not answered 6 times in a row",
+    "Maternal mortality: not asked: the source had not answered 6 times in a row",
+    "Under-five mortality: not asked: the source had not answered 6 times in a row",
+    "Neonatal mortality: not asked: the source had not answered 6 times in a row",
+    "Stunting in children under 5: not asked: the source had not answered 6 times in a row",
+    "Anaemia in women aged 15 to 49: not asked: the source had not answered 6 times in a row",
+    "Life expectancy at birth: not asked: the source had not answered 6 times in a row",
+    "Healthy life expectancy at birth: not asked: the source had not answered 6 times in a row",
+    "Universal health coverage index: not asked: the source had not answered 6 times in a row",
+    "Medical doctors: not asked: the source had not answered 6 times in a row",
+    "Nurses and midwives: not asked: the source had not answered 6 times in a row",
+    "Health spending: not asked: the source had not answered 6 times in a row",
+    "Out-of-pocket health spending: not asked: the source had not answered 6 times in a row",
+    "Measles vaccine coverage (first dose): The operation was aborted due to timeout; the time for this source was used up",
+    "Measles vaccine coverage (second dose): The operation was aborted due to timeout; the time for this source was used up",
+    "Measles cases: The operation was aborted due to timeout; the time for this source was used up",
+    "Deaths from unsafe water, sanitation and hygiene: The operation was aborted due to timeout; the time for this source was used up"
+   ]
+  },
+  {
+   "id": "Health indicators-3",
    "group": "Health indicators",
    "level": "note",
    "title": "3 out-of-range values have been looked at and explained",
@@ -89,7 +189,7 @@
    "more": 0
   },
   {
-   "id": "Health indicators-4",
+   "id": "Health indicators-5",
    "group": "Health indicators",
    "level": "note",
    "title": "4 of 48 measures have no figure newer than five years",
@@ -103,7 +203,7 @@
    "more": 0
   },
   {
-   "id": "Health indicators-5",
+   "id": "Health indicators-6",
    "group": "Health indicators",
    "level": "note",
    "title": "1 estimate has changed method, and the site does not compare the years on either side",
@@ -114,7 +214,7 @@
    "more": 0
   },
   {
-   "id": "Health indicators-6",
+   "id": "Health indicators-7",
    "group": "Health indicators",
    "level": "note",
    "title": "82 figures moved by more than half between the last two published years",
@@ -206,7 +306,7 @@
    "more": 0
   },
   {
-   "id": "Health indicators-7",
+   "id": "Health indicators-8",
    "group": "Health indicators",
    "level": "note",
    "title": "WHO writes a warning beside the figures of 1 country",
@@ -217,7 +317,7 @@
    "more": 0
   },
   {
-   "id": "Health indicators-9",
+   "id": "Health indicators-10",
    "group": "Health indicators",
    "level": "note",
    "title": "People needing treatment for neglected tropical diseases: 41 counts are larger than the population of the country",
@@ -268,7 +368,7 @@
    "more": 0
   },
   {
-   "id": "Readiness-11",
+   "id": "Readiness-12",
    "group": "Readiness",
    "level": "note",
    "title": "Readiness scores are for 2025",
@@ -277,7 +377,7 @@
    "more": 0
   },
   {
-   "id": "Readiness-13",
+   "id": "Readiness-14",
    "group": "Readiness",
    "level": "note",
    "title": "WHO’s ready-made score for one capacity disagrees with its own questions, or is missing, in 42 countries",
@@ -288,7 +388,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-16",
+   "id": "Surveys and maps-17",
    "group": "Surveys and maps",
    "level": "note",
    "title": "In 9 countries fewer than 7 in 10 survey regions match the map",
@@ -307,7 +407,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-17",
+   "id": "Surveys and maps-18",
    "group": "Surveys and maps",
    "level": "note",
    "title": "The newest survey is more than six years old in 21 countries",
@@ -338,7 +438,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-18",
+   "id": "Surveys and maps-19",
    "group": "Surveys and maps",
    "level": "note",
    "title": "11 countries have no survey results below national level",
@@ -359,7 +459,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-19",
+   "id": "Surveys and maps-20",
    "group": "Surveys and maps",
    "level": "note",
    "title": "1 survey is left out, because a person found that the figures cannot be right",
@@ -370,7 +470,7 @@
    "more": 0
   },
   {
-   "id": "Surveys and maps-20",
+   "id": "Surveys and maps-21",
    "group": "Surveys and maps",
    "level": "note",
    "title": "In 2 surveys the regions add up to more people than were asked",
@@ -382,7 +482,7 @@
    "more": 0
   },
   {
-   "id": "Cross-checks-22",
+   "id": "Cross-checks-23",
    "group": "Cross-checks",
    "level": "note",
    "title": "1 national figure sits outside the range of that country’s own provinces",
@@ -393,7 +493,24 @@
    "more": 0
   },
   {
-   "id": "Cross-checks-24",
+   "id": "Cross-checks-25",
+   "group": "Cross-checks",
+   "level": "note",
+   "title": "2 measures could not be read again tonight",
+   "detail": "WHO did not answer our second program. It tries again in six days.",
+   "items": [
+    "Diabetes prevalence",
+    "Maternal mortality"
+   ],
+   "more": 0,
+   "tech": [
+    "Diabetes prevalence: The operation was aborted due to timeout",
+    "Maternal mortality: The operation was aborted due to timeout"
+   ],
+   "fullAt": "2027-01-02T02:43:42.347Z"
+  },
+  {
+   "id": "Cross-checks-26",
    "group": "Cross-checks",
    "level": "note",
    "title": "WHO and the World Bank disagree on 9 of 216 figures",
@@ -475,19 +592,10 @@
      "bank": 203
     }
    ],
-   "fullAt": "2027-01-01T02:39:49.388Z"
+   "fullAt": "2027-01-02T02:43:42.347Z"
   },
   {
-   "id": "Sources-1",
-   "group": "Sources",
-   "level": "ok",
-   "title": "All 6 sources were read within the last two days",
-   "detail": "Every source answered with data in the form we expect.",
-   "items": [],
-   "more": 0
-  },
-  {
-   "id": "Health indicators-3",
+   "id": "Health indicators-4",
    "group": "Health indicators",
    "level": "ok",
    "title": "All other values in 48 measures are within their possible range",
@@ -496,7 +604,7 @@
    "more": 0
   },
   {
-   "id": "Health indicators-8",
+   "id": "Health indicators-9",
    "group": "Health indicators",
    "level": "ok",
    "title": "Figures that are only a limit are shown as a limit",
@@ -505,7 +613,7 @@
    "more": 0
   },
   {
-   "id": "Demographics-10",
+   "id": "Demographics-11",
    "group": "Demographics",
    "level": "ok",
    "title": "Population figures are for 2025",
@@ -514,7 +622,7 @@
    "more": 0
   },
   {
-   "id": "Readiness-12",
+   "id": "Readiness-13",
    "group": "Readiness",
    "level": "ok",
    "title": "The fifteen capacities add up to WHO’s published score in every country",
@@ -523,25 +631,25 @@
    "more": 0
   },
   {
-   "id": "Outbreak notices-14",
+   "id": "Outbreak notices-15",
    "group": "Outbreak notices",
    "level": "ok",
-   "title": "Newest notice is 14 days old",
+   "title": "Newest notice is 15 days old",
    "detail": "37 notices naming African countries are on the board, out of 100 read.",
    "items": [],
    "more": 0
   },
   {
-   "id": "Rainfall-15",
+   "id": "Rainfall-16",
    "group": "Rainfall",
    "level": "ok",
    "title": "All 54 cities have rainfall for the last 30 days and a forecast",
-   "detail": "Read on 1 January 2027.",
+   "detail": "Read on 2 January 2027.",
    "items": [],
    "more": 0
   },
   {
-   "id": "Surveys and maps-21",
+   "id": "Surveys and maps-22",
    "group": "Surveys and maps",
    "level": "ok",
    "title": "Survey regions and map areas are in step for 43 countries",
@@ -550,24 +658,24 @@
    "more": 0
   },
   {
-   "id": "Cross-checks-23",
+   "id": "Cross-checks-24",
    "group": "Cross-checks",
    "level": "ok",
-   "title": "10,135 figures read again from WHO, and all match to the last digit",
-   "detail": "Tonight’s share is 8 of 48 measures, read by a separate program. In 298 rows WHO prints a sign for a limit, such as “<100”, and we have the same. Every measure has its turn every six days.",
+   "title": "6,177 figures read again from WHO, and all match to the last digit",
+   "detail": "Tonight’s share is 8 of 48 measures, read by a separate program. In 183 rows WHO prints a sign for a limit, such as “<100”, and we have the same. Every measure has its turn every six days.",
    "items": [],
    "more": 0,
-   "fullAt": "2027-01-01T02:39:49.388Z"
+   "fullAt": "2027-01-02T02:43:42.347Z"
   },
   {
-   "id": "Surveys and maps-25",
+   "id": "Surveys and maps-27",
    "group": "Surveys and maps",
    "level": "ok",
    "title": "No newer boundary files have been published",
    "detail": "Checked 54 countries against geoBoundaries.",
    "items": [],
    "more": 0,
-   "fullAt": "2027-01-01T02:39:49.388Z"
+   "fullAt": "2027-01-02T02:43:42.347Z"
   }
  ],
  "boundaries": {
