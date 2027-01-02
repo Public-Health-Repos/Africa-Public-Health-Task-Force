@@ -1,258 +1,40 @@
 {
   "indicators": {
-    "lastSuccess": "2027-01-02T02:41:55.960Z",
-    "lastAttempt": "2027-01-02T02:37:51.954Z",
-    "ok": true,
-    "carried": {
-      "tb_treatment": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "https://ghoapi.azureedge.net/api/TB_1?$filter=SpatialDimType%20eq%20'COUNTRY'%20and%20Time… failed: The operation was aborted due to timeout"
-      },
-      "hiv_incidence": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "https://ghoapi.azureedge.net/api/SDGHIV?$filter=SpatialDimType%20eq%20'COUNTRY'%20and%20Ti… failed: The operation was aborted due to timeout"
-      },
-      "dtp3": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "the time for this source was used up"
-      },
-      "hepb3": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "the time for this source was used up"
-      },
-      "diphtheria_cases": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "the time for this source was used up"
-      },
-      "yellow_fever_cases": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "the time for this source was used up"
-      },
-      "rubella_cases": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "the time for this source was used up"
-      },
-      "neonatal_tetanus_cases": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "ncd_premature": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "diabetes": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "hypertension": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "hypertension_diagnosed": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "hypertension_controlled": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "suicide": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "obesity": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "tobacco": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "alcohol": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "air_pollution_deaths": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "road_deaths": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "water_basic": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "sanitation_basic": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "maternal_mortality": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "under5_mortality": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "neonatal_mortality": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "stunting": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "anaemia_women": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "life_expectancy": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "healthy_life_expectancy": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "uhc_index": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "doctors": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "nurses": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "health_spending": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "out_of_pocket": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "not asked: the source had not answered 6 times in a row"
-      },
-      "mcv1": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "The operation was aborted due to timeout; the time for this source was used up"
-      },
-      "mcv2": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "The operation was aborted due to timeout; the time for this source was used up"
-      },
-      "measles_cases": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "The operation was aborted due to timeout; the time for this source was used up"
-      },
-      "wash_mortality": {
-        "since": "2027-01-01",
-        "tried": "2027-01-02",
-        "kind": "no-answer",
-        "why": "The operation was aborted due to timeout; the time for this source was used up"
-      }
-    }
+    "lastSuccess": "2027-01-02T17:07:36.921Z",
+    "lastAttempt": "2027-01-02T17:07:11.875Z",
+    "ok": true
   },
   "ihr": {
-    "lastSuccess": "2027-01-01T18:35:20.858Z",
-    "lastAttempt": "2027-01-02T02:41:56.026Z",
-    "ok": false,
-    "kind": "no-answer",
-    "error": "The operation was aborted due to timeout; the time for this source was used up"
+    "lastSuccess": "2027-01-02T17:07:40.183Z",
+    "lastAttempt": "2027-01-02T17:07:37.004Z",
+    "ok": true
   },
   "signals": {
-    "lastSuccess": "2027-01-02T02:37:51.805Z",
-    "lastAttempt": "2027-01-02T02:37:49.112Z",
+    "lastSuccess": "2027-01-02T17:07:11.432Z",
+    "lastAttempt": "2027-01-02T17:07:09.834Z",
     "ok": true
   },
   "rainfall": {
-    "lastSuccess": "2027-01-02T02:37:51.951Z",
-    "lastAttempt": "2027-01-02T02:37:51.814Z",
+    "lastSuccess": "2027-01-02T17:07:11.872Z",
+    "lastAttempt": "2027-01-02T17:07:11.440Z",
     "ok": true
   },
   "demographics": {
-    "lastSuccess": "2027-01-02T02:42:59.079Z",
-    "lastAttempt": "2027-01-02T02:42:58.030Z",
-    "ok": true
+    "lastSuccess": "2027-01-02T17:09:39.493Z",
+    "lastAttempt": "2027-01-02T17:07:40.186Z",
+    "ok": true,
+    "carried": {
+      "gdp_per_head": {
+        "since": "2027-01-02",
+        "tried": "2027-01-02",
+        "kind": "no-answer",
+        "why": "the time for this source was used up"
+      }
+    }
   },
   "subnational": {
-    "lastSuccess": "2027-01-02T02:43:15.821Z",
-    "lastAttempt": "2027-01-02T02:42:59.086Z",
+    "lastSuccess": "2027-01-02T17:09:49.776Z",
+    "lastAttempt": "2027-01-02T17:09:39.498Z",
     "ok": true
   }
 }
